@@ -1,0 +1,56 @@
+<!--
+title: 用于 JSON、YAML、TOML 和 XML 的数据树
+nav: 数据树
+seo: 以树形编辑 JSON、YAML、TOML 和 XML
+description: 在文本旁以树形编辑 JSON、YAML、TOML 和 XML：支持 JSONPath 和 XPath 查询、格式化、压缩、排序、转换以及 JSON Schema 检查。树与文本始终保持同步。
+-->
+<p>数据树在文本旁以树形显示 JSON、YAML、TOML 或 XML 文档。两者保持同步：点击树中的值，光标跳到它；移动光标，树随之定位；修改一方，另一方随之改变。</p>
+<figure><img src="/docs-img/data-tree.webp" alt="右侧带数据树的 JSON 文件，下方是 JSONPath 查询结果"><figcaption>一个 JSON 文件、它的树和一次查询的结果。</figcaption></figure>
+
+<h2>打开树</h2>
+<ol class="steps" data-howto="在 NotepadEX 中打开数据树">
+<li>打开一个 JSON、YAML、TOML 或 XML 文件。</li>
+<li>选择 <b>视图 &gt; 数据树</b>。</li>
+<li>如果文件使用其他扩展名，请在面板左上角选择其格式。</li>
+</ol>
+
+<h2>在树中编辑</h2>
+<table>
+<thead><tr><th>用途</th><th>操作方法</th></tr></thead>
+<tbody>
+<tr><td>修改值</td><td>双击它，或按 <kbd>Enter</kbd></td></tr>
+<tr><td>重命名键</td><td>双击它，或按 <kbd>F2</kbd></td></tr>
+<tr><td>删除</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>上移或下移</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> 或 <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>撤消</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>添加、复制、更改类型、排序、复制路径</td><td>右键点击</td></tr>
+</tbody>
+</table>
+<p>编辑只改变文本中它自己的位置。注释、空格和其他内容的顺序保持原样。当无法安全完成编辑时（例如含特殊锚点的 YAML 文件），面板会说明原因，且不改动文本。</p>
+
+<h2>用查询查找值</h2>
+<p>在树上方的输入框中输入查询：JSON、YAML 和 TOML 用 JSONPath，XML 用 XPath 1.0。结果列在下方并在树中标记。<kbd>Enter</kbd> 跳到第一个结果，<b>复制</b> 复制这些值。</p>
+<table>
+<thead><tr><th>查询</th><th>查找内容</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>第一本书的标题</td></tr>
+<tr><td><code>$..price</code></td><td>任意深度的所有价格</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>价格低于 10 的书的标题</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>XML 中，具有该 id 的书的标题</td></tr>
+<tr><td><code>count(//book)</code></td><td>XML 中，书的数量</td></tr>
+</tbody>
+</table>
+
+<h2>格式化、压缩、排序和转换</h2>
+<p>这些是面板上的按钮，也是 <b>编辑 &gt; 结构化数据</b> 中的命令，无需面板即可使用。在任意文档中选中 JSON 或 XML（例如日志中的一行）时，菜单中的命令作用于选中内容。</p>
+<ul>
+<li><b>格式</b> 按其语言的缩进排版文档。注释保留。</li>
+<li><b>压缩</b> 尽可能压缩，并删除注释。</li>
+<li><b>排序</b> 将所有键按顺序排列。要按值或某个字段对列表排序，请右键点击该列表。</li>
+<li><b>转换</b> 在新标签页中以 JSON、YAML、TOML 或 XML 打开文档。提示消息会说明另一种格式无法容纳的内容，例如 TOML 中的 null。</li>
+</ul>
+
+<h2>用架构检查</h2>
+<p><b>架构</b> 按 JSON Schema 检查 JSON、YAML 和 TOML：可使用文档指定的架构、文件或已打开的文档。问题列在树下方，编辑时会重新检查。</p>
+<p>为文档运行的<a href="/docs/code/language-servers/">语言服务器</a>已会检查文档指定的架构，并在文本中标记问题。XML 请使用支持 XSD 和 DTD 的 XML 语言服务器。</p>
+<div class="callout"><p>在网页版中，架构必须在另一个标签页中打开，或位于允许访问它的网站地址上。</p></div>

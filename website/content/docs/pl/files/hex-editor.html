@@ -1,0 +1,30 @@
+<!--
+title: Edytor hex
+seo: Edycja plików jako bajtów szesnastkowych
+description: Oglądaj i zmieniaj bajty pliku w hex lub binarnie w NotepadEX, szukaj bajtów, porównuj dwa pliki bajt po bajcie i wypełniaj wzorcami.
+-->
+<p>NotepadEX ma wbudowaną wtyczkę HEX-Editor z Notepad++. <b>Wtyczki &gt; HEX-Editor &gt; Wyświetl w HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) pokazuje bajty dokumentu zamiast tekstu, a to samo polecenie wraca.</p>
+<figure><img src="/docs-img/hex-editor.webp" alt="Plik PNG w edytorze hex: przesunięcia po lewej, bajty pośrodku i znaki po prawej"><figcaption>Bajty pliku PNG.</figcaption></figure>
+<p>Każdy wiersz ma swój adres, bajty w hex i bajty jako znaki.</p>
+
+<h2>Edycja bajtów</h2>
+<ul>
+<li>Wpisuj cyfry szesnastkowe w panelu hex lub znaki w panelu tekstu. <kbd>Tab</kbd> przełącza między nimi.</li>
+<li>Pisanie nadpisuje. <kbd>Insert</kbd> przełącza na wstawianie.</li>
+<li>Wycinanie, kopiowanie, wklejanie, usuwanie, zaznaczanie wszystkiego, cofanie i ponawianie działają jak w edytorze, a każda zmiana to zmiana dokumentu.</li>
+</ul>
+<p>Bajty to te, jakimi dokument jest zapisywany, w jego kodowaniu. Jeśli zmiana zostawi bajty, których kodowanie nie pomieści, dokument staje się ANSI, które mieści każdy bajt.</p>
+
+<h2>Szukanie i przechodzenie</h2>
+<p><kbd>Ctrl+F</kbd> szuka bajtów, takich jak <code>4D 5A</code>, lub tekstu. <kbd>F3</kbd> i <kbd>Shift+F3</kbd> szukają dalej. <b>Przejdź do offsetu...</b> przyjmuje liczbę, taką jak <code>26</code>, <code>0x1A</code> lub <code>1Ah</code>.</p>
+
+<h2>Więcej poleceń</h2>
+<table>
+<thead><tr><th>Polecenie</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td><b>Porównaj HEX</b></td><td>Oznacza bajty różniące się od pliku w drugim widoku</td></tr>
+<tr><td><b>Wstawianie kolumn...</b></td><td>Wstawia przy kursorze powtarzany wzorzec bajtów</td></tr>
+<tr><td><b>Zamiana na wzorzec</b></td><td>Wypełnia zaznaczone bajty powtarzającym się wzorcem</td></tr>
+<tr><td><b>Opcje</b></td><td>Kolumny, grupy od 8 do 64 bitów, binarnie, little lub big endian, wielkie litery i typy plików otwierane w hex</td></tr>
+</tbody>
+</table>

@@ -1,15 +1,15 @@
 title: Kaynaklar
-summary: NotepadEX kaynakları: GPL-3.0 lisansı, kaynak kodu, sürüm doğrulama, marka kitabı ve eklentiler, çeviriler ile UDL dosyalarının durumu.
+summary: NotepadEX kaynakları: GPL-3.0 lisansı, kaynak kod, sürüm doğrulama, marka kılavuzu ve eklenti, çeviri ile UDL dosyalarının bulunacağı yerler.
 seotitle: NotepadEX kaynakları: lisans, kaynak kodu, eklentiler
-updated: 2026-12-08
+updated: 2026-12-30
 ---
 <h1 class="title">Kaynaklar</h1>
 
 <h2 class="heading sub">NotepadEX'i kullanma izni</h2>
-<p>NotepadEX'i kullanmak için hiçbir izne ihtiyacınız yok. Onu evde ya da işte, ticari kullanım dahil, istediğiniz kadar bilgisayara kurun. NotepadEX, türediği Notepad++ ile aynı lisans olan <a href="{{repo}}/blob/main/LICENSE">GNU Genel Kamu Lisansı sürüm 3</a> altında özgür bir yazılımdır.</p>
+<p>NotepadEX'i kullanmak için izne gerek yoktur. Ticari kullanım dahil evde ya da işte istediğiniz kadar bilgisayara kurun. NotepadEX, <a href="{{repo}}/blob/main/LICENSE">GNU Genel Kamu Lisansı sürüm 3 ya da sonrası</a> altında özgür yazılımdır. Notepad++'tan (GPL sürüm 3) ve zedex çatalı üzerinden Zed'den (GPL sürüm 3 ya da sonrası; GPL ile uyumlu bazı Apache License 2.0 kitaplık crate'leriyle) türemiştir ve onların kodunu kullanır. Lisans dosyası iki projenin de koşullarını içerir. <a href="/terms/">Kullanım koşulları</a> bunun sizin ve katkılarınız için ne anlama geldiğini sade sözlerle anlatır.</p>
 
 <h2 class="heading sub">Kaynak kodu deposuna erişim</h2>
-<p>Kaynak kodu GitHub'dadır: <a href="{{repo}}">iairu/notepadex</a>. Pull request'ler otomatik olarak denetlenir: biçimlendirme, uyarıları hata sayan Clippy, testler ve bir Windows sürüm derlemesi. <a href="{{repo}}#contributing">README</a>, bir değişiklik göndermeden önce aynı denetimleri nasıl çalıştıracağınızı anlatır.</p>
+<p>Kaynak kod GitHub'dadır: <a href="{{repo}}">iairu/notepadex</a>. Herkes değişiklik gönderebilir: <a href="{{repo}}/blob/develop/CONTRIBUTING.md">CONTRIBUTING.md</a> nasıl yapılacağını ve önce hangi denetimlerin çalıştırılacağını söyler.</p>
 
 <h2 class="heading sub">Eski sürümler</h2>
 <p>Güncel sürüm <a href="{{latest}}">{{version}}</a>'dur. Her sürüm <a href="{{repo}}/releases">GitHub sürümler sayfasında</a> ve <a href="/downloads/">indirmeler listesinde</a> erişilebilir kalır.</p>
@@ -17,19 +17,19 @@ updated: 2026-12-08
 <h2 class="heading sub">Sürüm doğrulama</h2>
 <p>Her sürüm dosyasının, kurucunun ve zip'in yanında bir <code>.sha256</code> dosyası bulunur. İkisini de indirdikten sonra özeti PowerShell'de karşılaştırın:</p>
 <pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
-<p>Çıktı, <code>.sha256</code> dosyasının içeriğiyle eşleşmelidir. Sürümler henüz kod imzalı değildir ve henüz bir GPG sürüm anahtarı yoktur.</p>
+<p>Çıktı <code>.sha256</code> dosyasının içeriğiyle aynı olmalıdır. O dosya da imzalıdır: <a href="/code-signing-policy/#check">kod imzalama politikası</a> nasıl denetleneceğini söyler. Paketlerin kendisi henüz kod imzalı değildir.</p>
 
 <h2 class="heading sub">İkili çeviriler</h2>
-<p>Henüz aktarılmadı. NotepadEX klasik yerelleştirme dosyası biçimini okuyacak; böylece mevcut bir çeviri çalışmaya devam edecek.</p>
+<p>Arayüzün tamamı bu web sitesinin 22 diline çevrilmiştir, yaklaşık 70 dil daha Notepad++'tan gelir. Dilin nasıl değiştirileceğini <a href="/docs/customize/interface-language/">Arayüz dili</a> sayfası anlatır.</p>
 
 <h2 class="heading sub">Eklentiler</h2>
-<p>Eklentiler henüz aktarılmadı. Eklenti desteği aktarımın bir parçasıdır. Bundan ayrı olarak Zed Extensions menüsü, Zed uzantı kayıt deposundan uzantılar kurar: temalar, diller ve kod parçacıkları.</p>
+<p>NotepadEX, Windows'ta <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ eklentilerini</a>, her sistemde <a href="/docs/extensions/zed-extensions/">Zed uzantılarını</a> ve dosyalarınızdan uzak tutulan <a href="/docs/extensions/notepadex-plugins/">kendi eklentilerini</a> çalıştırır. Küçük işler <a href="/docs/extensions/lua-scripts/">Lua betikleri</a> olabilir.</p>
 
 <h2 class="heading sub">Kullanıcı Tanımlı Dil dosyaları</h2>
-<p>Henüz aktarılmadı. NotepadEX mevcut Kullanıcı Tanımlı Dil dosyalarını olduğu gibi okuyacak. Belgeler için <a href="/online-help/">Çevrimiçi Yardım</a> sayfasına bakın.</p>
+<p>NotepadEX mevcut <a href="/docs/code/user-defined-languages/">Kullanıcı Tanımlı Dil dosyalarını</a> olduğu gibi okur ve kendininkini aynı biçimde kaydeder.</p>
 
 <h2 class="heading sub">Not Defteri yerine kullanma</h2>
-<p>Henüz mevcut değil. Kurucu, .md ve .txt dosyalarının NotepadEX ile açılmasını sağlayabilir. Windows Not Defteri'nin kendisini değiştirme yöntemi ilk sürümle birlikte belgelenecek.</p>
+<p>Kurulum dosyası NotepadEX'in .md ve .txt dosyalarını açmasını sağlayabilir; <strong>Tercihler &gt; Dosya İlişkilendirmeleri</strong> daha fazla tür ekler. Windows Notepad'in kendisinin yerini almaz.</p>
 
 <h2 class="heading sub">Marka kitabı ve logo</h2>
 <p>Logo, NotepadEX paleti ve bunların kullanım kuralları <a href="/brand/">marka kitabındadır</a>. Logoyu SVG, PNG ve ICO olarak <a href="/brand/downloads/">logo dosyaları</a> sayfasından indirin. Projenin adıyla anıldığı her yerde logo kilidini (lockup) kullanın.</p>

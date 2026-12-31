@@ -283,7 +283,7 @@ fn field(
     ui.scope_builder(UiBuilder::new().max_rect(swatch), |ui| {
         ui.spacing_mut().interact_size = swatch.size();
         let resp = ui.color_edit_button_srgb(&mut rgb);
-        crate::a11y::rename(&resp, &format!("Pick: {}", one.name));
+        crate::a11y::rename(&resp, &crate::said!("Pick: {}", one.name));
         if resp.changed() {
             let [r, g, b] = rgb;
             acts.push(Act::Set(one.n, format!("#{r:02X}{g:02X}{b:02X}").into()));
@@ -451,7 +451,7 @@ fn strings(
         crate::a11y::label(ui, id, at, &text);
         let x = Rect::from_center_size(pos2(at.right() - 12.0, at.center().y), vec2(16.0, 16.0));
         let resp = ui.interact(x, id.with("remove"), Sense::click());
-        crate::a11y::button(&resp, &format!("Remove {text}"));
+        crate::a11y::button(&resp, &crate::said!("Remove {text}"));
         cross(ui, x, &resp);
         if resp.clicked() {
             let mut left = list.to_vec();

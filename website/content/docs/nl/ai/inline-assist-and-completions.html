@@ -1,0 +1,87 @@
+<!--
+title: Inline Assist en aanvullingen
+seo: Inline Assist en AI-aanvullingen terwijl je typt
+description: Herschrijf geselecteerde tekst door de wijziging te beschrijven, krijg grijze AI-aanvullingen bij de cursor en laat je volgende bewerking voorspellen.
+-->
+<h2>Inline Assist</h2>
+<p>Inline Assist wijzigt de geselecteerde tekst of schrijft nieuwe tekst bij de cursor. Het gebruikt het model of de agent die in het <a href="/docs/ai/agent-panel/">Agent Panel</a> is gekozen, en je kunt in het vak zelf een andere kiezen.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="Een functie in de editor met de regels die verdwijnen op rood en de nieuwe op groen eronder, en daaronder het vak van Inline Assist: de instructie, het model en de knoppen Accept, Reject en Regenerate"><figcaption>Inline Assist toont de wijziging in het document voordat je ze accepteert.</figcaption></figure>
+<ol class="steps">
+<li>Selecteer de tekst, of zet de cursor waar nieuwe tekst moet komen.</li>
+<li>Druk op <kbd>Ctrl+Shift+I</kbd> of kies <b>Bewerken &gt; Inline-assistent...</b>.</li>
+<li>Typ wat je wilt en druk op <kbd>Enter</kbd>. De wijziging verschijnt in het document zelf: regels die verdwijnen op rood, nieuwe op groen.</li>
+<li><b>Accept</b> (<kbd>Ctrl+Enter</kbd>) voert de wijziging in als één ongedaan-maakstap, <b>Weigeren</b> (<kbd>Esc</kbd>) laat de tekst ongemoeid en <b>Opnieuw genereren</b> vraagt opnieuw.</li>
+</ol>
+<p>Het document verandert pas als je accepteert. Het vak blijft in beeld als de wijziging langer is dan het venster, en <b>&#9650;</b> en <b>&#9660;</b> gaan naar de vorige en volgende gewijzigde plek.</p>
+<h3 id="inline-agents">Het model of de agent kiezen</h3>
+<p>De lijst naast de instructie bevat elk model van het Agent Panel en, op de desktop, de <b>Externe agents</b> zoals Claude Code, Gemini CLI en Codex. Bij een agent toont een tweede lijst de modellen die de agent aanbiedt. Wat je hier kiest, is ook in het Agent Panel gekozen.</p>
+<p>Een agent antwoordt met een diff, net als een model. Hij mag andere bestanden van je project lezen. NotepadEX weigert alles waarvoor hij toestemming vraagt, zoals een bestand wijzigen, dus geef zulke klussen aan het Agent Panel.</p>
+<p>Het programma van de agent blijft op de achtergrond draaien, zodat de volgende Inline Assist niet hoeft te wachten tot het is opgestart. Het stopt als het 30 minuten niet is gebruikt, en elke Inline Assist laat die tijd opnieuw ingaan. <b>Voorkeuren &gt; AI-agent &gt; Actief houden tot</b> stelt een andere tijd in; 0 stopt het meteen.</p>
+
+<h2>Aanvullingen terwijl je typt</h2>
+<p><b>Bewerken &gt; AI-aanvulling &gt; Aanvullingen tijdens het typen</b> toont de gok van het model voor wat er volgt in grijs bij de cursor, kort nadat je stopt met typen.</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="De instellingen van AI Completion: een selectievakje voor aanvullingen tijdens het typen, de Ollama-server, het model, de pauze voordat er wordt gevraagd en het maximumaantal regels"><figcaption>De instellingen van AI Completion.</figcaption></figure>
+<table>
+<thead><tr><th>Toets</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Neemt de hele aanvulling over</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>Neemt het volgende woord ervan over</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Laat de aanvulling vallen</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>Vraagt er nu een, ook als de instelling uitstaat</td></tr>
+</tbody>
+</table>
+<p>Met <b>Instellingen voor AI-aanvulling...</b> kies je de server, het model, de pauze en het maximumaantal regels van een aanvulling. Kleine modellen die gemaakt zijn om code in te vullen, antwoorden het snelst, bijvoorbeeld:</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="built-in">Aanvullingen zonder Ollama</h2>
+<p>Op de desktop kan NotepadEX zelf een klein model draaien. Er wordt niets gedownload totdat je erom vraagt, en al het andere werkt zonder.</p>
+<ol class="steps">
+<li>Kies <b>Bewerken &gt; AI-aanvulling &gt; Instellingen voor AI-aanvulling...</b> en selecteer <b>Ingebouwd, offline</b>.</li>
+<li>Druk op <b>Downloaden</b> naast een model. <b>Qwen2.5-Coder 0.5B</b> (874 MB) is snel en goed in het afmaken van een regel. <b>Qwen2.5-Coder 1.5B</b> (1,9 GB) schrijft betere code en is twee tot drie keer trager.</li>
+<li>Zet <b>Aanvullingen tonen tijdens het typen</b> aan.</li>
+</ol>
+<p>Vanaf dat moment werkt het zonder internet en blijft je tekst op je computer. Het model heeft tijdens gebruik 1 tot 2,2 GB geheugen nodig. Het voorspelt je volgende bewerking niet. <b>Verwijderen</b> verwijdert het weer.</p>
+
+<h2 id="next-edit">Je volgende bewerking</h2>
+<p>Na een bewerking moet er vaak elders ook iets veranderen: een hernoemde variabele wordt nog onder haar oude naam gebruikt, of een nieuw veld of argument ontbreekt waar het nodig is. <b>Bewerken &gt; AI-aanvulling &gt; De volgende bewerking voorspellen</b> biedt die wijziging ter plekke aan, met de oude tekst op rood en de nieuwe regel in een groen vak. Het staat aan als aanvullen tijdens het typen aanstaat.</p>
+<table>
+<thead><tr><th>Toets</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Gaat naar de bewerking. Staat de cursor op de regel ervan, dan voert het ze uit, als één ongedaan-maakstap, en biedt de volgende aan</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Laat de bewerking vallen. Typen of de cursor verplaatsen doet dat ook</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td>Vraagt er nu een, ook als <b>De volgende bewerking voorspellen</b> uitstaat. Aanvullen tijdens het typen moet aanstaan, omdat dat de recente bewerkingen bijhoudt</td></tr>
+</tbody>
+</table>
+<p>Is de bewerking buiten beeld, dan zegt een label aan de rand van de tekst op welke regel ze staat. Een bewerking in één bestand leidt ook tot andere: schakel naar een bestand dat gebruikt wat je hebt gewijzigd, en de wijziging wordt daar aangeboden.</p>
+<p>Elk chat- of codemodel werkt; modellen die alleen het midden invullen niet. Een model van ongeveer 3 miljard parameters vindt duidelijk meer dan een kleiner model, en <b>Model voor bewerkingen</b> in het instellingenvenster mag een ander zijn dan voor aanvullingen:</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">Wat uit andere bestanden wordt verstuurd</h3>
+<p>Het model krijgt je recente bewerkingen als diffs, en delen van andere bestanden die namen delen met de tekst rond de cursor: van de geopende documenten, en van bestanden in dezelfde map die in de tekst worden genoemd, zoals bij een import. Bestanden die aan hun naam te zien geheimen bevatten (<code>.env</code>, sleutels, wachtwoorden) en versleutelde documenten blijven erbuiten, en <a href="/docs/ai/agent-panel/#hidden-secrets">wachtwoorden en sleutels in andere bestanden worden verborgen</a>. <b>Send related parts of other files</b> in het instellingenvenster zet dit uit. Gehoste modellen krijgen niets uit andere bestanden totdat je ook <b>Also to hosted models</b> aanvinkt.</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>Op de desktop kan GitHub Copilot de aanvullingen geven in plaats van een model. Je hebt een GitHub-account met een Copilot-abonnement nodig; er is een gratis versie.</p>
+<ol class="steps">
+<li>Kies <b>Bewerken &gt; AI-aanvulling &gt; Instellingen voor AI-aanvulling...</b> en selecteer <b>GitHub Copilot</b>.</li>
+<li>Druk op <b>Installeren en aanmelden</b>. De eerste keer wordt de Copilot-taalserver van GitHub gedownload, ongeveer 150 MB.</li>
+<li>Druk op <b>Code kopiëren en GitHub openen</b>, plak de code op de pagina die opent en sta de toegang toe.</li>
+<li>Zet <b>Aanvullingen tonen tijdens het typen</b> aan.</li>
+</ol>
+<p>De toetsen zijn dezelfde, en <b>De volgende bewerking voorspellen</b> werkt ook. Voor Copilot op een GitHub Enterprise-server vul je het adres ervan in bij <b>GitHub-adres</b>.</p>
+<p>De documenten waarin je aanvult, worden naar GitHub verstuurd, behalve bestanden die aan hun naam te zien geheimen bevatten, documenten waarin NotepadEX een wachtwoord of sleutel vindt, en versleutelde documenten. Copilot komt alleen iets te weten over je andere geopende bestanden en de mappen van het project als je <b>Copilot andere geopende bestanden en de mappen van het project laten gebruiken</b> aanvinkt.</p>
+
+<h3 id="zeta">Zeta van Zed</h3>
+<p>Zeta 2.1 is het model voor bewerkingsvoorspelling van de editor Zed. Zed publiceert het onder de Apache 2.0-licentie, en NotepadEX kan het op je eigen Ollama gebruiken. Het geeft aanvullingen en volgende bewerkingen, ook midden in een regel. Er wordt niets naar Zed verstuurd en je hebt geen Zed-account nodig. Het model wordt niet met NotepadEX meegeleverd.</p>
+<ol class="steps">
+<li>Installeer <a href="https://ollama.com/download">Ollama</a> en start het.</li>
+<li>Kies <b>Bewerken &gt; AI-aanvulling &gt; Instellingen voor AI-aanvulling...</b> en selecteer <b>Zeta van Zed</b>.</li>
+<li>Druk op <b>Downloaden</b>. Ollama haalt het model één keer op, 5,1 GB van huggingface.co. <b>Verwijderen</b> verwijdert het weer.</li>
+<li>Zet <b>Aanvullingen tonen tijdens het typen</b> aan.</li>
+</ol>
+<p>Het heeft ongeveer 6 GB geheugen nodig en is traag zonder grafische kaart. De download is een <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">conversie voor Ollama</a> die niet door Zed is gemaakt; NotepadEX controleert ze aan de hand van een bekende controlesom en verwijdert een bestand dat afwijkt.</p>
+<p>Heb je al Zeta 2 of 2.1 in Ollama, ook in een andere grootte, selecteer dan <b>Een AI-model</b> en kies het daar. Dat werkt ook in de web-app.</p>
+
+<h3>In de web-app</h3>
+<p>De pagina praat vanuit je browser met Ollama, dus Ollama moet de pagina toestaan. Het instellingenvenster toont de exacte opdracht, die er zo uitziet:</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>Safari laat webpagina's geen server op je computer bereiken. Gebruik Chrome, Edge of Firefox.</p>

@@ -27,14 +27,22 @@ description: Panel Výsledky vyhledávání v NotepadEX: přechod mezi shodami k
 <tr><td>Otevřít vybrané soubory</td><td>Otevře soubory vybraných výsledků</td></tr>
 <tr><td>Zalomit dlouhé řádky</td><td>Zalomí dlouhé řádky výsledků</td></tr>
 <tr><td>Vymazat před každým vyhledáváním</td><td>Nahradí staré výsledky každým novým hledáním, místo aby je přidávalo</td></tr>
+<tr><td>Úprava výsledků hledání (<kbd>Ctrl+E</kbd>)</td><td>Změní hledání na upravitelné úryvky souborů; viz níže</td></tr>
 </tbody>
 </table>
 
-<h2>Úprava výsledků přímo na místě</h2>
-<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> v panelu) zobrazí hledání vybraného řádku jako výňatky jeho souborů: každý nález se dvěma řádky nad a pod ním. Pište do libovolného výňatku a pak stiskněte <b>Save all</b> nebo <kbd>Ctrl+S</kbd>: otevřené soubory převezmou úpravy jako jeden krok zpět a uloží se, neotevřené se změní na disku se zachováním kódování a konců řádků. <b>Discard edits</b> výňatky vrátí, <b>Back to results</b> se vrátí k seznamu.</p>
+<h2>Úpravy výsledků na místě</h2>
+<p><b>Upravit výsledky vyhledávání</b> (<kbd>Ctrl+E</kbd> v panelu) zobrazí hledání vybraného řádku jako úryvky jeho souborů: každý nález se dvěma řádky nad a pod, pod cestou svého souboru. Pište do libovolného úryvku a měňte tyto řádky napříč libovolným počtem souborů, pak stiskněte <b>Uložit vše</b> nebo <kbd>Ctrl+S</kbd>:</p>
+<ul>
+<li>Soubory otevřené v kartě přijmou úpravy jako jeden krok zpět a uloží se.</li>
+<li>Neotevřené soubory se změní na disku a zachovají si kódování a konce řádků.</li>
+<li>Pokud se od hledání nad úryvkem přidaly nebo ubraly řádky, úprava přesto dopadne na správné řádky. Pokud se změnily vlastní řádky úryvku, soubor se nechá být a jeho úpravy zůstanou v panelu.</li>
+</ul>
+<p>Kliknutím na cestu souboru ho otevřete na prvním nálezu. <b>Zahodit úpravy</b> vrátí úryvky a <b>Zpět na výsledky</b> se vrátí k seznamu.</p>
 
 <h2>Používají ho i jazykové servery</h2>
-<p>Příkazy <a href="/docs/code/language-servers/">jazykových serverů</a> jako <b>Find All References</b>, <b>Go to Implementation</b> a <b>Show Problems</b> vypisují své výsledky do stejného panelu, takže pro ně fungují stejné klávesy i menu.</p>
+<p>Příkazy jako <b>Najít všechny odkazy</b>, <b>Přejít na implementaci</b> a <b>Zobrazit problémy</b> <a href="/docs/code/language-servers/">jazykových serverů</a> vypisují výsledky do téhož panelu, takže pro ně platí stejné klávesy i menu.</p>
+<p><b>Najít všechny odkazy</b> a <b>Zobrazit problémy</b> se otevírají rovnou jako upravitelné úryvky, jak je ukazuje Zed: každé místo se dvěma řádky okolo, připravené k úpravě a uložení, jak je popsáno výše. Číslo řádku každého problému má jeho barvu, rozsah je podtržený a zpráva se zobrazuje pod úryvkem; kliknutím na zprávu tam přejdete. <b>Zpět na výsledky</b> ukáže prostý seznam. Pokud se upravují jiné výsledky s neuloženými změnami, zůstanou vpředu a nový seznam se jen přidá do panelu.</p>
 
 <h2>Nastavení a ukotvení</h2>
 <p><b>Volby &gt; Vyhledávání</b> umí zobrazit jen jeden záznam na řádek, i když má řádek více shod. Stejně jako ostatní panely můžete panel Výsledky vyhledávání přetáhnout na jinou stranu okna nebo ho nechat plovoucí; viz <a href="/docs/files/workspace-and-projects/">Pracovní plocha a projekty</a>.</p>

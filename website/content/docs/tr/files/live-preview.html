@@ -1,0 +1,45 @@
+<!--
+title: Web sayfaları için canlı önizleme
+nav: Web sayfaları için canlı önizleme
+seo: HTML'nin tarayıcıda canlı önizlemesi
+description: NotepadEX'te yazdıkça, kaydetmeden önce HTML sayfasının CSS ve JavaScript'iyle tarayıcınızda güncellendiğini görün; telefonunuzda da açın.
+-->
+<p><b>Görünüm &gt; Tarayıcıda Canlı Önizleme</b> düzenlediğiniz HTML sayfasını tarayıcınızda açar ve siz yazdıkça, kaydetmeden önce günceller. Stil sayfaları, betikler ve resimlerdeki değişiklikler de, başka bir program yapsa bile, görünür.</p>
+
+<h2 id="start">Sayfayı gösterme</h2>
+<ol class="steps" data-howto="HTML sayfasını tarayıcıda canlı önizleyin">
+<li>Kaydedilmiş bir HTML dosyası (<code>.html</code> ya da <code>.htm</code>) açın.</li>
+<li><b>Görünüm &gt; Tarayıcıda Canlı Önizleme</b> seçin ya da <a href="/docs/customize/title-bar-and-palette/">komut paletinden</a> (<kbd>Ctrl+Shift+P</kbd>) çalıştırın. Sayfa varsayılan tarayıcınızda açılır.</li>
+<li>Sayfayı ya da kullandığı bir stil sayfasını veya betiği düzenleyip tarayıcıyı izleyin.</li>
+</ol>
+<p>Küçük bir pencerede adres, başka bir tarayıcı için kopyalanacak bağlantı ve <b>Önizlemeyi Durdur</b> bulunur. Pencereyi kapattığınızda önizleme, siz durdurana ya da NotepadEX'i kapatana kadar sürer.</p>
+<p>Sayfanın nasıl güncelleneceği neyi değiştirdiğinize bağlıdır:</p>
+<ul>
+<li><b>Stil sayfaları</b> hemen değiştirilir. Sayfa yerini ve içine yazdıklarınızı korur.</li>
+<li><b>Betiksiz sayfalar</b> da yerinde değişir.</li>
+<li><b>Betikler, resimler ve betikli sayfalar</b>, yazmanızdaki kısa bir aradan sonra sayfayı yeniden yükler.</li>
+</ul>
+<p><b>Görünüm &gt; Şimdiki Dosyayı İçinde Göster</b> Notepad++'taki gibi çalışır: kaydedilmiş dosyanın kendisini güncellemesiz açar. NotepadEX Chrome'unuzu bulamazsa programını <b>Ayarlar &gt; Tercihler &gt; Tümleştirmeler</b> içinde seçin.</p>
+
+<h2 id="folder">Üst klasördeki dosyalar</h2>
+<p>Tarayıcı, sayfanın kendi klasöründeki ve içindeki klasörlerdeki dosyaları alır. Sayfa <code>../style.css</code> gibi üst klasörden bir şey kullanıyorsa pencere onu <b>Not in this folder</b> altında listeler. <b>Klasör</b> yanındaki <b>...</b> düğmesine tıklayıp her şeyi içeren klasörü seçin.</p>
+
+<h2 id="phone">Telefonunuzda açma</h2>
+<ol>
+<li>Telefonu bilgisayarınızla aynı ağa bağlayın.</li>
+<li>Önizleme penceresinde <b>Ağımdaki telefonların ve diğer cihazların açmasına izin ver</b> seçeneğini açın.</li>
+<li>Kodu telefonun kamerasıyla tarayın. Windows güvenlik duvarını sorarsa NotepadEX'e özel ağlarda izin verin.</li>
+</ol>
+<p>Telefon hiçbir şey bulamazsa ve pencere birkaç adres sunuyorsa başka birini seçin. Bazı konuk ağları cihazları ayrı tutar; orada çalışmaz.</p>
+<p>Bu başlangıçta kapalıdır ve her yeni önizlemede yeniden kapanır. Açıkken bağlantısı olan herkes klasördeki dosyaları açabilir. Bağlantı şifreli değildir; yalnızca güvendiğiniz ağlarda kullanın.</p>
+
+<h2 id="safety">Başkalarının erişebildikleri</h2>
+<ul>
+<li>Başka cihazları içeri almadıkça yalnızca bu bilgisayardaki tarayıcılar bağlanabilir.</li>
+<li>Sayfa yalnızca NotepadEX'in verdiği bağlantıyla açılır. Diğer programlar, bilgisayarın diğer kullanıcıları ve diğer web siteleri reddedilir.</li>
+<li><code>.env</code> ve <code>.git</code> gibi gizli dosyalar, klasör dışındaki dosyalar ve dosya listeleri asla gönderilmez.</li>
+<li>Sayfanın kendi betikleri, adlarını biliyorsa klasördeki diğer dosyaları okuyabilir. Yalnızca güvendiğiniz sayfaları önizleyin ve İndirilenler gibi özel dosyalarla dolu bir klasörden değil.</li>
+</ul>
+
+<h2 id="limits">Yapmadıkları</h2>
+<p>Önizleme dosyaları gösterir. PHP ya da başka sunucu programı çalıştırmaz ve bir şey gönderen formlar yanıt almaz. SFTP ile açılan sunucudaki sayfalar ve parola korumalı dosyalar önizlenemez. Web uygulamasında canlı önizleme yoktur, çünkü tarayıcı sayfası sunucu olamaz.</p>

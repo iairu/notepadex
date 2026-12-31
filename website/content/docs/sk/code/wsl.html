@@ -19,8 +19,11 @@ description: Používajte NotepadEX na Windowse so súbormi vo WSL: otvárajte i
 <h2>Jazykové servery</h2>
 <p>Súbor vnútri distribúcie dostane jazykové servery nainštalované <i>v tejto distribúcii</i>, spustené v nej s <code>PATH</code> vášho prihlasovacieho shellu, takže sa nájdu <code>~/.cargo/bin</code>, <code>~/go/bin</code> aj Node z nvm. Cesty k súborom sa prekladajú oboma smermi. Keď server chýba, stavový riadok povie, čo treba v distribúcii nainštalovať; vlastné stiahnuté servery NotepadEX sú programy pre Windows, preto sa tam nepoužívajú.</p>
 
+<h2>Ladenie a testy</h2>
+<p>Pri projekte vnútri distribúcie beží <a href="/docs/code/debugger/#elsewhere">debugger</a> aj váš program v distribúcii a <a href="/docs/code/test-explorer/">Test Explorer</a> spúšťa a ladí testy projektu nástrojmi tam nainštalovanými.</p>
+
 <h2>Terminál</h2>
 <ul>
-<li><b>Zobraziť &gt; Terminal &gt; New WSL Terminal</b> otvorí shell predvolenej distribúcie v aktuálnom priečinku; paleta príkazov má <b>New WSL Terminal (&lt;distro&gt;)</b> pre každú nainštalovanú distribúciu.</li>
+<li><b>Zobraziť &gt; Terminál &gt; Nový terminál WSL</b> otvorí shell predvolenej distribúcie v aktuálnom priečinku; paleta príkazov má <b>New WSL Terminal (&lt;distro&gt;)</b> pre každú nainštalovanú distribúciu.</li>
 <li>Terminál otvorený pre priečinok vnútri distribúcie je shell tejto distribúcie v danom priečinku.</li>
 </ul>

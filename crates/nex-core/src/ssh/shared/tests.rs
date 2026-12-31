@@ -28,11 +28,28 @@ fn helper(shell: &[&str]) -> Option<Arc<Connection>> {
     if !there.is_ok_and(|o| o.status.success()) {
         return None;
     }
+    // With BusyBox, all its programs are its own, as on Alpine Linux. (Some
+    // systems build it to take those of the PATH.)
+    let mut path = std::env::var_os("PATH").unwrap_or_default();
+    if shell[0] == "busybox" {
+        static ITS_OWN: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+        let programs = ITS_OWN.get_or_init(|| {
+            let dir = std::env::temp_dir().join(format!("nex-busybox-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let mut install = std::process::Command::new("busybox");
+            install.args(["--install", "-s"]).arg(&dir);
+            assert!(install.status().unwrap().success());
+            dir
+        });
+        let all = std::iter::once(programs.clone()).chain(std::env::split_paths(&path));
+        path = std::env::join_paths(all).unwrap();
+    }
     let mut child = std::process::Command::new("/bin/sh")
         .args(["-c", "cat | \"$@\"", "sh"])
         .args(shell)
         .args(["-c", HELPER])
         .env("SHELL", "/bin/sh")
+        .env("PATH", path)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -138,6 +155,8 @@ fn finds_changed_files() {
         std::fs::create_dir_all(dir.join(d)).unwrap();
     }
     std::fs::write(dir.join("old.txt"), "1").unwrap();
+    // (BusyBox also names what changed in the second before)
+    std::thread::sleep(Duration::from_secs(2));
     for c in shells() {
         let (tx, rx) = channel();
         let list = format!("{}\n", dir.display());

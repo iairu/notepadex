@@ -2,7 +2,7 @@
 title: Quebra de linha, dobramento e exibição
 nav: Quebra, dobramento e símbolos
 seo: Quebra de linha, dobramento e símbolos visíveis
-description: Quebre linhas longas, dobre blocos de código, mostre espaços, tabulações e fins de linha, use zoom, tela inteira e o modo sem distração.
+description: Quebre linhas longas no NotepadEX, recolha blocos, mostre espaços, tabulações e quebras de linha, dê zoom e use tela inteira, Post-It e modo zen.
 -->
 <p>Estas configurações mudam como um documento é mostrado, e não o texto dele: quebrar linhas longas, dobrar blocos para tirá-los da vista, mostrar caracteres invisíveis e ajustar a janela ao trabalho.</p>
 
@@ -11,7 +11,8 @@ description: Quebre linhas longas, dobre blocos de código, mostre espaços, tab
 <ul>
 <li><b>Preferências &gt; Edição 1 &gt; Quebra de linha</b> define onde começam as fileiras quebradas: na borda esquerda (<b>Padrão</b>), sob o início do texto (<b>Alinhado</b>) ou um nível de indentação adiante (<b>Indentado</b>).</li>
 <li><b>Visualizar &gt; Mostrar Símbolo &gt; Mostrar símbolo de quebra de linha</b> marca as fileiras que continuam uma linha.</li>
-<li><b>Preferências &gt; Edição 1 &gt; Enable word wrap by default for each document</b> a ativa em cada nova aba.</li>
+<li><b>Preferências &gt; Edição 1 &gt; Ativar por padrão a quebra automática de linha em cada documento</b> a ativa em cada nova aba.</li>
+<li><b>Visualizar &gt; Coluna da quebra de linha</b> quebra as linhas em uma coluna à sua escolha, em vez da borda da janela. <b>Centralizar texto quebrado</b> ali coloca o texto no meio da janela: as linhas mantêm o comprimento, e os números de linha ficam à esquerda.</li>
 </ul>
 <p>Para quebrar as linhas no próprio arquivo, selecione-as e use <b>Editar &gt; Operações com linhas &gt; Dividir linhas</b> (<kbd>Ctrl+I</kbd>).</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Um documento cujo parágrafo longo e cuja chamada de função longa são quebrados na borda da janela, com as fileiras quebradas indentadas"><figcaption>Quebra de linha com a configuração Indentado.</figcaption></figure>
@@ -39,22 +40,29 @@ description: Quebre linhas longas, dobre blocos de código, mostre espaços, tab
 <tr><td>Expandir nível 1 a 8</td><td><kbd>Alt+Shift+1</kbd> a <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>As dobras vêm das chaves em linguagens parecidas com C, das tags em HTML e XML, das palavras de dobramento de uma <a href="/docs/code/user-defined-languages/">Linguagem definida pelo usuário</a>, da indentação em Python e YAML e do servidor de linguagem quando há um rodando. <b>Preferências &gt; Margens e borda &gt; Estilo da margem para expansão</b> escolhe a aparência das caixas: simples, seta, árvore de círculos ou árvore de caixas.</p>
+<p>Cada linguagem recolhe pelos próprios blocos: chaves em linguagens do tipo C e em JSON; <code>begin</code>/<code>end</code> e similares em Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, scripts de shell e CMake; <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> e afins no Visual Basic, AutoIt e nos outros BASICs e em Fortran; tags em HTML e XML (com as chaves dos scripts e estilos); seções em arquivos INI, TOML e de registro e em diffs; indentação em Python, YAML e Nim; e as palavras-chave de recolhimento de uma <a href="/docs/code/user-defined-languages/">linguagem definida pelo usuário</a>. Os intervalos de recolhimento de um servidor de linguagem assumem enquanto ele está em execução.</p>
+<p>Em todas as linguagens, comentários que ocupam várias linhas são recolhidos, assim como sequências de duas ou mais linhas de comentário, blocos de pré-processador (<code>#if</code> ... <code>#endif</code>) e regiões marcadas em comentários: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> ou <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
+<p><b>Preferências &gt; Margens e borda &gt; Estilo da margem para expansão</b> escolhe a aparência da margem: simples, seta, árvore de círculos ou árvore de caixas. Os estilos de árvore desenham uma linha ao longo de cada bloco aberto, com um canto onde ele termina. Os marcadores do bloco em que o cursor está recebem a cor <b>Recolhimento ativo</b> do Configurador de estilos, os outros as cores <b>Recolher</b>.</p>
 
 <h2>Zoom</h2>
-<p><kbd>Ctrl</kbd> com a roda do mouse, <kbd>Ctrl+Plus</kbd> e <kbd>Ctrl+Minus</kbd> aumentam e diminuem o zoom do texto; <kbd>Ctrl+0</kbd> (<b>Visualizar &gt; Zoom &gt; Restaurar o zoom padrão</b>) volta ao normal. <b>Sincronizar entre Visualizações</b> aplica o zoom às duas visualizações juntas. O tamanho base do texto é o tamanho da fonte do <b>Estilo padrão</b> no <a href="/docs/customize/dark-mode-and-styles/">Configurador de estilos</a>.</p>
+<p><kbd>Ctrl</kbd> com a roda do mouse, <kbd>Ctrl+Plus</kbd> e <kbd>Ctrl+Minus</kbd> aumentam e diminuem o zoom do texto; <kbd>Ctrl+0</kbd> (<b>Visualizar &gt; Zoom &gt; Restaurar o zoom padrão</b>) volta ao padrão. No macOS, é <kbd>Cmd</kbd> com cada um deles. <b>Sincronizar entre Visualizações</b> dá zoom nas duas visões juntas. O tamanho base do texto é o tamanho de fonte de <b>Default Style</b> no <a href="/docs/customize/dark-mode-and-styles/">Configurador de estilos</a>.</p>
+<p><b>Visualizar &gt; Zoom da interface</b> aumenta ou diminui todo o resto: menus, barra de ferramentas, abas, painéis, caixas de diálogo e barra de status, de 50% a 300%. O texto mantém o tamanho. As teclas são <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> e, para voltar a 100%, <kbd>Ctrl+Alt+Home</kbd>. Os dois zooms são lembrados.</p>
 
-<h2>Modos da janela</h2>
+<h2 id="window-modes">Modos da janela</h2>
 <table>
 <thead><tr><th>Modo</th><th>Teclas</th><th>O que faz</th></tr></thead>
 <tbody>
 <tr><td>Modo Tela Inteira</td><td><kbd>F11</kbd></td><td>Ocupa a tela inteira e oculta a barra de título</td></tr>
 <tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Oculta a barra de título, o menu, a barra de ferramentas, a barra de abas e a barra de status: sobra só o texto, como um bilhete adesivo</td></tr>
-<tr><td>Modo sem distração</td><td></td><td>Tela inteira com o texto em uma coluna no meio; a largura é definida em <b>Preferências &gt; Margens e borda &gt; Padding</b></td></tr>
+<tr><td>Modo sem distração</td><td></td><td>Tela inteira com o texto em uma coluna no meio; a largura é definida em <b>Preferências &gt; Margens e borda &gt; Exibir linha vertical</b></td></tr>
+<tr><td>Modo Zen</td><td><kbd>Shift+F11</kbd></td><td>Tela inteira só com o texto, na mesma coluna: sem barras, painéis, números de linha, outras margens nem barra de rolagem</td></tr>
+<tr><td>Modo máquina de escrever</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>Mantém a linha que você digita no meio da janela e move o texto</td></tr>
 <tr><td>Manter sobre as outras janelas</td><td></td><td>Mantém o NotepadEX acima das outras janelas</td></tr>
 </tbody>
 </table>
-<p>Pressione a mesma tecla, ou <kbd>Esc</kbd> no modo sem distração, para voltar.</p>
+<p>Pressione a mesma tecla para voltar. <kbd>Esc</kbd> pressionado duas vezes também sai do Modo Zen, exceto com as teclas do Vim ou do Helix, que o usam para si.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="Um conto em uma coluna no meio de uma janela vazia, sem barras, números de linha ou painéis"><figcaption>Modo Zen e Modo máquina de escrever juntos.</figcaption></figure>
+<p>O Modo Zen e o Modo máquina de escrever funcionam sozinhos ou juntos. Os painéis que estavam abertos voltam quando você sai do Modo Zen, e a <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>) executa qualquer comando enquanto os menus estão ocultos. No Modo máquina de escrever, a linha em que você clica vai para o meio na hora. A roda rola para longe dela, e a próxima tecla ou clique a traz de volta.</p>
 
 <h2>Mapa do documento e resumo</h2>
 <p><b>Visualizar &gt; Mapa do documento</b> mostra o documento inteiro em miniatura ao lado do texto, com a parte visível contornada; clique ou arraste nele para rolar. <b>Visualizar &gt; Informações sobre o arquivo</b> conta os caracteres, palavras, linhas e bytes do documento e da seleção.</p>

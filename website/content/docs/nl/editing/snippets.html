@@ -1,0 +1,55 @@
+<!--
+title: Snippets
+seo: Fragmenten: tekstblokken uit een kort woord
+description: Typ een kort woord, druk op Tab en krijg een heel tekstblok met invulplekken. Maak fragmenten voor alle bestanden of één taal, of gebruik die van Zed.
+-->
+<p>Een fragment is een tekstblok achter een kort woord: een functie, een e-mailantwoord, een tabel. Typ het woord, druk op <kbd>Tab</kbd>, en het blok neemt de plaats in. <kbd>Tab</kbd> gaat daarna van de ene invulplek naar de volgende.</p>
+<figure><img src="/docs-img/snippets.webp" alt="Het venster Snippets met links de lijst met fragmenten en rechts het korte woord, de naam, de taal en de tekst van een ervan"><figcaption>Settings &gt; Snippets.</figcaption></figure>
+
+<h2>Een fragment maken</h2>
+<ol>
+<li>Open <b>Instellingen &gt; Snippets...</b> en druk op <b>Nieuw</b>. Is er tekst in het document geselecteerd, dan begint het fragment daarmee.</li>
+<li>Typ een <b>Kort woord</b>, of meerdere gescheiden door komma's.</li>
+<li>Kies een <b>Syntaxis</b>, of <b>Alle syntaxissen</b>. Een nieuw fragment is voor de taal van het document.</li>
+<li>Schrijf de <b>Tekst</b>. Selecteer er een deel van en druk op <b>Plaats toevoegen</b> om er een invulplek van te maken, en druk op <b>Einde toevoegen</b> waar de cursor moet eindigen.</li>
+</ol>
+<p>Wijzigingen worden opgeslagen terwijl je ze maakt. <b>Importeren...</b> voegt de fragmenten van een fragmentbestand van VS Code of Zed toe; het zit niet in de web-app.</p>
+
+<h2>Het invoegen</h2>
+<table>
+<thead><tr><th>Toets</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> na een kort woord</td><td>Voegt het fragment in, ingesprongen zoals de regel waarop het staat</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>Gaat naar de volgende plek, en ten slotte naar het einde</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Gaat terug naar de vorige plek</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Verlaat het fragment; de cursor buiten de plekken verplaatsen doet dat ook</td></tr>
+</tbody>
+</table>
+<p>Eén keer <b>Ongedaan maken</b> haalt het hele blok terug. Fragmenten staan ook in de <a href="/docs/editing/auto-completion/">aanvullijst</a> en, als <b>Snippet: name</b>, in het opdrachtenpalet, dat er een rond de geselecteerde tekst kan zetten.</p>
+<p>Overal elders doet <kbd>Tab</kbd> wat het eerder deed. Is de aanvullijst open, dan neemt <kbd>Tab</kbd> een item waar je met de pijltoetsen naartoe bent gegaan. Zo niet, dan wordt een compleet kort woord zijn fragment. Een bij de cursor getoonde AI-aanvulling gaat voor.</p>
+<p>Hebben meerdere fragmenten hetzelfde woord, dan gaat dat van jou vóór dat van een extensie, en dat voor de taal vóór dat voor alle.</p>
+
+<h2 id="text">Wat de tekst kan bevatten</h2>
+<table>
+<thead><tr><th>Write</th><th>Om dit te krijgen</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Invulplekken, in deze volgorde</td></tr>
+<tr><td><code>${1:name}</code></td><td>Een plek met een tekst om te behouden of te overschrijven</td></tr>
+<tr><td><code>$1</code> nogmaals</td><td>Wat in de eerste wordt getypt, herhaald terwijl je typt</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>Een plek met een lijst om uit te kiezen</td></tr>
+<tr><td><code>$0</code></td><td>Waar de cursor eindigt; zonder deze aan het eind</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>De bestandsnaam van het document, met en zonder extensie, de map en het pad</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>De tekst die was geselecteerd of op het klembord staat</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>De regel, het woord bij de cursor en het regelnummer vanaf 1 of vanaf 0</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>Datum en tijd in cijfers; ook <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, hun <code>_SHORT</code>-vormen, <code>$CURRENT_YEAR_SHORT</code> en <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>Een nieuwe identificatie, zes willekeurige cijfers, zes willekeurige hexadecimale cijfers</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>Een dollarteken, accolade of backslash zoals het is</td></tr>
+</tbody>
+</table>
+<p>Andere namen na een dollarteken, zoals <code>$this</code>, blijven zoals ze zijn. Bewerkingen van een waarde, zoals <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> in VS Code, worden weggelaten: de waarde zelf wordt ingevoegd.</p>
+
+<h2>Fragmenten van extensies</h2>
+<p><a href="/docs/extensions/zed-extensions/">Zed-extensies</a> kunnen fragmenten meebrengen, die op dezelfde manier werken zodra de extensie is geïnstalleerd. Het venster toont ze onder de naam van de extensie. <b>Kopiëren naar mijn snippets</b> maakt er een van jezelf die je kunt wijzigen.</p>
+
+<h2>Waar ze worden bewaard</h2>
+<p>In <code>snippets.json</code> in de instellingenmap, in het formaat van de <code>.code-snippets</code>-bestanden van VS Code. <a href="/docs/sync/settings-sync/">Instellingensynchronisatie</a> neemt ze mee met de sneltoetsen, en een back-up bevat ze ook. Alle profielen delen ze.</p>

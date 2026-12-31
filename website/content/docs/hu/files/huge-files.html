@@ -1,0 +1,25 @@
+<!--
+title: Óriási fájlok
+seo: Sok gigabájtos fájlok megnyitása
+description: Nyisson meg sok gigabájtos naplókat és memóriaképeket azonnal a NotepadEX-ben, keressen, szerkesszen és mentsen memóriába töltés nélkül.
+-->
+<p>Az 512 MB-os vagy nagyobb fájl azonnal megnyílik, és a lemezen marad. A NotepadEX csak a képernyőn lévő sorokat olvassa, és csak a módosításait tartja memóriában. A szöveg fölötti sáv ezt mutatja: <b>Huge file</b>.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="Hárommillió soros CSV-fájl fölötte a Huge file sávval, amelyben sorra ugrás mező, Find és Open in Editor gombok vannak"><figcaption>Óriási fájl, a szöveg fölötti sávval.</figcaption></figure>
+
+<h2>Ami működik</h2>
+<ul>
+<li>Görgetés bárhová, sorszámok, sortörés, kiemelés, egyszerre egy blokk összecsukása és <a href="/docs/files/monitoring/">figyelés</a>.</li>
+<li><b>Keresés</b> (<kbd>Ctrl+F</kbd>) kis- és nagybetű egyezéssel, egész szóval és reguláris kifejezéssel, a találatok számával.</li>
+<li><b>Csere</b> (<kbd>Ctrl+H</kbd>) és Replace All, gépelés, kivágás, másolás, beillesztés, visszavonás és ismétlés.</li>
+<li><b>Ugrás</b>: sor, innen <code>+n</code> vagy <code>-n</code> sor, vagy egy hely, például <code>50%</code>.</li>
+<li>Makrók rögzítése és lejátszása.</li>
+</ul>
+<p>A keresés, a Replace All és a mentés a háttérben fut, és megszakítható. A mentés új fájlt ír, ezért a lemezen helynek kell lennie.</p>
+
+<h2 id="after-a-crash">Összeomlás után</h2>
+<p>A NotepadEX minden mentetlen módosítást rögzít, ahogy végzi, titkosítva, mint a többi <a href="/docs/files/sessions-and-backup/#encryption">mentetlen szöveget</a>. Összeomlás vagy áramszünet után a következő indításkor visszahozza a módosításait, továbbra is mentetlenül, és visszavonhatja őket.</p>
+<p>A módosítások csak arra a fájlra illenek, amelyben készültek. Ha egy másik program a következő indítás előtt módosította a fájlt, a NotepadEX jelzi, és a beírt szöveget új dokumentumként nyitja meg. A fájl végéhez hozzáfűzött szöveg nem árt.</p>
+<p>A NotepadEX bezárásakor továbbra is rákérdez, menti-e az óriási fájlt.</p>
+
+<h2>A teljes fájl betöltése</h2>
+<p>Ami a teljes szöveget igényli, például az összes összecsukása és a bővítmények, az <b>Megnyitás a szerkesztőben</b> parancsot igényli. Ez a legfeljebb 2 GB-os fájlt minden funkcióval a memóriába tölti. A parancspaletta <b>Hatalmas fájl: megnyitás igény szerint / a szerkesztőben</b> parancsa mindkét irányba vált, kisebb fájloknál is.</p>

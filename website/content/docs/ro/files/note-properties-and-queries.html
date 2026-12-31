@@ -1,0 +1,64 @@
+<!--
+title: Proprietăți de notițe și interogări
+seo: Proprietăți de notițe, Dataview și Bases
+description: Editează front matter-ul notițelor Markdown ca câmpuri în NotepadEX și arată tabele, liste și carduri live cu interogări Dataview sau Obsidian Bases.
+-->
+<p>Notițele pot avea <b>proprietăți</b>: o stare, un termen, etichete, o notă. NotepadEX le editează ca pe câmpuri, iar o <b>interogare</b> într-o notiță arată live un tabel, o listă sau carduri cu notițele ale căror proprietăți, etichete, linkuri sau folder se potrivesc. Fișierele rămân Markdown simplu, iar interogările scrise pentru Dataview și Bases din Obsidian funcționează de obicei ca atare.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="O notiță cu lista de lectură în editor și previzualizarea ei cu un tabel de cărți grupate după stare"><figcaption>O interogare într-o notiță și tabelul pe care îl arată în previzualizarea Markdown.</figcaption></figure>
+
+<h2 id="properties">Editează proprietățile ca câmpuri</h2>
+<p>Alege <b>Afișare &gt; Proprietăți</b>. Panoul arată front matter-ul notiței curente, blocul dintre două linii <code>---</code> de la început:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Scrie un nume la <b>Adaugă o proprietate</b> sau alege unul folosit de alte notițe. O notiță fără front matter primește unul.</li>
+<li>Butonul din fața unei proprietăți îi schimbă tipul (text, listă, număr, casetă de bifat, dată, dată și oră), o mută sau o elimină.</li>
+<li>Săgeata de lângă un câmp oferă valorile pe care le au alte notițe sau un calendar pentru o dată.</li>
+<li>Fiecare modificare e un pas pe care îl poți anula și se schimbă doar liniile acelei proprietăți. YAML-ul imbricat e afișat, dar editat doar în text.</li>
+</ul>
+
+<h2 id="queries">Arată notițe cu o interogare</h2>
+<p>Pune un bloc <code>dataview</code> într-o notiță Markdown sau rulează <b>Note: Inserează o interogare</b> din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> și deschide <b>Afișare &gt; Previzualizare Markdown</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li><code>TABLE</code>, <code>LIST</code> sau <code>CARDS</code> vine primul, cu proprietățile de afișat. <code>WITHOUT ID</code> omite coloana cu notița.</li>
+<li><code>FROM</code> primește o <code>#tag</code>, un <code>"folder"</code> sau o <code>[[note]]</code> pentru notițele care trimit la ea, unite cu <code>AND</code> și <code>OR</code>; un <code>-</code> în față omite notițe.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> și <code>LIMIT</code> funcționează ca în Dataview. Grupată după o listă, cum ar fi <code>file.tags</code>, o notiță apare sub fiecare element.</li>
+<li>Fiecare notiță are și <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> și <code>file.inlinks</code>.</li>
+</ul>
+<p>Un bloc <code>query</code> primește și o căutare ca în panoul Tags, cum ar fi <code>#book status:reading</code>, și arată o listă.</p>
+<p>Notițele sunt cele din folderele deschise în <a href="/docs/files/workspace-and-projects/">Explorer</a> și documentele deschise. Rezultatul se actualizează în timp ce scrii și preia modificările de pe disc în circa zece secunde. Aplicația web citește și ea folderele deschise în ea.</p>
+
+<h2 id="edit">Lucrează în rezultat</h2>
+<ul>
+<li>Clic pe o notiță ca să o deschizi și pe o etichetă ca să o cauți.</li>
+<li>Clic pe numele unei coloane pentru sortare; din nou pentru ordinea inversă și încă o dată pentru cea a interogării.</li>
+<li>Dublu clic pe o proprietate ca să o editezi sau bifează caseta ei. Notița se modifică în fila ei când e deschisă; altfel <b>fișierul ei se salvează imediat</b>.</li>
+<li>Butonul <b>…</b> copiază rezultatul ca tabel Markdown sau CSV.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>Un fișier <code>.base</code> sau un bloc <code>base</code> într-o notiță își arată vederile în previzualizarea Markdown: tabele, liste și carduri cu imagini, cu filtrele, formulele, sortarea și grupurile lor.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Ce nu există încă</h2>
+<p>Interogările <code>TASK</code> și <code>CALENDAR</code> din Dataview, câmpurile în linie <code>key:: value</code>, interogările JavaScript și funcțiile care primesc o funcție, precum <code>filter</code> și <code>map</code>, nu sunt suportate. Rezumatele din Bases sunt omise, iar vederile lor de hartă apar ca tabele.</p>

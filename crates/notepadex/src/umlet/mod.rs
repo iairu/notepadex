@@ -342,6 +342,35 @@ fn active_index(app: &App) -> Option<usize> {
         .then(|| crate::views::document_index(app, app.active.min(app.tabs.len() - 1)))
 }
 
+/// How tab `index` shows its diagram, for a screen reader. The elements
+/// are named as `nex-redraw` names them.
+pub fn surface(app: &App, index: usize) -> Option<crate::a11y_board::Surface> {
+    let view = app.umlet.views.get(&app.tabs[index].id)?;
+    Some(crate::a11y_board::Surface {
+        area: view.area,
+        origin: view.at().origin,
+        zoom: view.zoom,
+        chosen: view
+            .selected
+            .iter()
+            .map(|i| (format!("e{i}"), None))
+            .collect(),
+    })
+}
+
+/// Selects the first of `ids` that there is, and moves the diagram by `by`.
+pub fn choose(app: &mut App, index: usize, ids: &[String], by: egui::Vec2) {
+    let Some(view) = app.umlet.views.get_mut(&app.tabs[index].id) else {
+        return;
+    };
+    let count = view.diagram.as_ref().map_or(0, |d| d.elements.len());
+    let mut numbers = ids
+        .iter()
+        .filter_map(|id| id.strip_prefix('e')?.parse().ok());
+    view.selected = numbers.find(|i| *i < count).into_iter().collect();
+    view.pan += by;
+}
+
 /// Whether the active tab shows a diagram.
 pub fn active(app: &App) -> bool {
     active_index(app).is_some_and(|i| shows(app, i))
@@ -619,7 +648,7 @@ fn act(app: &mut App, ctx: &egui::Context, index: usize, view: &mut View, id: i3
                 app.notify(ctx, "Select the elements to add to the palette first");
             } else if let Ok(d) = &view.diagram {
                 let note = match app.umlet.side.add_own(&d.part(&ids).elements) {
-                    Ok(()) => format!("Added to {}", side::OWN),
+                    Ok(()) => crate::said!("Added to {}", side::OWN),
                     Err(e) => e,
                 };
                 app.notify(ctx, note);
@@ -723,7 +752,7 @@ pub fn save_bytes(
             return;
         };
         match nex_core::safe_write::write(&path, bytes) {
-            Ok(()) => app.notify(ctx, format!("Exported to {}", path.display())),
+            Ok(()) => app.notify(ctx, crate::said!("Exported to {}", path.display())),
             Err(e) => app
                 .dialogs
                 .message("Export", format!("{}: {e}", path.display())),
@@ -734,7 +763,7 @@ pub fn save_bytes(
         // the browser asks for no type
         let _ = kind;
         crate::platform::download(&name, bytes);
-        app.notify(ctx, format!("Downloaded {name}"));
+        app.notify(ctx, crate::said!("Downloaded {name}"));
     }
 }
 

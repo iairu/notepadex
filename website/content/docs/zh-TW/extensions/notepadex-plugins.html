@@ -1,0 +1,41 @@
+<!--
+title: NotepadEX 外掛程式
+seo: 在所有平台執行的 NotepadEX 外掛程式
+description: 安裝 NotepadEX 自己的外掛程式：它們在 Windows、macOS、Linux 和網頁版的沙箱中執行，由你決定每個外掛程式能做什麼，也可以用 Rust 撰寫自己的。
+-->
+<p>NotepadEX 外掛程式是一個 <code>.wasm</code> 檔案，可在 Windows、macOS、Linux 和網頁版上執行。它能新增命令、選單項目、面板、編輯器中的標記和設定。它在沙箱中執行，且只能做你允許的事。</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="NotepadEX Plugins 視窗，含 Install Plugin、Install the Sample、Reload 和 Write a Plugin 按鈕"><figcaption>安裝第一個外掛程式前的 NotepadEX Plugins 視窗。</figcaption></figure>
+
+<h2>安裝外掛程式</h2>
+<ol class="steps">
+<li>選擇 <b>外掛 &gt; NotepadEX 外掛...</b> 並按 <b>安裝外掛...</b>。</li>
+<li>挑選 <code>.wasm</code> 檔案。NotepadEX 會顯示該外掛程式要求什麼。</li>
+<li>取消勾選你不想給的權限，然後按 <b>允許並開啟</b>。在此之前外掛程式不會執行任何東西。</li>
+</ol>
+<p><b>安裝範例</b> 安裝 TODO Lens，它會醒目提示 TODO 和 FIXME 並列在面板中。</p>
+
+<h2>權限</h2>
+<table>
+<thead><tr><th>權限</th><th>外掛程式可以做什麼</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>讀取開啟中的文件，但絕不讀取受密碼保護的文件</td></tr>
+<tr><td><code>documents:write</code></td><td>變更開啟中的文件及建立新文件</td></tr>
+<tr><td><code>workspace:read</code></td><td>列出及讀取檔案總管資料夾中的檔案</td></tr>
+<tr><td><code>workspace:write</code></td><td>在那裡建立及覆寫檔案</td></tr>
+</tbody>
+</table>
+<p>之後可在同一視窗中變更。要求更多權限的更新會再次等待你回覆。該視窗還有每個外掛程式的設定和記錄，並可關閉或移除它。</p>
+
+<h2>撰寫外掛程式</h2>
+<p>外掛程式以 Rust 和 <code>nex-plugin</code> 函式庫撰寫。讓選取文字變大聲的命令短到如此：</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">外掛程式指南</a>逐步帶你完成第一個外掛程式，並列出外掛程式可使用的一切。</p>
+
+<h2>其他種類的附加元件</h2>
+<p>NotepadEX 也在 Windows 上支援 <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ 外掛程式</a>，在桌面版支援 <a href="/docs/extensions/zed-extensions/">Zed 擴充功能</a>。</p>

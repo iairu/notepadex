@@ -1,0 +1,126 @@
+<!--
+title: Lua betikleri
+seo: NotepadEX'i Lua betikleriyle otomatikleştirin
+description: NotepadEX'te belge düzenleyen, menü komutu çalıştıran, olaylara tepki veren Lua betikleri yazın, betik konsolunda deneyin ve kısayola atayın.
+-->
+<p>NotepadEX'te, bir <a href="/docs/editing/macros/">makro</a> ya da bul ve değiştir için fazla gelen düzenlemelere yönelik Lua 5.4 betik dili yerleşiktir. Betik belgeleri okuyup değiştirir, her menü komutunu çalıştırır, size sorular sorar ve bir dosya açıldığında, değiştiğinde ya da kaydedildiğinde tepki verebilir. Notepad++'taki PythonScript ve LuaScript eklentilerinin yaptığını Windows, macOS ve Linux'ta, hiçbir şey kurmadan yapar.</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="Düzenleyicide satırları uzunluğa göre sıralayan bir Lua betiği, altında çıktı, yazılmış bir satır ve bir hata olan Script Console"><figcaption>Bir betik ve Script Console.</figcaption></figure>
+<div class="callout"><p>Betikler masaüstü programını gerektirir. Sizin haklarınızla çalışırlar ve her program gibi dosyalarınızı okuyup değiştirebilirler: yalnızca güvendiğiniz betikleri çalıştırın.</p></div>
+
+<h2>Betik yazma ve çalıştırma</h2>
+<ol class="steps" data-howto="NotepadEX'te bir Lua betiği yazın">
+<li><b>Eklentiler &gt; Lua Betikleri &gt; Yeni Betik...</b> seçip bir ad verin. Seçili metni büyük harfe çeviren küçük bir betikle açılır.</li>
+<li>Değiştirin ve denemek için aynı menüden <b>Şimdiki Belgeyi Betik Olarak Çalıştır</b> seçin. Kaydedilmiş olsun olmasın, açık her belge bu şekilde çalıştırılabilir.</li>
+<li>Kaydedin. Artık <b>Eklentiler &gt; Lua Betikleri</b> içinde ve <a href="/docs/customize/title-bar-and-palette/">komut paletinde</a> (<kbd>Ctrl+Shift+P</kbd>) listelenir.</li>
+</ol>
+<p>Betiğin bir belgede değiştirdiği her şey tek adımdır: <kbd>Ctrl+Z</kbd> hepsini geri alır. <b>Örnek Betikleri Ekle</b> menüye öğrenmek için birkaç betik koyar.</p>
+<p>Betikler, ayarlar klasörünün <code>scripts</code> dizinindeki <code>.lua</code> dosyalarıdır; <b>Betikler Klasörünü Aç</b> onu açar. İçindeki bir klasör alt menü olur. <code>scripts/lib</code> içindeki dosyalar listelenmez: betiklerin <code>require</code> ile yüklediği modüllerdir.</p>
+
+<h2>Betiği kısayola atama</h2>
+<p><b>Eklentiler &gt; Lua Betikleri &gt; Kısayolu Değiştir...</b> ya da <b>Ayarlar &gt; Kısayol Eşleyici</b> içindeki <b>Eklenti komutları</b> sekmesini seçip betiğe çift tıklayın. Daha fazlası <a href="/docs/customize/keyboard-shortcuts/">Klavye kısayolları</a> sayfasında.</p>
+
+<h2>Betik konsolu</h2>
+<p><b>Eklentiler &gt; Lua Betikleri &gt; Betik Konsolunu Göster</b>, betiklerin <code>print</code> çıktısını ve hatalarını gösterir: satırına gitmek için bir hataya tıklayın. Alttaki satıra Lua yazıp çalıştırmak için <kbd>Enter</kbd> tuşuna basın; bir ifadenin değeri yazdırılır ve <kbd>Up</kbd> önceki yazdığınız satırları getirir. <b>Durdur</b> çok uzun süren betiği sonlandırır.</p>
+
+<h2>Makroyu betiğe dönüştürme</h2>
+<p><b>Makrolar &gt; Makroyu Betiğe Dönüştür</b> kaydedilen ve kayıtlı makroları listeler ve seçtiğinizi betik olarak açar. Adımları dilediğiniz gibi değiştirebileceğiniz şu tür satırlara dönüşür:</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>Olaylara tepki verme</h2>
+<p><code>startup.lua</code> betiği NotepadEX başladığında çalışır: oluşturmak için <b>Başlangıç Betiğini Düzenle</b> seçin. Bir şey olduğunda çalışacak fonksiyonların yeridir. Bu örnek, her Python dosyası kaydedildiğinde satır sonlarındaki boşlukları siler:</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>Fonksiyonlar betik bittikten sonra da kayıtlı kalır. Betiği yeniden çalıştırmak onları değiştirir, <b>Olay İşleyicilerini ve Zamanlayıcıları Kaldır</b> hepsini kaldırır; başarısız olan biri kaldırılır ve hatası konsolda gösterilir. NotepadEX'i <code>-noPlugin</code> ile başlatmak <code>startup.lua</code> dosyasını atlar.</p>
+<table>
+<thead><tr><th>Olay</th><th>Ne zaman</th><th>Fonksiyonun aldığı</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>Bir dosya açıldı ya da yeni belge oluşturuldu</td><td>belge</td></tr>
+<tr><td><code>close</code></td><td>Bir belge kapatıldı</td><td>adı</td></tr>
+<tr><td><code>activate</code></td><td>Başka bir sekme öne geldi</td><td>belge</td></tr>
+<tr><td><code>change</code></td><td>Etkin belgeyi değiştirdiniz</td><td>belge</td></tr>
+<tr><td><code>select</code></td><td>İmleç ya da seçim taşındı</td><td>belge, başlangıç, son</td></tr>
+<tr><td><code>char</code></td><td>Bir karakter yazıldı</td><td>belge, karakter</td></tr>
+<tr><td><code>beforesave</code></td><td>Belge kaydedilmeden hemen önce. Değişiklikleri de kaydedilir; iletişim kutusu gösteremez</td><td>belge</td></tr>
+<tr><td><code>save</code></td><td>Bir belge kaydedildi</td><td>belge</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX kapanıyor</td><td>hiçbir şey</td></tr>
+</tbody>
+</table>
+
+<h2>Başvuru: <code>npp</code></h2>
+<p><code>npp</code>, NotepadEX'in kendisidir. Fonksiyonları nokta ile çağrılır.</p>
+<table>
+<thead><tr><th>Fonksiyon</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>Bir menü komutunu yolu (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), Notepad++ adı (<code>"IDM_EDIT_UPPERCASE"</code>) ya da numarasıyla çalıştırır. Komut soluksa <code>false</code></td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td><code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code> gibi, Bul iletişim kutusunun bir düğmesine basar ve kutuyu olduğu gibi bırakır. <code>find</code> ya da <code>replace</code> bir şey bulamazsa <code>false</code></td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>Bir metni içeren komutların yolları</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>Etkin belge; hepsinin listesi</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>Bir dosya ya da yeni belge açar ve onu döndürür</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>Tüm belgeleri kaydeder</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>İleti gösterir</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>Evet ya da hayır sorar: <code>true</code> veya <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>Metin sorar; iptal edilirse <code>nil</code></td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>Listeden seçtirir: numarası ya da <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>Durum çubuğunda metin gösterir</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>Panodaki metin</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td><b>Çalıştır &gt; Çalıştır</b> gibi bir program başlatır</td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>İmleç belgenin sonuna gelene kadar fonksiyonu çalıştırır</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>Bekler; NotepadEX kullanılabilir kalır</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>Bir olayda fonksiyon çalıştırır</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>Fonksiyonu daha sonra bir kez ya da tekrar tekrar çalıştırır</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td><code>on</code>, <code>after</code> ya da <code>every</code> fonksiyonunun döndürdüğünü kaldırır</td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>Dil adları, Folder as Workspace klasörleri, ayarlar klasörü</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>Sürüm ve betik klasörü, metin olarak</td></tr>
+</tbody>
+</table>
+
+<h2>Başvuru: belgeler</h2>
+<p><code>editor</code>, o anda hangisi ise etkin belgedir. <code>npp.current()</code>, <code>npp.open()</code> ve olaylar size belirli bir belge verir. Fonksiyonlar iki nokta üst üste ile çağrılır ve ikisinde de aynıdır.</p>
+<p>Konumlar karakterleri 0'dan sayar; yani <code>editor:slice(0, 3)</code> ilk üçüdür. Satır ve sütunlar durum çubuğundaki gibi 1'den sayılır. Yeni satır için <code>\n</code> yazın: belgenin kendi satır sonu olur.</p>
+<table>
+<thead><tr><th>Fonksiyon</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>Metnin tamamı</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>Kaç karakter ve satır</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>Satır sonu olmadan tek satır</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>Liste olarak satırlar; numara verilmezse hepsi</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>Seçili her satır için, seçim yoksa her satır için <code>f(text, number)</code> çağırır. Yeni metni, satırı silmek için <code>false</code>, olduğu gibi bırakmak için <code>nil</code> döndürür</td></tr>
+<tr><td><code>change_lines(f)</code></td><td><code>f</code> fonksiyonuna sıralanacak, süzülecek ya da değiştirilecek satır listesini verir</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>Her seçim için, seçim yoksa tüm metin için <code>f(text)</code> çağırır ve döndürdüğünü oraya koyar</td></tr>
+<tr><td><code>line_range()</code></td><td>İlk ve son seçili satır</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>İki konum arasındaki metin</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>Her imlece (seçimin yerine), sona ya da bir konuma ekler</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>Metnin bir bölümünü değiştirir</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>Sizin gibi metin yazar ya da tuşa basar</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>Seçimi keser ya da kopyalar</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>İmlecin yeri ve taşınması</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>Seçim: metni, başlangıcı ve sonu</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td><code>{start, stop}</code> listesi olarak tüm seçimler</td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>Konumları satırlara ve geri çevirir</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>Oradaki sözcüğün başlangıcı ve sonu</td></tr>
+<tr><td><code>find(what, options)</code></td><td>İlk eşleşmenin başlangıcı ve sonu, ardından grupları; yoksa <code>nil</code></td></tr>
+<tr><td><code>matches(what, options)</code></td><td>Tüm eşleşmeler: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>Tüm eşleşmeleri değiştirir ve sayısını döndürür. <code>with</code> bir metin (<code>$1</code> ilk gruptur) ya da eşleşmeyi ve gruplarını alan bir fonksiyondur</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>Yer imli satırlar</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>Bir adım geri ya da ileri</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>Sekme adı, dosya (yoksa <code>nil</code>) ve kaydedilmemiş değişiklik olup olmadığı</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>Durum çubuğunun gösterdikleri; <code>set_language</code>, <code>set_eol("crlf")</code>, <code>set_encoding("utf-8")</code> ve <code>set_read_only(true)</code> bunu değiştirir</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>Sekmeyi öne getirir, kaydeder, kapatır. <code>close()</code> kaydedilmemiş değişiklikleri sorar, <code>close(true)</code> atar</td></tr>
+</tbody>
+</table>
+<p><code>npp.search</code> düğmeleri <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code> ve <code>clear_marks</code> şeklindedir. Seçenekleri, onlara sahip düğmeler için <code>find</code>, <code>replace</code>, <code>folder</code> ve <code>filters</code> metinleri ile <code>true</code> olarak ayarlanan <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code> ve <code>project1</code>-<code>project3</code> değerleridir. Dosyalarda değiştirme önce değişiklikleri listeler; tüm açık belgelerde değiştirme ise iletişim kutusu gibi sorar.</p>
+<p><code>find</code>, <code>matches</code> ve <code>replace</code> seçenekleri bir tablodur: <code>regex</code>, <code>case</code> (büyük/küçük harf eşleştir), <code>word</code> (tam sözcük), <code>dotall</code> (<code>.</code> satır sonlarıyla eşleşir), ve arama aralığının konumları <code>from</code> ile <code>to</code>.</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>Lua'nın kendi kitaplıkları (<code>string</code>, <code>table</code>, <code>math</code>, <code>io</code>, <code>os</code>, <code>utf8</code>) da vardır. Açıklamaları <a href="https://www.lua.org/manual/5.4/">Lua kılavuzundadır</a>.</p>

@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: Webseiten als Notizen speichern
+description: Eine Webseite oder den markierten Teil aus Chrome, Edge oder Firefox mit dem Web Clipper als Markdown-Notiz in einem Ordner speichern.
+-->
+<p>Der NotepadEX Web Clipper ist eine Browser-Erweiterung für Chrome, Edge, Firefox und andere Chromium-Browser. Er speichert eine Webseite oder den markierten Teil davon als Markdown-Notiz in einem Ordner auf Ihrem Computer.</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="Die Einstellungen des Web Clippers mit Port, Ordner für die Ausschnitte und Kopplungsschlüssel"><figcaption>Die Einstellungen des Web Clippers in NotepadEX.</figcaption></figure>
+
+<h2>Einrichten</h2>
+<ol class="steps">
+<li>Öffnen Sie in NotepadEX <b>Werkzeuge &gt; Integrationen &gt; Web-Clipper...</b> und haken Sie <b>Clips von der Browsererweiterung empfangen</b> an.</li>
+<li>Wählen Sie einen Ordner, wenn Sie nicht <code>Documents/NotepadEX/Clippings</code> möchten. Kopieren Sie den Kopplungsschlüssel und klicken Sie auf <b>Speichern</b>.</li>
+<li>Holen Sie den <a href="{{repo}}/tree/main/clipper">Ordner <code>clipper</code></a> des Projekts. Öffnen Sie in Chrome oder Edge <code>chrome://extensions</code>, schalten Sie <b>Developer mode</b> ein, klicken Sie auf <b>Load unpacked</b> und wählen Sie diesen Ordner. Öffnen Sie in Firefox <code>about:debugging#/runtime/this-firefox</code>, klicken Sie auf <b>Load Temporary Add-on...</b> und wählen Sie dessen <code>manifest.json</code>.</li>
+<li>Öffnen Sie die Optionen der Erweiterung, fügen Sie den Kopplungsschlüssel ein und klicken Sie auf <b>Test Connection</b>.</li>
+</ol>
+
+<h2>Eine Seite clippen</h2>
+<ul>
+<li>Die Schaltfläche in der Symbolleiste (<kbd>Alt+Shift+K</kbd>) öffnet ein Pop-up, in dem Sie den Titel ändern, <b>Article</b>, <b>Whole page</b> oder <b>Auswahl</b> wählen und Tags hinzufügen.</li>
+<li>Ein Rechtsklick auf eine Seite oder Auswahl bietet dieselben Möglichkeiten.</li>
+<li><kbd>Alt+Shift+J</kbd> clippt sofort: die Auswahl, falls vorhanden, sonst den Artikel. Die Schaltfläche zeigt ✓, wenn die Notiz gespeichert wurde.</li>
+</ul>
+<p><b>Article</b> behält den Haupttext und lässt Menüs, Seitenleisten und Fußzeile weg. Jeder Ausschnitt ist eine neue, nach seinem Titel benannte Datei mit Adresse, Datum und Tags am Anfang. Keine Notiz wird je überschrieben.</p>
+
+<h2>Ist es sicher?</h2>
+<p>Der Empfänger läuft nur, während das Kästchen angehakt ist, und nur auf Ihrem Computer: Andere im Netzwerk erreichen ihn nicht, und Webseiten werden abgewiesen. Die Erweiterung muss den Kopplungsschlüssel senden, und <b>Neuer Schlüssel</b> ersetzt ihn. Notizen werden nur in den gewählten Ordner geschrieben.</p>

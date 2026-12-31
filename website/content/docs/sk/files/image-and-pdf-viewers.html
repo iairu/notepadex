@@ -1,7 +1,7 @@
 <!--
 title: Prehliadače obrázkov a PDF
 seo: Prezeranie obrázkov a súborov PDF v NotepadEX
-description: NotepadEX zobrazí obrázky a PDF v karte namiesto bajtov: približujte, prispôsobte, hľadajte a kopírujte text PDF, alebo ich otvorte ako text ako Notepad++.
+description: NotepadEX zobrazuje obrázky a PDF v karte, nie ako bajty: priblíženie, orezanie, kopírovanie textu z nich alebo otvorenie ako text ako v Notepad++.
 -->
 <p>Otvorte obrázok alebo PDF v Notepad++ a dostanete obrazovku plnú binárnych znakov. NotepadEX ho zobrazí tak, ako sa má vidieť, podobne ako Zed, a stále vám dovolí otvoriť bajty ako text, keď to potrebujete.</p>
 
@@ -9,36 +9,76 @@ description: NotepadEX zobrazí obrázky a PDF v karte namiesto bajtov: približ
 <figure><img src="/docs-img/image-viewer.webp" alt="Obrázok PNG zobrazený vo svojej karte na šachovnicovom pozadí, nad ním jeho rozmery, formát, veľkosť súboru a tlačidlá priblíženia"><figcaption>Prehliadač obrázkov.</figcaption></figure>
 <p>Súbory PNG, JPEG, GIF, WebP, BMP, ICO, TIFF, TGA a SVG sa otvoria v prehliadači obrázkov, prispôsobené karte, na šachovnici tam, kde sú priehľadné, s rozmermi, formátom a veľkosťou súboru nad obrázkom.</p>
 <ul>
-<li>Približujte klávesom <kbd>Ctrl</kbd> s kolieskom myši, <kbd>Ctrl+Plus</kbd> a <kbd>Ctrl+Minus</kbd> alebo tlačidlami. <b>Fit</b> prispôsobí obrázok karte a <b>100%</b> ho zobrazí v skutočnej veľkosti.</li>
+<li>Približujte klávesom <kbd>Ctrl</kbd> s kolieskom myši, <kbd>Ctrl+Plus</kbd> a <kbd>Ctrl+Minus</kbd> alebo tlačidlami. <b>Prispôsobiť</b> prispôsobí obrázok karte a <b>100%</b> ho zobrazí v skutočnej veľkosti.</li>
 <li>Keď je obrázok väčší ako karta, posúvajte ho ťahaním.</li>
-<li><b>Open as Text</b>, alebo <b>Zobraziť &gt; Show Image as Text</b>, zobrazí bajty súboru v editore.</li>
+<li><kbd>Ctrl+C</kbd> alebo <b>Úpravy &gt; Kopírovať</b> skopíruje celý obrázok v jeho veľkosti, aby ste ho vložili do iného programu.</li>
+<li><b>Orezať</b> položí na obrázok rámik, pozrite <a href="#crop-images">Orezanie obrázka</a>.</li>
+<li><b>Otvoriť ako text</b>, alebo <b>Zobraziť &gt; Show Image as Text</b>, zobrazí bajty súboru v editore.</li>
+<li><b>Kopírovať text</b> prečíta text v obrázku a skopíruje ho do schránky. Pravým kliknutím naň nájdete <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Orezanie obrázka</h3>
+<ol>
+<li>Stlačte <b>Orezať</b> v hlavičke a potiahnite cez časť, ktorú chcete ponechať. Rámik presuniete potiahnutím, veľkosť zmeníte za jeho strany alebo rohy. Šípky ho posúvajú o pixel, s klávesom <kbd>Shift</kbd> o desať.</li>
+<li><b>Tvar</b> drží rámik v pomere strán, napríklad 1:1 alebo 16:9. Dve čísla sú jeho šírka a výška v pixeloch: potiahnite ich, alebo na jedno kliknite a napíšte hodnotu. <b>Prispôsobiť obsahu</b> vynechá okraje, ktoré majú jednu farbu.</li>
+<li>Stlačte <kbd>Enter</kbd> alebo <b>Použiť orezanie</b>. <kbd>Esc</kbd> ponechá obrázok tak, ako je.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> to vráti späť a súbor sa zmení, až keď ho uložíte cez <kbd>Ctrl+S</kbd>. Obrázok si zachová formát, farebný profil a dátum a miesto vo fotografii. Animované GIF si zachovajú všetky snímky. Kým je rámik otvorený, <kbd>Ctrl+C</kbd> kopíruje len to, čo je v ňom.</p>
+<p>Obrázky JPEG sa komprimujú znova, vo vysokej kvalite. Obrázky WebP sa zapisujú bezstratovo, takže súbor môže byť väčší. Animované obrázky PNG a WebP, súbory TIFF s viacerými stranami, kurzory a ikony s viacerými veľkosťami sa orezať nedajú.</p>
+
+<h3 id="text-in-pictures">Text na obrázkoch</h3>
+<p>Z obrázkov textu sa stáva text aj v dokumentoch. Vložte snímku obrazovky cez <kbd>Ctrl+V</kbd> do dokumentu a na mieste kurzora sa vloží jej text, alebo použite <b>Úpravy &gt; Prilepiť text z obrázka (OCR)</b>. Text číta na vašom počítači vstavaný OCR engine pre latinku. Jeho modely (12 MB) sa stiahnu pri prvom použití.</p>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Desktop"><p>Všetky uvedené formáty sa otvoria v prehliadači.</p></div><!-- /panel -->
-<div data-os="web" data-label="Webová aplikácia"><p>Webová aplikácia zobrazuje v prehliadači súbory PNG, BMP a ICO; ostatné obrázky sa otvoria ako text.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Všetky uvedené formáty sa otvárajú v prehliadači a text obrázkov sa dá kopírovať.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia"><p>Webová aplikácia zobrazuje v prehliadači súbory PNG, BMP a ICO; ostatné obrázky sa otvoria ako text. Čítanie textu obrázkov je len v desktopovej aplikácii.</p></div><!-- /panel -->
 </div><!-- /os -->
 
 <h2 id="pdf">Súbory PDF</h2>
 <figure><img src="/docs-img/pdf-viewer.webp" alt="Dokument PDF vo svojej karte so stranami pod sebou, s číslom strany, priblížením a vyhľadávacím poľom v hlavičke"><figcaption>Prehliadač PDF.</figcaption></figure>
 <p>Súbor <code>.pdf</code> zobrazí svoje strany pod sebou na posúvanie. Prehliadač je zabudovaný do NotepadEX, takže nepotrebuje vo vašom počítači žiadny program na PDF a funguje aj vo webovej aplikácii.</p>
 <ul>
-<li><b>Page</b>: strana, na ktorej ste. Napíšte číslo a prejdete na danú stranu.</li>
-<li><b>Zoom</b>: <b>Automatic</b>, <b>Fit Width</b> alebo <b>Fit Page</b>, alebo tlačidlá &minus; a +. Fungujú aj <kbd>Ctrl</kbd> s kolieskom myši, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> a <kbd>Ctrl+0</kbd>.</li>
+<li><b>Strana</b>: strana, na ktorej ste. Napíšte číslo a prejdete na danú stranu.</li>
+<li><b>Zoom</b>: <b>Automaticky</b>, <b>Prispôsobiť šírke</b> alebo <b>Prispôsobiť strane</b>, alebo tlačidlá &minus; a +. Fungujú aj <kbd>Ctrl</kbd> s kolieskom myši, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> a <kbd>Ctrl+0</kbd>.</li>
 <li><b>Hľadanie</b>: stlačte <kbd>Ctrl+F</kbd>, píšte a potom <kbd>Enter</kbd> a <kbd>Shift+Enter</kbd> pre ďalšiu a predchádzajúcu zhodu.</li>
+<li><b>Zobraziť</b> jedna strana za druhou, dve strany vedľa seba alebo dve s titulnou stranou. Papier môže byť pôvodný, sépiový alebo tmavý. Obrázky si na tmavom papieri zachovajú farby. NotepadEX si pamätá obe voľby.</li>
 <li>Ťahaním cez text ho vyberiete. <kbd>Ctrl+C</kbd> ho skopíruje a <kbd>Ctrl+A</kbd> vyberie všetok.</li>
+<li><kbd>Ctrl+F7</kbd> zapína a vypína textový kurzor: šípky prechádzajú text strán a so <kbd>Shift</kbd> ho vyberajú.</li>
 </ul>
+<p>PDF chránené heslom si ho pri otvorení vypýta.</p>
 <figure><img src="/docs-img/pdf-search.webp" alt="Slovo nájdené v PDF so zvýraznenými zhodami na strane"><figcaption>Hľadanie v PDF cez Ctrl+F.</figcaption></figure>
 <figure><img src="/docs-img/pdf-selection.webp" alt="Odsek PDF vybraný myšou, pripravený na kopírovanie"><figcaption>Výber textu na kopírovanie.</figcaption></figure>
 
-<h3 id="pdf-review">Pripomienkovanie a vypĺňanie PDF</h3>
+<figure><img src="/docs-img/pdf-thumbnails.webp" alt="PDF s miniatúrami strán v paneli vľavo s označenou aktuálnou stranou"><figcaption>Miniatúry strán.</figcaption></figure>
+
+<h3 id="pdf-review">Prezeranie a vypĺňanie PDF</h3>
+<figure><img src="/docs-img/pdf-review.webp" alt="PDF so zvýrazneným textom, zoznamom komentárov vľavo a rozpísaným komentárom"><figcaption>Zvýraznenia a komentáre.</figcaption></figure>
 <ul>
-<li><b>Contents</b>: obsah PDF v paneli vľavo a vedľa neho <b>Comments</b>, zoznam všetkých komentárov. Kliknutím na položku na ňu prejdete.</li>
-<li><b>Odkazy</b>: Kliknutím prejdete na danú stranu alebo otvoríte webovú adresu. ⏴ v hlavičke vás vráti späť.</li>
-<li><b>Highlight</b>: vyberte text a stlačte <b>Highlight</b>, alebo ho stlačte najprv a potom ťahajte cez text. Bodka vedľa neho ponúka farby, <b>Underline</b> (podčiarknutie) a <b>Strikethrough</b> (prečiarknutie).</li>
-<li><b>Comment</b>: komentár k vybranému textu alebo k miestu, na ktoré potom kliknete. Kliknutím na komentár alebo zvýraznenie ho zmeníte, odpoviete naň alebo ho odstránite.</li>
-<li><b>Formuláre</b>: kliknite na pole a píšte, zaškrtnite alebo vyberte. <kbd>Tab</kbd> prejde na ďalšie pole.</li>
+<li><b>Obsah</b> otvorí vľavo panel s obsahom PDF, <b>Komentáre</b> so zoznamom všetkých komentárov a <b>Miniatúry</b> s malými obrázkami strán. Kliknutím na položku alebo obrázok tam prejdete. Ťahaním okraja panela zmestíte vedľa seba viac či menej miniatúr. NotepadEX si pamätá, ktorý z troch ste použili naposledy.</li>
+<li><b>Odkazy</b>: kliknutím prejdete na stranu alebo otvoríte webovú adresu. ⏴ v hlavičke vás vráti.</li>
+<li><b>Zvýrazniť</b> vyberte text a stlačte <b>Zvýrazniť</b>, alebo ho stlačte najprv a ťahajte cez text. Bodka vedľa neho obsahuje farby, <b>Podčiarknuté</b> a <b>Prečiarknuté</b>.</li>
+<li><b>Komentár</b> pridá komentár k vybranému textu alebo na miesto, na ktoré potom kliknete. Kliknutím na komentár alebo zvýraznenie ho zmeníte, odpoviete naň alebo ho zmažete.</li>
+<li><b>Formuláre</b>: kliknutím na pole píšete, zaškrtávate alebo vyberáte. <kbd>Tab</kbd> prejde na ďalšie pole.</li>
 </ul>
-<p>Zmeny sa stanú súčasťou PDF, takže ich zobrazia aj iné programy na PDF. <kbd>Ctrl+S</kbd> ich uloží a <kbd>Ctrl+Z</kbd> ich vráti späť. Šifrované PDF možno čítať, ale nie meniť, a skripty vo formulároch sa nespúšťajú.</p>
+<p>Zmeny sa stanú súčasťou PDF, takže ich ukážu aj iné programy PDF. <kbd>Ctrl+S</kbd> ich uloží a <kbd>Ctrl+Z</kbd> ich vráti. Šifrované PDF sa dajú čítať, ale nie meniť, a skripty vo formulároch sa nespúšťajú.</p>
+
+<h3 id="pdf-edit">Úpravy PDF</h3>
+<p>Stlačte <b>Upraviť PDF</b> v hlavičke. Objaví sa lišta s nástrojmi a riadky textu a obrázky na strane dostanú po ukázaní rámček.</p>
+<ul>
+<li><b>Text</b> kliknite na riadok a prepíšte ho. <kbd>Enter</kbd> zmenu ponechá a <kbd>Esc</kbd> ju zahodí. Ťahaním riadka alebo klávesmi so šípkami ho presuniete (so <kbd>Shift</kbd> vo väčších krokoch). Lišta obsahuje jeho veľkosť a farbu a <kbd>Del</kbd> ho zmaže. Každý riadok stojí samostatne: riadky pod ním sa nepohnú.</li>
+<li><b>Obrázky</b> ťahaním obrázok presuniete, ťahaním rohov zmeníte jeho veľkosť. <b>Picture&hellip;</b> vloží na stranu váš vlastný.</li>
+<li><b>Textové polia a kresby</b>: <b>Textové pole</b>, <b>Pero</b>, čiary, šípky, obdĺžniky a elipsy s farbou, výplňou, hrúbkou čiary a priehľadnosťou. Podržaním <kbd>Shift</kbd> dostanete vodorovnú čiaru, štvorec alebo kruh.</li>
+<li><b>Strany</b>: ponuka <b>Strana</b> otáča, orezáva, duplikuje, maže a extrahuje strany a vkladá prázdne strany alebo strany z iného PDF. V časti <b>Miniatúry</b> vyberte viac strán klávesom <kbd>Ctrl</kbd> alebo <kbd>Shift</kbd>, potiahnutím zmeňte ich poradie alebo na ne kliknite pravým tlačidlom.</li>
+</ul>
+<h3 id="pdf-crop">Orezanie strán</h3>
+<p>Stlačte <b>Orezať</b> v hlavičke a potiahnite cez časť strany, ktorá sa má zobrazovať. <b>Prispôsobiť obsahu</b> vynechá prázdne okraje. Vyberte <b>Táto strana</b>, alebo <b>Všetky strany</b>, aby sa z každej strany odrezalo rovnako veľa, a stlačte <kbd>Enter</kbd> alebo <b>Použiť orezanie</b>. Ak chcete orezať len niektoré strany, vyberte ich v časti <b>Miniatúry</b>, kliknite na ne pravým tlačidlom a zvoľte <b>Crop Pages&hellip;</b></p>
+<p>Orezanie skryje to, čo je mimo rámika, nevymaže to: <b>Zrušiť orezanie</b> v ponuke <b>Strana</b> to znova zobrazí, a rovnako to môže urobiť každý, kto má súbor, aj v čistej kópii.</p>
+
+<h3 id="pdf-edits">Čo po úprave zostane v súbore</h3>
+<p>Úprava sa pridáva na koniec PDF, takže je rýchla a iné programy ukazujú rovnaké strany. Súbor preto stále obsahuje to, čo ste zmazali. Ak chcete PDF odovzdať bez toho, zvoľte <b>Strana &gt; Save Clean Copy&hellip;</b>, ktoré zapíše nový súbor len s tým, čo strany ukazujú teraz.</p>
+
+<h2 id="protection">Ochrana pred škodlivými súbormi</h2>
+<p>Obrázok alebo PDF od neznámeho človeka sa dá vytvoriť tak, aby napadlo program, ktorý ho otvára. V desktopovej aplikácii preto NotepadEX číta obrázky a PDF v samostatnom uzamknutom procese, ktorý nemôže otvárať vaše súbory, používať internet ani spúšťať iné programy. Ak ho škodlivý súbor zhodí, zostane zatvorený len ten súbor: NotepadEX a vaše dokumenty pokračujú.</p>
+<p>Takto sa čítajú aj súbory Word, EPUB a Excel a importované webové stránky, každé vo vlastnom procese.</p>
+<p>Ak váš systém nedovolí NotepadEX spustiť uzamknutý proces, NotepadEX to povie a súbor nečíta. <b>Otvoriť bez ochrany</b>, alebo pri súboroch Office <b>Pokračovať bez ochrany</b>, číta súbory bez neho, kým NotepadEX nezatvoríte. Použite to len pri súboroch, ktorým dôverujete.</p>
 
 <h2 id="turn-off">Vypnutie prehliadačov</h2>
-<p>Ak chcete obrázky alebo súbory PDF otvárať vždy ako text, tak ako Notepad++, zrušte začiarknutie <b>Zobraziť &gt; Image Viewer</b> alebo <b>Zobraziť &gt; PDF Viewer</b>. <b>Open as Text</b> v hlavičke prehliadača to urobí pre jeden súbor.</p>
+<p>Ak chcete obrázky alebo súbory PDF otvárať vždy ako text, tak ako Notepad++, zrušte začiarknutie <b>Zobraziť &gt; Prehliadač obrázkov</b> alebo <b>Zobraziť &gt; Prehliadač PDF</b>. <b>Otvoriť ako text</b> v hlavičke prehliadača to urobí pre jeden súbor.</p>

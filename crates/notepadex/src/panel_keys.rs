@@ -10,6 +10,10 @@
 //! everywhere in egui, but they do not leave the panel, and what they reach
 //! has a line around it. Esc goes back to the text.
 //!
+//! A panel that the user opens, by a key, a menu, the toolbar or the command
+//! palette, gets the keyboard ([`before_command`]). One that comes by itself
+//! does not: at the start, with a profile, or for the output of what runs.
+//!
 //! Every pane has its caption from the docking manager (crate::dock), which
 //! notes here what it draws. A control belongs to the pane whose `Ui` it is
 //! in, however deep.
@@ -18,7 +22,8 @@ use crate::app::App;
 use crate::dock::{Docking, Place};
 use crate::native_lang::ui as tr;
 use crate::panels::Panel;
-use egui::{vec2, Align2, Color32, Context, Event, FocusDirection, FontId, Id, Key};
+use crate::roles::roles;
+use egui::{vec2, Align2, Context, Event, FocusDirection, FontId, Id, Key};
 use egui::{KeyboardShortcut, LayerId, Modifiers, Popup, Rect, Stroke, StrokeKind};
 use std::collections::HashMap;
 
@@ -53,9 +58,8 @@ pub const MENU: [(i32, &str); 13] = [
     (CMD_CLOSE, "Close Panel"),
 ];
 
-/// The line of the active tab, and of the panel that has the keyboard.
-pub const ORANGE: Color32 = Color32::from_rgb(0xFA, 0xAA, 0x3C);
-/// How high it is.
+/// How high the line of the active tab, and of the panel that has the
+/// keyboard, is.
 pub const LINE: f32 = 3.0;
 
 /// How far a key moves or resizes a panel.
@@ -118,6 +122,12 @@ pub struct State {
     controls: HashMap<String, Id>,
     /// The pane that gets the keyboard, and frames to wait for it.
     want: Option<(String, u8)>,
+    /// The user opens a panel: the panes there were before, and frames to
+    /// wait for the new one.
+    opening: Option<(Vec<String>, u8)>,
+    /// The pane to get the keyboard was just opened: what is in it may come
+    /// some frames later, or take the keyboard by itself.
+    new: bool,
     /// The keyboard was moved by keys: what has it is marked.
     by_keys: bool,
     /// A control to scroll to.
@@ -128,7 +138,7 @@ pub struct State {
 }
 
 /// Whether control `id` is in the `Ui` `root`.
-fn is_in(widgets: &egui::WidgetRects, id: Id, root: Id) -> bool {
+pub fn is_in(widgets: &egui::WidgetRects, id: Id, root: Id) -> bool {
     let mut at = id;
     // (nothing is nested as deep)
     for _ in 0..200 {
@@ -243,12 +253,117 @@ impl State {
 
     fn ask(&mut self, key: &str) {
         self.want = Some((key.to_string(), TRIES));
+        self.new = false;
         self.by_keys = true;
+    }
+}
+
+/// Whether command `id` is there to open a panel, and not to run something
+/// that shows its output in one.
+fn opens_panel(id: i32) -> bool {
+    use crate::resources::cmd;
+    Panel::from_command(id).is_some()
+        || crate::nexplugins::handles(id)
+        || crate::npp::handles(id)
+        || crate::notes_graph::handles(id)
+        || matches!(
+            id,
+            cmd::IDM_FILE_CONTAININGFOLDERASWORKSPACE
+                | crate::cloud::CMD_CLOUD_SESSIONS
+                | crate::collab::CMD_TERMINAL
+                | crate::debugger::CMD_DEBUGGER
+                | crate::debugger::CMD_WATCH
+                | crate::debugger::CMD_MEMORY
+                | crate::debugger::CMD_DISASSEMBLY
+                | crate::git::CMD_GITHUB_NEW_PULL
+                | crate::git::CMD_GITHUB_OF_BRANCH
+                | crate::git::CMD_GIT_HISTORY
+                | crate::git::CMD_GIT_STASHES
+                | crate::git::CMD_GIT_TAGS
+                | crate::git::CMD_GIT_WORKTREES
+                | crate::lsp::CMD_LSP_INCOMING_CALLS
+                | crate::lsp::CMD_LSP_OUTGOING_CALLS
+                | crate::lsp::CMD_LSP_SUPERTYPES
+                | crate::lsp::CMD_LSP_SUBTYPES
+                | crate::terminal::CMD_TERMINAL
+                | crate::todo::CMD_CALENDAR
+        )
+}
+
+/// Before a command that the user picked runs: the panel that it opens gets
+/// the keyboard.
+pub fn before_command(app: &mut App, id: i32) {
+    if id == crate::resources::cmd::IDM_FOCUS_ON_FOUND_RESULTS {
+        app.panels.dock.focus.ask("search_results");
+    } else if opens_panel(id) {
+        opening(app);
+    }
+}
+
+/// The user opens a panel, and it gets the keyboard once it is there.
+pub fn opening(app: &mut App) {
+    let state = &mut app.panels.dock.focus;
+    let before = state.panes.iter().map(|p| p.key.clone()).collect();
+    state.opening = Some((before, TRIES));
+}
+
+/// Looks for the panel that the user opens.
+fn opened(app: &mut App, ctx: &Context) {
+    let Some((before, tries)) = app.panels.dock.focus.opening.take() else {
+        return;
+    };
+    let new = app.panels.dock.focus.panes.iter().find(|p| {
+        // (where one was closed, the panel behind it is no new one)
+        !before.contains(&p.key)
+            && app
+                .panels
+                .with_key(&p.key)
+                .is_none_or(|p| app.panels.picked(p))
+    });
+    let new = new.map(|p| p.key.clone());
+    let state = &mut app.panels.dock.focus;
+    if let Some(key) = new {
+        // not to the button that closed it
+        state.controls.remove(&key);
+        state.ask(&key);
+        state.new = true;
+    } else if tries > 0 {
+        state.opening = Some((before, tries - 1));
+        ctx.request_repaint();
     }
 }
 
 fn noted_id() -> Id {
     Id::unique("panel_keys_focused")
+}
+
+fn roots_id() -> Id {
+    Id::unique("panel_keys_roots")
+}
+
+/// The panels that were drawn: their layers and their `Ui`s.
+type Roots = Vec<(LayerId, Id)>;
+
+/// The layers of the panels.
+pub fn layers(ctx: &Context) -> Vec<LayerId> {
+    let roots: Option<std::sync::Arc<Roots>> = ctx.data(|d| d.get_temp(roots_id()));
+    let all = roots.iter().flat_map(|r| r.iter());
+    all.map(|(l, _)| *l).collect()
+}
+
+/// The `Ui` of the panel that control `id` is in.
+pub fn panel_of(ctx: &Context, id: Id) -> Option<Id> {
+    if ctx.viewport_id() != egui::ViewportId::ROOT {
+        return None;
+    }
+    let roots: std::sync::Arc<Roots> = ctx.data(|d| d.get_temp(roots_id()))?;
+    ctx.viewport(|v| {
+        let mut all = roots.iter().map(|(_, r)| *r);
+        all.find(|r| {
+            let has = |w: &egui::WidgetRects| w.contains(id) && is_in(w, id, *r);
+            has(&v.this_pass.widgets) || has(&v.prev_pass.widgets)
+        })
+    })
 }
 
 /// The control of a panel that has the keyboard.
@@ -340,6 +455,8 @@ pub fn frame(app: &mut App, ctx: &Context) {
         p.rect = floats(app, p).unwrap_or(p.rect);
     }
     app.panels.dock.focus.close = None;
+    let roots: Roots = panes.iter().map(|p| (p.layer, p.root)).collect();
+    ctx.data_mut(|d| d.insert_temp(roots_id(), std::sync::Arc::new(roots)));
     let away = app.palette.open || crate::menu_bar::has_keys(app) || Popup::is_any_open(ctx);
     let had = app.panels.dock.focus.focused.clone();
     let id = ctx.memory(|m| m.focused());
@@ -383,6 +500,7 @@ pub fn frame(app: &mut App, ctx: &Context) {
             crate::menu_bar::to_document(app, ctx);
         }
     }
+    opened(app, ctx);
     give(app, ctx);
     paint(app, ctx);
 }
@@ -405,10 +523,16 @@ fn hidden_part(state: &mut State, ctx: &Context) {
 /// Gives the keyboard to the pane that is to have it, once it is drawn.
 fn give(app: &mut App, ctx: &Context) {
     let input = app.agent.input_id;
+    // (a list to choose from came with the panel)
+    let list = app.palette.open || crate::os_window::modal_open();
     let state = &mut app.panels.dock.focus;
     let Some((key, tries)) = state.want.take() else {
         return;
     };
+    let new = state.new;
+    if new && (list || state.is(&key)) {
+        return;
+    }
     ctx.request_repaint();
     let to = state.pane(&key).and_then(|pane| {
         let all = ctx.viewport(|v| controls(&v.this_pass.widgets, pane));
@@ -430,7 +554,11 @@ fn give(app: &mut App, ctx: &Context) {
                     .filter(|c| c.rect.top() >= caption - 1.0 && c.seen.is_positive());
                 own.find(|c| c.click).map(|c| c.id)
             })
-            .or_else(|| all.iter().find(|c| c.click).map(|c| c.id))
+            // a button of its caption, when nothing else comes
+            .or_else(|| {
+                let any = all.iter().filter(|_| !new || tries == 0);
+                any.into_iter().find(|c| c.click).map(|c| c.id)
+            })
     });
     match to {
         Some(id) => ctx.memory_mut(|m| m.request_focus(id)),
@@ -463,7 +591,7 @@ fn paint(app: &App, ctx: &Context) {
     let top = LayerId::new(egui::Order::Tooltip, Id::unique("panel_keys_hint"));
     let painter = ctx.layer_painter(top);
     if let Some(p) = state.pane(&moving.key) {
-        let line = Stroke::new(2.0, ORANGE);
+        let line = Stroke::new(2.0, roles().focus);
         painter.rect_stroke(p.rect, 0.0, line, StrokeKind::Inside);
     }
     let lines = [

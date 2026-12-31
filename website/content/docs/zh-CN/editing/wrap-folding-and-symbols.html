@@ -2,7 +2,7 @@
 title: 自动换行、折叠和显示
 nav: 换行、折叠和符号
 seo: 自动换行、代码折叠和显示符号
-description: 在 NotepadEX 中对长行自动换行，折叠代码块和层次，显示空格、制表符和换行符，缩放，以及使用全屏、便签和沉浸模式。
+description: 在 NotepadEX 中让长行自动换行、折叠代码块、显示空格、制表符和换行符、缩放，并使用全屏、便签、禅定和打字机模式。缩放可分别作用于文本和界面。
 -->
 <p>这些设置只改变文档的显示方式，不会改变文本本身：对长行自动换行、把代码块折叠起来、显示不可见字符，以及让窗口适应你的工作。</p>
 
@@ -11,7 +11,8 @@ description: 在 NotepadEX 中对长行自动换行，折叠代码块和层次�
 <ul>
 <li><b>首选项 &gt; 编辑1 &gt; 折行</b>用于设置换行后各行的起始位置：从左边缘开始（<b>默认</b>）、与文本开头对齐（<b>对齐</b>），或者再多缩进一级（<b>缩排</b>）。</li>
 <li><b>视图 &gt; 显示符号 &gt; 显示自动换行符号</b>会标记出续接上一行的显示行。</li>
-<li><b>首选项 &gt; 编辑1 &gt; Enable word wrap by default for each document</b> 会为每个新标签页开启自动换行。</li>
+<li><b>首选项 &gt; 编辑1 &gt; 默认对每个文档启用自动换行</b> 会为每个新标签页开启自动换行。</li>
+<li><b>视图 &gt; 自动换行列</b> 在你指定的列处换行，而不是在窗口边缘换行。其中的 <b>将换行文本居中</b> 将文本置于窗口中间：行长保持不变，行号仍在左侧。</li>
 </ul>
 <p>如果要在文件中真正断行，请选中这些行并使用<b>编辑 &gt; 行操作 &gt; 分割行</b>（<kbd>Ctrl+I</kbd>）。</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="一个文档中的长段落和长函数调用在窗口边缘处自动换行，换行后的行带有缩进"><figcaption>使用缩排设置的自动换行。</figcaption></figure>
@@ -39,22 +40,29 @@ description: 在 NotepadEX 中对长行自动换行，折叠代码块和层次�
 <tr><td>展开层次 1 到 8</td><td><kbd>Alt+Shift+1</kbd> 到 <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>折叠点来自类 C 语言中的大括号、HTML 和 XML 中的标签、<a href="/docs/code/user-defined-languages/">用户自定义语言</a>的折叠关键字、Python 和 YAML 中的缩进，以及运行中的语言服务器。<b>首选项 &gt; 边距/边框/边缘 &gt; 代码折叠标志</b>用于选择方框的样式：简单、箭头、圆形树或方形树。</p>
+<p>每种语言按自己的代码块折叠：类 C 语言和 JSON 按花括号；Pascal、Ruby、Lua、SQL、Ada、VHDL、Verilog、MATLAB、shell 脚本和 CMake 按 <code>begin</code>/<code>end</code> 之类；Visual Basic、AutoIt 等 BASIC 方言和 Fortran 按 <code>Sub</code>/<code>End Sub</code>、<code>If</code>/<code>End If</code> 等；HTML 和 XML 按标签（及其脚本和样式中的花括号）；INI、TOML、注册表文件和差异文件按节；Python、YAML 和 Nim 按缩进；<a href="/docs/code/user-defined-languages/">用户自定义语言</a>按其折叠关键字。语言服务器运行时，以其提供的折叠范围为准。</p>
+<p>在所有语言中，跨行注释可以折叠，连续两行及以上的注释、预处理块（<code>#if</code> ... <code>#endif</code>）以及在注释中标记的区域也可以：<code>#region</code> ... <code>#endregion</code>、<code>// region</code> ... <code>// endregion</code>、<code>{$REGION}</code> ... <code>{$ENDREGION}</code> 或 <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>。</p>
+<p><b>首选项 &gt; 边距/边框/边缘 &gt; 代码折叠标志</b> 选择边栏样式：简单、箭头、圆形树或方形树。树形样式沿每个展开的块画一条线，在结束处带拐角。光标所在块的标记采用语言样式配置器的 <b>活动折叠</b> 颜色，其他采用 <b>折叠</b> 颜色。</p>
 
 <h2>缩放</h2>
-<p>按住 <kbd>Ctrl</kbd> 滚动鼠标滚轮，或按 <kbd>Ctrl+Plus</kbd> 和 <kbd>Ctrl+Minus</kbd>，可以放大和缩小文本；<kbd>Ctrl+0</kbd>（<b>视图 &gt; 缩放 &gt; 恢复默认缩放</b>）可以恢复原样。<b>多视图同步</b>会让两个视图一起缩放。文本的基础大小是<a href="/docs/customize/dark-mode-and-styles/">语言样式配置器</a>中<b>默认格式设置</b>的字体大小。</p>
+<p><kbd>Ctrl</kbd> 加鼠标滚轮、<kbd>Ctrl+Plus</kbd> 和 <kbd>Ctrl+Minus</kbd> 放大缩小文本；<kbd>Ctrl+0</kbd>（<b>视图 &gt; 缩放 &gt; 恢复默认缩放</b>）恢复原状。在 macOS 上均改用 <kbd>Cmd</kbd>。<b>多视图同步</b> 同时缩放两个视图。文本的基准大小是<a href="/docs/customize/dark-mode-and-styles/">语言样式配置器</a>中 <b>默认样式</b> 的字号。</p>
+<p><b>视图 &gt; 界面缩放</b> 放大或缩小其他一切：菜单、工具栏、标签页、面板、对话框和状态栏，范围 50% 到 300%。文本大小不变。按键为 <kbd>Ctrl+Alt+PageUp</kbd>、<kbd>Ctrl+Alt+PageDown</kbd>，以及用于恢复 100% 的 <kbd>Ctrl+Alt+Home</kbd>。两种缩放都会被记住。</p>
 
-<h2>窗口模式</h2>
+<h2 id="window-modes">窗口模式</h2>
 <table>
 <thead><tr><th>模式</th><th>按键</th><th>作用</th></tr></thead>
 <tbody>
 <tr><td>切换全屏模式</td><td><kbd>F11</kbd></td><td>充满整个屏幕并隐藏标题栏</td></tr>
 <tr><td>便签模式</td><td><kbd>F12</kbd></td><td>隐藏标题栏、菜单、工具栏、标签栏和状态栏，只留下文本，就像一张便利贴</td></tr>
 <tr><td>沉浸模式</td><td></td><td>全屏显示，文本位于中间的一栏；宽度在<b>首选项 &gt; 边距/边框/边缘 &gt; 边距</b>中设置</td></tr>
+<tr><td>禅定模式</td><td><kbd>Shift+F11</kbd></td><td>全屏且只有文本，仍在同一栏中：没有各种栏、面板、行号、其他边栏或滚动条</td></tr>
+<tr><td>打字机模式</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>让你正在输入的行保持在窗口中部，改为移动文本</td></tr>
 <tr><td>总在最前</td><td></td><td>让 NotepadEX 始终位于其他窗口之上</td></tr>
 </tbody>
 </table>
-<p>再按一次相同的键（在沉浸模式中按 <kbd>Esc</kbd>）即可恢复。</p>
+<p>按同一键返回。按两次 <kbd>Esc</kbd> 也可退出禅定模式，但使用 Vim 或 Helix 按键时除外，它们自己要用该键。</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="一篇短篇小说排成一栏，位于空白窗口中央，没有任何栏、行号或面板"><figcaption>禅定模式与打字机模式同时开启。</figcaption></figure>
+<p>禅定模式和打字机模式可单独或同时使用。退出禅定模式后，之前打开的面板会恢复；菜单隐藏时，<a href="/docs/customize/title-bar-and-palette/">命令面板</a>（<kbd>Ctrl+Shift+P</kbd>）可运行任何命令。在打字机模式中，你点击的行立即移到中部。滚轮可滚离该行，下一次按键或点击将其带回。</p>
 
 <h2>文档结构图和统计信息</h2>
 <p><b>视图 &gt; 文档结构图</b>会在文本旁边显示整个文档的缩略图，并框出当前可见的部分；在其中点击或拖动即可滚动。<b>视图 &gt; 统计信息</b>会统计文档和选中内容的字符数、单词数、行数和字节数。</p>

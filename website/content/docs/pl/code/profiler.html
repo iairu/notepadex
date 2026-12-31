@@ -1,0 +1,49 @@
+<!--
+title: Profiler
+seo: Znajdź wolny kod na wykresie płomieniowym
+description: Nagraj program lub test w NotepadEX i zobacz wolne linie w edytorze oraz wykres płomieniowy, dla Python, JavaScript, Ruby, Java, Go, Rust, C i C++.
+-->
+<p><b>Uruchom &gt; Profiler &gt; Profiluj program w miejscu kursora</b> uruchamia program z aktywnego pliku i nagrywa, na co schodzi jego czas. Po zakończeniu każda wolna linia w edytorze pokazuje, jaką część czasu zajęła, a panel Profiler pokazuje wykres płomieniowy. W kodzie nie trzeba niczego zmieniać.</p>
+<figure><img src="/docs-img/profiler.webp" alt="Program w Pythonie z wolnymi liniami zabarwionymi na pomarańczowo i pokazanym udziałem w czasie, a pod nim panel Profiler z wykresem płomieniowym"><figcaption>Wolne linie obok kodu i wykres płomieniowy.</figcaption></figure>
+<table>
+<thead><tr><th>Języki</th><th>Nagrywane przez</th><th>Wymaga</th></tr></thead>
+<tbody>
+<tr><td>Python 3</td><td>Sam NotepadEX, mniej więcej co 2 ms</td><td>Nic</td></tr>
+<tr><td>JavaScript i TypeScript (Node.js)</td><td>Sam (V8), co 1 ms</td><td>Nic</td></tr>
+<tr><td>Ruby</td><td>Sam, co 10 ms (co 100 ms przed Ruby 3.4)</td><td>Nic</td></tr>
+<tr><td>Java i inne języki JVM</td><td>Sam (Flight Recorder), co 10 ms</td><td>JDK 11 lub nowszy</td></tr>
+<tr><td>Testy w Go</td><td><code>go test -cpuprofile</code></td><td>Nic</td></tr>
+<tr><td>Rust, C, C++, Go i inne kompilowane programy</td><td>Linux: <code>perf</code>. Windows: sam NotepadEX. macOS: <code>sample</code></td><td>Linux: <code>perf</code> i uprawnienie do jego użycia</td></tr>
+</tbody>
+</table>
+<p>Gdy w Linuksie czegoś brakuje, panel o tym informuje i ma przycisk uruchamiający polecenie w terminalu.</p>
+
+<h2>Co nagrywać</h2>
+<ul>
+<li><b>Profiluj program w miejscu kursora</b> uruchamia to, co uruchomiłby ▶ przy kursorze, albo plik.</li>
+<li><b>Profiluj zadanie…</b> nagrywa dowolne zadanie z listy, także z <a href="/docs/code/tasks/"><code>tasks.json</code></a>. Zadania, od których zależy, uruchamiają się najpierw i nie są nagrywane.</li>
+<li><b>Profiluj ponownie ostatni program</b> przydaje się po zmianie. Dziesięć ostatnich nagrań pozostaje w panelu do porównania.</li>
+<li><b>Uruchom &gt; Testy &gt; Profiluj test w miejscu kursora</b> lub Profile Test w menu kontekstowym <a href="/docs/code/test-explorer/">Eksploratora testów</a> nagrywa testy.</li>
+<li><b>Otwieranie profilu…</b> odczytuje to, co zapisało inne narzędzie: <code>.cpuprofile</code> z Node.js lub Chrome, plik <code>pprof</code>, tekst z <code>perf script</code> lub złożone stosy.</li>
+</ul>
+<p><b>Zatrzymaj</b> kończy program działający dalej, na przykład serwer, tak jak Ctrl+C, i pokazuje to, co nagrano do tego momentu. Drugie kliknięcie kończy go od razu; wtedy Python i Ruby mogą nic nie zapisać.</p>
+
+<h2>Czytanie wyniku</h2>
+<ul>
+<li><b>W edytorze:</b> <code>38% · 1.2 s</code> to udział czasu spędzonego w linii wraz z bibliotekami, które wywołała. <code>100% · 3.1 s in calls</code> to linia, która głównie czekała na inne funkcje projektu. Im ciemniejszy odcień, tym wolniejsza sama linia. Znaczniki nadążają za edycjami, zmieniona linia traci znacznik, a <b>Pokazuj wolne linie w edytorze</b> je ukrywa.</li>
+<li><b>Wykres płomieniowy:</b> każdy słupek to funkcja, pod tą, która ją wywołała, o szerokości równej jej czasowi. Pomarańczowe słupki to twój kod, tym ciemniejsze, im więcej czasu w samej funkcji; szare to biblioteki. Kliknij słupek, aby dać mu całą szerokość, kliknij dwukrotnie, aby przejść do źródła, i wyszukaj, aby obramować pasujące. <b>Mój kod</b> pomija to, co środowisko uruchomieniowe lub program testujący robi przed dotarciem do twojego kodu.</li>
+<li><b>Wolne linie</b> i <b>Wolne funkcje</b> wymieniają te same czasy. Kliknij nagłówek kolumny, aby po niej sortować, a wiersz, aby tam przejść.</li>
+</ul>
+<p>Czasy to szacunki z wielu spojrzeń na program, więc może brakować tego, co działało tylko kilka milisekund. Dla Python i Ruby obejmują oczekiwanie na dysk, sieć lub <code>sleep</code>; dla pozostałych liczą się tylko obliczenia. Panel informuje, który to przypadek.</p>
+<p>Rust, C i C++ bez optymalizacji są znacznie wolniejsze, a wolne mogą być inne linie: nagrywaj <code>cargo run --release</code>, czyli to, co dostają twoi użytkownicy. NotepadEX sprawia, że Cargo zachowuje numery linii w kompilacjach release. Do własnych kompilacji C i C++ dodaj <code>-g</code>.</p>
+
+<h2>Ograniczenia</h2>
+<ul>
+<li>Programów .NET i PHP nie można nagrywać.</li>
+<li>Programów i testów na serwerach, w kontenerach i w WSL nie można jeszcze nagrywać.</li>
+<li>Python pozwala profilerowi patrzeć tylko w określonych punktach, więc czas pętli może być pokazany przy jednej z jej linii zamiast przy każdej. Czasy funkcji są poprawne.</li>
+<li>Tego, co działa w <b>Tryb ograniczony</b>, jak kod z folderów, którym nie ufasz, nie można nagrywać. Jeśli ufasz projektowi, zezwól na to w <b>Uruchom &gt; Tryb ograniczony</b>.</li>
+<li>W JavaScript linia ma tylko własny czas, ponieważ V8 nie podaje, z której linii wykonano wywołanie.</li>
+<li>Gradle podczas nagrywania działa bez swojego demona, przez co uruchamia się dłużej.</li>
+<li>Aplikacja webowa nie ma profilera, ponieważ nie może uruchamiać programów.</li>
+</ul>

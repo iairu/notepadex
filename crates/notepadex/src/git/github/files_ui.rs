@@ -3,9 +3,10 @@
 
 use super::drafts::LineDraft;
 use super::model::{Item, Row};
-use super::ui::{comment_box, AMBER, GREEN, RED};
+use super::ui::comment_box;
 use super::*;
 use crate::motion::UiExt as _;
+use crate::roles::roles;
 use crate::theme::Theme;
 use egui::{pos2, vec2, Color32, FontId, Rect, RichText, Ui};
 
@@ -123,9 +124,13 @@ impl GitHub {
                     }
                     if !d.viewed.is_empty() {
                         ui.label(
-                            RichText::new(format!("{} of {} viewed", d.viewed.len(), files.len()))
-                                .small()
-                                .weak(),
+                            RichText::new(crate::said!(
+                                "{} of {} viewed",
+                                d.viewed.len(),
+                                files.len()
+                            ))
+                            .small()
+                            .weak(),
                         );
                     }
                 });
@@ -143,9 +148,9 @@ impl GitHub {
         let draft = self.drafts.of(key);
         let n = draft.lines.len();
         let title = match n {
-            0 => "Review".to_string(),
-            1 => "Review (1 comment)".to_string(),
-            n => format!("Review ({n} comments)"),
+            0 => crate::native_lang::ui("Review").into_owned(),
+            1 => crate::native_lang::ui("Review (1 comment)").into_owned(),
+            n => crate::said!("Review ({n} comments)"),
         };
         egui::CollapsingHeader::new(RichText::new(title).strong())
             .id_salt(("github_review", key.1))
@@ -167,7 +172,7 @@ impl GitHub {
                                 "{} line {} changed since you commented on it: \"{}\"",
                                 l.path, l.line, l.body
                             ))
-                            .color(AMBER),
+                            .color(roles().warn),
                         );
                         if ui.small_button("Remove").clicked() {
                             acts.remove = Some((*l).clone());
@@ -239,10 +244,10 @@ impl GitHub {
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     let (letter, colour) = match f.status.as_str() {
-                        "added" | "copied" => ("A", GREEN),
-                        "removed" => ("D", RED),
-                        "renamed" => ("R", Color32::from_rgb(0x40, 0x80, 0xE0)),
-                        _ => ("M", AMBER),
+                        "added" | "copied" => ("A", roles().good),
+                        "removed" => ("D", roles().bad),
+                        "renamed" => ("R", roles().changed),
+                        _ => ("M", roles().warn),
                     };
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let mut viewed = d.viewed.contains(&f.path);
@@ -261,8 +266,8 @@ impl GitHub {
                         if !threads.is_empty() {
                             ui.label(RichText::new(format!("🗨 {}", threads.len())).small());
                         }
-                        ui.label(RichText::new(format!("−{}", f.deletions)).small().color(RED));
-                        ui.label(RichText::new(format!("+{}", f.additions)).small().color(GREEN));
+                        ui.label(RichText::new(format!("−{}", f.deletions)).small().color(roles().bad));
+                        ui.label(RichText::new(format!("+{}", f.additions)).small().color(roles().good));
                         ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                             let arrow = if open { "⏷" } else { "⏵" };
                             if ui.add(egui::Button::new(arrow).frame(false)).clicked()
@@ -413,7 +418,7 @@ impl GitHub {
             if !shown {
                 let on = match th[0].original_line {
                     Some(l) => format!("On line {l} of an earlier version"),
-                    None => "On the file".to_string(),
+                    None => crate::native_lang::ui("On the file").into_owned(),
                 };
                 ui.label(RichText::new(on).small().weak());
                 self.thread_ui(ui, key, th, signed_in, t, acts);
@@ -435,7 +440,7 @@ impl GitHub {
         for c in thread {
             let did = match c.start {
                 Some(s) if c.reply_to.is_none() => {
-                    format!("on lines {s} to {}", c.line.unwrap_or(s))
+                    crate::said!("on lines {s} to {}", c.line.unwrap_or(s))
                 }
                 _ => String::new(),
             };
@@ -480,8 +485,8 @@ impl GitHub {
             ui.set_width(ui.available_width());
             if c.reply_to.is_none() {
                 let on = match c.start {
-                    Some(s) => format!("Lines {s} to {}", c.line),
-                    None => format!("Line {}", c.line),
+                    Some(s) => crate::said!("Lines {s} to {}", c.line),
+                    None => crate::said!("Line {}", c.line),
                 };
                 ui.label(RichText::new(on).small().weak())
                     .on_hover_text("Shift+click the + of another line to comment on several");
@@ -632,7 +637,7 @@ impl GitHub {
 /// A comment of the review not submitted yet.
 fn draft_ui(ui: &mut Ui, l: &LineDraft, t: &Theme, acts: &mut Acts) {
     egui::Frame::group(ui.style())
-        .stroke(egui::Stroke::new(1.0, AMBER))
+        .stroke(egui::Stroke::new(1.0, roles().warn))
         .fill(t.soft_bg)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -640,7 +645,7 @@ fn draft_ui(ui: &mut Ui, l: &LineDraft, t: &Theme, acts: &mut Acts) {
                 ui.label(
                     RichText::new("In your review, not submitted yet")
                         .small()
-                        .color(AMBER),
+                        .color(roles().warn),
                 );
                 if ui.small_button("Edit").clicked() {
                     acts.edit = Some(l.clone());
@@ -688,14 +693,14 @@ fn row_ui(ui: &mut Ui, row: &Row, look: &Look, t: &Theme) -> Did {
     let gutter = Rect::from_min_size(rect.min, vec2(look.gutter, rect.height()));
     let p = ui.painter_at(rect);
     let fill = match row.kind {
-        '+' => GREEN.gamma_multiply(0.16),
-        '-' => RED.gamma_multiply(0.16),
+        '+' => roles().added,
+        '-' => roles().removed,
         '@' => t.link.gamma_multiply(0.10),
         _ => Color32::TRANSPARENT,
     };
     p.rect_filled(rect, 0.0, fill);
     if look.marked {
-        p.rect_filled(rect, 0.0, AMBER.gamma_multiply(0.22));
+        p.rect_filled(rect, 0.0, roles().caution);
     }
     let y = rect.center().y - look.digit.y / 2.0;
     for (n, right) in [(row.old, 5.0), (row.new, 10.5)] {

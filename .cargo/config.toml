@@ -6,8 +6,18 @@
 # - The C runtime is part of the program. Not every computer has
 #   VCRUNTIME140.dll in Windows' folder, and one beside the program is no
 #   longer looked at.
+# - The linker writes a checksum where it would write the time, so the same
+#   code makes the same program (docs/RELEASING.md, "Build a release again").
 [target.'cfg(all(windows, target_env = "msvc"))']
 rustflags = [
     "-C", "target-feature=+crt-static",
     "-C", "link-arg=/DEPENDENTLOADFLAG:0x800",
+    "-C", "link-arg=/Brepro",
 ]
+
+# A package that wants random numbers while it is compiled (const-random, for
+# the hash tables of ahash) makes them from this, and not new ones with every
+# build. So the same code makes the same program (docs/RELEASING.md, "Build a
+# release again"). It is no secret: they are in the program anyway.
+[env]
+CONST_RANDOM_SEED = "NotepadEX"

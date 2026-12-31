@@ -1,0 +1,50 @@
+<!--
+title: Canlı Markdown düzenleme
+seo: NotepadEX'te görsel Markdown düzenleme
+description: NotepadEX'te biçimlendirilmiş Markdown'ı yerinde düzenleyin: biçimlendirme çubuğu, tablolar, formüller, Mermaid, açıklama kutuları ve listeler.
+-->
+<p><b>Görünüm &gt; Canlı Markdown Düzenleme</b> (<kbd>Ctrl+Shift+M</kbd>), Obsidian ve Typora'daki gibi bir Markdown belgesini düzenleyicinin kendisinde biçimlendirilmiş gösterir. İmlecin bulunduğu satır Markdown'ını, diğer her satır anlamını gösterir. Dosya düz Markdown kalır.</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="NotepadEX'te düzenleyicide başlıklar, görev listesi, açıklama kutusu, tablo ve formülle biçimlendirilmiş bir not ve üstünde biçimlendirme çubuğu"><figcaption>Göründüğü gibi düzenlenen bir not.</figcaption></figure>
+<p>Yine düzenleyicidir: her satır numarasını korur; arama, birden çok imleç ve diğer tüm komutlar her zamanki gibi çalışır. Düz kaynağı görmek için komutu yeniden seçin. Her belge açık olup olmadığını yeniden başlatmadan sonra da hatırlar; sonra açtığınız belge son seçiminizle başlar.</p>
+
+<h2>Neler gösterilir</h2>
+<ul>
+<li>Düzenlerken de boyutlarında başlıklar ve kalın, italik, üstü çizili, <code>==highlighted==</code>, kod, bağlantılar, <code>[[note links]]</code> ve <code>#tags</code>.</li>
+<li>Hizalanmış sütunlu tablolar. Sütun için çok uzun metin hücresinde kayar.</li>
+<li><code>$</code> ya da <code>$$</code> arasındaki formüller, <code>mermaid</code> şemaları ve resimler. <a href="/docs/notes/handwriting-and-recordings/">Elle</a> yapılan çizimler ve kayıtlar da. İmleç bir formül ya da şemadayken kaynağı, yazdıkça güncellenen çizimin üstünde gösterilir. 20 saniyeden uzun süren şema durdurulur; web uygulaması en fazla 100 oklu şema çizer (her boyutta sıra diyagramı).</li>
+<li>Renkli <code>&gt; [!tip]</code>, <code>&gt; [!warning]</code> ve <code>&gt; [!question]</code> gibi açıklama kutuları.</li>
+<li>Renkli kod blokları ve işaretçinin altında bir <b>Kopyala</b> düğmesi.</li>
+</ul>
+<p>Görevi işaretlemek için kutusuna tıklayın. <kbd>Ctrl</kbd>+tıklama bir bağlantıyı ya da notu açar.</p>
+<p>Satırlar gördüğünüz metne göre pencere kenarında kayar. <b>Görünüm &gt; Canlı Markdown'da Satırları Kaydır</b> bunu kapatır.</p>
+
+<h2>Metni biçimlendirme</h2>
+<p>Belgenin üstündeki çubukta başlık düzeyi, kalın, italik, listeler, bağlantılar, tablolar ve bloklar vardır. İmleç düğmenin oluşturduğu şeyin içindeyken düğme yanar; yeniden kullanmak biçimlendirmeyi kaldırır. <b>Görünüm &gt; Markdown Biçimlendirme Çubuğu</b> onu gizler.</p>
+
+<h2 id="font">Belgenin yazı tipi</h2>
+<p>Biçimlendirme çubuğunda başlık düzeyinin yanındaki yazı tipi listesi, tüm belgeye kendi yazı tipini verir, örneğin uzun bir metin için serif. Bu, arama, süzgeç ve önizlemeli <a href="/docs/customize/fonts/">Preferences &gt; Fonts</a> listesidir ve son seçtikleriniz en üsttedir. Kod eş aralıklı yazı tipinde kalır: düzenleyicininki öyleyse onunki.</p>
+<p>NotepadEX her dosyanın yazı tipini hatırlar. Dosyanın kendisi değişmez ve diğer belgeler kendilerininkini korur. Geri dönmek için <b>(editor font)</b> seçin. Web uygulamasında liste yoktur, çünkü tarayıcılar yazı tiplerinizi okumasına izin vermez.</p>
+
+<p>Her komut ayrıca <b>Düzen &gt; Markdown</b> içinde, bağlam menüsünde ve <a href="/docs/customize/title-bar-and-palette/">komut paletindedir</a>: <code>Markdown:</code> yazın. Orada dipnot, açıklama kutusu ya da içindekiler tablosu oluşturabilir ve bir listeyi yeniden numaralandırabilirsiniz.</p>
+<p>Canlı Markdown Düzenleme açıkken bu tuşlar Markdown belgesinde çalışır. Diğer belgelerde Notepad++'taki işi yapar ve Kısayol Eşleyici'de başka komuta verdiğiniz tuş o komutta kalır.</p>
+<table>
+<thead><tr><th>Tuş</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>Kalın</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>İtalik</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Satır içi kod</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>Bağlantı</td></tr>
+<tr><td><kbd>Ctrl+1</kbd> ile <kbd>Ctrl+6</kbd> arası</td><td>Başlık 1-6</td></tr>
+</tbody>
+</table>
+
+<h2>Listeler, alıntılar ve tablolar</h2>
+<ul>
+<li><kbd>Enter</kbd> listeyi, görev listesini ya da alıntıyı sürdürür. Boş bir öğede listeyi bitirir. <kbd>Shift+Enter</kbd> aynı öğede yeni satır başlatır.</li>
+<li><kbd>Tab</kbd> ve <kbd>Shift+Tab</kbd> bir öğeyi altındakilerle birlikte içeri ve dışarı taşır. Numaralı listeler yeniden sayılır.</li>
+<li>Tabloda <kbd>Tab</kbd> sonraki hücreye, <kbd>Enter</kbd> alttaki hücreye gider. Son satırdan sonra bir satır ekler.</li>
+<li>Bağlantı yapmak için bir adresi seçili metnin üzerine yapıştırın.</li>
+<li>Metin seçiliyken <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code> ya da <code>`</code> yazarak metni onunla çevreleyin.</li>
+</ul>
+<p>Sonuncusu ve tablonun <kbd>Enter</kbd> tuşu dışındakiler Canlı Markdown Düzenleme kapalıyken de çalışır.</p>
+<p>Bunun yerine biçimlendirilmiş belgeyi metninin yanında görmek için <a href="/docs/files/markdown-preview/">Markdown önizlemesini</a> kullanın. Tablo komutları için bkz. <a href="/docs/files/csv-tables/#markdown-tables">Markdown tabloları</a>.</p>

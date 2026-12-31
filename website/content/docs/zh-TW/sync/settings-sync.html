@@ -1,0 +1,26 @@
+<!--
+title: 設定同步
+seo: 跨裝置同步設定與快速鍵
+description: 透過 Dropbox、Google Drive 或 OneDrive，讓你每一部裝置上的偏好設定、快速鍵、巨集、佈景主題和自訂程式語言保持一致，在一處做的變更很快就會傳到其他裝置。
+-->
+<p>雲端同步讓開啟中的文件在每部裝置上保持一致。<b>設定同步</b> 對 NotepadEX 的設定做同樣的事：偏好設定、快速鍵、佈景主題和使用者自訂程式語言透過同一個 Dropbox、Google Drive 或 OneDrive 帳戶傳送，一部裝置上的變更幾秒內到達其他裝置，不需重新啟動。</p>
+<figure><img src="/docs-img/settings-sync.webp" alt="已連結裝置的雲端同步視窗，Settings Sync 底下有核取方塊決定哪些內容傳到其他裝置"><figcaption>雲端同步視窗底部的設定同步。</figcaption></figure>
+
+<h2 id="turn-on">開啟設定同步</h2>
+<ol class="steps" data-howto="跨裝置同步 NotepadEX 設定">
+<li>依<a href="/docs/sync/dropbox-sync/">Dropbox 同步</a>或<a href="/docs/sync/google-drive-onedrive/">Google Drive 與 OneDrive</a> 的說明，在 <b>設定 &gt; 雲端同步...</b> 中連結服務。</li>
+<li>在同一視窗的 <b>設定同步</b> 底下，勾選要在每部裝置上保持一致的項目。</li>
+<li>在連結同一帳戶的其他裝置上重複上述步驟。</li>
+</ol>
+<p>某項目第一次開啟時，雲端已有的副本會取代此裝置上的。因此請先在要保留其設定的裝置上開啟：它會上傳，之後開啟的每部裝置都取用它們。此後以最新變更為準。</p>
+
+<h2 id="what">可同步的內容</h2>
+<ul>
+<li><b>偏好設定與檢視設定</b>：<code>config.xml</code>，偏好設定對話方塊和檢視選單記住的一切。<b>偏好設定 &gt; 雲端與連結</b> 中選擇的設定資料夾屬於各裝置，不同步。</li>
+<li><b>鍵盤快速鍵、巨集、執行指令與程式碼片段</b>：<code>shortcuts.xml</code>（由快速鍵對映表寫入）和 <code>snippets.json</code>。</li>
+<li><b>主題與樣式設定變更</b>：<code>stylers.xml</code> 和 <code>themes</code> 資料夾中的檔案。</li>
+<li><b>自訂程式語言</b>：<code>userDefineLang.xml</code> 和 <code>userDefineLangs</code> 資料夾。</li>
+<li><b>設定檔</b>：你在 <b>設定 &gt; 設定檔</b> 中建立的設定檔，各有自己的設定。上述方塊針對 Default 設定檔。裝置使用哪個設定檔以及綁定設定檔的資料夾保留在該裝置。</li>
+<li><b>開啟的文件與工作階段</b>：預設開啟，與雲端同步一向的行為相同。取消勾選則此裝置只同步設定：其文件留在自己身上，其他裝置的文件不在此開啟。</li>
+</ul>
+<p>設定存放在你帳戶中屬於 NotepadEX 的資料夾裡，文件旁的 <code>settings</code> 資料夾。關閉某項會使此裝置停止傳送和接收它；雲端副本留給其他裝置。同樣地，一部裝置上刪除的佈景主題或語言在其他裝置保留，只有其他裝置變更它時才會回到第一部。</p>

@@ -3,6 +3,7 @@
 //! git status. Notepad++'s panel only browses.
 
 use crate::app::App;
+use crate::roles::roles;
 use egui::{Align, Color32, Layout};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -100,7 +101,7 @@ pub fn apply(action: &Action, text: &str) -> Result<Option<PathBuf>, String> {
             }
             let path = dir.join(text);
             if nex_core::fs::exists(&path) {
-                return Err(format!("\"{text}\" already exists."));
+                return Err(crate::said!("\"{text}\" already exists."));
             }
             if matches!(action, Action::NewFolder(_)) {
                 nex_core::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
@@ -122,7 +123,7 @@ pub fn apply(action: &Action, text: &str) -> Result<Option<PathBuf>, String> {
             // a change of case alone is a rename on Windows and macOS too
             let same_but_case = file_name(from).eq_ignore_ascii_case(text);
             if nex_core::fs::exists(&to) && !same_but_case {
-                return Err(format!("\"{text}\" already exists."));
+                return Err(crate::said!("\"{text}\" already exists."));
             }
             nex_core::fs::rename(from, &to).map_err(|e| e.to_string())?;
             Ok(None)
@@ -156,7 +157,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
         ),
         Action::Rename(p) => (
             "Rename",
-            format!("New name of \"{}\":", file_name(p)),
+            crate::said!("New name of \"{}\":", file_name(p)),
             "Rename",
         ),
         Action::Delete(p) if nex_core::ssh::locate(p).is_some() || crate::platform::IS_WEB => (
@@ -180,7 +181,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
         ),
         Action::Delete(p) => (
             "Delete",
-            format!(
+            crate::said!(
                 "Move \"{}\"{} to the {}?",
                 file_name(p),
                 if crate::drives::is_dir(p) == Some(true) {
@@ -201,7 +202,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
     let asks_name = !matches!(edit.action, Action::Delete(_));
     let mut done = false;
     let mut cancel = false;
-    egui::Modal::new(egui::Id::unique("folder_op")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("folder_op"), |ui| {
         ui.set_min_width(crate::narrow::width(ui.ctx(), 360.0));
         ui.heading(title);
         ui.add_space(8.0);
@@ -217,7 +218,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
             }
         }
         if let Some(e) = &edit.error {
-            ui.colored_label(Color32::from_rgb(0xD0, 0x30, 0x30), e);
+            ui.colored_label(roles().bad, e);
         }
         ui.add_space(12.0);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -323,7 +324,8 @@ pub fn move_into(from: &Path, to_dir: &Path, copy: bool) -> Result<Option<PathBu
         Ok(()) => Ok(Some(to)),
         // another drive: copied, then the original removed
         Err(e) if e.kind() == std::io::ErrorKind::CrossesDevices => {
-            if let Err(e) = copy_all(from, &to) {
+            // (the disk has the copy before the original goes)
+            if let Err(e) = copy_all(from, &to).and_then(|()| flush_all(&to)) {
                 // leave the original whole, and no half copy
                 let _ = remove_all(&to);
                 return Err(e.to_string());
@@ -354,7 +356,7 @@ fn copy_on_disk(from: &Path, to: &Path) -> std::io::Result<()> {
         #[cfg(windows)]
         return std::os::windows::fs::symlink_dir(target, to);
         #[cfg(not(any(unix, windows)))]
-        return Err(std::io::Error::other(format!(
+        return Err(std::io::Error::other(crate::said!(
             "{}: a link",
             target.display()
         )));
@@ -369,6 +371,43 @@ fn copy_on_disk(from: &Path, to: &Path) -> std::io::Result<()> {
     } else {
         std::fs::copy(from, to).map(|_| ())
     }
+}
+
+/// Waits until the disk has a file, or a folder and everything in it.
+#[cfg(not(target_arch = "wasm32"))]
+fn flush_all(p: &Path) -> std::io::Result<()> {
+    flush_content(p)?;
+    nex_core::safe_write::flush_name(p)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn flush_content(p: &Path) -> std::io::Result<()> {
+    let meta = std::fs::symlink_metadata(p)?;
+    if meta.is_dir() {
+        for e in std::fs::read_dir(p)? {
+            flush_content(&e?.path())?;
+        }
+        // (the names in it; Windows has no such thing)
+        #[cfg(unix)]
+        std::fs::File::open(p)?.sync_all()?;
+    } else if meta.is_file() {
+        // (Windows flushes only what may be written)
+        let file = std::fs::File::options()
+            .read(true)
+            .write(cfg!(windows))
+            .open(p);
+        match file {
+            Ok(f) => f.sync_all()?,
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+
+#[cfg(target_arch = "wasm32")]
+fn flush_all(_: &Path) -> std::io::Result<()> {
+    Ok(())
 }
 
 fn remove_all(p: &Path) -> std::io::Result<()> {
@@ -450,10 +489,10 @@ pub fn git_colours(app: &App) -> HashMap<PathBuf, char> {
 
 pub fn colour_of(code: Option<&char>) -> Option<Color32> {
     Some(match code? {
-        'A' | '?' => Color32::from_rgb(0x2E, 0xA0, 0x43),
-        'D' => Color32::from_rgb(0xD0, 0x40, 0x40),
-        '!' => Color32::from_rgb(0xE0, 0x60, 0x00),
-        _ => Color32::from_rgb(0xC8, 0x90, 0x10),
+        'A' | '?' => roles().good,
+        'D' => roles().bad,
+        '!' => roles().unsaved,
+        _ => roles().warn,
     })
 }
 

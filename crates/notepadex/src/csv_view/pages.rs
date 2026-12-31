@@ -100,7 +100,7 @@ fn store(app: &App, index: usize) {
         all.remove(&name);
     }
     if let Ok(text) = serde_json::to_string_pretty(&all) {
-        let _ = crate::app::write_config(FILE, &text);
+        crate::app::store_config(FILE, &text);
     }
 }
 
@@ -394,8 +394,8 @@ fn chart_page(
     let p = ui.painter_at(rect);
     scene.paint(&p, rect.min);
     let name = match chart.title.trim() {
-        "" => "Chart".to_string(),
-        t => format!("Chart: {t}"),
+        "" => crate::native_lang::ui("Chart").into_owned(),
+        t => crate::said!("Chart: {t}"),
     };
     crate::a11y::label(ui, tv.id("chart"), rect, &name);
     if let Some(at) = resp.hover_pos() {

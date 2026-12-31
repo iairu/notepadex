@@ -1,7 +1,7 @@
 <!--
 title: Visores de imágenes y PDF
 seo: Ver imágenes y archivos PDF en NotepadEX
-description: NotepadEX muestra imágenes y PDF en su pestaña, no como bytes: zoom, ajuste, búsqueda y copia de texto de PDF, o ábrelos como texto, como en Notepad++.
+description: NotepadEX muestra imágenes y PDF en su pestaña y no como bytes: amplía, recorta, copia su texto o ábrelos como texto, como hace Notepad++.
 -->
 <p>Abre una imagen o un PDF en Notepad++ y obtendrás una pantalla llena de caracteres binarios. NotepadEX lo muestra como debe verse, como hace Zed, y aun así te permite abrir los bytes como texto cuando eso es lo que quieres.</p>
 
@@ -9,36 +9,76 @@ description: NotepadEX muestra imágenes y PDF en su pestaña, no como bytes: zo
 <figure><img src="/docs-img/image-viewer.webp" alt="Una imagen PNG mostrada en su pestaña sobre un fondo de cuadros, con su tamaño, formato y tamaño de archivo y los botones de zoom encima"><figcaption>El visor de imágenes.</figcaption></figure>
 <p>Los archivos PNG, JPEG, GIF, WebP, BMP, ICO, TIFF, TGA y SVG se abren en el visor de imágenes, ajustados a la pestaña, sobre un fondo de cuadros donde son transparentes, con el tamaño, el formato y el tamaño de archivo de la imagen encima.</p>
 <ul>
-<li>Amplía o reduce con <kbd>Ctrl</kbd> y la rueda del ratón, <kbd>Ctrl+Plus</kbd> y <kbd>Ctrl+Minus</kbd>, o con los botones. <b>Fit</b> ajusta la imagen a la pestaña y <b>100%</b> la muestra a su tamaño real.</li>
+<li>Amplía o reduce con <kbd>Ctrl</kbd> y la rueda del ratón, <kbd>Ctrl+Plus</kbd> y <kbd>Ctrl+Minus</kbd>, o con los botones. <b>Ajustar</b> ajusta la imagen a la pestaña y <b>100%</b> la muestra a su tamaño real.</li>
 <li>Arrastra la imagen para moverla cuando sea más grande que la pestaña.</li>
-<li><b>Open as Text</b>, o <b>Vista &gt; Show Image as Text</b>, muestra los bytes del archivo en el editor.</li>
+<li><kbd>Ctrl+C</kbd> o <b>Editar &gt; Copiar</b> copia la imagen entera como imagen, en su tamaño original, para pegarla en otro programa.</li>
+<li><b>Recortar</b> pone un marco sobre la imagen, consulta <a href="#crop-images">Recortar una imagen</a>.</li>
+<li><b>Abrir como texto</b>, o <b>Vista &gt; Show Image as Text</b>, muestra los bytes del archivo en el editor.</li>
+<li><b>Copiar texto</b> lee el texto de la imagen y lo copia al portapapeles. Haz clic derecho en él para <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Recortar una imagen</h3>
+<ol>
+<li>Pulsa <b>Recortar</b> en la cabecera y arrastra sobre la parte que quieras conservar. Arrastra el marco para moverlo, o sus lados y esquinas para cambiar su tamaño. Las teclas de flecha lo mueven un píxel, con <kbd>Shift</kbd> diez.</li>
+<li><b>Forma</b> mantiene las proporciones del marco, como 1:1 o 16:9. Los dos números son su anchura y altura en píxeles: arrástralos, o haz clic en uno para escribirlo. <b>Ajustar al contenido</b> deja fuera los bordes de un solo color.</li>
+<li>Pulsa <kbd>Enter</kbd> o <b>Aplicar recorte</b>. <kbd>Esc</kbd> deja la imagen como está.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> lo deshace, y el archivo solo cambia cuando lo guardas con <kbd>Ctrl+S</kbd>. La imagen conserva su formato, su perfil de color y la fecha y el lugar de una foto. Los GIF animados conservan todos sus fotogramas. Mientras el marco está abierto, <kbd>Ctrl+C</kbd> copia solo lo que hay dentro.</p>
+<p>Las imágenes JPEG se vuelven a comprimir, con alta calidad. Las imágenes WebP se escriben sin pérdida, por lo que el archivo puede crecer. No se pueden recortar las imágenes PNG y WebP animadas, los archivos TIFF de varias páginas, los cursores ni los iconos de varios tamaños.</p>
+
+<h3 id="text-in-pictures">Texto en las imágenes</h3>
+<p>Las imágenes de texto también se convierten en texto en los documentos. Pega una captura de pantalla con <kbd>Ctrl+V</kbd> en un documento y su texto se pega en el cursor, o usa <b>Editar &gt; Pegar texto de imagen (OCR)</b>. El texto lo lee en tu equipo un motor de OCR integrado que lee el alfabeto latino. Sus modelos (12 MB) se descargan la primera vez que lo usas.</p>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Escritorio"><p>Todos los formatos anteriores se abren en el visor.</p></div><!-- /panel -->
-<div data-os="web" data-label="Aplicación web"><p>La aplicación web muestra en el visor los archivos PNG, BMP e ICO; las demás imágenes se abren como texto.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Escritorio"><p>Todos los formatos de arriba se abren en el visor, y el texto de las imágenes se puede copiar.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicación web"><p>La aplicación web muestra en el visor archivos PNG, BMP e ICO; las demás imágenes se abren como texto. Leer el texto de las imágenes solo está en la aplicación de escritorio.</p></div><!-- /panel -->
 </div><!-- /os -->
 
 <h2 id="pdf">Archivos PDF</h2>
 <figure><img src="/docs-img/pdf-viewer.webp" alt="Un documento PDF en su pestaña, con las páginas una debajo de otra, y el número de página, el zoom y el campo de búsqueda en la cabecera"><figcaption>El visor de PDF.</figcaption></figure>
 <p>Un archivo <code>.pdf</code> muestra sus páginas una debajo de otra, para recorrerlas desplazándote. El visor está integrado en NotepadEX, así que no necesita ningún programa de PDF en tu ordenador, y también funciona en la aplicación web.</p>
 <ul>
-<li><b>Page</b>: la página en la que estás. Escribe un número para ir a esa página.</li>
-<li><b>Zoom</b>: <b>Automatic</b>, <b>Fit Width</b> o <b>Fit Page</b>, o los botones &minus; y +. También funcionan <kbd>Ctrl</kbd> con la rueda del ratón, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> y <kbd>Ctrl+0</kbd>.</li>
+<li><b>Página</b>: la página en la que estás. Escribe un número para ir a esa página.</li>
+<li><b>Zoom</b>: <b>Automático</b>, <b>Ajustar al ancho</b> o <b>Ajustar a la página</b>, o los botones &minus; y +. También funcionan <kbd>Ctrl</kbd> con la rueda del ratón, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> y <kbd>Ctrl+0</kbd>.</li>
 <li><b>Search</b>: pulsa <kbd>Ctrl+F</kbd>, escribe y, después, <kbd>Enter</kbd> y <kbd>Shift+Enter</kbd> para la coincidencia siguiente y la anterior.</li>
+<li><b>Vista</b> una página tras otra, dos páginas en paralelo o dos con portada. El papel puede ser el original, sepia u oscuro. Las imágenes conservan sus colores sobre papel oscuro. NotepadEX recuerda ambas elecciones.</li>
 <li>Arrastra sobre el texto para seleccionarlo. <kbd>Ctrl+C</kbd> lo copia y <kbd>Ctrl+A</kbd> lo selecciona todo.</li>
+<li><kbd>Ctrl+F7</kbd> activa y desactiva un cursor de texto: las teclas de flecha recorren el texto de las páginas y lo seleccionan con <kbd>Shift</kbd>.</li>
 </ul>
+<p>Un PDF protegido con contraseña la pide al abrirlo.</p>
 <figure><img src="/docs-img/pdf-search.webp" alt="Una palabra encontrada en un PDF, con sus coincidencias resaltadas en la página"><figcaption>Buscar en un PDF con Ctrl+F.</figcaption></figure>
 <figure><img src="/docs-img/pdf-selection.webp" alt="Un párrafo de un PDF seleccionado con el ratón, listo para copiar"><figcaption>Seleccionar texto para copiarlo.</figcaption></figure>
 
+<figure><img src="/docs-img/pdf-thumbnails.webp" alt="Un PDF con miniaturas de sus páginas en un panel a la izquierda, con la página actual marcada"><figcaption>Miniaturas de las páginas.</figcaption></figure>
+
 <h3 id="pdf-review">Revisar y rellenar PDF</h3>
+<figure><img src="/docs-img/pdf-review.webp" alt="Un PDF con texto resaltado, la lista de comentarios a la izquierda y un comentario que se está escribiendo"><figcaption>Resaltados y comentarios.</figcaption></figure>
 <ul>
-<li><b>Contents</b>: el índice del PDF en un panel a la izquierda y, al lado, <b>Comments</b>, la lista de todos los comentarios. Haga clic en una entrada para ir a ella.</li>
-<li><b>Enlaces</b>: Un clic lleva a la página o abre la dirección web. ⏴ en la cabecera le devuelve atrás.</li>
-<li><b>Highlight</b>: seleccione texto y pulse <b>Highlight</b>, o púlselo primero y arrastre sobre el texto. El punto de al lado contiene los colores, <b>Underline</b> (subrayado) y <b>Strikethrough</b> (tachado).</li>
-<li><b>Comment</b>: comenta el texto seleccionado o el lugar en el que haga clic a continuación. Haga clic en un comentario o un resaltado para cambiarlo, responder o eliminarlo.</li>
-<li><b>Formularios</b>: haga clic en un campo para escribir, marcar o elegir. <kbd>Tab</kbd> pasa al campo siguiente.</li>
+<li><b>Contenido</b> abre un panel a la izquierda con el índice del PDF, <b>Comentarios</b>, la lista de todos los comentarios, y <b>Miniaturas</b>, imágenes pequeñas de las páginas. Haz clic en una entrada o una imagen para ir allí. Arrastra el borde del panel para que quepan más o menos miniaturas una al lado de otra. NotepadEX recuerda cuál de los tres usaste por última vez.</li>
+<li><b>Enlaces</b>: haz clic en uno para ir a su página o abrir su dirección web. ⏴ en la cabecera te devuelve atrás.</li>
+<li><b>Resaltar</b> selecciona texto y pulsa <b>Resaltar</b>, o púlsalo antes y arrastra sobre el texto. El punto de al lado tiene los colores, <b>Subrayado</b> y <b>Tachado</b>.</li>
+<li><b>Comentario</b> comenta el texto seleccionado o el lugar en el que hagas clic después. Haz clic en un comentario o un resaltado para cambiarlo, responder o borrarlo.</li>
+<li><b>Formularios</b>: haz clic en un campo para escribir, marcar o elegir. <kbd>Tab</kbd> va al campo siguiente.</li>
 </ul>
 <p>Los cambios pasan a formar parte del PDF, así que otros programas de PDF también los muestran. <kbd>Ctrl+S</kbd> los guarda y <kbd>Ctrl+Z</kbd> los deshace. Los PDF cifrados se pueden leer pero no cambiar, y los scripts de los formularios no se ejecutan.</p>
 
+<h3 id="pdf-edit">Editar PDF</h3>
+<p>Pulsa <b>Editar PDF</b> en la cabecera. Aparece una barra con las herramientas, y las líneas de texto y las imágenes de la página se enmarcan cuando las señalas.</p>
+<ul>
+<li><b>Texto</b> haz clic en una línea y escribe encima. <kbd>Enter</kbd> conserva el cambio y <kbd>Esc</kbd> lo descarta. Arrastra una línea, o pulsa las teclas de flecha, para moverla (con <kbd>Shift</kbd>, en pasos mayores). La barra tiene su tamaño y su color, y <kbd>Del</kbd> la borra. Cada línea va por su cuenta: las de debajo no se mueven.</li>
+<li><b>Imágenes</b> arrastra una imagen para moverla, o sus esquinas para cambiar su tamaño. <b>Picture&hellip;</b> pone una tuya en la página.</li>
+<li><b>Cuadros de texto y dibujos</b>: <b>Cuadro de texto</b>, <b>Bolígrafo</b>, líneas, flechas, rectángulos y elipses, con color, relleno, grosor de línea y opacidad. Mantén pulsado <kbd>Shift</kbd> para una línea horizontal, un cuadrado o un círculo.</li>
+<li><b>Páginas</b>: el menú <b>Página</b> gira, recorta, duplica, elimina y extrae páginas, e inserta páginas en blanco o las de otro PDF. En <b>Miniaturas</b>, selecciona varias páginas con <kbd>Ctrl</kbd> o <kbd>Shift</kbd>, arrástralas a un nuevo orden o haz clic derecho sobre ellas.</li>
+</ul>
+<h3 id="pdf-crop">Recortar páginas</h3>
+<p>Pulsa <b>Recortar</b> en la cabecera y arrastra sobre la parte de la página que se deba ver. <b>Ajustar al contenido</b> deja fuera los bordes vacíos. Elige <b>Esta página</b>, o <b>Todas las páginas</b> para quitar lo mismo de cada una, y pulsa <kbd>Enter</kbd> o <b>Aplicar recorte</b>. Para recortar algunas páginas, selecciónalas en <b>Miniaturas</b>, haz clic derecho sobre ellas y elige <b>Crop Pages&hellip;</b></p>
+<p>El recorte oculta lo que queda fuera del marco, no lo borra: <b>Quitar recorte</b> en el menú <b>Página</b> lo vuelve a mostrar, y eso puede hacerlo cualquiera que tenga el archivo, también con una copia limpia.</p>
+
+<h3 id="pdf-edits">Qué deja una edición en el archivo</h3>
+<p>Una edición se añade al final del PDF, para que sea rápida y otros programas muestren las mismas páginas. Por eso el archivo aún contiene lo que borraste. Para entregar un PDF sin ello, elige <b>Página &gt; Save Clean Copy&hellip;</b>, que escribe un archivo nuevo solo con lo que las páginas muestran ahora.</p>
+
+<h2 id="protection">Protección contra archivos dañinos</h2>
+<p>Una imagen o un PDF de un desconocido puede estar preparado para atacar el programa que lo abre. En la aplicación de escritorio, NotepadEX lee por eso las imágenes y los PDF en un proceso aparte y restringido, que no puede abrir tus archivos, usar internet ni iniciar otros programas. Si un archivo dañino lo hace fallar, solo ese archivo se queda cerrado: NotepadEX y tus documentos siguen.</p>
+<p>Los archivos de Word, EPUB y Excel y las páginas web que importas también se leen así, cada uno en un proceso propio.</p>
+<p>Si tu sistema no permite a NotepadEX iniciar el proceso restringido, NotepadEX lo indica y no lee el archivo. <b>Abrir sin protección</b>, o <b>Continuar sin protección</b> para archivos de Office, lee archivos sin él hasta que cierres NotepadEX. Úsalo solo con archivos en los que confíes.</p>
+
 <h2 id="turn-off">Desactivar los visores</h2>
-<p>Para abrir siempre las imágenes o los PDF como texto, como hace Notepad++, desmarca <b>Vista &gt; Image Viewer</b> o <b>Vista &gt; PDF Viewer</b>. <b>Open as Text</b>, en la cabecera del visor, lo hace para un solo archivo.</p>
+<p>Para abrir siempre las imágenes o los PDF como texto, como hace Notepad++, desmarca <b>Vista &gt; Visor de imágenes</b> o <b>Vista &gt; Visor de PDF</b>. <b>Abrir como texto</b>, en la cabecera del visor, lo hace para un solo archivo.</p>

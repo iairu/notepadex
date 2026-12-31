@@ -128,8 +128,8 @@ pub fn player(
         }
         Text::Waits | Text::Now(_) => {
             let text = match audio.text(path, has) {
-                Text::Now(d) => format!("Transcribing {:.0}% ✕", d * 100.0),
-                _ => "Transcribing… ✕".to_string(),
+                Text::Now(d) => crate::said!("Transcribing {:.0}% ✕", d * 100.0),
+                _ => crate::native_lang::ui("Transcribing… ✕").into_owned(),
             };
             if small(ui, &text, "Cancel the transcript", "text") {
                 act = Some(Act::Cancel);
@@ -159,7 +159,7 @@ pub fn player(
         return act;
     };
     let resp = ui.interact(track, id.with("track"), Sense::click_and_drag());
-    resp.widget_info(|| egui::WidgetInfo::slider(true, place, format!("Position in {name}")));
+    resp.widget_info(|| egui::WidgetInfo::slider(true, place, crate::said!("Position in {name}")));
     let drag = resp.interact_pointer_pos().map(|q| {
         let part = (q.x - track.left()) / track.width();
         f64::from(part.clamp(0.0, 1.0)) * length

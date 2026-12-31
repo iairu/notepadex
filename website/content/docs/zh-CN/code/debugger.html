@@ -3,36 +3,70 @@ title: 调试器
 seo: 用调试适配器在 NotepadEX 中调试程序
 description: 使用 Zed 扩展提供的调试适配器在 NotepadEX 中调试程序：设置断点、单步执行代码，以及查看调用堆栈和变量。
 -->
-<p>NotepadEX 支持调试适配器协议（Debug Adapter Protocol，与 VS Code 和 Zed 使用的协议相同），可以运行 Zed 扩展提供的调试适配器，例如 Python (debugpy)、Go (Delve)、Rust 和 C (CodeLLDB) 或 JavaScript 的调试适配器。请先从 <b>Zed Extensions &gt; Zed Extensions Manager</b> 安装你所用语言的扩展。</p>
+<p>NotepadEX 支持调试适配器协议（Debug Adapter Protocol，与 VS Code 和 Zed 使用的协议相同），可以运行 Zed 扩展提供的调试适配器，例如 Python (debugpy)、Go (Delve)、Rust 和 C (CodeLLDB) 或 JavaScript 的调试适配器。请先从 <b>Zed 扩展 &gt; Zed 扩展管理器</b> 安装你所用语言的扩展。</p>
 <figure><img src="/docs-img/debugger.webp" alt="停靠在底部的 Debugger 面板，包含调试适配器选择器，Continue、Pause、Step Over、Step Into、Step Out 和 Stop 按钮，调用堆栈、变量和断点，以及输出"><figcaption>停靠在编辑器下方的 Debugger 面板。</figcaption></figure>
 
 <h2>调试程序</h2>
 <ol class="steps" data-howto="在 NotepadEX 中调试程序">
 <li>保存文件：断点是设置在文件中的。</li>
-<li>点击行号左侧的边栏，或使用 <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b>，设置一个断点（红点）。</li>
-<li>打开 <b>Zed Extensions &gt; Debug &gt; Debugger</b>，选择 <b>Debug adapter</b>。</li>
-<li>检查<b>启动配置</b>，即以 JSON 格式编写的适配器设置。<b>Configuration for Current File</b> 会填入一个运行当前文件的配置。</li>
-<li>点击 <b>Start</b>（之后是 <b>Continue</b>）。程序会在断点处停下，该行会高亮显示。</li>
-<li>用 <b>Step Over</b>、<b>Step Into</b> 和 <b>Step Out</b> 单步执行；可以随时用 <b>Pause</b> 和 <b>Stop</b> 暂停或结束。</li>
+<li>点击行号左侧的边栏，或使用 <b>Zed 扩展 &gt; 调试 &gt; 切换断点</b>，设置一个断点（红点）。</li>
+<li>打开 <b>Zed 扩展 &gt; 调试 &gt; 调试器</b>，选择 <b>调试适配器：</b>。</li>
+<li>检查<b>启动配置</b>，即以 JSON 格式编写的适配器设置。<b>当前文件的配置</b> 会填入一个运行当前文件的配置。</li>
+<li>点击 <b>起点</b>（之后是 <b>继续</b>）。程序会在断点处停下，该行会高亮显示。</li>
+<li>用 <b>单步跳过</b>、<b>单步进入</b> 和 <b>单步跳出</b> 单步执行；可以随时用 <b>暂停</b> 和 <b>停止</b> 暂停或结束。</li>
 </ol>
 <figure><img src="/docs-img/debugger-extension.webp" alt="一个 Python 文件暂停在断点处，浮动的 Debugger 窗口显示调用堆栈、局部变量、断点列表和程序输出"><figcaption>暂停在断点处的 Python 程序。</figcaption></figure>
 
 <h2>面板显示的内容</h2>
 <ul>
-<li><b>Call Stack</b>：调用到当前行的函数；点击某个函数即可跳转过去。</li>
-<li><b>Variables</b>：局部变量及其值，可以展开查看字段和元素。</li>
-<li><b>Breakpoints</b>：所有断点，可以跳转或删除。</li>
-<li><b>Output</b>：程序和适配器打印的内容，还有一个输入框，可以在暂停的程序中对表达式求值。</li>
+<li><b>线程</b>：程序的每个线程及其是否暂停。点击某个线程可查看其调用堆栈和变量；单步按钮随后控制该线程。</li>
+<li><b>调用堆栈</b>：调用到当前行的函数；点击某个函数即可跳转过去。</li>
+<li><b>变量</b>：局部变量及其值，可以展开查看字段和元素。</li>
+<li><b>断点</b>：所有断点，可跳转、关闭、编辑或删除。</li>
+<li><b>发生异常时停止</b>：使程序暂停的异常种类。</li>
+<li><b>输出</b>：程序和适配器打印的内容，还有一个输入框，可以在暂停的程序中对表达式求值。</li>
 </ul>
 
-<h2>在异常处停止</h2>
-<p>在 <b>Stop on Exceptions</b> 下勾选要让程序停下的异常类型；每个适配器提供的类型不同。适配器首次启动后会显示该列表，您的选择会保留到以后的会话。</p>
+<h2>遇到异常时停止</h2>
+<p>在 <b>发生异常时停止</b> 下勾选需要暂停的异常种类。每个调试适配器各不相同：debugpy 提供引发的、未捕获的和用户未捕获的异常，gdb 提供抛出、重新抛出或捕获时的 C++ 异常。有些可以附加条件。适配器首次启动后列表才会出现，你的选择会保留到以后的会话。</p>
+<p>程序停止时，如果适配器提供，面板会在线程上方显示异常的类型和消息。</p>
 
-<h2>更改值</h2>
-<p>程序暂停时，双击 <b>Variables</b> 或 Watch 面板中的值，输入新值并按 <kbd>Enter</kbd>；按 <kbd>Esc</kbd> 取消。</p>
+<h2>修改值</h2>
+<p>程序暂停时，在 <b>变量</b> 或 <b>观看</b> 面板中双击某个值，或点击其铅笔图标。按该程序语言的写法输入新值，然后按 <kbd>Enter</kbd>，或按 <kbd>Esc</kbd> 放弃。程序会以新值继续运行。如果适配器拒绝，面板会说明原因。</p>
 
 <h2>条件、日志点和监视表达式</h2>
-<p><b>Edit Breakpoint</b> 可为断点设置条件、命中次数，或设置一条代替停止而输出的消息。<b>Zed Extensions &gt; Debug &gt; Watch</b> 打开一个面板，其中的表达式在每次停止时求值。</p>
+<p><b>编辑断点</b> 可为断点设置条件、命中次数，或设置一条代替停止而输出的消息。<b>Zed 扩展 &gt; 调试 &gt; 观看</b> 打开一个面板，其中的表达式在每次停止时求值。</p>
+
+<h2 id="value-changes">值改变时暂停</h2>
+<p>要找出是什么改变了某个值，可让程序告诉你。在暂停时，打开变量或 <b>观看</b> 面板中表达式的 <b>…</b> 菜单，选择 <b>更改时暂停</b>。按 <b>继续</b>，程序会在发生改变时暂停，并在调用堆栈上方显示旧值和新值。该菜单也可让程序在读取该值时暂停。</p>
+<p>在编辑器中选中一个表达式，使用 <b>Zed 扩展 &gt; 调试 &gt; 选中内容更改时暂停</b>。这些断点列在 <b>断点</b> 列表中（可在那里删除），并随会话结束而结束。</p>
+<p>调试适配器必须支持此功能：CodeLLDB 和 GDB 支持，debugpy 不支持。处理器同时只能监视几个位置，通常是四个。局部变量所在函数返回后，请删除其上的断点，因为其他值会占用它的内存位置。</p>
+
+<h2 id="memory">查看内存</h2>
+<p><b>Zed 扩展 &gt; 调试 &gt; 内存</b> 显示暂停中程序的字节。输入地址或表达式，例如 <code>0x7ffe10</code>、<code>&amp;count</code> 或 <code>$sp</code>，或在变量的 <b>…</b> 菜单中选择 <b>查看内存</b>。指针会显示它指向的内容。</p>
+<ul>
+<li>用鼠标滚轮、箭头按钮或键盘移动。</li>
+<li>点击一个字节，可将其读作整数和浮点数。如果适配器能写内存，输入两个十六进制数字即可修改它。</li>
+<li>单步执行后，发生变化的字节显示为红色。每次停止时都会重新计算表达式。</li>
+<li><code>??</code> 表示无法读取的内存。</li>
+</ul>
+
+<h2 id="disassembly">查看机器代码</h2>
+<p><b>Zed 扩展 &gt; 调试 &gt; 反汇编</b> 显示程序暂停位置附近的机器指令及其对应的源代码行。它跟随程序以及你在调用堆栈中选择的帧。输入地址或函数名可查看别处。</p>
+<ul>
+<li>点击某条指令可在其上设置或删除断点。</li>
+<li><b>单步跳过指令</b> 和 <b>单步进入指令</b> 按一条指令而非一行移动。</li>
+<li>寄存器位于 <b>变量</b> 下。</li>
+</ul>
+<p>内存和机器代码需要面向原生程序的适配器，例如 CodeLLDB 或 GDB。</p>
+
+<h2 id="elsewhere">在服务器、容器或 WSL 中调试</h2>
+<p>当项目是通过 SSH、在<a href="/docs/code/dev-containers/">开发容器</a>或 <a href="/docs/code/wsl/">WSL</a> 中打开的文件夹时，调试器的用法相同，调试适配器和你的程序在那里运行。断点、调用堆栈和输出对应你在编辑器中看到的文件。</p>
+<ul>
+<li>调试场景从该文件夹的 <code>.zed/debug.json</code> 和 <code>.vscode/launch.json</code> 中读取，其构建任务也在那里运行。</li>
+<li>NotepadEX 下载的适配器首次使用时会复制到服务器上的 <code>~/.cache/notepadex</code>。适配器所需的内容（例如 Python 或 Node.js）必须安装在那里。</li>
+<li>无需在防火墙中开放任何端口：一切都经由 SSH 连接。</li>
+</ul>
 
 <p>这些命令也可以在命令面板中通过 <b>Debug: …</b> 使用，并可以在快捷键管理中分配按键，例如用 <kbd>F9</kbd> 设置断点，用 <kbd>F10</kbd> 和 <kbd>F11</kbd> 单步执行。</p>
 <div class="callout"><p>调试器需要桌面程序。适配器不支持的操作（例如更改值）不会显示。</p></div>

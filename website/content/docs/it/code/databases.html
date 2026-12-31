@@ -1,0 +1,111 @@
+<!--
+title: Database
+nav: Database
+seo: Sfoglia e interroga database SQL in NotepadEX
+description: Database SQLite, PostgreSQL, MySQL e SQL Server in NotepadEX: sfoglia e progetta, modifica righe e tabelle, esegui SQL e leggi i piani di query.
+-->
+<p><b>Visualizza &gt; Database</b> apre un pannello per file SQLite e per PostgreSQL, MySQL, MariaDB e Microsoft SQL Server. Elenca le loro tabelle, ne mostra le righe ed esegue l'SQL che scrivi in un documento. Puoi anche <a href="#design">creare e modificare tabelle senza SQL</a> e vedere <a href="#diagram">come sono collegate</a>. È nel programma desktop; un browser non può collegarsi ai database.</p>
+<figure><img src="/docs-img/database-grid.webp" alt="Il pannello Database con le tabelle di un file SQLite a sinistra e le righe della tabella customers in una griglia, con una cella modificata e una riga segnata per l'eliminazione"><figcaption>Una tabella di un file SQLite, con due modifiche non ancora confermate.</figcaption></figure>
+
+<h2>Aprire un database</h2>
+<ul>
+<li><b>Un file SQLite:</b> aprilo come qualsiasi altro file, oppure scegli <b>Nuovo &gt; Apri file SQLite</b> nel pannello. <b>Nuovo file SQLite</b> ne crea uno vuoto.</li>
+<li><b>Un server:</b> scegli <b>Nuovo &gt; Nuova connessione</b>, seleziona PostgreSQL, MySQL o SQL Server e inserisci host, utente, password e nome del database.</li>
+</ul>
+<p><b>Cifratura</b> è automatica: le connessioni a un altro computer sono cifrate e il certificato del server viene controllato, mentre le connessioni a questo computer non sono cifrate. Per un server con un certificato di un'autorità privata, scegli il file PEM dell'autorità sotto <b>Certificato CA</b>. Con <b>Sola lettura</b> attivo, le istruzioni che modificano qualcosa non riescono.</p>
+
+<h2 id="sql-server">Collegarsi a SQL Server</h2>
+<ul>
+<li>Scrivi il nome del server sotto <b>Host</b>. Per un'istanza denominata, scrivi <code>server\instance</code>; NotepadEX chiede la porta a SQL Server Browser del server.</li>
+<li>Inserisci utente e password di un accesso SQL Server. Su Windows, lascia <b>Utente</b> vuoto per accedere con il tuo account Windows.</li>
+<li>In un documento, <code>GO</code> su una riga a sé termina un batch, come negli strumenti di Microsoft.</li>
+</ul>
+
+<h2 id="ssh">Collegarsi tramite SSH</h2>
+<p>Per un database raggiungibile solo da un altro server, scrivi quel server sotto <b>Tramite SSH</b> nella finestra della connessione: <code>user@server</code>, <code>user@server:port</code> o un nome dal tuo <code>~/.ssh/config</code>. <b>Host</b> è allora l'indirizzo del database visto dal server SSH; lascialo vuoto quando il database è su quel server.</p>
+<ul>
+<li>NotepadEX usa il programma <code>ssh</code> del tuo sistema, quindi le tue chiavi, l'agente SSH e gli host noti funzionano come in un terminale.</li>
+<li>Se il server rifiuta l'accesso, NotepadEX chiede una password o la passphrase della chiave. Viene tenuta in memoria finché non chiudi NotepadEX.</li>
+<li>Il certificato di un server MySQL su un altro host non può essere controllato tramite SSH. Imposta <b>Cifratura</b> su <b>Attiva, accetta qualsiasi certificato</b> o <b>Disattivata</b>; il percorso fino al server SSH è comunque cifrato.</li>
+</ul>
+
+<h2>Password</h2>
+<p>La password viene chiesta una volta per ogni esecuzione e tenuta in memoria. Spunta <b>Salvala nell'archivio credenziali del sistema</b> per conservarla in Gestione credenziali di Windows, in Accesso Portachiavi di macOS o nel keyring di Linux. NotepadEX non la scrive mai in un file, e dove non c'è un archivio delle credenziali non può essere salvata.</p>
+
+<h2>Sfogliare le tabelle</h2>
+<ul>
+<li>Fai clic sulla freccia di una tabella per vederne colonne, indici e chiavi esterne.</li>
+<li>Fai doppio clic su una tabella per vederne le righe, 200 alla volta. Fai clic sul nome di una colonna per ordinare e digita una condizione dopo <b>WHERE</b> per filtrare.</li>
+<li>Fai clic destro su un valore per copiarlo o copiarne la riga, o per vederlo per intero con <b>Mostra valore</b>.</li>
+<li>Fai clic destro su una tabella per <b>Mostra definizione</b>, che apre la sua istruzione <code>CREATE</code> come documento.</li>
+</ul>
+
+<h2>Modificare le righe</h2>
+<ol>
+<li>Fai doppio clic su una cella di una tabella e scrivi. <kbd>Enter</kbd> accetta il nuovo valore, <kbd>Tab</kbd> passa alla cella successiva ed <kbd>Esc</kbd> lascia la cella com'era. Un valore lungo o su più righe si apre in una finestra.</li>
+<li>Fai clic destro su una cella per <b>Imposta su NULL</b>, <b>Imposta su testo vuoto</b>, <b>Annulla modifica</b> ed <b>Elimina riga</b>. <b>Aggiungi riga</b> crea una nuova riga; le celle che non tocchi prendono il valore predefinito della colonna.</li>
+<li>Scegli <b>Conferma modifiche</b> per vedere l'SQL, poi <b>Commit</b> per eseguirlo.</li>
+</ol>
+<figure><img src="/docs-img/database-review.webp" alt="La finestra Commit Changes con un'istruzione DELETE e una UPDATE e i pulsanti Commit, Copy, Open as Document e Cancel"><figcaption>Vedi l'SQL prima che venga eseguito.</figcaption></figure>
+<p>Nulla viene scritto prima della conferma. Vengono applicate tutte le modifiche o nessuna: se un'istruzione non riesce, o la sua riga non c'è più, le altre vengono annullate e le tue modifiche restano nella griglia. Quando è aperta una transazione, le modifiche ne entrano a far parte. Le modifiche non confermate vanno perse alla chiusura di NotepadEX.</p>
+<p>Le righe vengono individuate tramite la chiave primaria, quindi in una tabella che non ne ha puoi solo aggiungere righe. Viste, colonne generate e connessioni in sola lettura non si possono modificare.</p>
+
+<h2 id="design">Creare e modificare tabelle senza SQL</h2>
+<ol>
+<li>Scegli <b>Design &gt; Nuova tabella</b> nel pannello, oppure fai clic destro su una tabella per <b>Progetta tabella</b>.</li>
+<li>Compila le colonne: nome, tipo, se fa parte della chiave primaria, se è obbligatoria, se si incrementa da sola e il valore predefinito. Sotto di esse, aggiungi chiavi esterne e indici.</li>
+<li>Scegli <b>Rivedi SQL</b> per vedere le istruzioni, poi eseguile.</li>
+</ol>
+<figure><img src="/docs-img/database-design.webp" alt="La finestra Design Table della tabella orders con le sue colonne, una chiave esterna verso customers e i pulsanti per aggiungere colonne, chiavi esterne e indici"><figcaption>Le colonne, le chiavi esterne e gli indici di una tabella.</figcaption></figure>
+<p>Nulla cambia finché non esegui le istruzioni. Se una non riesce, vengono annullate tutte e la finestra resta aperta con l'errore. MySQL non può annullare queste modifiche: il messaggio dice allora quante istruzioni erano già state eseguite.</p>
+<p>SQLite può modificare sul posto solo poche cose. Per le altre, NotepadEX ricrea la tabella e ne copia le righe. Si rifiuta quando la tabella ha qualcosa che la finestra non mostra e che andrebbe perso, come una regola <code>CHECK</code>.</p>
+<p><b>Elimina tabella</b> nel menu del clic destro elimina una tabella con le sue righe, dopo averti mostrato l'SQL. Nelle connessioni in sola lettura, le tabelle non si possono modificare.</p>
+
+<h2 id="diagram">Vedere come sono collegate le tabelle</h2>
+<p><b>Design &gt; Mostra diagramma</b> disegna le tabelle con le loro colonne e una linea per ogni chiave esterna. Un punto pieno indica una chiave primaria. L'estremità di una linea con tre punte è il lato che può avere molte righe, e una barretta indica il lato con una sola.</p>
+<figure><img src="/docs-img/database-diagram.webp" alt="Un diagramma di sette tabelle di un negozio, con linee da customers a orders e addresses, da orders a order items e da suppliers a products"><figcaption>Le tabelle di un negozio.</figcaption></figure>
+<ul>
+<li>Trascina una tabella per spostarla. La sua posizione viene ricordata; <b>Disponi</b> le ridispone tutte.</li>
+<li>Trascina lo sfondo o scorri per spostarti, e tieni premuto <kbd>Ctrl</kbd> mentre scorri per ingrandire o ridurre. <b>Mostra tutte</b> fa stare tutto nella finestra.</li>
+<li>Passa il puntatore su una tabella per evidenziarne i collegamenti, o su una linea per vederne le colonne e cosa succede all'eliminazione.</li>
+<li>Trascina dal punto di una colonna fino a una colonna di un'altra tabella per collegarle. La finestra della tabella si apre con la nuova chiave esterna.</li>
+<li>Fai doppio clic su una tabella per modificarla, o clic destro per vederne le righe o eliminarla.</li>
+<li><b>Esporta SVG</b> salva il diagramma come immagine per documenti e siti web.</li>
+</ul>
+
+<h2>Eseguire SQL da un documento</h2>
+<p>Scegli la connessione in cima al pannello. In un documento SQL, <kbd>Ctrl+Shift+Enter</kbd> esegue la selezione o l'istruzione al cursore. <b>Esegui &gt; SQL &gt; Esegui tutte le istruzioni</b> esegue l'intero documento e si ferma al primo errore.</p>
+<p>Ogni istruzione che restituisce righe ha una scheda propria. <b>Messaggi</b> elenca ogni istruzione con il tempo impiegato e le righe modificate; fai clic su un errore per andare al punto a cui si riferisce. <b>Ferma</b> termina un'istruzione che richiede troppo tempo. Quando è aperta una transazione, il pannello mostra <b>Commit</b> e <b>Rollback</b>.</p>
+
+<h2 id="dangerous">NotepadEX chiede conferma prima di SQL che può cancellare molto</h2>
+<p>Prima di eseguire l'SQL di un documento, NotepadEX mostra le istruzioni di cui ci si pente facilmente e attende il tuo <b>Esegui</b>:</p>
+<ul>
+<li><code>DROP</code>, e <code>ALTER TABLE</code> che elimina una colonna o una partizione.</li>
+<li><code>TRUNCATE</code>.</li>
+<li><code>DELETE</code> e <code>UPDATE</code> senza <code>WHERE</code>.</li>
+</ul>
+<p>Per uno script la conferma viene chiesta una volta sola, prima che venga eseguita la prima istruzione. Se scegli <b>Annulla</b>, non ne viene eseguita nessuna.</p>
+<p>Spunta <b>Produzione</b> nella finestra di una connessione quando lì gli errori costano cari. NotepadEX segna allora la connessione nel pannello e chiede conferma prima di ogni istruzione che modifica qualcosa, come una <code>INSERT</code> o una <code>CREATE</code>.</p>
+<p>NotepadEX si basa sulle parole di un'istruzione. Non vede cosa fa una stored procedure o una funzione quando la chiami, né l'SQL che uno script compone mentre è in esecuzione. Per escludere modifiche, spunta invece <b>Sola lettura</b>.</p>
+
+<h2 id="names">Nomi di tabelle e colonne mentre scrivi</h2>
+<p>In un documento SQL, l'elenco di auto-completamento propone i nomi del database a cui sei collegato, sopra le parole chiave:</p>
+<ul>
+<li>Dopo <code>FROM</code>, <code>JOIN</code>, <code>UPDATE</code> o <code>INTO</code>: le sue tabelle e viste.</li>
+<li>Nelle altre parti di un'istruzione: le colonne delle tabelle usate dall'istruzione. Una colonna presente in due delle tabelle è scritta con la sua tabella.</li>
+<li>Dopo <code>o.</code>: le colonne della tabella chiamata <code>o</code> nell'istruzione. Funzionano anche le sottoquery e le query <code>WITH</code>.</li>
+</ul>
+<p>I nomi che richiedono le virgolette le ricevono. L'elenco si apre mentre scrivi, o con <kbd>Ctrl+Space</kbd>. Segue la connessione scelta in cima al pannello, e solo finché è collegata. Usa <b>Aggiorna</b> nel menu del clic destro di una connessione dopo che qualcun altro ha modificato le tabelle.</p>
+
+<h2 id="plans">Capire perché una query è lenta</h2>
+<p><b>Explain &gt; Mostra piano</b> nel pannello, o <b>Esegui &gt; SQL &gt; Spiega istruzione</b>, mostra i passaggi che il database compie per l'istruzione al cursore, senza eseguirla. I passaggi che leggono un'intera tabella sono segnalati: lì un indice può aiutare.</p>
+<p><b>Explain &gt; Esegui e misura</b> esegue la query e mostra il tempo e le righe di ogni passaggio. Sono evidenziate le righe in cui il database si aspettava un numero molto diverso. Un'istruzione che modifica qualcosa viene rifiutata, e SQLite non può misurare i propri passaggi. MySQL può farlo dalla versione 8.0.18.</p>
+<p>Ogni piano resta in una scheda propria, così puoi confrontarlo con il successivo. <b>Apri come documento</b> fornisce il piano come lo ha scritto il database.</p>
+
+<h2>Esportare i risultati</h2>
+<p><b>Esporta</b> scrive le righe come CSV, TSV, JSON, tabella Markdown o istruzioni SQL <code>INSERT</code>, in un file, negli appunti o in un nuovo documento. Per una tabella, <b>Tutte le righe in un file</b> esporta tutte le righe che corrispondono al filtro, non solo la pagina mostrata.</p>
+
+<h2 id="protection">Protezione dai file di database dannosi</h2>
+<p>Un file di database di uno sconosciuto può essere fatto per attaccare il programma che lo apre. Per questo l'app desktop legge i file SQLite in un processo separato e isolato, come fa con <a href="/docs/files/image-and-pdf-viewers/#protection">immagini e PDF</a>. Quel processo ha solo i file del database che hai aperto e nessun accesso a internet o ad altri programmi. Se un file dannoso lo fa bloccare, NotepadEX e i tuoi documenti continuano a funzionare.</p>
+<p>Un altro database che usi in SQL viene aperto quando l'istruzione ne nomina il file, come in <code>ATTACH 'other.db' AS other</code>. Un nome composto da più parti viene rifiutato.</p>
+<p>Se il sistema non permette a NotepadEX di avviare il processo isolato, il pannello lo segnala e offre <b>Apri senza protezione</b>. Da quel momento i file di database vengono letti senza quel processo finché non chiudi NotepadEX. Usalo solo per file di cui ti fidi.</p>

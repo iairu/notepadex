@@ -1,0 +1,49 @@
+<!--
+title: Profiler
+seo: Hledání pomalého kódu pomocí flame grafu
+description: Zaznamenejte program či test v NotepadEX a uvidíte pomalé řádky v editoru i flame graf pro Python, JavaScript, Ruby, Javu, Go, Rust, C a C++.
+-->
+<p><b>Spustit &gt; Profiler &gt; Profilovat program na pozici kurzoru</b> spustí program v aktivním souboru a zaznamená, kde tráví čas. Po skončení každý pomalý řádek v editoru ukáže, jaký podíl času zabral, a panel Profiler zobrazí flame graf. V kódu se nic nemusí měnit.</p>
+<figure><img src="/docs-img/profiler.webp" alt="Program v Pythonu, jehož pomalé řádky jsou zbarvené oranžově a ukazují svůj podíl na čase, a pod ním panel Profiler s flame grafem"><figcaption>Pomalé řádky vedle kódu a flame graf.</figcaption></figure>
+<table>
+<thead><tr><th>Syntaxe</th><th>Zaznamenává</th><th>Vyžaduje</th></tr></thead>
+<tbody>
+<tr><td>Python 3</td><td>Sám, asi každé 2 ms</td><td>Nic</td></tr>
+<tr><td>JavaScript a TypeScript (Node.js)</td><td>Sám (V8), každou 1 ms</td><td>Nic</td></tr>
+<tr><td>Ruby</td><td>Sám, každých 10 ms (před Ruby 3.4 každých 100 ms)</td><td>Nic</td></tr>
+<tr><td>Java a další jazyky JVM</td><td>Sám (Flight Recorder), každých 10 ms</td><td>JDK 11 nebo novější</td></tr>
+<tr><td>Testy v Go</td><td><code>go test -cpuprofile</code></td><td>Nic</td></tr>
+<tr><td>Rust, C, C++, Go a další kompilované programy</td><td>Linux: <code>perf</code>. Windows: sám NotepadEX. macOS: <code>sample</code></td><td>Linux: <code>perf</code> a oprávnění ho používat</td></tr>
+</tbody>
+</table>
+<p>Když v Linuxu něco chybí, panel to řekne a má tlačítko, které příkaz spustí v terminálu.</p>
+
+<h2>Co zaznamenat</h2>
+<ul>
+<li><b>Profilovat program na pozici kurzoru</b> spustí to, co by spustila ▶ u kurzoru, nebo soubor.</li>
+<li><b>Profilovat úlohu…</b> zaznamená libovolnou úlohu ze seznamu, i z <a href="/docs/code/tasks/"><code>tasks.json</code></a>. Úlohy, na kterých závisí, se spustí nejdřív a nezaznamenávají se.</li>
+<li><b>Znovu profilovat poslední program</b> se hodí po změně. Posledních deset záznamů zůstává v panelu k porovnání.</li>
+<li><b>Spustit &gt; Testy &gt; Profilovat test na pozici kurzoru</b> nebo Profile Test v místní nabídce <a href="/docs/code/test-explorer/">Test Explorer</a> zaznamená testy.</li>
+<li><b>Otevřít profil…</b> přečte, co zapsal jiný nástroj: <code>.cpuprofile</code> z Node.js nebo Chrome, soubor <code>pprof</code>, text z <code>perf script</code> nebo složené zásobníky (folded stacks).</li>
+</ul>
+<p><b>Zastavit</b> ukončí program, který stále běží, například server, stejně jako Ctrl+C, a ukáže, co se do té doby zaznamenalo. Druhé kliknutí ho ukončí hned; Python a Ruby pak možná nic nezapsaly.</p>
+
+<h2>Čtení výsledku</h2>
+<ul>
+<li><b>V editoru:</b> <code>38% · 1.2 s</code> je podíl času stráveného na řádku včetně knihoven, které volal. <code>100% · 3.1 s in calls</code> je řádek, který hlavně čekal na jiné funkce projektu. Čím sytější barva, tím pomalejší samotný řádek. Značky sledují vaše úpravy, změněný řádek o značku přijde a <b>Zobrazit pomalé řádky v editoru</b> je skryje.</li>
+<li><b>Plamenný graf:</b> každý pruh je funkce pod tou, která ji volala, a je tak široký, kolik zabrala času. Oranžové pruhy jsou váš kód, čím sytější, tím více času přímo ve funkci; šedé jsou knihovny. Kliknutím dáte pruhu celou šířku, dvojklikem přejdete do zdrojového kódu a hledáním orámujete shody. <b>Můj kód</b> vynechá to, co dělá běhové prostředí nebo spouštěč testů, než se dostane k vašemu kódu.</li>
+<li><b>Pomalé řádky</b> a <b>Pomalé funkce</b> vypisují tytéž časy. Kliknutím na záhlaví sloupce řadíte, kliknutím na řádek na něj přejdete.</li>
+</ul>
+<p>Časy jsou odhady z mnoha nahlédnutí do programu, takže to, co běželo jen pár milisekund, může chybět. U Pythonu a Ruby zahrnují čekání na disk, síť nebo <code>sleep</code>; u všech ostatních se počítá jen výpočet. Panel říká, o který případ jde.</p>
+<p>Rust, C a C++ jsou bez optimalizace mnohem pomalejší a pomalé mohou být jiné řádky: zaznamenávejte <code>cargo run --release</code>, aby to odpovídalo tomu, co dostanou vaši uživatelé. NotepadEX zajistí, aby Cargo v sestaveních release zachoval čísla řádků. U vlastních sestavení C a C++ přidejte <code>-g</code>.</p>
+
+<h2>Omezení</h2>
+<ul>
+<li>Programy .NET a PHP zaznamenat nelze.</li>
+<li>Programy a testy na serverech, v kontejnerech a ve WSL zatím zaznamenat nelze.</li>
+<li>Python dovoluje profileru nahlížet jen v určitých bodech, takže čas cyklu se může ukázat na jednom z jeho řádků místo na každém. Časy funkcí jsou správné.</li>
+<li>Co běží v <b>Omezený režim</b>, jako kód složek, kterým jste nedůvěřovali, nelze zaznamenat. Pokud projektu důvěřujete, povolte to v <b>Spustit &gt; Omezený režim</b>.</li>
+<li>U JavaScriptu má řádek jen svůj vlastní čas, protože V8 neříká, na kterém řádku bylo volání provedeno.</li>
+<li>Gradle běží při záznamu bez démona, takže se déle spouští.</li>
+<li>Webová aplikace profiler nemá, protože neumí spouštět programy.</li>
+</ul>

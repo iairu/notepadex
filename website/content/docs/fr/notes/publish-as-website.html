@@ -1,0 +1,46 @@
+<!--
+title: Publier des notes en site web
+nav: Publier en site web
+seo: Faites un site web de votre dossier de notes
+description: Faites un site web de vos notes Markdown dans NotepadEX, avec liens, recherche, graphe et diagrammes, en fichiers pour tout hébergeur. Sans compte.
+-->
+<p>NotepadEX transforme un dossier de notes en site web : chaque note devient une page, avec ses liens, images, formules, code et diagrammes. Le site a une recherche, une arborescence des notes et un graphe. C’est un dossier de fichiers ordinaires : tout hébergeur peut le recevoir, et il fonctionne aussi depuis votre disque.</p>
+<figure><img src="/docs-img/published-notes.webp" alt="Un site web fait de notes : l’arborescence à gauche, la note Garden et les résultats de recherche pour compost"><figcaption>Une note publiée, avec une recherche de « compost ».</figcaption></figure>
+
+<h2>Créer le site web</h2>
+<ol>
+<li>Choisissez <b>Fichier &gt; Publier les notes en site web...</b></li>
+<li>Vérifiez le dossier de notes et le dossier du site. Sans changement, le site de <code>Field notes</code> va dans <code>Field notes website</code> à côté.</li>
+<li>Cliquez sur <b>Publier</b>, puis sur <b>Ouvrir le site web</b> pour le regarder.</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="La fenêtre Publish Notes as Website avec le dossier de notes, le dossier du site, le titre, la page d’accueil et le bouton Publish"><figcaption>File &gt; Publish Notes as Website.</figcaption></figure>
+<p>Rien n’est envoyé nulle part. Pour mettre le site en ligne, téléversez le dossier chez un hébergeur, par exemple GitHub Pages, Netlify ou votre propre serveur.</p>
+<p>Après avoir modifié des notes, publiez de nouveau dans le même dossier. NotepadEX met à jour les pages et retire celles dont les notes n’existent plus. Il ne modifie ni ne supprime jamais les fichiers qu’il n’a pas créés.</p>
+<p>Dans l’application web, <b>Télécharger</b> enregistre le site en archive zip.</p>
+
+<h2 id="choose">Choisir ce qui est publié</h2>
+<p>Toutes les notes du dossier sont publiées, sauf celles qui ont cette <a href="/docs/files/note-properties-and-queries/">propriété</a> :</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>Pour ne publier que certaines notes, activez <b>Seulement les notes ayant la propriété publish: true</b> et ajoutez-leur cette propriété.</p>
+<p>Ce qui reste chez vous :</p>
+<ul>
+<li>les images et autres fichiers, sauf si une note publiée y renvoie</li>
+<li>le texte entre <code>%%</code> et <code>%%</code></li>
+<li>les propriétés des notes, sauf title, date, description, authors et tags</li>
+<li>les fichiers et dossiers cachés.</li>
+</ul>
+<p>Un lien vers une note non publiée devient du texte brut : son nom ou les mots du lien restent donc lisibles.</p>
+
+<h2 id="contents">Ce que contient le site</h2>
+<ul>
+<li><b>Liens</b> : les <code>[[wiki links]]</code>, les liens vers des titres et les notes intégrées fonctionnent, et chaque page liste les notes qui y renvoient.</li>
+<li><b>Recherche</b> dans le texte de toutes les notes, pendant la saisie.</li>
+<li><b>Graphe</b> : toutes les notes et leurs liens. Cliquez sur une note pour l’ouvrir.</li>
+<li><b>Étiquettes</b> et une liste de toutes les notes.</li>
+<li><b>Diagrammes</b> : Mermaid dans les notes, et les fichiers <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a> et <a href="/docs/files/umlet-diagrams/">UMLet</a>. Les <a href="/docs/notes/canvas/">canevas</a> deviennent des pages dont les liens fonctionnent.</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="La page Graph du site : des points colorés pour les notes, reliés par des lignes pour leurs liens"><figcaption>Le graphe du site.</figcaption></figure>
+<p>Les pages sont claires ou sombres selon le système du lecteur, et s’adaptent aux téléphones. Le site ne charge rien d’ailleurs, à part les images web que vos notes affichent elles-mêmes.</p>
+<p>La page d’accueil est la note choisie sous <b>Page d’accueil</b>. <b>Automatique</b> prend une note nommée <code>index</code>, <code>Home</code> ou <code>README</code>, sinon affiche la liste de toutes les notes.</p>

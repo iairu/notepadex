@@ -1,0 +1,31 @@
+<!--
+title: Histórico de arquivos com git
+seo: Histórico de arquivos com git
+description: O NotepadEX deixa o histórico dos arquivos para o git. Transforme uma pasta em repositório com um comando, faça commit e volte a versões antigas.
+-->
+<p>O NotepadEX não guarda cópias dos seus salvamentos por conta própria: o <a href="/docs/code/git/">git</a> faz isso melhor. <b>Inicializar repositório Git</b> prepara uma pasta para ele.</p>
+
+<h2>Por que o git</h2>
+<ul>
+<li>Um commit é uma versão da pasta inteira, incluindo arquivos excluídos, não de um só arquivo.</li>
+<li>Você escolhe o que é uma versão e anota o que mudou.</li>
+<li>As versões não expiram e não têm limite de tamanho imposto pelo NotepadEX.</li>
+<li>Você pode copiar o histórico para um servidor como o GitHub, e outros programas também o leem.</li>
+</ul>
+
+<h2>Começar um histórico</h2>
+<ol class="steps">
+<li>Instale o <a href="https://git-scm.com/downloads">git</a> se você não o tiver.</li>
+<li>Abra um arquivo da pasta, ou a própria pasta com <b>Arquivo &gt; Abrir pasta como espaço de trabalho</b>.</li>
+<li>Escolha <b>Arquivo &gt; Inicializar repositório Git...</b>. O botão também está no painel Git e em <b>Linha do tempo</b> no Explorador.</li>
+<li>Confira a pasta na janela e clique em <b>Inicializar</b>. Isso adiciona uma pasta oculta <code>.git</code> e não altera nenhum dos seus arquivos.</li>
+<li>No painel Git, digite uma mensagem e clique em <b>Fazer commit de tudo</b>. Essa é a sua primeira versão.</li>
+</ol>
+<p>Nada é guardado até você fazer commit, então faça commit sempre que quiser poder voltar.</p>
+
+<h2>Ver versões anteriores</h2>
+<p><b>Visualizar &gt; Git &gt; Histórico do arquivo atual</b> lista os commits que alteraram um arquivo, e <b>Diff do arquivo atual</b> mostra o que você mudou desde o último. O <a href="/docs/code/git/">Git</a> descreve o restante.</p>
+
+<h2>Versões guardadas por um NotepadEX antigo</h2>
+<p>Até a versão 0.6.7, o NotepadEX guardava uma cópia de cada salvamento, chamada Local History. Essas cópias não são excluídas: são arquivos comuns na pasta <code>history</code> dentro da pasta de configurações. Em cada pasta ali, o <code>entries.json</code> indica de qual arquivo são as cópias. Exclua <code>history</code> quando não precisar delas.</p>
+<div class="callout"><p>O git é um programa do seu computador, então isso existe no programa para desktop e não no aplicativo web.</p></div>

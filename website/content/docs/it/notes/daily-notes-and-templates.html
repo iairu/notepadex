@@ -1,0 +1,33 @@
+<!--
+title: Note giornaliere e modelli
+seo: Note giornaliere, blocco appunti e modelli
+description: Tieni una nota per ogni giorno in NotepadEX, scrivi in un blocco appunti che si salva da sé e crea documenti da modelli con data e titolo.
+-->
+<h2>Note giornaliere</h2>
+<p><b>File &gt; Note giornaliere &gt; Nota giornaliera di oggi</b> (<kbd>Ctrl+Alt+D</kbd>) apre la nota con il nome della data di oggi. La prima volta ogni giorno viene creata dal modello di nota giornaliera. Il menu ha anche le note di ieri e di domani.</p>
+<figure><img src="/docs-img/daily-notes-settings.webp" alt="Le Daily Notes Settings con la cartella, il nome file yyyy-MM-dd, il modello e il percorso della nota di oggi"><figcaption>Daily Notes Settings.</figcaption></figure>
+<p><b>Impostazioni note giornaliere...</b> sceglie la cartella, che all'inizio è <code>Documents/NotepadEX/Daily notes</code>, il modello e il nome del file come data, per esempio <code>yyyy-MM-dd</code>. Un <code>/</code> nel nome crea cartelle, per esempio una per ogni mese.</p>
+
+<h2>Blocco appunti</h2>
+<p><b>File &gt; Blocco appunti</b> apre un documento per annotazioni veloci. Ogni modifica viene salvata un attimo dopo, quindi non c'è nulla da salvare o nominare.</p>
+
+<h2 id="quick-note">Nota rapida da ovunque</h2>
+<p><kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> funziona in ogni programma: apre una piccola finestra davanti a quello che stai facendo. Scrivi, premi <kbd>Enter</kbd> e la nota è conservata. La finestra scompare e sei di nuovo dov'eri.</p>
+<p>La nota va nella nota giornaliera di oggi, nel Blocco appunti o nelle tue attività. Fai clic su quella che vuoi o premi <kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd> o <kbd>Ctrl+3</kbd>. L'ultima scelta resta. Un'attività accetta parole (in inglese) come <code>Call Mia tomorrow 15:00</code>, come nel pannello To-Do, e allora te ne viene ricordata. <kbd>Shift+Enter</kbd> inizia una nuova riga, ed <kbd>Esc</kbd> chiude la finestra e conserva ciò che hai scritto per la volta successiva.</p>
+<p>NotepadEX deve essere in esecuzione. La finestra può essere ridotta a icona o nell'area di notifica, e anche il menu dell'icona e <b>File &gt; Nota rapida</b> aprono la piccola finestra. <b>File &gt; Impostazioni nota rapida...</b> cambia la scorciatoia o la disattiva, e può tenere NotepadEX nell'area di notifica quando ne chiudi la finestra. Nessun altro programma riceve la scorciatoia mentre la ha NotepadEX.</p>
+<p>Su Linux la scorciatoia richiede un desktop X11. Wayland non ha scorciatoie di questo tipo. L'app web non ha la Nota rapida.</p>
+
+<h2>Modelli</h2>
+<p><b>File &gt; Nuovo da modello</b> crea un nuovo documento da un file nella cartella dei modelli. Ci sono tre esempi da cui partire. <b>Salva come modello...</b> conserva il documento corrente come modello, e <b>Gestisci modelli...</b> li modifica.</p>
+<p>Vengono compilati questi, ciascuno tra doppie parentesi graffe:</p>
+<table>
+<thead><tr><th>Nome</th><th>Diventa</th></tr></thead>
+<tbody>
+<tr><td><code>date</code>, <code>time</code>, <code>datetime</code></td><td>Adesso</td></tr>
+<tr><td><code>date:dddd d MMMM yyyy</code></td><td>La data come la scrivi, per esempio Friday 18 December 2026</td></tr>
+<tr><td><code>yesterday</code>, <code>tomorrow</code></td><td>I giorni attorno</td></tr>
+<tr><td><code>title</code>, <code>filename</code></td><td>Il nome del documento</td></tr>
+<tr><td><code>cursor</code></td><td>Dove va il cursore</td></tr>
+</tbody>
+</table>
+<p>L'app web conserva nel browser le note giornaliere, i modelli e il blocco appunti.</p>

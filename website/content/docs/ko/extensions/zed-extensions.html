@@ -1,6 +1,6 @@
 <!--
 title: Zed 확장
-seo: NotepadEX에 Zed 확장 설치하기
+seo: NotepadEX에서 Zed 확장 설치
 description: Zed Extensions Manager로 NotepadEX에서 Zed 확장을 찾아 설치합니다. 테마, 언어, tree-sitter 문법, 언어 서버, 슬래시 명령 등을 더할 수 있습니다.
 -->
 <p>NotepadEX는 <a href="https://zed.dev/extensions" rel="noopener">Zed</a>의 확장을 같은 레지스트리에서 같은 형식으로 설치합니다. 확장이 제공하는 기능 대부분이 Zed에서와 똑같이 NotepadEX에서 동작합니다.</p>
@@ -8,11 +8,22 @@ description: Zed Extensions Manager로 NotepadEX에서 Zed 확장을 찾아 설�
 
 <h2 id="install">확장 설치하기</h2>
 <ol class="steps" data-howto="NotepadEX에 Zed 확장 설치하기">
-<li><b>Zed Extensions &gt; Zed Extensions Manager...</b>를 고릅니다.</li>
-<li><b>Browse</b> 탭을 열고 <b>Search Zed extensions</b>에 이름을 입력한 다음 <kbd>Enter</kbd>를 누릅니다. 옆의 드롭다운(<b>Everything</b>)으로 테마나 언어 서버처럼 확장이 제공하는 기능별로 목록을 좁힐 수 있습니다.</li>
+<li><b>Zed 확장 기능 &gt; Zed 확장 기능 관리자...</b>를 고릅니다.</li>
+<li><b>찾아보기</b> 탭을 열고 <b>Zed 확장 기능 검색</b>에 이름을 입력한 다음 <kbd>Enter</kbd>를 누릅니다. 옆의 드롭다운(<b>전체</b>)으로 테마나 언어 서버처럼 확장이 제공하는 기능별로 목록을 좁힐 수 있습니다.</li>
 <li><b>Install</b>을 클릭합니다. 설치가 끝나면 상태 줄에 표시됩니다.</li>
 </ol>
-<p><b>Installed</b> 탭에는 설치한 확장과 각 확장이 제공하는 기능이 나열됩니다. 새 버전이 나오면 <b>Update</b>가 나타나고, <b>Disable</b>, <b>Enable</b>, <b>Uninstall</b>은 이름 그대로 동작합니다. 플러그인 메뉴의 플러그인 관리도 Notepad++ 대화 상자에서 같은 확장을 관리합니다.</p>
+<p><b>설치됨</b> 탭에는 확장과 각 확장이 제공하는 것이 나열됩니다. 새 버전이 나오면 Browse 아래에 <b>업데이트</b> 버튼이 나타나며, <b>사용하지 않음</b>, <b>사용</b>, <b>제거</b> 버튼은 이름 그대로입니다. 플러그인 메뉴의 Plugins Admin은 같은 확장을 Notepad++ 대화 상자에서 <b>종류</b> 열의 <b>Zed 확장 기능</b> 표시로 관리합니다.</p>
+
+<h2 id="updates">업데이트 확인과 되돌리기</h2>
+<p><b>업데이트</b> 버튼은 새 버전을 내려받고 먼저 변경 내용을 보여 줍니다. 그 창에서 <b>업데이트</b> 버튼을 다시 누르기 전에는 아무것도 교체하지 않습니다. 다음을 나열합니다.</p>
+<ul>
+<li>다시 살펴볼 것: 다른 작성자나 저장소, 없던 곳의 프로그램 코드, 실행한다고 선언한 추가 프로그램, 설치 후 바뀐 파일.</li>
+<li>추가되거나 빠지는 언어 서버, 명령, 언어, 테마.</li>
+<li>바뀌는 모든 파일. 텍스트 파일을 클릭하면 줄을 볼 수 있습니다.</li>
+</ul>
+<p>이전 버전은 보관됩니다. <b>설치됨</b> 탭의 <b>되돌리기...</b> 버튼은 변경 내용을 보여 준 뒤 이전 버전으로 돌아가며, 새 버전이 대신 보관됩니다. 확장마다 이전 버전 하나를 제거할 때까지 보관합니다.</p>
+<p><b>세부 정보</b> 버튼은 설치 시점과 출처, 다운로드의 SHA-256 체크섬을 보여 주고 파일이 설치된 그대로인지 확인합니다.</p>
+<p>Zed 레지스트리는 체크섬을 공개하지 않으므로, 이 컴퓨터에 처음인 버전은 대조할 수 없습니다. NotepadEX는 설치한 각 버전의 체크섬을 기억합니다. 나중에 레지스트리가 같은 버전 번호로 다른 파일을 보내면 설치 전에 경고합니다.</p>
 
 <h2 id="provides">확장이 제공할 수 있는 것</h2>
 <table>
@@ -26,22 +37,36 @@ description: Zed Extensions Manager로 NotepadEX에서 Zed 확장을 찾아 설�
 <tr><td>슬래시 명령</td><td>명령 팔레트에서 실행합니다. <a href="/docs/extensions/slash-commands/">슬래시 명령</a> 참고</td></tr>
 <tr><td>컨텍스트 서버</td><td><a href="/docs/integrations/context-servers/">Zed Extensions &gt; Context Servers</a>에서 시작하는 MCP 서버</td></tr>
 <tr><td>디버그 어댑터</td><td><a href="/docs/code/debugger/">디버거</a>가 사용합니다</td></tr>
-<tr><td>스니펫</td><td>읽어서 Zed Extensions Manager에 나열하지만 아직 쓰이지 않습니다</td></tr>
+<tr><td>스니펫</td><td>짧은 단어와 <kbd>Tab</kbd> 키로 삽입합니다. <a href="/docs/editing/snippets/">스니펫</a> 참고</td></tr>
 </tbody>
 </table>
 
 <h2 id="menu">Zed Extensions 메뉴</h2>
 <ul>
-<li><b>Zed Extensions Manager...</b>: 확장을 찾고, 설치하고, 관리합니다.</li>
-<li><b>Install Dev Extension...</b>: 직접 만들고 있는 확장을 시험해 볼 수 있도록 <code>extension.toml</code>이 있는 폴더에서 확장을 설치합니다.</li>
-<li><b>Open Extensions Folder</b>와 <b>Reload Extensions</b>.</li>
-<li><b>Extension Settings</b>: 확장의 언어 서버와 컨텍스트 서버 설정을 Zed 형식으로 적는 <code>extension-settings.json</code>을 엽니다.</li>
-<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b>, 그리고 <b>Debug</b> 하위 메뉴.</li>
+<li><b>Zed 확장 기능 관리자...</b>: 확장을 찾고, 설치하고, 관리합니다.</li>
+<li><b>개발 확장 기능 설치...</b>: 직접 만들고 있는 확장을 시험해 볼 수 있도록 <code>extension.toml</code>이 있는 폴더에서 확장을 설치합니다.</li>
+<li><b>확장 기능 폴더 열기</b>와 <b>확장 기능 다시 로드</b>.</li>
+<li><b>확장 기능 설정</b>: 확장의 언어 서버와 컨텍스트 서버 설정을 Zed 형식으로 적는 <code>extension-settings.json</code>을 엽니다.</li>
+<li><b>확장 기능 권한...</b> 항목: 확장이 <a href="#permissions">내려받고, 보내고, 실행할 수 있는 것</a>.</li>
+<li><b>슬래시 명령...</b>, <b>컨텍스트 서버...</b>, <b>테마</b>, <b>아이콘 테마</b>, 그리고 <b>디버그</b> 하위 메뉴.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>확장은 <code>%APPDATA%\NotepadEX\extensions</code>에 설치됩니다.</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>확장은 <code>~/Library/Application Support/NotepadEX/extensions</code>에 설치됩니다.</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>확장은 <code>~/.config/notepadex/extensions</code>에 설치됩니다.</p></div><!-- /panel -->
-<div data-os="web" data-label="웹 앱"><p>확장의 테마, 아이콘 테마, 언어는 브라우저에서 작동하며, 브라우저가 다음 방문을 위해 보관합니다. 슬래시 명령도 작동하며, Node.js만 필요한 언어 서버와 컨텍스트 서버도 브라우저 안에서 실행되므로 Node.js를 설치할 필요가 없습니다. 다른 서버와 디버거에는 데스크톱 프로그램이 필요합니다.</p></div><!-- /panel -->
+<div data-os="web" data-label="웹 앱"><p>확장의 테마, 아이콘 테마, 언어는 브라우저에서 동작하며 다음 방문 때도 유지됩니다. 슬래시 명령과, Node.js만 필요한 언어 서버·컨텍스트 서버도 동작합니다. Node.js는 설치할 필요가 없으며 브라우저 안에서 실행됩니다. 그 밖의 서버, 디버거, 확장 언어의 색을 입히는 문법은 데스크톱 프로그램이 필요합니다.</p></div><!-- /panel -->
 </div><!-- /os -->
+
+<h2 id="permissions">확장이 할 수 있는 일</h2>
+<p>웹 앱을 포함한 NotepadEX는 확장이 다음을 하기 전에 창 모서리에서 <b>이 Zed 확장 기능을 허용할까요?</b> 질문을 합니다.</p>
+<ul>
+<li>무언가를 <b>내려받기</b>. 사이트, GitHub·GitLab·Codeberg 저장소, npm 패키지의 이름을 알려 줍니다.</li>
+<li>사이트로 <b>데이터 보내기</b>.</li>
+<li>언어 서버, 컨텍스트 서버, 디버거를 포함한 <b>프로그램 실행</b>. 전체 명령줄을 보여 줍니다.</li>
+</ul>
+<p><b>허용</b> 및 <b>허용 안 함</b> 답은 질문에 나온 대상(사이트, 패키지, 프로그램)별로 기억됩니다. 셸은 그 명령에만 적용됩니다. <b>모두 허용</b> 버튼은 그 확장의 질문을 멈춥니다. 질문을 닫으면 NotepadEX를 다시 시작할 때까지 답은 거부입니다.</p>
+<p><b>Zed 확장 기능 &gt; 확장 기능 권한...</b> 메뉴는 답변을 나열하고 바꿉니다. 이 컴퓨터(웹 앱은 이 브라우저)에 남고 동기화되지 않으며, 확장을 제거하면 사라집니다.</p>
+<p>NotepadEX는 확장을 위한 릴리스와 버전 번호를 GitHub와 npm에서 묻지 않고 조회합니다. <code>extension-settings.json</code> 파일에 직접 추가한 컨텍스트 서버는 묻지 않고 시작합니다.</p>
+<p>한 번에 10초 넘게 계산하거나 메모리를 512 MB 넘게 요구하는 확장은 중지됩니다. 세 번이면 <b>Zed 확장 기능 &gt; 확장 기능 다시 로드</b> 메뉴를 선택할 때까지 꺼집니다. 확장이 시작한 프로그램에는 이런 제한이 없습니다. 웹 앱에서는 30초 동안 응답하지 않는 확장을 중지하고 다음에 필요할 때 다시 시작합니다.</p>
 <div class="callout warn"><p>확장의 코드는 WebAssembly 샌드박스 안에서 실행되지만, 확장이 시작하는 언어 서버, 컨텍스트 서버, 디버거는 컴퓨터의 일반 프로그램입니다. Zed에서와 마찬가지로 신뢰할 수 있는 작성자의 확장만 설치하세요.</p></div>
+<p>웹 앱에서는 둘 다 브라우저 샌드박스에서 실행됩니다. 이 질문을 거치지 않고는 앱의 나머지, 브라우저가 보관한 것, 네트워크에 접근할 수 없습니다. 연 폴더의 텍스트 파일을 읽을 수 있지만 바꿀 수는 없습니다.</p>

@@ -1,0 +1,60 @@
+<!--
+title: Vim と Helix のモード
+seo: Vim モード、Helix モード、キーマップ
+description: NotepadEX で Vim や Helix のキーで編集し、接頭キーに続けられるキーを確認できます。VS Code、Zed、Sublime Text、JetBrains IDE、Emacs のショートカットも使えます。
+-->
+<p>NotepadEX は Notepad++ のキーで始まります。<b>設定 &gt; 環境設定 &gt; キーマップ</b> には、Vim や Helix のモード編集と、他のエディターのショートカットがあります。Windows、macOS、Linux、Web アプリで同じように動作します。</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="g キーを押した後の Vim モード: ステータスバーに NORMAL と表示され、下部の枠に続けられるキーが一覧表示されます"><figcaption>Vim モード。g などのキーの後、続けられるキーが枠に一覧表示されます。</figcaption></figure>
+
+<h2>Vim モード</h2>
+<p><b>環境設定 &gt; キーマップ</b> でオンにするか、<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>の Vim コマンドを使います。ステータスバーにモードが表示され、<kbd>Esc</kbd> か <kbd>Ctrl+[</kbd> でノーマルモードに戻ります。次を備えています。</p>
+<ul>
+<li>ノーマル、挿入、置換、ビジュアル、ビジュアルライン、ビジュアルブロックの各モード、カウント（<code>3dd</code>）、直前の変更を繰り返す <code>.</code>。</li>
+<li>モーションとテキストオブジェクトを伴うオペレーター: <code>dw</code>、<code>ci"</code>、<code>yap</code>、<code>gUiw</code>、<code>=</code>、<code>&lt;</code>、<code>&gt;</code>。</li>
+<li>レジスター（<code>"a</code>～<code>"z</code>、<code>"0</code>、クリップボード用の <code>"+</code>、<code>"_</code>）、マーク（<code>ma</code>、<code>'a</code>）、マクロ（<code>qa</code>、<code>@a</code>、<code>@@</code>）。</li>
+<li>検索は <code>/</code> と <code>?</code>、キャレット位置の単語は <code>*</code> と <code>#</code>、折りたたみは <code>zo</code>、<code>zc</code>、<code>za</code>、<code>zR</code>、<code>zM</code>。</li>
+</ul>
+<p><kbd>Ctrl+S</kbd>、<kbd>F3</kbd>、<kbd>Alt</kbd> と文字の組み合わせなど、Vim が使わないキーは、NotepadEX での動作のままです。</p>
+
+<h3>コマンドライン</h3>
+<table>
+<thead><tr><th>コマンド</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>文書、全文書を保存、または別名で保存</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>タブを閉じる、保存して閉じる、または終了する</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>ファイル、または新しい文書を開く</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>文書を 2 つ目のビューにも表示する</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>次と前のタブ</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>行内、または文書内で置換する</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>一致する行、または一致しない行にコマンドを実行する</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>ノーマルモードのキー実行、並べ替え、削除、移動、コピー、行の結合</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>折り返し、記号表示、大文字小文字の無視とスマートケース。名前の前に <code>no</code> を付けるとオフ</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>検索の目印を消し、レジスターを一覧表示する</td></tr>
+</tbody>
+</table>
+
+<h2>Helix モード</h2>
+<p><b>Enable Helix mode</b> をチェックします。Helix では先に選択し、後で操作します。<code>w</code> は次の単語、<code>x</code> は行を選択し、<code>d</code> で削除、<code>c</code> で変更、<code>y</code> でコピー、<code>p</code> で貼り付けます。複数の選択は複数のカーソルです。<code>C</code> は下の行にカーソルを追加し、<code>s</code> は選択範囲内でパターンに一致するものを選択します。</p>
+<p>4 つのキーは、さらにキーのメニューを開きます。</p>
+<table>
+<thead><tr><th>キー</th><th>メニュー</th><th>例</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>エディターのコマンド</td><td><code>f</code> ファイルへ移動、<code>b</code> 開いているタブ、<code>s</code> シンボル、<code>r</code> 名前変更、<code>a</code> コードアクション、<code>/</code> 複数ファイル内を検索、<code>g</code> Git、<code>t</code> ターミナル、<code>?</code> コマンドパレット</td></tr>
+<tr><td><kbd>g</kbd></td><td>指定位置へジャンプ</td><td><code>g</code> 最初の行、<code>e</code> 最後の行、<code>d</code> 定義、<code>r</code> 参照、<code>n</code> と <code>p</code> 次と前のタブ</td></tr>
+<tr><td><kbd>m</kbd></td><td>Match</td><td><code>m</code> 対応する括弧、<code>i</code> と <code>a</code> 内側と周囲、<code>s</code>、<code>r</code>、<code>d</code> 囲むペアの追加、置換、削除</td></tr>
+<tr><td><kbd>z</kbd></td><td>View</td><td><code>z</code> は行を中央に、<code>t</code> と <code>b</code> は上端か下端に置きます</td></tr>
+</tbody>
+</table>
+
+<h2>接頭キーに続くキー</h2>
+<p><b>Show the keys that can follow a prefix</b> をチェックすると、キーが次の入力を待つとき、右下の枠に続けられるキーが一覧表示されます。Vim の <code>g</code>、<code>z</code>、<code>d</code>、Helix のメニュー、Emacs キーマップの <kbd>Ctrl+X</kbd> などです。</p>
+
+<h2>その他の設定</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> を選ぶと、<kbd>Ctrl+D</kbd>、<kbd>Ctrl+U</kbd>、<kbd>Ctrl+F</kbd>、<kbd>Ctrl+B</kbd> などを Vim や Helix が使います。選ばなければ、NotepadEX での意味のままです。</li>
+<li><b>ヤンクとプットでシステムのクリップボードを使う</b> を選ぶと、<code>y</code> と <code>p</code> が他のプログラムとクリップボードを共有します。</li>
+</ul>
+
+<h2>キーマップのプリセット</h2>
+<p><b>キーマップのプリセット</b> で <b>VS Code</b>、<b>Zed</b>、<b>Sublime Text</b>、<b>JetBrains</b>、<b>Emacs</b> を選ぶと、コマンドに使い慣れたキーを割り当てます。<b>Notepad++(既定)</b> で元のキーに戻ります。マクロと実行コマンドのキーは変わりません。各キーは<a href="/docs/customize/keyboard-shortcuts/">ショートカット管理</a>で個別に変更できます。</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="Vim と Helix モードのオプションと、キーマッププリセットの一覧がある環境設定の Keymap ページ"><figcaption>設定 &gt; 環境設定 &gt; Keymap。</figcaption></figure>

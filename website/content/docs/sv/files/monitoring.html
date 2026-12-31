@@ -12,7 +12,7 @@ description: Hur NotepadEX märker filer som ändrats av andra program, läser i
 <p>Om filen har tagits bort frågar programmet i stället om dokumentet ska behållas i redigeraren. Behåller du det skrivs filen igen när du sparar.</p>
 <p>Hur NotepadEX bevakar filer ställs in under <b>Identifiera filstatus automatiskt</b> i <b>Inställningar &gt; Inställningar &gt; Övrigt</b>:</p>
 <table>
-<thead><tr><th>Inställning</th><th>Vad den gör</th></tr></thead>
+<thead><tr><th>Inställning</th><th>Vad det gör</th></tr></thead>
 <tbody>
 <tr><td>Aktivera för aktuell(a) fil(er)</td><td>Kontrollerar bara dokumentet du tittar på</td></tr>
 <tr><td>Aktivera för alla öppnade filer</td><td>Kontrollerar varje öppet dokument, även de i flikar i bakgrunden</td></tr>
@@ -24,6 +24,20 @@ description: Hur NotepadEX märker filer som ändrats av andra program, läser i
 <figure><img src="/docs-img/prefs-misc.webp" alt="Sidan Övrigt i Inställningar med Identifiera filstatus automatiskt och dess alternativ bland andra inställningar"><figcaption>Inställningar &gt; Övrigt.</figcaption></figure>
 <p>Ett dokument med osparade ändringar läses aldrig in igen utan att du tillfrågas, eftersom inläsningen skulle kasta bort dina ändringar.</p>
 
+<h2>När du sparar över en ändrad fil</h2>
+<p>Precis innan skrivbordsprogrammet sparar tittar det på filen en gång till, även med File Status Auto-Detection avstängt. Om ett annat program har ändrat filen sedan du öppnade eller senast sparade den skrivs ingenting förrän du väljer:</p>
+<table>
+<thead><tr><th>Knapp</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td>Jämför</td><td>Sparar inte än och visar din text bredvid filen på disken</td></tr>
+<tr><td>Merge...</td><td>Öppnar sammanslagningsredigeraren med båda uppsättningarna ändringar. Bara rader som ni båda har ändrat får du avgöra. <b>Slutför merge</b> sparar resultatet</td></tr>
+<tr><td>Overwrite</td><td>Sparar din text. Det andra programmets ändringar går förlorade</td></tr>
+<tr><td>Save As...</td><td>Sparar din text till en annan fil</td></tr>
+<tr><td>Cancel</td><td>Sparar inte</td></tr>
+</tbody>
+</table>
+<p>En fil som bara har rörts, med samma text som förut, sparas utan fråga. Jämför och slå ihop erbjuds inte för Excel-arbetsböcker, lösenordsskyddade filer och filer över 16 MB.</p>
+
 <h2>Följ en loggfil</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="En loggfil i övervakningsläge, där fliken visar övervakningsikonen och de nyaste raderna längst ner"><figcaption>En loggfil som följs med Visa &gt; Övervakning.</figcaption></figure>
 <ol class="steps" data-howto="Följ en loggfil i NotepadEX">
@@ -32,5 +46,6 @@ description: Hur NotepadEX märker filer som ändrats av andra program, läser i
 <li>Dokumentet blir skrivskyddat och läses in igen av sig självt när filen växer, och stannar på sista raden.</li>
 <li>Välj kommandot igen för att sluta.</li>
 </ol>
+<p>För att se nivåerna i färg, filtrera raderna eller slå ihop den med andra loggar använder du <a href="/docs/files/log-viewer/">loggvisaren</a>.</p>
 <p>Övervakning kräver ett dokument som är sparat i en fil. För att starta med en fil som redan följs kör du <code>notepadex -monitor app.log</code>.</p>
-<div class="callout"><p>Webbappen ser bara kopian av en fil som du har öppnat, inte filen på disken, så den varken märker ändringar eller övervakar filer.</p></div>
+<div class="callout"><p>I Chrome, Edge och andra Chromium-webbläsare märker webbappen inom några sekunder när en fil du öppnat ändras på disken. I andra webbläsare har den bara kopian du öppnade.</p></div>

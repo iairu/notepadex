@@ -1,0 +1,113 @@
+<!--
+title: Modifier à plusieurs
+seo: Modifier un document à plusieurs en temps réel
+description: Partagez les documents ouverts dans NotepadEX, modifiez-les à plusieurs et parlez, chiffré de bout en bout, sans compte ni serveur au milieu.
+-->
+<p>Plusieurs personnes peuvent modifier les mêmes documents en même temps et voir les curseurs des autres. Une personne partage, et les autres se connectent directement à son NotepadEX. Il n’y a pas de compte. C’est dans le programme de bureau, sous <b>Fichier &gt; Collaborer</b>. L’application web peut rejoindre une session qui utilise un <a href="#who-can-connect">relais</a>, et <a href="#web">en démarrer une</a> elle-même.</p>
+<figure><img src="/docs-img/collab-share.webp" alt="La fenêtre Collaborate après le partage d’un document, avec le bouton Copy Invitation, les personnes de la session et les documents partagés"><figcaption>Un document partagé. Envoyez l’invitation aux personnes avec qui vous voulez travailler.</figcaption></figure>
+
+<h2>Partager un document</h2>
+<ol class="steps">
+<li>Ouvrez le document et choisissez <b>Fichier &gt; Collaborer &gt; Partager ce document…</b>.</li>
+<li>Vérifiez le nom que verront les autres, s’ils peuvent modifier ou seulement regarder, si des personnes sur internet peuvent rejoindre et quand les invitations expirent. Appuyez sur <b>Partager</b>.</li>
+<li>Appuyez sur <b>Copier l’invitation</b> et envoyez aux autres la ligne qui commence par <code>notepadex-share:</code>.</li>
+<li>Quand quelqu’un arrive avec elle, NotepadEX vous le demande. Appuyez sur <b>Laisser entrer</b> ou <b>Refuser</b>.</li>
+</ol>
+<div class="callout"><p>Le nom dans la question est ce que l’autre personne a tapé. Si vous ne l’attendez pas, refusez.</p></div>
+<p>La même commande sur un autre document l’ajoute à la session. La fenêtre Collaborate liste les personnes et les documents, arrête le partage d’un document, retire quelqu’un et met fin à la session. Les documents protégés par mot de passe, les images, les fichiers PDF et les documents de plus de 32 Mo ne peuvent pas être partagés.</p>
+<h3 id="secrets">Mots de passe et clés dans les documents partagés</h3>
+<p>NotepadEX demande avant de partager un document qui semble contenir un mot de passe ou une clé. Si vous en collez un dans un document partagé, vos changements attendent que vous le retiriez ou appuyiez sur <b>Envoyer quand même</b>.</p>
+
+<h2 id="let-in">Choisir qui entre</h2>
+<p>Personne ne voit rien d’une session avant que vous ne l’ayez laissé entrer. Quelqu’un dont la connexion tombe revient sans question dans les trois minutes.</p>
+<ul>
+<li>Une invitation expire une heure après votre dernière copie. <b>Les invitations expirent après</b> change cela en 15 minutes, 8 heures ou 1 jour.</li>
+<li>Ensuite, <b>Copier l’invitation</b> en crée une nouvelle.</li>
+<li><b>Nouvelle invitation</b> en crée une tout de suite, et celles envoyées avant ne laissent plus entrer personne.</li>
+</ul>
+<p>Ceux qui sont déjà dans la session restent. Un <a href="#channels">canal</a> ne demande qu’une fois pour chaque personne.</p>
+
+<h2 id="project-folder">Partager un dossier de projet</h2>
+<p><b>Fichier &gt; Collaborer &gt; Partager un dossier de projet…</b> partage un dossier entier : un dossier ouvert dans Folder as Workspace, ou un autre. Les autres obtiennent le panneau <b>Projet partagé</b>, où ils peuvent :</p>
+<ul>
+<li>parcourir les fichiers, les filtrer par nom et voir qui est dans quel fichier,</li>
+<li>ouvrir un fichier d’un clic et le modifier avec tous ceux qui l’ont ouvert,</li>
+<li>chercher dans le texte de tous les fichiers, changements non enregistrés compris,</li>
+<li>enregistrer avec <kbd>Ctrl+S</kbd>, ce qui écrit le fichier dans votre dossier,</li>
+<li>créer, renommer et supprimer des fichiers et des dossiers, avec les boutons au-dessus des fichiers ou un clic droit.</li>
+</ul>
+<p>Les fichiers qu’ils ouvrent apparaissent en onglets derrière les vôtres, et se ferment quand personne ne les utilise. Ce que les autres suppriment va dans la corbeille de votre ordinateur, et on vous dit qui a changé quoi. Ceux qui ne font que regarder ne peuvent rien modifier.</p>
+<p>Les fichiers cachés, les fichiers nommés dans <code>.gitignore</code> et les fichiers qui contiennent d’habitude des clés, comme <code>.env</code> ou <code>id_rsa</code>, sont laissés de côté : les autres ne peuvent ni les voir, ni les ouvrir, ni y chercher.</p>
+<p>Un fichier où NotepadEX trouve un mot de passe ou une clé ne s’ouvre pour les autres qu’avec votre accord, et les recherches affichent <code>*</code> à sa place.</p>
+<div class="callout"><p>Tous les mots de passe d’un fichier ne peuvent pas être reconnus, et qui peut modifier peut changer des fichiers que vous exécuterez plus tard. Ne partagez un dossier qu’avec des personnes de confiance, ou laissez-les seulement regarder.</p></div>
+<p>Les deux côtés ont besoin d’une version de NotepadEX avec cette fonction.</p>
+
+<h2 id="terminal">Partager un terminal</h2>
+<p>Vous pouvez montrer un terminal aux autres et les laisser y taper. C’est désactivé tant que vous ne l’activez pas, à chaque session de nouveau.</p>
+<ol class="steps">
+<li>Choisissez <b>Fichier &gt; Collaborer &gt; Partager un terminal…</b>.</li>
+<li>Cochez <b>Les autres peuvent y taper</b> s’ils doivent faire plus que regarder.</li>
+<li>Appuyez sur <b>Partager un terminal</b>. Un nouveau shell démarre dans votre panneau Terminal, et les autres le voient dans le panneau <b>Terminal partagé</b>. Vos autres terminaux restent privés.</li>
+</ol>
+<div class="callout"><p>Qui peut taper peut exécuter n’importe quelle commande sur votre ordinateur, en votre nom, et accéder à tous vos fichiers, pas seulement au dossier partagé. Ne l’autorisez qu’à des personnes que vous laisseriez s’asseoir à votre clavier.</p></div>
+<p><b>Arrêter le partage</b> au-dessus du terminal le reprend aussitôt. Le shell reste ouvert pour vous, et les programmes qui y ont été lancés continuent jusqu’à ce que vous les arrêtiez.</p>
+
+<h2 id="web">Partager depuis l’application web</h2>
+<p>Dans l’application web, <b>Fichier &gt; Collaborer &gt; Partager ce document…</b> démarre une session via votre propre <a href="#who-can-connect">relais</a>. Gardez la page ouverte : la session se termine quand vous la fermez ou la rechargez. Vous pouvez aussi y parler et <a href="#screen">montrer votre écran</a>.</p>
+<p>Les dossiers de projet peuvent être partagés depuis les navigateurs qui ouvrent des dossiers. Chrome et Edge peuvent aussi y enregistrer. Gardez ceci en tête :</p>
+<ul>
+<li>Laissez la page visible, par exemple dans sa propre fenêtre. Les navigateurs arrêtent une page masquée, et les fichiers ne s’ouvrent pour les autres que quand elle revient.</li>
+<li>On vous demande avant que quelqu’un supprime un fichier, car les navigateurs n’ont pas de corbeille.</li>
+</ul>
+<p>Les terminaux et les canaux nécessitent le programme de bureau.</p>
+
+<h2 id="screen">Montrer votre écran</h2>
+<p>Chacun dans une session ou un canal peut montrer un écran, et les autres choisissent de le regarder ou non. Jusqu’à quatre personnes peuvent le faire en même temps.</p>
+<ol class="steps">
+<li>Appuyez sur <b>Partager l’écran…</b> dans la fenêtre Collaborate ou Channels, ou choisissez <b>Fichier &gt; Collaborer &gt; Partager l’écran…</b>.</li>
+<li>Choisissez l’écran et appuyez sur <b>Partager l’écran</b>. Dans l’application web, le navigateur le demande, et propose aussi des fenêtres et des onglets isolés.</li>
+<li>Les autres appuient sur <b>Regarder</b> sous votre nom. Une fenêtre s’ouvre avec votre écran, en <b>Ajuster à la fenêtre</b> ou <b>Taille réelle</b>.</li>
+</ol>
+<div class="callout"><p>Ceux qui regardent voient tout sur cet écran : les messages qui surgissent et les autres fenêtres. NotepadEX <a href="/docs/files/password-protected-files/#hide">masque les mots de passe et clés</a> qu’il trouve entre-temps dans ses propres fenêtres, mais il peut en manquer un. Fermez d’abord ce qui ne leur est pas destiné.</p></div>
+<p><b>Arrêter le partage d’écran</b> y met fin. Tant que votre écran est montré, la barre d’état le dit. Rien n’est envoyé quand personne ne regarde. Le texte reste net, mais les vidéos ne sont pas fluides, et le son n’est pas envoyé.</p>
+<p>macOS demande une fois si NotepadEX peut enregistrer l’écran. Sous Linux avec Wayland, votre bureau demande quel écran montrer, et NotepadEX nécessite GStreamer avec son plugin PipeWire.</p>
+
+<h2>Rejoindre une session</h2>
+<p>Choisissez <b>Fichier &gt; Collaborer &gt; Rejoindre une session…</b>, collez l’invitation et appuyez sur <b>Jointure</b>. La personne qui partage est invitée à vous laisser entrer. Les documents partagés s’ouvrent alors dans des onglets. Ils ne sont dans aucun fichier de votre ordinateur : enregistrez-en un pour en garder une copie.</p>
+
+<h2>Pendant que vous travaillez ensemble</h2>
+<ul>
+<li>Chacun a une couleur, et le nom s’affiche à un curseur après qu’il a bougé.</li>
+<li><b>Atteindre</b> montre où se trouve quelqu’un, et <b>Suivre</b> continue de le montrer jusqu’à ce que vous bougiez votre propre curseur.</li>
+<li>Annuler et Rétablir ne reprennent que vos propres changements.</li>
+<li>Quand une connexion tombe, les deux côtés peuvent continuer à modifier. NotepadEX essaie de se reconnecter pendant environ trois minutes, puis les deux reçoivent ce qu’ils ont manqué.</li>
+</ul>
+
+<h2 id="calls">Se parler</h2>
+<p>Appuyez sur <b>Démarrer l’appel</b> dans la fenêtre Collaborate pour parler en travaillant. Les autres voient qu’un appel est en cours et appuient sur <b>Rejoindre l’appel</b>. <a href="/docs/sync/voice-calls/">Appels vocaux</a> explique comment couper le son, choisir un microphone et résoudre les problèmes.</p>
+
+<h2 id="channels">Se retrouver dans un canal</h2>
+<p>Une session se termine quand la personne qui la partage arrête. Un canal reste, pour les gens avec qui vous travaillez souvent. Il ne nécessite pas de serveur : le premier arrivé l’ouvre, et il continue jusqu’au départ du dernier.</p>
+<ol class="steps">
+<li>Choisissez <b>Fichier &gt; Collaborer &gt; Canaux…</b>, saisissez un nom et appuyez sur <b>Créer le canal</b>. Saisissez un <a href="#who-can-connect">relais</a> si les membres ne sont pas tous sur un même réseau ou VPN.</li>
+<li>Appuyez sur <b>Copier l’invitation</b> et envoyez aux autres la ligne qui commence par <code>notepadex-channel:</code>.</li>
+<li>Ils la collent sous <b>Ajouter un canal auquel vous êtes invité</b>. Tous ceux du canal sont consultés : appuyez sur <b>Laisser entrer</b> ou <b>Refuser</b>.</li>
+<li>Ensuite ils sont membres, et <b>Enter</b> suffit.</li>
+</ol>
+<ul>
+<li><b>Démarrer l’appel</b> démarre un <a href="/docs/sync/voice-calls/">appel vocal</a> avec ceux qui sont là.</li>
+<li><b>Ouvrir les notes</b> ouvre un document dans lequel tous les membres du canal peuvent écrire. Chaque membre en garde une copie, et ce qui a été écrit séparément est fusionné quand vous vous retrouvez.</li>
+<li><b>Share "…" Here</b> partage le document actuel et le montre au canal.</li>
+<li><b>Plus &gt; Entrer au démarrage de NotepadEX</b> entre tout seul.</li>
+<li>Celui qui a créé le canal peut <b>Effacer</b> un membre, même absent. Les autres restent membres.</li>
+</ul>
+<p>Une invitation expire comme celle d’une session, et permet seulement de demander. À côté du nom dans la question se trouve un code que l’autre personne voit aussi : demandez-le-lui pour être sûr de son identité.</p>
+<div class="callout"><p>Dans un canal créé avec une version antérieure, quiconque a l’invitation peut entrer sans question. Si vous l’avez créé, appuyez sur <b>Demander avant toute admission…</b> et envoyez aux autres une nouvelle invitation.</p></div>
+
+<h2>Qui peut se connecter</h2>
+<ul>
+<li><b>Sur le même réseau ou VPN</b>, cela fonctionne tel quel. Le système peut demander une fois si NotepadEX peut accepter des connexions.</li>
+<li><b>Via internet</b>, cochez <b>Let people on the internet join</b>. NotepadEX demande à votre routeur d’ouvrir un port et le ferme à la fin. La fenêtre dit si cela a fonctionné.</li>
+<li><b>Via un relais</b> quand aucune connexion directe n’est possible : un petit serveur auquel les deux côtés se connectent, qui ne peut pas lire ce qu’il transmet. Il n’y en a pas encore de public ; <a href="{{repo}}/blob/main/docs/COLLABORATION.md">les instructions</a> expliquent comment lancer le vôtre.</li>
+</ul>
+<p>Les connexions sont chiffrées d’un participant à l’autre avec un secret qui n’est que dans l’invitation.</p>

@@ -1,0 +1,55 @@
+<!--
+title: タスクと Kanban ボード
+seo: Markdown の ToDo リストと Kanban ボード
+description: NotepadEX でタスクをプレーンな Markdown で管理できます。カードをドラッグする Kanban ボードと、期限、リマインダー、優先度、繰り返し、カレンダーを備えた To-Do パネルがあります。
+-->
+<p>NotepadEX のタスクはプレーンな Markdown の行です。<b>Kanban ボード</b>は Markdown ファイルをカードの列として表示し、<b>To-Do</b> パネルは、すべてのノートのタスクとプロジェクトの <code>TODO</code> コメントを 1 つの一覧やカレンダーに集めます。ファイルは他のエディターでも読め、Obsidian の Kanban、Tasks プラグインと同じ記号を使います。</p>
+<figure><img src="/docs-img/kanban-board.webp" alt="Backlog、In progress、Review、Done の列がある NotepadEX の Kanban ボード"><figcaption>Kanban ボードとして表示した Markdown ファイル。</figcaption></figure>
+
+<h2 id="kanban">Kanban ボードを作る</h2>
+<ol class="steps" data-howto="NotepadEX で Kanban ボードを作る">
+<li><b>ファイル &gt; 新しいカンバンボード</b> を選びます。</li>
+<li>列の下の <b>Add a card</b> をクリックして入力します。<kbd>Enter</kbd> でカードを追加し、次の入力に移ります。</li>
+<li>カードは列の間でドラッグし、列はタイトルをドラッグして移動します。</li>
+<li>ボードを <code>.md</code> ファイルとして保存します。以後はボードとして開きます。</li>
+</ol>
+<p>列の <b>⋮</b> メニューで、名前変更、カード数の上限、カードの並べ替え、列を完了扱いにする設定（そこに置いたカードはチェックされます）ができます。カードを右クリックすると、優先度、期限、状態の変更やアーカイブができます。<b>完了をアーカイブ</b> は、完了したカードをすべてファイル末尾のアーカイブに移します。</p>
+<p>変更はすべて文書の編集なので、元に戻せます。<b>テキストとして開く</b> はボードの元の Markdown を表示します。各列は <code>##</code> の見出し、各カードは <code>- [ ]</code> の行です。</p>
+
+<h2 id="to-do">すべてのタスクを見る</h2>
+<p><b>表示 &gt; To-Do</b> は、ノートフォルダー、開いているワークスペース、開いているファイルのタスクをパネルに表示します。ソースコード内の <code>TODO</code> や <code>FIXME</code> などのコメントも見つけます。パネルでタスクをチェックすると、開いているかどうかに関係なく、ファイルが変更されます。タスクをクリックすると該当行に移動します。</p>
+<figure><img src="/docs-img/todo-calendar.webp" alt="月間カレンダーにタスクを表示した NotepadEX の To-Do パネル"><figcaption>To-Do パネルのカレンダー。</figcaption></figure>
+<p><b>カレンダー</b> は、タスクを期限順に表示します。タスクを日付にドラッグすると移動します。白い丸は、繰り返しタスクの今後の日付です。</p>
+<p>上の欄に入力してタスクを追加します。NotepadEX は、言葉から日付、優先度、繰り返しを読み取ります: <code>Send invoices friday !high every month #money</code>、<code>Call Mia tomorrow 15:00</code>。新しいタスクは、パネルの設定（<b>☰</b> メニュー）で別のファイルを選ばない限り、<code>Documents/NotepadEX/Tasks.md</code> に入ります。</p>
+
+<h2 id="reminders">リマインドを受け取る</h2>
+<p>日付に加えて時刻のあるタスクは、期限になるとシステムの通知が届きます。通知の <b>完了</b> でタスクをチェックし、<b>スヌーズ</b> で 10 分後に再通知し、通知をクリックするとタスクに移動します。通知を見逃したか、システムが表示しない場合は、NotepadEX 内の小さなウィンドウで待機します。</p>
+<p>NotepadEX の起動時と日付が変わったときに、今日期限のもの、折りたたんで期限切れのものを一覧表示します。そこでタスクをチェックし、クリックして移動し、後に延期できます。<b>明日まで非表示</b> はその日は一覧を隠します。<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>の <b>今日が期限</b> はいつでも表示します。</p>
+<p>リマインドには NotepadEX が起動している必要があります。ウィンドウを閉じても動作させるには、<b>設定 &gt; 環境設定 &gt; その他 &gt; タスクトレイへ格納</b> を選びます。NotepadEX を閉じている間に期限になったリマインダーは、次の起動時に届きます。To-Do パネルの <b>☰</b> メニューの <b>設定</b> で、一覧と通知をオフにし、Snooze の待ち時間を変更します。</p>
+
+<h2 id="marks">日付、優先度、繰り返し</h2>
+<p>タスクを右クリックするか、キャレットを置いて<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>から <b>Edit Task at Caret</b> を実行すると、ウィンドウで設定できます。<kbd>Ctrl+Alt+X</kbd> はキャレット位置のタスクをチェックするか、行をタスクにします。</p>
+<table>
+<thead><tr><th>記号</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td><code>📅 2026-12-24</code></td><td>期限。<code>due:2026-12-24</code>、<code>[due:: 2026-12-24]</code>、<code>@{2026-12-24}</code> も読み取ります。</td></tr>
+<tr><td><code>⏰ 15:00</code></td><td>期限日の通知時刻。<code>time:15:00</code>、<code>[time:: 15:00]</code>、<code>@@{15:00}</code>、期限日の直後の時刻も読み取ります。<code>⏰ 2026-12-23 15:00</code> は期限日と別の日に通知します。</td></tr>
+<tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>予定日と開始日。</td></tr>
+<tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>優先度（高い順）。</td></tr>
+<tr><td><code>🔁 every week on Friday</code></td><td>繰り返し。タスクをチェックすると、新しい日付で次のタスクを追加します。</td></tr>
+<tr><td><code>✅ 2026-12-24</code></td><td>完了日。チェックしたときに追加されます。</td></tr>
+</tbody>
+</table>
+
+<h2 id="filter">一覧を絞り込む</h2>
+<p>絞り込みには、単語と次の条件が使えます。条件の前の <code>-</code> は該当するものを除外し、条件の間の <code>OR</code> はいずれかを探します。</p>
+<table>
+<thead><tr><th>条件</th><th>見つかるもの</th></tr></thead>
+<tbody>
+<tr><td><code>#home</code></td><td>そのタグ、または入れ子のタグを持つタスク。</td></tr>
+<tr><td><code>due:today</code>, <code>due:week</code>, <code>due:month</code>, <code>due:overdue</code>, <code>due:none</code></td><td>期限日でのタスク。</td></tr>
+<tr><td><code>p:high</code></td><td>優先度でのタスク。</td></tr>
+<tr><td><code>is:task</code>, <code>is:repeating</code>, <code>is:todo</code>, <code>is:fixme</code></td><td>種類でのタスクやコメント。</td></tr>
+<tr><td><code>path:src</code>, <code>in:heading</code></td><td>ファイル内、または見出しの下のタスク。</td></tr>
+</tbody>
+</table>

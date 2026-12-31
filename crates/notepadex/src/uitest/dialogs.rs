@@ -2,15 +2,16 @@
 //! and are inside it, its text can be read in light and in dark, its check
 //! boxes answer, and Escape or a button closes it.
 
+use super::contrast::hard_to_read;
 use super::driver::{Seen, Ui};
 use super::menus::{entries_of, open_entry, open_entry_sized};
 use super::{isolated, Problems};
+use crate::contrast::HIGH;
 use egui::accesskit::Role;
-use egui::epaint::{ClippedShape, Shape, TextShape};
-use egui::{Color32, Key, Modifiers, Rect};
+use egui::{Key, Modifiers, Rect};
 use std::collections::BTreeSet;
 
-fn control(role: Role) -> bool {
+pub fn control(role: Role) -> bool {
     matches!(
         role,
         Role::Button
@@ -25,123 +26,6 @@ fn control(role: Role) -> bool {
             | Role::Tab
             | Role::ColorWell
     )
-}
-
-fn luminance(c: [u8; 3]) -> f32 {
-    let f = |v: u8| {
-        let v = f32::from(v) / 255.0;
-        if v <= 0.04045 {
-            v / 12.92
-        } else {
-            ((v + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
-}
-
-/// WCAG's contrast ratio, 1 to 21.
-fn contrast(a: [u8; 3], b: [u8; 3]) -> f32 {
-    let (a, b) = (luminance(a), luminance(b));
-    (a.max(b) + 0.05) / (a.min(b) + 0.05)
-}
-
-fn texts(shape: &Shape, out: &mut Vec<TextShape>) {
-    match shape {
-        Shape::Text(t) => out.push(t.clone()),
-        Shape::Vec(all) => all.iter().for_each(|s| texts(s, out)),
-        _ => {}
-    }
-}
-
-fn without_text(shape: Shape) -> Shape {
-    match shape {
-        Shape::Text(_) => Shape::Noop,
-        Shape::Vec(all) => Shape::Vec(all.into_iter().map(without_text).collect()),
-        s => s,
-    }
-}
-
-/// The texts that can hardly be read against what is behind them. Greyed
-/// out ones are meant to be faint.
-pub fn faint(ui: &Ui, within: Rect) -> Vec<String> {
-    let shapes = ui.h.output().shapes.clone();
-    let bare: Vec<ClippedShape> = shapes
-        .iter()
-        .cloned()
-        .map(|mut s| {
-            s.shape = without_text(s.shape);
-            s
-        })
-        .collect();
-    let picture = ui.draw(bare);
-    let ppp = ui.h.output().pixels_per_point;
-    let off: Vec<Rect> = ui
-        .seen()
-        .into_iter()
-        .filter(|s| !s.enabled)
-        .map(|s| s.rect.expand(2.0))
-        .collect();
-    // what lies under a dialog is not its own
-    let own: Vec<(Rect, String)> = ui
-        .seen()
-        .into_iter()
-        .filter(|s| s.dialog.is_some())
-        .map(|s| (s.rect.expand(2.0), format!("{}\n{}", s.label, s.value)))
-        .collect();
-    let mut out = BTreeSet::new();
-    for s in &shapes {
-        let mut all = Vec::new();
-        texts(&s.shape, &mut all);
-        for t in all {
-            let rect = t.visual_bounding_rect().intersect(s.clip_rect);
-            let text = t.galley.text().trim();
-            if text.is_empty()
-                || !rect.is_positive()
-                || !within.contains_rect(rect)
-                || !own.iter().any(|(o, says)| {
-                    o.contains(rect.center())
-                        && (says.lines().any(|l| l.trim() == text)
-                            || text.len() > 3 && says.contains(text))
-                })
-                || off.iter().any(|o| o.contains(rect.center()))
-            {
-                continue;
-            }
-            let job = &t.galley.job.sections;
-            let Some(mut color) = t
-                .override_text_color
-                .or_else(|| job.first().map(|s| s.format.color))
-            else {
-                continue;
-            };
-            if color == Color32::PLACEHOLDER {
-                color = t.fallback_color;
-            }
-            let behind = {
-                let x = (rect.center().x * ppp) as usize;
-                let y = ((rect.top() + 1.0) * ppp) as usize;
-                let i = y.min(picture.size[1] - 1) * picture.size[0] + x.min(picture.size[0] - 1);
-                picture.px[i]
-            };
-            let behind = [behind[0], behind[1], behind[2]];
-            // the colour that is seen, where it is see-through
-            let a = f32::from(color.a()) / 255.0 * t.opacity_factor;
-            let mix = |c: u8, b: u8| {
-                (f32::from(c) * t.opacity_factor + f32::from(b) * (1.0 - a)).min(255.0) as u8
-            };
-            let seen = [
-                mix(color.r(), behind[0]),
-                mix(color.g(), behind[1]),
-                mix(color.b(), behind[2]),
-            ];
-            let ratio = contrast(seen, behind);
-            if ratio < 2.5 {
-                let text: String = text.chars().take(40).collect();
-                out.insert(format!("{text:?} {ratio:.1}:1 {seen:?} on {behind:?}"));
-            }
-        }
-    }
-    out.into_iter().collect()
 }
 
 /// The controls of the open dialogs.
@@ -170,8 +54,10 @@ pub fn check_look(ui: &Ui, what: &str, problems: &mut Problems) {
         .filter(|s| s.dialog.is_some())
         .map(|s| s.rect)
         .reduce(|a, b| a.union(b));
+    // (greyed out and secondary text is fainter than all else here)
+    let least = if crate::roles::high() { HIGH } else { 2.5 };
     if let Some(frame) = frame {
-        for t in faint(ui, frame) {
+        for t in hard_to_read(ui, frame, least, true, &[]) {
             problems.add(format!("{what}: hard to read: {t}"));
         }
         problems.check(
@@ -186,14 +72,20 @@ pub fn check_boxes(ui: &mut Ui, what: &str, problems: &mut Problems) {
     let boxes: Vec<Seen> = controls(ui)
         .into_iter()
         .filter(|c| c.role == Role::CheckBox && c.enabled)
+        // (it shows what is installed, and a test installs nothing outside
+        // its folders: `installs_the_commands_for_the_terminal` tries it)
+        .filter(|c| c.label != "Install the notepadex and nex commands")
         .collect();
     let open = ui.dialogs().len();
-    for b in boxes {
-        let find = |ui: &Ui| {
-            controls(ui).into_iter().find(|c| {
-                c.role == Role::CheckBox && c.label == b.label && c.rect.min == b.rect.min
-            })
-        };
+    for (i, b) in boxes.iter().enumerate() {
+        // (some have the same name)
+        let same = |c: &Seen| c.role == Role::CheckBox && c.label == b.label;
+        let nth = boxes[..i].iter().filter(|c| same(c)).count();
+        let find = |ui: &Ui| controls(ui).into_iter().filter(same).nth(nth);
+        // a long page is scrolled to it
+        if let Some(c) = find(ui) {
+            ui.reveal(&c);
+        }
         // an earlier one may have greyed it out or put it away
         let Some(now) = find(ui).filter(|c| c.enabled) else {
             continue;
@@ -225,12 +117,14 @@ fn try_dialogs(title: &str) {
     let mut seen = BTreeSet::new();
     for e in entries_of(title) {
         let mut places = Vec::new();
-        for dark in [false, true] {
+        // dark first: the check boxes that are tried in light can leave
+        // something behind, as a folder in Restricted Mode
+        for dark in [true, false] {
             let Some(mut ui) = open_entry(&e, dark) else {
                 break;
             };
             let names = ui.dialogs();
-            if names.is_empty() || (!dark && !seen.insert(names.clone())) {
+            if names.is_empty() || (dark && !seen.insert(names.clone())) {
                 break;
             }
             let what = format!(
@@ -252,7 +146,9 @@ fn try_dialogs(title: &str) {
             ui.key(Modifiers::NONE, Key::Escape);
             let left = ui.dialogs();
             // a floating pane is no dialog: it stays, as in Notepad++
-            let pane = names == ["Debugger"] || names == ["Graph"];
+            let pane = ["Debugger", "Graph", "Synced_sessions"]
+                .iter()
+                .any(|p| names == [*p]);
             problems.check(pane || left.len() < names.len(), || {
                 format!("{what}: Escape does not close it")
             });
@@ -262,7 +158,7 @@ fn try_dialogs(title: &str) {
                 format!("{what}: {left:?} cannot be closed")
             });
         }
-        if let [light, dark] = &places[..] {
+        if let [dark, light] = &places[..] {
             let moved: Vec<_> = dark.iter().filter(|d| !light.contains(d)).collect();
             problems.check(moved.is_empty(), || {
                 format!(
@@ -436,5 +332,38 @@ fn auto_completion_starts_where_it_did() {
             assert_eq!(page.sliders.get(ID), Some(&1.0), "{kept:?}");
             assert_eq!(crate::lang_prefs::from_nth(page), 1);
         }
+    });
+}
+
+/// Escape is Cancel in these message boxes, and nothing is done.
+#[test]
+fn escape_is_cancel() {
+    isolated("dialogs::escape_is_cancel", || {
+        let file = super::work_dir().join("kept.txt");
+        std::fs::write(&file, "kept").unwrap();
+        let mut ui = Ui::sized(
+            false,
+            std::slice::from_ref(&file),
+            egui::vec2(1100.0, 800.0),
+        );
+        let ctx = ui.h.ctx.clone();
+        let mut problems = Problems::default();
+        for (what, id) in [
+            ("Delete file", crate::resources::cmd::IDM_FILE_DELETE),
+            (
+                "Proxy Settings",
+                crate::resources::cmd::IDM_CONFUPDATERPROXY,
+            ),
+        ] {
+            ui.app().run_command(&ctx, id);
+            ui.settle();
+            problems.check(ui.dialogs() == [what], || {
+                format!("{what}: {:?}", ui.dialogs())
+            });
+            ui.key(Modifiers::NONE, Key::Escape);
+            problems.check(ui.dialogs().is_empty(), || format!("{what}: stays"));
+        }
+        problems.check(file.exists() && ui.text() == "kept", || "deleted".into());
+        problems.finish();
     });
 }

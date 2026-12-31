@@ -1,0 +1,87 @@
+<!--
+title: Satır içi yardım ve tamamlama
+seo: Yazarken satır içi yardım ve AI tamamlama
+description: Seçili metni istediğiniz değişikliği tarif ederek yeniden yazdırın, imleçte gri AI tamamlamaları alın ve sıradaki düzenlemenizin tahminini görün.
+-->
+<h2>Inline Assist</h2>
+<p>Inline Assist seçtiğiniz metni değiştirir ya da imlecin olduğu yere yeni metin yazar. <a href="/docs/ai/agent-panel/">Agent Panel</a>'de seçili modeli ya da ajanı kullanır; kutunun içinden başka birini de seçebilirsiniz.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="Düzenleyicide bir fonksiyon: kaldırılacak satırlar kırmızı, yenileri altlarında yeşil; onun altında talimat, model ve Accept, Reject, Regenerate düğmeleriyle Inline Assist kutusu"><figcaption>Inline Assist, siz kabul etmeden önce değişikliği belgede gösterir.</figcaption></figure>
+<ol class="steps">
+<li>Metni seçin ya da imleci yeni metnin gelmesi gereken yere koyun.</li>
+<li><kbd>Ctrl+Shift+I</kbd> tuşlarına basın ya da <b>Düzen &gt; Satır İçi Yardım...</b> komutunu seçin.</li>
+<li>Ne istediğinizi yazıp <kbd>Enter</kbd> tuşuna basın. Değişiklik belgenin kendisinde görünür: kaldırılacak satırlar kırmızı, yenileri yeşil zemindedir.</li>
+<li><b>Accept</b> (<kbd>Ctrl+Enter</kbd>) değişikliği tek bir geri alma adımı olarak uygular, <b>Reddet</b> (<kbd>Esc</kbd>) metne dokunmaz, <b>Yeniden Üret</b> ise yeniden sorar.</li>
+</ol>
+<p>Siz kabul edene kadar belge değişmez. Değişiklik pencereden uzun olduğunda kutu görünür kalır; <b>&#9650;</b> ve <b>&#9660;</b> önceki ve sonraki değişen yere gider.</p>
+<h3 id="inline-agents">Model ya da ajan seçme</h3>
+<p>Talimatın yanındaki listede Agent Panel'deki tüm modeller ve masaüstünde Claude Code, Gemini CLI ve Codex gibi <b>Dış Ajanlar</b> bulunur. Bir ajan seçiliyken ikinci bir listede ajanın sunduğu modeller yer alır. Burada seçtiğiniz, Agent Panel'de de seçilmiş olur.</p>
+<p>Ajan da model gibi diff ile yanıt verir. Projenizin başka dosyalarını okuyabilir. NotepadEX, dosya değiştirmek gibi izin istediği her şeyi reddeder; bu tür işleri Agent Panel'e verin.</p>
+<p>Ajanın programı arka planda çalışmaya devam eder, böylece bir sonraki Inline Assist onun başlamasını beklemek zorunda kalmaz. 30 dakika boyunca hiçbir şey kullanmazsa sona erer ve her Inline Assist bu süreyi yeniden başlatır. <b>Tercihler &gt; Yapay Zekâ Ajanı &gt; Çalışmayı sürdürme süresi</b> başka bir süre belirler; 0 programı hemen sonlandırır.</p>
+
+<h2>Yazarken tamamlama</h2>
+<p><b>Düzen &gt; Yapay Zekâ Tamamlama &gt; Yazarken Tamamlama</b> seçeneği, yazmayı kısa bir süre bıraktığınızda modelin devamı için tahminini imleçte gri olarak gösterir.</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="AI Completion ayarları: yazarken tamamlamaları gösterme onay kutusu, Ollama sunucusu, model, sormadan önceki bekleme süresi ve en fazla satır sayısı"><figcaption>AI Completion ayarları.</figcaption></figure>
+<table>
+<thead><tr><th>Tuş</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Tamamlamanın tümünü alır</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>Sonraki sözcüğünü alır</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Tamamlamayı atar</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>Ayar kapalıyken de hemen bir tamamlama ister</td></tr>
+</tbody>
+</table>
+<p><b>Yapay Zekâ Tamamlama Ayarları...</b> penceresinde sunucu, model, bekleme süresi ve bir tamamlamanın en fazla satır sayısı seçilir. Kod boşluğu doldurmak için yapılmış küçük modeller en hızlı yanıtı verir, örneğin:</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="built-in">Ollama olmadan tamamlama</h2>
+<p>Masaüstünde NotepadEX küçük bir modeli kendisi çalıştırabilir. Siz istemeden hiçbir şey indirilmez ve diğer her şey onsuz çalışır.</p>
+<ol class="steps">
+<li><b>Düzen &gt; Yapay Zekâ Tamamlama &gt; Yapay Zekâ Tamamlama Ayarları...</b> penceresini açın ve <b>Yerleşik, çevrimdışı</b> seçeneğini işaretleyin.</li>
+<li>Bir modelin yanındaki <b>İndir</b> düğmesine basın. <b>Qwen2.5-Coder 0.5B</b> (874 MB) hızlıdır ve bir satırı bitirmek için iyidir. <b>Qwen2.5-Coder 1.5B</b> (1,9 GB) daha iyi kod yazar ve iki üç kat daha yavaştır.</li>
+<li><b>Yazarken tamamlamaları göster</b> seçeneğini açın.</li>
+</ol>
+<p>Bundan sonra internet olmadan çalışır ve metniniz bilgisayarınızda kalır. Model kullanılırken 1 ile 2,2 GB arasında bellek ister. Sıradaki düzenlemenizi tahmin etmez. <b>Sil</b> modeli yeniden kaldırır.</p>
+
+<h2 id="next-edit">Sıradaki düzenlemeniz</h2>
+<p>Bir düzenleme çoğu zaman başka yerde de değiştirilecek bir şey bırakır: adı değiştirilen bir değişken hâlâ eski adıyla kullanılır, yeni bir alan ya da argüman gereken yerde eksiktir. <b>Düzen &gt; Yapay Zekâ Tamamlama &gt; Sonraki Düzenlemeyi Tahmin Et</b> seçeneği bu değişikliği yerinde önerir: eski metin kırmızı, yeni satır yeşil bir kutudadır. Yazarken tamamlama açıkken bu da açıktır.</p>
+<table>
+<thead><tr><th>Tuş</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Düzenlemeye gider. İmleç onun satırındaysa düzenlemeyi tek bir geri alma adımı olarak yapar ve sonrakini önerir</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Öneriyi atar. Yazmak ya da imleci taşımak da aynısını yapar</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td><b>Sonraki Düzenlemeyi Tahmin Et</b> kapalıyken de hemen bir tahmin ister. Yazarken tamamlama açık olmalıdır, çünkü son düzenlemeleri o tutar</td></tr>
+</tbody>
+</table>
+<p>Düzenleme görüş alanı dışındaysa metnin kenarındaki bir etiket hangi satırda olduğunu söyler. Bir dosyadaki düzenleme başkalarına da yol açar: değiştirdiğiniz şeyi kullanan bir dosyaya geçin, değişiklik orada önerilir.</p>
+<p>Her sohbet ya da kod modeli çalışır; yalnızca ortayı dolduranlar çalışmaz. Yaklaşık 3 milyar parametreli bir model daha küçüğünden belirgin biçimde fazlasını bulur ve ayarlar penceresindeki <b>Düzenleme modeli</b> tamamlamalarınkinden farklı bir model olabilir:</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">Diğer dosyalardan neler gönderilir</h3>
+<p>Model, son düzenlemelerinizi diff olarak ve imlecin çevresindeki metinle ortak adlar taşıyan diğer dosya bölümlerini alır: açık belgelerden ve aynı klasörde olup metnin adını andığı dosyalardan (örneğin bir import). Adından gizli bilgi içerdiği anlaşılan dosyalar (<code>.env</code>, anahtarlar, parolalar) ve şifreli belgeler dışarıda bırakılır; <a href="/docs/ai/agent-panel/#hidden-secrets">diğer dosyalardaki parolalar ve anahtarlar gizlenir</a>. Ayarlar penceresindeki <b>Send related parts of other files</b> bunu kapatır. <b>Also to hosted models</b> seçeneğini de işaretlemedikçe barındırılan modellere diğer dosyalardan hiçbir şey gitmez.</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>Masaüstünde tamamlamaları bir model yerine GitHub Copilot da verebilir. Copilot planı olan bir GitHub hesabı gerekir; ücretsiz bir plan vardır.</p>
+<ol class="steps">
+<li><b>Düzen &gt; Yapay Zekâ Tamamlama &gt; Yapay Zekâ Tamamlama Ayarları...</b> penceresini açın ve <b>GitHub Copilot</b> seçeneğini işaretleyin.</li>
+<li><b>Yükle ve Oturum Aç</b> düğmesine basın. Bu işlem ilk seferde GitHub'ın yaklaşık 150 MB'lık Copilot dil sunucusunu indirir.</li>
+<li><b>Kodu Kopyala ve GitHub'ı Aç</b> düğmesine basın, açılan sayfaya kodu yapıştırın ve erişime izin verin.</li>
+<li><b>Yazarken tamamlamaları göster</b> seçeneğini açın.</li>
+</ol>
+<p>Tuşlar aynıdır ve <b>Sonraki Düzenlemeyi Tahmin Et</b> de çalışır. GitHub Enterprise sunucusundaki Copilot için adresini <b>GitHub adresi</b> alanına girin.</p>
+<p>Tamamlama yaptığınız belgeler GitHub'a gönderilir; adından gizli bilgi içerdiği anlaşılan dosyalar, NotepadEX'in içinde parola ya da anahtar bulduğu belgeler ve şifreli belgeler hariç. Copilot diğer açık dosyalarınızı ve proje klasörlerini ancak <b>Copilot'un diğer açık dosyaları ve projenin klasörlerini kullanmasına izin ver</b> seçeneğini işaretlerseniz öğrenir.</p>
+
+<h3 id="zeta">Zed'in Zeta modeli</h3>
+<p>Zeta 2.1, Zed düzenleyicisinin düzenleme tahmini modelidir. Zed onu Apache 2.0 lisansıyla yayımlar ve NotepadEX onu kendi Ollama'nızda kullanabilir. Satır ortasında da tamamlama ve sıradaki düzenlemeyi verir. Zed'e hiçbir şey gönderilmez ve Zed hesabı gerekmez. Model NotepadEX ile birlikte gelmez.</p>
+<ol class="steps">
+<li><a href="https://ollama.com/download">Ollama</a>'yı yükleyip başlatın.</li>
+<li><b>Düzen &gt; Yapay Zekâ Tamamlama &gt; Yapay Zekâ Tamamlama Ayarları...</b> penceresini açın ve <b>Zed'in Zeta'sı</b> seçeneğini işaretleyin.</li>
+<li><b>İndir</b> düğmesine basın. Ollama modeli bir kez, huggingface.co adresinden 5,1 GB olarak indirir. <b>Sil</b> modeli yeniden kaldırır.</li>
+<li><b>Yazarken tamamlamaları göster</b> seçeneğini açın.</li>
+</ol>
+<p>Yaklaşık 6 GB bellek ister ve ekran kartı olmadan yavaştır. İndirilen dosya, Zed'in yapmadığı <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">Ollama için bir dönüştürmedir</a>; NotepadEX onu bilinen bir sağlama toplamıyla doğrular ve farklı bir dosyayı siler.</p>
+<p>Ollama'da zaten Zeta 2 ya da 2.1 varsa (başka bir boyutta da olabilir), <b>Bir yapay zekâ modeli</b> seçeneğini işaretleyip onu orada seçin. Bu web uygulamasında da çalışır.</p>
+
+<h3>Web uygulamasında</h3>
+<p>Sayfa Ollama ile tarayıcınızdan konuşur; bu yüzden Ollama'nın sayfaya izin vermesi gerekir. Ayarlar penceresi tam komutu gösterir; şuna benzer:</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>Safari, web sayfalarının bilgisayarınızdaki bir sunucuya erişmesine izin vermez. Chrome, Edge ya da Firefox kullanın.</p>

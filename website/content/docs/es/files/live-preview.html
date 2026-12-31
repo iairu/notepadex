@@ -1,0 +1,45 @@
+<!--
+title: Vista previa en directo de páginas web
+nav: Vista previa en directo de páginas web
+seo: Vista previa en directo de HTML
+description: Ve en tu navegador cómo una página HTML se actualiza mientras escribes en NotepadEX, con su CSS y JavaScript, antes de guardar. También en el móvil.
+-->
+<p><b>Vista &gt; Vista previa en vivo en el navegador</b> abre en tu navegador la página HTML que estás editando y la actualiza mientras escribes, antes de guardar. Los cambios en sus hojas de estilo, scripts e imágenes también se ven, incluso cuando los hace otro programa.</p>
+
+<h2 id="start">Mostrar una página</h2>
+<ol class="steps" data-howto="Vista previa en directo de una página HTML">
+<li>Abre un archivo HTML guardado (<code>.html</code> o <code>.htm</code>).</li>
+<li>Elige <b>Vista &gt; Vista previa en vivo en el navegador</b>, o ejecútalo desde la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>). La página se abre en tu navegador predeterminado.</li>
+<li>Edita la página, o una hoja de estilo o un script que use, y observa el navegador.</li>
+</ol>
+<p>Una pequeña ventana tiene la dirección, un enlace para copiar a otro navegador y <b>Detener vista previa</b>. La vista previa continúa al cerrar esa ventana, hasta que la detengas o cierres NotepadEX.</p>
+<p>Cómo se actualiza la página depende de lo que cambies:</p>
+<ul>
+<li><b>Las hojas de estilo</b> se sustituyen al momento. La página conserva su posición y lo que habías escrito en ella.</li>
+<li><b>Las páginas sin scripts</b> también cambian en el sitio.</li>
+<li><b>Los scripts, las imágenes y las páginas con scripts</b> vuelven a cargar la página tras una breve pausa al escribir.</li>
+</ul>
+<p><b>Vista &gt; Ver archivo actual en</b> funciona como en Notepad++: abre el propio archivo guardado, sin actualizaciones. Si NotepadEX no encuentra tu Chrome, elige su programa en <b>Configuración &gt; Preferencias &gt; Integraciones</b>.</p>
+
+<h2 id="folder">Archivos de una carpeta superior</h2>
+<p>El navegador recibe los archivos de la carpeta de la propia página y de sus subcarpetas. Cuando una página usa algo de una carpeta superior, como <code>../style.css</code>, la ventana lo lista en <b>Not in this folder</b>. Haz clic en <b>...</b> junto a <b>Carpeta</b> y elige la carpeta que lo tenga todo.</p>
+
+<h2 id="phone">Abrirla en el móvil</h2>
+<ol>
+<li>Conecta el móvil a la misma red que tu equipo.</li>
+<li>En la ventana de la vista previa, activa <b>Permitir que la abran teléfonos y otros dispositivos de mi red</b>.</li>
+<li>Escanea el código con la cámara del móvil. Si Windows pregunta por su firewall, permite NotepadEX en redes privadas.</li>
+</ol>
+<p>Si el móvil no encuentra nada y la ventana ofrece varias direcciones, elige otra. Algunas redes de invitados mantienen los dispositivos separados; ahí no funciona.</p>
+<p>Está desactivado al principio y se vuelve a desactivar con cada vista previa nueva. Mientras está activado, quien tenga el enlace puede abrir los archivos de la carpeta. La conexión no está cifrada, así que úsalo en redes en las que confíes.</p>
+
+<h2 id="safety">A qué pueden acceder otros</h2>
+<ul>
+<li>Solo pueden conectarse los navegadores de este equipo, salvo que dejes entrar otros dispositivos.</li>
+<li>La página solo se abre con el enlace de NotepadEX. Se rechazan otros programas, otros usuarios del equipo y otros sitios web.</li>
+<li>Los archivos ocultos como <code>.env</code> y <code>.git</code> no se envían nunca, ni tampoco los archivos de fuera de la carpeta ni listados de archivos.</li>
+<li>Los scripts de la propia página pueden leer otros archivos de la carpeta si conocen sus nombres. Previsualiza solo páginas en las que confíes, y no desde una carpeta llena de archivos privados, como Descargas.</li>
+</ul>
+
+<h2 id="limits">Lo que no hace</h2>
+<p>La vista previa muestra archivos. No ejecuta PHP ni otros programas de servidor, y los formularios que envían algo no reciben respuesta. No se pueden previsualizar páginas de un servidor abiertas por SFTP ni archivos protegidos con contraseña. La aplicación web no tiene vista previa en directo, porque una página de navegador no puede ser un servidor.</p>

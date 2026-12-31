@@ -14,22 +14,41 @@ description: Notepad++-pluginek telepítése Windowson a Bővítménykezelővel,
 <tr><td>MIME Tools</td><td>Base64 kódolás és dekódolás (kitöltéssel, soronként, szigorúan, URL-biztosan), Quoted-printable, URL-kódolás és -dekódolás, SAML-dekódolás</td></tr>
 <tr><td>Converter</td><td>ASCII-ből HEX, HEX-ből ASCII, és a Conversion Panel az ASCII, a decimális, a hexadecimális, az oktális és a bináris alak között</td></tr>
 <tr><td>NppExport</td><td>Exportálás RTF-be vagy HTML-be, illetve RTF, HTML vagy mindkettő másolása a vágólapra, a szintaxisszínekkel</td></tr>
+<tr><td>Pixel Cats</td><td>Három macska, amely a szerkesztő alján és az egérmutató után futkos, a szöveg mellett, ahol van hely, és előtte, ahol a szöveg kitölti a szélességet: <b>Apró kergetőzők</b>, vagy a(z) <b>Cseresznyevirágos jelenet</b> átlátszó háttérrel. Alapból ki van kapcsolva; a(z) <b>Futkározás engedélyezése</b> kikapcsolásával ülve maradnak, a(z) <b>Ritkább váltás</b> pedig hosszabb pihenést ad két futás között</td></tr>
+<tr><td>Power Mode Effects</td><td>Effektek gépelés közben: képernyőrázás, szikrák, robbanások törléskor, lökéshullámok új sornál, lángok 10-es kombótól, tűzijáték minden 25-nél, Fiesta Opening (tűzijáték, konfetti és szalagok a szövegkurzorból, amikor bekapcsolja, amikor a NotepadEX bekapcsolt állapotban indul, és minden 100-as kombónál), konfetti mentéskor és kombószámláló. A(z) <b>Power Mode bekapcsolása</b> az egésznek a kapcsolója, és minden effektnek saját is van. Alapból ki van kapcsolva</td></tr>
 </tbody>
 </table>
-<p>A kijelölésen dolgoznak, vagy ha nincs kijelölés, az egész dokumentumon, az asztali programban és a webalkalmazásban is.</p>
+<p>A MIME Tools, a Converter és az NppExport a kijelölésen, vagy kijelölés nélkül a teljes dokumentumon dolgozik, az asztali programban és a webalkalmazásban is.</p>
+
+<h2 id="built-into-notepadex">Bővítmények, amelyekre már nincs szüksége</h2>
+<p>A NotepadEX magától elvégzi, amit sok Notepad++ bővítmény ad hozzá. A Plugins Admin Windowson ezeket a(z) <b>Elérhető</b> lap <b>Típus</b> oszlopában <b>Beépített</b> jelöléssel mutatja. Válasszon egyet, és a lista alatti mező megmondja, hol van a funkció; a(z) <b>Beépített megnyitása</b> odavisz. Néhány, például a szöveget módosítók, csak azt mondják meg, hol vannak.</p>
+<table>
+<thead><tr><th>Plugin</th><th>A NotepadEX-ben</th></tr></thead>
+<tbody>
+<tr><td>ComparePlus</td><td><b>Nézet &gt; Összehasonlítás</b></td></tr>
+<tr><td>Explorer, FileFinder, NavigateTo</td><td><b>Nézet &gt; Mappa munkaterületként</b> és <b>Fájl &gt; Ugrás fájlhoz</b></td></tr>
+<tr><td>Markdown Panel, MarkdownReader és más Markdown-előnézetek</td><td><b>Nézet &gt; Markdown-előnézet</b></td></tr>
+<tr><td>JSON Viewer, XML Tree, XML Navigator</td><td><b>Nézet &gt; Adatfa</b></td></tr>
+<tr><td>CSV Visual Editor, xsvViewer++</td><td><b>Nézet &gt; CSV-táblázatnézet</b></td></tr>
+<tr><td>GitSCM</td><td><b>Nézet &gt; Git &gt; Git panel</b></td></tr>
+<tr><td>NppVim, VSCode Keymap NPP</td><td><b>Beállítások &gt; Gépház &gt; Billentyűkiosztás</b></td></tr>
+<tr><td>HEX-Editor, DSpellCheck, LuaScript, Mime tools, Npp Converter, NppExport</td><td>A(z) <b>Bővítmények</b> menü</td></tr>
+</tbody>
+</table>
+<p>Ha a bővítményt részesíti előnyben, kattintson a(z) <b>Telepítés mégis</b> gombra. A már meglévő bővítményei továbbra is működnek és frissülnek. Azok a bővítmények, amelyek olyat is tudnak, amit a NotepadEX nem, például NppFTP, NppExec, JSON Tools és XML Tools, ugyanúgy települnek, mint eddig.</p>
 
 <h2 id="dll">Notepad++ plugin-DLL-ek</h2>
 <div class="os">
 <div data-os="windows" data-label="Windows">
 <ol class="steps" data-howto="Notepad++-plugin telepítése a NotepadEX-ben">
 <li>Válassza a <b>Bővítmények &gt; Bővítménykezelő...</b> parancsot.</li>
-<li>Az <b>Elérhető bővítmények</b> fül a Notepad++ saját pluginlistájának a processzorához (x64 vagy ARM64) való pluginjeit sorolja fel. Jelölje be a kívántakat, és kattintson a <b>Telepítés</b> gombra.</li>
-<li>Indítsa újra a NotepadEX-et. A pluginek megjelennek a <b>Bővítmények</b> menüben, saját parancsaikkal és beállításaikkal.</li>
+<li>A(z) <b>Elérhető</b> lap a Notepad++ saját bővítménylistájának bővítményeit sorolja fel, a processzorához (x64 vagy ARM64). Jelölje be a kívántakat, és kattintson a(z) <b>Telepítés</b> gombra. A(z) <b>Beépített</b> jelölésű bővítménynél lásd <a href="#built-into-notepadex">lent</a>.</li>
+<li>Indítsa újra a NotepadEX-et. A bővítmények a(z) <b>Bővítmények</b> menüben, a(z) <b>Notepad++ Plugins</b> alatt jelennek meg a saját parancsaikkal és beállításaikkal.</li>
 </ol>
 <p>A <b>Frissíthetők</b> fül újabb verziókat kínál, a <b>Telepítettek</b> pedig a meglévőket sorolja fel, eltávolításra készen. Egy saját maga által letöltött plugin-DLL hozzáadásához tegye az alábbi mappa <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> helyére, és indítsa újra a programot.</p>
 <p>A pluginek a <code>notepadex.exe</code> melletti <code>plugins</code> mappából töltődnek be, ahogy a Notepad++-ban, valamint a <code>%APPDATA%\NotepadEX\plugins</code> mappából, ahová a Bővítménykezelő telepíti őket. A beállításaik a <code>%APPDATA%\NotepadEX\plugins\Config</code> mappába kerülnek.</p>
 <p>A pluginek paneljei ugyanúgy dokkolhatók, mint a NotepadEX sajátjai: a címsoruknál fogva húzhatja őket egy másik oldalra, egy másik panelre, hogy fülként osztozzanak a helyén, vagy az ablakon kívülre, hogy lebegjenek. A lebegő panel címsorára duplán kattintva az újra dokkolódik. A nyitva hagyott panelek a következő indításkor visszatérnek.</p>
-<p>Egy plugin a szöveg helyén is megjeleníthet valami sajátot, például a HexEditor a <b>View in HEX</b> paranccsal. Az ott szerkesztett bájtok kerülnek mentésre.</p>
+<p>Egy plugin a szöveg helyén is megjeleníthet valami sajátot, például a HexEditor a <b>Megtekintés HEX-ben</b> paranccsal. Az ott szerkesztett bájtok kerülnek mentésre.</p>
 <div class="callout"><p>A NotepadEX maga válaszol a Notepad++ plugin-API-jára (az <code>NPPM_*</code> és a Scintilla <code>SCI_*</code> üzeneteire), a Scintilla szerkesztő nélkül. A legtöbb plugin működik. Ha valamelyik rendellenesen viselkedik, indítsa el egyszer a <code>notepadex -noPlugin</code> paranccsal, és <a href="{{newissue}}">jelezze nekünk egy issue-ban</a>.</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS és Linux">
@@ -40,3 +59,27 @@ description: Notepad++-pluginek telepítése Windowson a Bővítménykezelővel,
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>A Bővítménykezelőben a Zed-bővítmények a DLL-ek mellett jelennek meg: a bővítményjegyzék tölti fel az <b>Elérhető bővítmények</b> és a <b>Frissíthetők</b> fület, a be nem olvasható bővítmények pedig a <b>Nem kompatibilisek</b> alatt vannak. A <b>Beállítások &gt; Importálás &gt; Bővítmények importálása (Zed)...</b> egy <code>extension.toml</code> fájlt tartalmazó mappából telepít bővítményt.</p>
+
+<h2 id="separate">Ha egy Notepad++ bővítmény összeomlik</h2>
+<p>Minden bővítmény saját folyamatban fut, így az összeomlása nem zárja be a NotepadEX-et. A NotepadEX szól, a bővítmény nélkül folytatja, és a következő indításkor újra betölti. A NotepadEX-en belül futtatandó bővítmény, például a HexEditor, ott fut. Ha a NotepadEX egy másik ilyet talál, újraindítást kér.</p>
+<p>Ha egy bővítményből hiányzik valami, vagy nagy dokumentumoknál lassú, válassza ki a(z) <b>Telepítettek</b> lapon, kattintson a(z) <b>Futtatás belül</b> gombra, és indítsa újra. Ekkor a bővítmény összeomlása a NotepadEX-et is bezárja. A(z) <b>Futtatás külön</b> visszaállítja.</p>
+
+<h2 id="limits">Korlátozza, mit nyithat meg egy bővítmény</h2>
+<p>Windowson a NotepadEX a bővítményt a munkaterületére és a bővítmények saját mappáira korlátozhatja. A többi dokumentuma, az SSH-kulcsai, a mentett jelszavai és a böngészői zárva maradnak előtte. Ez ugyanazt a Windows-felhasználót használja, mint a <a href="/docs/files/workspace-and-projects/#program-access">programhozzáférés</a>: válassza a(z) <b>Fájl &gt; Programok hozzáférése...</b> parancsot, és egyszer nyomja meg a(z) <b>Beállítás...</b> gombot.</p>
+<ul>
+<li><b>A már meglévő bővítmények nincsenek korlátozva.</b> Egy korlátozásához jelölje be a négyzetét a(z) <b>Fájl &gt; Programok hozzáférése...</b> ablakban, és indítsa újra a NotepadEX-et.</li>
+<li><b>A Set Up után hozzáadott bővítmények korlátozottak</b>, és a NotepadEX jelzi, amikor egy először elindul. Az ismerten más fájlokat vagy programokat igénylő bővítmények, például NppExec, PythonScript, Explorer és ComparePlus, kimaradnak.</li>
+<li>Ha egy korlátozott bővítményből hiányzik valami, vegye ki a jelölést a négyzetéből, vagy a(z) <b>Mappa engedélyezése...</b> paranccsal nyisson meg még egy mappát számára, és indítsa újra.</li>
+<li>Amikor egy korlátozott bővítmény arra kéri a NotepadEX-et, hogy máshol nyisson meg vagy mentsen fájlt, a NotepadEX előbb megkérdezi Önt.</li>
+<li>Ha korlátozni szeretné, hová csatlakozhat egy bővítmény, válassza mellette a(z) <b>Csak ezek a webhelyek</b> lehetőséget. Az üres lista egyet sem enged. Addig bármely webhelyhez csatlakozhat.</li>
+</ul>
+<p>Amit tudni kell:</p>
+<ul>
+<li>A NotepadEX-en belül futó bővítmény, például a HexEditor, nem korlátozható.</li>
+<li>A korlátozott bővítmény másik Windows-felhasználóként fut. A fájlpárbeszédablakai annak a felhasználónak a mappáiban indulnak, és nem találja a beállításjegyzék Önhöz tartozó részében tárolt beállításait.</li>
+<li>Azokat a mappákat nyitja meg, amelyek a NotepadEX indításakor a munkaterületén voltak. Később hozzáadott mappához indítsa újra.</li>
+<li>Minden bővítmény egy közös beállításmappát használ, így a korlátozott bővítmény olvashatja, amit egy másik ott mentett.</li>
+<li>Az egyes webhelyekre korlátozott és proxyt nem ismerő bővítmény egyáltalán nem tud csatlakozni.</li>
+<li>A korlátozott bővítmények nem indulnak el, amíg a NotepadEX rendszergazdaként fut.</li>
+<li>A korlátok a fájljait a bővítmény hibáitól és kíváncsiságától védik. Nem állítják meg a kárt okozni szándékozó bővítményt: az látja a megnyitott dokumentumokat, és ugyanúgy használhatja a NotepadEX menüit és billentyűit, mint Ön.</li>
+</ul>

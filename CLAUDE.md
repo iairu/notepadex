@@ -13,3 +13,14 @@
 - Never write something that looks like a real secret into the repository, also not a made-up one in a test: scanners and trust indexes (M8ven) report it as a leak. Where a test needs one, it has the letters FAKE SECRET in it (`FAKESECRET` or `FAKE_SECRET` where a space does not fit) and is put together while the test runs, `format!("ghp_FAKESECRET{}", "a1B2c3D4e5F6G".repeat(2))`, as the tests in `crates/nex-core/src/leaks.rs` do.
 - An environment variable of our own begins with `NOTEPADEX_`, and is never a secret, nor a program to start or anything else that is a risk when another program sets it. Those are settings, and secrets are kept with `crate::passwords`, as the tokens in `crates/notepadex/src/integrations.rs`.
 - In a test of many things, note what is wrong and go on, as `Problems` in `crates/notepadex/src/uitest` does, instead of ending at the first.
+
+## Texts of the interface
+
+- Every text is written in English and looked up in `resources/notepadex/lang` while it is drawn. A short text made with `format!` is written `crate::said!`, one that is painted by hand or only for screen readers goes through `crate::native_lang::ui` ([docs/TRANSLATIONS.md](docs/TRANSLATIONS.md)).
+- With a new or changed text, add its translation in all 22 languages: `python3 tools/interface_texts.py` lists what is missing, `--todo` and `--add` take it from there.
+
+## Packages of others
+
+- After a change to `Cargo.lock`, run `cargo vet` and commit what it changes in `supply-chain` ([docs/PACKAGES.md](docs/PACKAGES.md)). Otherwise the next release stops. Never certify a package you did not read: list it with `cargo vet add-exemption <package> <version>` and name it in the pull request.
+- What is compiled must come out the same each time: no time, random number or order of a `HashMap` in what a build script writes.
+- The window's thread does not wait for a disk, a network or a program: an interface test that says "waits" found a new place. Move it to another thread (docs/BUILDING.md, "Waits of the window's thread") and do not add it to `uitest/waits.txt`.

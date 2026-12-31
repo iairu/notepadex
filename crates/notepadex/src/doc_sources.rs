@@ -180,10 +180,10 @@ fn list(names: &[String]) -> String {
     const SHOWN: usize = 3;
     let mut out: Vec<String> = names.iter().take(SHOWN).map(|n| shorten(n)).collect();
     if names.len() > SHOWN {
-        out.push(format!("{} more", names.len() - SHOWN));
+        out.push(crate::said!("{} more", names.len() - SHOWN));
     }
     match out.pop() {
-        Some(last) if !out.is_empty() => format!("{} and {last}", out.join(", ")),
+        Some(last) if !out.is_empty() => crate::said!("{} and {last}", out.join(", ")),
         Some(last) => last,
         None => String::new(),
     }

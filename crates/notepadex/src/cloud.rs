@@ -30,6 +30,7 @@ mod sessions;
 #[cfg(not(target_arch = "wasm32"))]
 pub use sessions::device_name;
 pub(crate) use sessions::{ago, now_ms};
+mod pause;
 mod progress;
 mod settings;
 use crate::workers::{Making, SMALL};
@@ -405,6 +406,8 @@ pub struct Cloud {
     restart: bool,
     syncing: bool,
     next_sync: f64,
+    /// Syncing is paused on this device.
+    pause: pause::Pause,
     /// True once the first answer of the engine arrived.
     ready: bool,
     /// The session of this window; none while the user picks one.
@@ -450,6 +453,9 @@ pub struct Cloud {
     /// Synced folders (desktop).
     #[cfg(not(target_arch = "wasm32"))]
     folders: folders::FolderSync,
+    /// What arrived for documents that are encrypted, because NotepadEX is
+    /// locked: it is applied when it is unlocked.
+    put_off: Vec<Arc<Action>>,
     /// A close was sent that no sync has carried to the cloud yet.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     unsynced_close: bool,
@@ -548,6 +554,7 @@ impl Cloud {
         let host = Host::with_client(client, credential_store(), wake);
         sessions::start(self, &host);
         settings::start(self, &host);
+        pause::start(self, &host);
         #[cfg(not(target_arch = "wasm32"))]
         self.folders.reset();
         self.max_mb = load_max_mb();
@@ -781,6 +788,12 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let mut cloud = std::mem::take(&mut app.cloud);
+    #[cfg(not(target_arch = "wasm32"))]
+    if !app.is_locked() {
+        for action in std::mem::take(&mut cloud.put_off).into_iter().rev() {
+            cloud.incoming.push_front(Incoming::Action(action));
+        }
+    }
     if !cloud.initialized {
         sessions::init(app, &mut cloud);
     }
@@ -794,6 +807,10 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         let event = match next {
             Incoming::Event(event) => event,
             Incoming::Action(action) => {
+                if arriving::is_sealed(app, &cloud, &action) {
+                    cloud.put_off.push(action);
+                    continue;
+                }
                 if !arriving::take(app, &mut cloud, ctx, &action) {
                     cloud.incoming.push_front(Incoming::Action(action));
                     break;
@@ -823,6 +840,8 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 cloud.auth_url = None;
                 cloud.code.clear();
                 cloud.link_error = None;
+                // (a new link is not paused)
+                pause::set(&mut cloud, false);
                 // The host goes on with the first sync by itself.
                 cloud.syncing = true;
             }
@@ -935,6 +954,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         }
     }
     settings::notify(app, &mut cloud, ctx);
+    pause::look(&mut cloud);
 
     if !app.is_exiting() {
         // A tab the session brought back that was closed before it was
@@ -982,7 +1002,8 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         cloud.save_links(ctx);
         // (A round before a tab is known again would open its document a
         // second time.)
-        if !cloud.syncing && now >= cloud.next_sync && cloud.hashing.is_empty() {
+        let due = now >= cloud.next_sync && !cloud.pause.on;
+        if !cloud.syncing && due && cloud.hashing.is_empty() {
             cloud.send(Command::Sync);
             cloud.syncing = true;
             cloud.unsynced_close = false;
@@ -990,6 +1011,9 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         // Keep the clock running while nobody touches the window.
         let wait = if cloud.tracked.values().any(|t| t.changed.is_some()) {
             QUIET / 2.0
+        } else if cloud.pause.on {
+            // (another window may go on)
+            POLL
         } else {
             (cloud.next_sync - now).clamp(0.1, POLL)
         };
@@ -1000,6 +1024,30 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         ctx.request_repaint();
     }
     app.cloud = cloud;
+}
+
+/// Something that arrived is being compared with a tab.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn is_merging(app: &App) -> bool {
+    app.cloud.making.is_some()
+}
+
+/// Whether the cloud is to get the text of tab `i`, and does not have it yet.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn is_unsent(app: &App, i: usize) -> bool {
+    let (tab, cloud) = (&app.tabs[i], &app.cloud);
+    if !cloud.status.linked
+        || cloud.session.is_none()
+        || !cloud.settings.choices.documents
+        || tab.doc.is_encrypted()
+    {
+        return false;
+    }
+    let state = key(&tab.doc);
+    match cloud.tracked.get(&tab.id) {
+        Some(tracked) => tracked.sent != state,
+        None => cloud.detached.get(&tab.id) != Some(&state) && !blank(tab),
+    }
 }
 
 /// Tells the engine about the tabs and their order. Returns true when there
@@ -1024,6 +1072,10 @@ fn report_tabs(app: &App, cloud: &mut Cloud, ctx: &egui::Context, now: f64) -> b
                 cloud.close_doc(tracked.doc);
                 dirty = true;
             }
+            continue;
+        }
+        if tab.doc.is_sealed() {
+            // nothing changed since it was sent (crate::away)
             continue;
         }
         let state = key(&tab.doc);
@@ -1277,7 +1329,7 @@ pub fn send_last(app: &mut App) -> Option<u32> {
         if let Some(tracked) = cloud.tracked.get_mut(&tab.id) {
             // What arrived for it is not in it yet: sent now, its text would
             // undo that. The next start brings the two together.
-            if cloud.incoming.iter().any(|i| i.updates(&tracked.doc)) {
+            if cloud.incoming.iter().any(|i| i.updates(&tracked.doc)) || tab.doc.is_sealed() {
                 continue;
             }
             if key(&tab.doc) != tracked.sent {
@@ -1441,7 +1493,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         let ready = cloud.ready_for_provider();
         #[cfg_attr(target_arch = "wasm32", allow(unused_assignments, unused_variables))]
         let unlink = icons::card(ui, |ui| account_ui(ui, ctx, cloud, ready));
-        if ready && cloud.status.linked {
+        // (paused, it is not known how it is in the cloud)
+        if ready && cloud.status.linked && !cloud.pause.on {
             encryption::ui(ui, cloud);
         }
         if ready {
@@ -1516,11 +1569,9 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
                     cloud.unlinking = true;
                     unlink = true;
                 }
-                if ui.add(icons::button(Icon::Sync, "Sync now")).clicked() {
-                    cloud.next_sync = 0.0;
-                }
+                pause::buttons(ui, cloud);
             } else if !busy {
-                let text = format!("Link {provider}...");
+                let text = crate::said!("Link {provider}...");
                 if ui.add(icons::button(Icon::Link, &text)).clicked() {
                     cloud.link_error = None;
                     cloud.paste_code = !host.begin_link() && provider.shows_code();
@@ -1528,6 +1579,9 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
             }
         });
     });
+    if unlink {
+        pause::set(cloud, false);
+    }
     let provider = cloud.provider;
     let error = ui.visuals().error_fg_color;
     let weak = ui.visuals().weak_text_color();
@@ -1654,8 +1708,8 @@ fn documents_ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
         ui.label("The documents of this device are not synced.");
     } else {
         let count = match cloud.tracked.len() {
-            _ if !linked => String::new(),
-            1 => "1 document is synced. ".into(),
+            _ if !linked || cloud.pause.on => String::new(),
+            1 => crate::native_lang::ui("1 document is synced. ").into_owned(),
             n => format!("{n} documents are synced. "),
         };
         ui.label(format!(

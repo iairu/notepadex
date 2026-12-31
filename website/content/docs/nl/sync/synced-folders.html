@@ -1,0 +1,37 @@
+<!--
+title: Gesynchroniseerde mappen
+seo: Hele mappen tussen computers synchroniseren
+description: Houd hele mappen op elke computer gelijk via Dropbox, Google Drive of OneDrive, met samengevoegde wijzigingen en bewaarde oudere versies.
+-->
+<p>Cloud Sync houdt de documenten die je <i>open</i> hebt op elk apparaat bij, en een document sluiten verwijdert het uit de cloud. <b>Gesynchroniseerde mappen</b> zijn voor de bestanden die je altijd overal wilt hebben: een map met notities, een set scripts. Ze worden gesynchroniseerd, of ze nu open zijn of niet. Dit werkt in het desktopprogramma, niet in de web-app.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="Het venster Cloud Sync met twee gesynchroniseerde mappen: Notes, die op dit apparaat bijgewerkt is, en Shapes, die een andere computer deelt en die deze met Sync Here kan ophalen"><figcaption>Twee gesynchroniseerde mappen in het venster Cloud Sync.</figcaption></figure>
+
+<h2 id="add">Een map synchroniseren</h2>
+<ol class="steps" data-howto="Een map tussen computers synchroniseren met NotepadEX">
+<li>Koppel een dienst in <b>Instellingen &gt; Cloudsynchronisatie...</b>, zoals beschreven in <a href="/docs/sync/dropbox-sync/">Dropbox-synchronisatie</a> of <a href="/docs/sync/google-drive-onedrive/">Google Drive en OneDrive</a>.</li>
+<li>Klik onder <b>Gesynchroniseerde mappen</b> op <b>Map toevoegen...</b> en kies de map.</li>
+<li>Op je andere computers, gekoppeld aan hetzelfde account, staat de map in hetzelfde venster. Klik op <b>Hier synchroniseren...</b> en kies waar ze komt. Staan op die plek andere bestanden, dan krijgt de map daar een eigen nieuwe map.</li>
+</ol>
+<p>Bestanden worden gesynchroniseerd terwijl NotepadEX draait. Een grote map duurt de eerste keer even; het venster zegt hoeveel bestanden er nog zijn.</p>
+
+<h2 id="both">Wijzigingen op twee computers</h2>
+<p>Wijzigingen op verschillende regels van een tekst worden samengevoegd. Hebben beide computers dezelfde regels gewijzigd, dan gaat niets verloren: één versie houdt de naam, en de andere staat ernaast als <code>name (conflicted copy, computer)</code>. Een bestand dat op de ene computer is gewijzigd en op de andere verwijderd, blijft.</p>
+<p>Is het bestand open, dan neemt het tabblad de nieuwe tekst zonder vraag over en voegt die samen met wat je nog niet hebt opgeslagen.</p>
+
+<h2 id="versions">Oudere versies</h2>
+<p><b>Oudere versies...</b> toont de bestanden van de map, ook verwijderde. Kies er een om een oudere versie te openen, met het bestand te vergelijken of te herstellen. Versies worden op elke computer 30 dagen bewaard, tot 50 per bestand. Bestanden boven 4 MB en bestanden die geen tekst zijn, worden alleen bewaard voordat ze worden vervangen of verwijderd.</p>
+
+<h2 id="left-out">Wat erbuiten blijft</h2>
+<ul>
+<li>De mappen <code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> en <code>node_modules</code>, en alles wat de <code>.gitignore</code> van de map noemt.</li>
+<li>Bestanden boven de in het venster ingestelde groottelimiet, en namen die niet elk systeem toestaat, zoals <code>a:b.txt</code>. Het venster toont ze onder <b>Not synced</b>.</li>
+<li>Lege mappen en links.</li>
+</ul>
+
+<h2 id="stop">Stoppen met synchroniseren</h2>
+<ul>
+<li><b>Synchroniseren stoppen</b> beëindigt het op deze computer. De bestanden blijven hier en in de cloud.</li>
+<li><b>Verwijderen...</b> haalt de map uit de cloud. Elke computer houdt zijn bestanden en stopt met synchroniseren.</li>
+<li><b>Ontkoppelen</b> stopt alle gesynchroniseerde mappen van deze computer.</li>
+</ul>
+<p>Is een schijf niet aangesloten, dan wordt niets verwijderd. Zijn alle bestanden van een map plotseling weg, dan vraagt NotepadEX of ze moeten worden teruggezet of overal verwijderd.</p>

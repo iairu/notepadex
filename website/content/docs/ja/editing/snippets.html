@@ -1,0 +1,55 @@
+<!--
+title: スニペット
+seo: スニペット: 短い単語からテキストを挿入
+description: 短い単語を入力して Tab を押すと、入力欄を含むテキストのまとまりを挿入できます。すべてのファイル向けや言語ごとのスニペットを作るか、Zed 拡張機能のものを使えます。
+-->
+<p>スニペットは、短い単語に対応するテキストのまとまりです（関数、メールの返信、表など）。単語を入力して <kbd>Tab</kbd> を押すと置き換わり、<kbd>Tab</kbd> で入力欄を順に移動します。</p>
+<figure><img src="/docs-img/snippets.webp" alt="左にスニペットの一覧、右に選んだものの短い単語、名前、言語、テキストがある Snippets ウィンドウ"><figcaption>設定 &gt; Snippets。</figcaption></figure>
+
+<h2>スニペットを作成する</h2>
+<ol>
+<li><b>設定 &gt; スニペット...</b> を開いて <b>新規作成</b> を押します。文書内でテキストを選択している場合は、それがスニペットの初期内容になります。</li>
+<li><b>短い単語</b> を入力します。複数ある場合はコンマで区切ります。</li>
+<li><b>言語</b> か <b>すべての言語</b> を選びます。新しいスニペットは文書の言語向けになります。</li>
+<li><b>文字</b> を書きます。一部を選択して <b>入力箇所を追加</b> を押すと入力欄になり、<b>終了位置を追加</b> を押すとキャレットの終了位置を指定できます。</li>
+</ol>
+<p>変更はその場で保存されます。<b>インポート...</b> は VS Code や Zed のスニペットファイルのスニペットを追加します。Web アプリにはありません。</p>
+
+<h2>挿入する</h2>
+<table>
+<thead><tr><th>キー</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td>短い単語の後の <kbd>Tab</kbd></td><td>現在の行のインデントに合わせてスニペットを挿入します</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>次の入力欄に移動し、最後は末尾に移動します</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>前の入力欄に戻ります</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>スニペットを抜けます。キャレットを入力欄の外に移動しても同じです</td></tr>
+</tbody>
+</table>
+<p>1 回の <b>元に戻す</b> で全体が取り消されます。スニペットは<a href="/docs/editing/auto-completion/">補完一覧</a>にも、コマンドパレットにも <b>Snippet: name</b> として表示され、パレットからは選択テキストを囲むように挿入できます。</p>
+<p>その他の場所では、<kbd>Tab</kbd> は通常の動作をします。補完一覧が開いているとき、<kbd>Tab</kbd> は矢印キーで移動した項目を確定します。移動していなければ、完全な短い単語はスニペットになります。キャレット位置に表示される AI 補完が優先されます。</p>
+<p>同じ単語のスニペットが複数ある場合は、自分のものが拡張機能のものより優先され、言語向けのものが全言語向けより優先されます。</p>
+
+<h2 id="text">テキストに書けるもの</h2>
+<table>
+<thead><tr><th>Write</th><th>得られるもの</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>この順で移動する入力欄</td></tr>
+<tr><td><code>${1:name}</code></td><td>そのまま使うか上書きするテキストを持つ入力欄</td></tr>
+<tr><td><code>$1</code> をもう一度</td><td>最初の欄に入力した内容を、入力に合わせて繰り返す</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>一覧から選ぶ入力欄</td></tr>
+<tr><td><code>$0</code></td><td>キャレットの終了位置。なければ末尾</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>文書のファイル名（拡張子ありとなし）、フォルダー、パス</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>選択していたテキスト、またはクリップボードの内容</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>行、キャレット位置の単語、行番号（1 始まりか 0 始まり）</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>数字の日付と時刻。<code>$CURRENT_MONTH_NAME</code>、<code>$CURRENT_DAY_NAME</code>、それらの <code>_SHORT</code> 形式、<code>$CURRENT_YEAR_SHORT</code>、<code>$CURRENT_SECONDS_UNIX</code> も使えます</td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>新しい識別子、6 桁のランダムな数字、6 桁のランダムな 16 進数</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>ドル記号、波かっこ、バックスラッシュをそのまま</td></tr>
+</tbody>
+</table>
+<p>ドル記号の後のその他の名前（<code>$this</code> など）はそのままです。VS Code の <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> のような値の変換は省かれ、値そのものが挿入されます。</p>
+
+<h2>拡張機能のスニペット</h2>
+<p><a href="/docs/extensions/zed-extensions/">Zed 拡張機能</a>はスニペットを提供でき、インストールするとすぐに同じように使えます。ウィンドウでは拡張機能名の下に一覧表示されます。<b>自分のスニペットにコピー</b> で、変更できる自分用のコピーを作れます。</p>
+
+<h2>保存場所</h2>
+<p>設定フォルダーの <code>snippets.json</code> に、VS Code の <code>.code-snippets</code> ファイルの形式で保存されます。<a href="/docs/sync/settings-sync/">設定の同期</a>はキーボードショートカットとともに送り、バックアップにも含まれます。すべてのプロファイルで共有します。</p>

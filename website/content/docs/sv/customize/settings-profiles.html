@@ -1,0 +1,32 @@
+<!--
+title: Inställningsprofiler
+seo: Inställningsprofiler och import från VS Code
+description: Växla mellan uppsättningar av inställningar, kortkommandon, teman och paneler, knyt en till en mapp och importera från VS Code eller Notepad++.
+-->
+<p>En profil är en namngiven uppsättning inställningar: preferenser, kortkommandon, tema, tillägg och panellayout. Ett byte ändrar alla på en gång, utan omstart. Allt finns i <b>Inställningar &gt; Profilerare</b>, och i statusfältet när det finns en andra profil.</p>
+<figure><img src="/docs-img/settings-profiles.webp" alt="Fönstret Profiles med profilen Default och knapparna New Profile, Import, Add Folder, Duplicate och Export"><figcaption>Fönstret Profiles.</figcaption></figure>
+
+<h2>Skapa en profil</h2>
+<p><b>Ny profil...</b> utgår från en kopia av en annan profil, från NotepadEX:s standardvärden eller från en mall: Writing, Presentation eller Code Review. <b>Standard</b> är inställningarna du alltid har haft.</p>
+<p>För varje del väljer du om profilen har en egen eller använder Default:</p>
+<table>
+<thead><tr><th>Del</th><th>Vad den är</th></tr></thead>
+<tbody>
+<tr><td>Inställningar</td><td>Fönstret Inställningar, menyn Visa och <code>settings.json</code></td></tr>
+<tr><td>Kortkommandon</td><td>Fönstret Kortkommandon, tangentuppsättningen, makron och Kör-kommandon</td></tr>
+<tr><td>Tema</td><td>Ljust eller mörkt, temat och Stilkonfigureringen</td></tr>
+<tr><td>Zed-tillägg</td><td>Vilka installerade tillägg som är påslagna</td></tr>
+<tr><td>Panellayout</td><td>Vilka paneler som är öppna, och var</td></tr>
+</tbody>
+</table>
+
+<h2>En profil för en mapp</h2>
+<p>Knyt en mapp till en profil i <b>Inställningar &gt; Profilerare</b>, så använder ett fönster som öppnar mappen den profilen tills det lämnar den. <code>notepadex -profile="Name"</code> startar med en profil.</p>
+
+<h2>Exportera och importera</h2>
+<p><b>Exportera profil...</b> skriver en <code>.nexprofile</code>-fil med delarna du bockar för. Token, konton och den här datorns mappar utelämnas. <b>Importera profil...</b> visar först vad en fil innehåller och skapar alltid en ny profil.</p>
+<ul>
+<li><b>Importera från VS Code...</b> hittar VS Code, VSCodium, Cursor och Windsurf av sig självt och tar redigerarinställningarna, teckensnittet, temat när samma finns här, och dina ändrade kortkommandon. Det som inte kan tas med listas.</li>
+<li><b>Importera från Notepad++...</b> tar inställningar, kortkommandon, makron, stilar, teman och användardefinierade språk.</li>
+</ul>
+<p>Vill du ha dina profiler på alla enheter bockar du för <b>Profilerare</b> i <a href="/docs/sync/settings-sync/">inställningssynkroniseringen</a>.</p>

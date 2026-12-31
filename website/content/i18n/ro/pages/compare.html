@@ -1,7 +1,7 @@
 title: Comparație de funcții
 summary: NotepadEX comparat funcție cu funcție cu Notepad++, VS Code, Zed, Sublime Text, Notepad din Windows, Obsidian, OneNote, Typora și Logseq.
 seotitle: NotepadEX față de VS Code, Zed, Obsidian și OneNote
-updated: 2026-12-23
+updated: 2026-12-30
 wide: yes
 ---
 <style>
@@ -112,57 +112,90 @@ wide: yes
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX este primul cu 98%, înaintea VS Code și Zed</h1>
-<p class="lede">NotepadEX are integrate 70 din cele 72 de funcții comparate. Noutățile: dosare prin SSH și în containere de dezvoltare, colaborare în timp real, un depanator complet, vedere graf, etichete și interogări pentru notițe, planșe și un web clipper. Rămâne în urmă la: nu are o aplicație proprie pentru telefon, sincronizează doar documentele deschise, iar un cititor de ecran primește doar rândurile de pe ecran.</p>
+<h1 id="top-title">NotepadEX acoperă 90% din această listă, mai mult decât orice alt produs de aici, dar nu mereu la fel de bine ca cel mai bun</h1>
+<p class="lede">Este singurul de aici care își propune să fie în același timp editor de cod și aplicație de notițe, așa că punctează în domenii în care celelalte nici nu încearcă. Luat pe domenii, adesea nu e primul: Zed și VS Code sunt în față la unelte de cod și AI, Obsidian la notițe, OneNote la fișiere și sincronizare, iar Notepad++ la personalizare. Agentul lui nu poate rula comenzi cum poate cel din Zed, puține pluginuri sunt făcute pentru el, folderele întregi nu se sincronizează cu webul sau cu un telefon și nu are o aplicație proprie pentru telefon sau tabletă.</p>
+<p class="lede">Procentul numără funcții. Nu spune cât de mature sunt: mare parte din NotepadEX e mult mai tânără decât aceeași funcție din VS Code sau Notepad++.</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="Ponderea fiecărei zone incluse, pe produs"></table></div>
-<div class="key"><span>Fiecare celulă: ponderea funcțiilor incluse din acea zonă (parțial contează pe jumătate; pluginurile nu contează). Dă clic pe o zonă ca să sari la ea.</span></div>
+<div class="key"><span>Fiecare celulă: ponderea funcțiilor integrate din acel domeniu (parțial, adică vizibil în urma celui mai bun din rând, contează pe jumătate; pluginurile nu contează). Clic pe un domeniu ca să sari la el.</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Viteza de tastare</h2>
-<p>Timpul de la apăsarea unei taste până la schimbarea pixelului pe ecran; mai puțin e mai bine. NotepadEX este mai rapid decât Zed în fiecare test, pe ambele calculatoare. VS Code a fost măsurat doar pe primul, unde este cel mai rapid.</p>
+<p>Timpul de la apăsarea unei taste până la pixelul schimbat pe ecran; mai mic e mai bine. NotepadEX este cel mai rapid pe ambele calculatoare în fiecare test în care a fost măsurat și alt editor. VS Code a fost măsurat doar pe primul; la fișierul de 50 MB este în urmă cu mai puțin de 1 ms. Cea mai nouă versiune comparată cu alte editoare este v0.6.11; v0.6.19 nu a fost măsurată față de ele.</p>
 <h3>Calculator cu Linux fără placă grafică</h3>
+<p><b>Aceste cifre sunt actuale pentru v0.6.8+.</b> Versiunile mai vechi nu au desenarea mai rapidă.</p>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">Fișier</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<thead><tr><th scope="col">Fișier</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Autocompletare pornită</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td><td>+3,1 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Autocompletare oprită</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td><td>+3,2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocompletare pornită</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td><td>+17,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocompletare oprită</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td><td>+20,6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare pornită</small></th><td class="ex w">4,4 ms</td><td>7,7 ms</td><td>18,6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare oprită</small></th><td class="ex w">4,5 ms</td><td>8,1 ms</td><td>19,4 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare pornită</small></th><td class="ex w">6,5 ms</td><td>7,0 ms</td><td>instabil</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare oprită</small></th><td class="ex w">6,3 ms</td><td>6,6 ms</td><td>instabil</td></tr>
 </tbody></table></div>
 <ul>
-<li>Mediane din 50 de taste, câte o rulare pentru fiecare valoare, măsurate pe 23 decembrie 2026. Cel mai rapid din fiecare rând este cu aldine.</li>
+<li>Fiecare număr este valoarea din mijloc din trei rulări a câte 50 de taste, măsurate pe 24 decembrie 2026. Cel mai rapid din fiecare rând este îngroșat.</li>
 <li>Calculatorul avea 4 nuclee și nicio placă grafică.</li>
 <li>VS Code a afișat fișierul de 50 MB fără culori de sintaxă.</li>
-<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>Zed nu a dat un număr stabil la fișierul de 50 MB: rulările care s-au încheiat au avut mediane între 293 și 473 ms, unele cu taste care au durat peste 3 secunde, iar altele nu s-au încheiat. Cu o zi înainte, rulări unice au dat 31 și 34 ms.</li>
+<li>NotepadEX <code>21d09a4</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 <h3>Laptop cu Windows</h3>
+<p>NotepadEX v0.6.11 pe ambele plăci grafice ale aceluiași laptop, cu animațiile oprite. Cifrele pentru Zed sunt din 23 decembrie, măsurate la fel.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">Fișier</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Autocompletare pornită · Intel UHD</small></th><td class="ex w">21,7 ms</td><td>31,0 ms</td><td>+9,3 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Autocompletare oprită · Intel UHD</small></th><td class="ex w">21,8 ms</td><td>31,5 ms</td><td>+9,7 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocompletare pornită · Intel UHD</small></th><td class="ex w">73,2 ms</td><td>409,8 ms</td><td>+336,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocompletare oprită · Intel UHD</small></th><td class="ex w">24,6 ms</td><td>549,3 ms</td><td>+524,7 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Autocompletare pornită · NVIDIA T1200</small></th><td class="ex w">25,3 ms</td><td>30,2 ms</td><td>+4,9 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Autocompletare oprită · NVIDIA T1200</small></th><td class="ex w">24,9 ms</td><td>31,5 ms</td><td>+6,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocompletare pornită · NVIDIA T1200</small></th><td class="ex w">76,7 ms</td><td>400,9 ms</td><td>+324,2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocompletare oprită · NVIDIA T1200</small></th><td class="ex w">25,4 ms</td><td>536,8 ms</td><td>+511,4 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Autocompletare pornită · Intel UHD</small></th><td class="ex">22,0 ms</td><td>nemăsurat</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare pornită · Intel UHD</small></th><td class="ex w">20,6 ms</td><td>31,0 ms</td><td>+10,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare oprită · Intel UHD</small></th><td class="ex w">20,2 ms</td><td>31,5 ms</td><td>+11,3 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Autocompletare pornită · Intel UHD</small></th><td class="ex">27,9 ms</td><td>nemăsurat</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare pornită · Intel UHD</small></th><td class="ex w">24,2 ms</td><td>409,8 ms</td><td>+385,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare oprită · Intel UHD</small></th><td class="ex w">22,8 ms</td><td>549,3 ms</td><td>+526,5 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Autocompletare pornită · NVIDIA T1200</small></th><td class="ex">27,1 ms</td><td>nemăsurat</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare pornită · NVIDIA T1200</small></th><td class="ex w">25,0 ms</td><td>30,2 ms</td><td>+5,2 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare oprită · NVIDIA T1200</small></th><td class="ex w">25,0 ms</td><td>31,5 ms</td><td>+6,5 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Autocompletare pornită · NVIDIA T1200</small></th><td class="ex">27,6 ms</td><td>nemăsurat</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare pornită · NVIDIA T1200</small></th><td class="ex w">26,2 ms</td><td>400,9 ms</td><td>+374,7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare oprită · NVIDIA T1200</small></th><td class="ex w">27,1 ms</td><td>536,8 ms</td><td>+509,7 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Fiecare număr este valoarea din mijloc a trei rulări a câte 50 de taste, măsurate pe 23 decembrie 2026.</li>
-<li>Ecranul de 60 Hz se schimbă doar la fiecare 16,7 ms, așa că diferența la fișierul Rust abia se observă.</li>
+<li>Fiecare număr este valoarea din mijloc din trei rulări a câte 50 de taste. NotepadEX a fost măsurat pe 26 decembrie 2026, Zed pe 23 decembrie 2026.</li>
+<li>Ecranul de 60 Hz se schimbă doar la fiecare 16,7 ms, așa că diferențele de câteva ms sunt greu de observat.</li>
 <li>La fișierul de 50 MB, rulările Zed au variat mult: de la 265 la 593 ms.</li>
-<li>Acest NotepadEX nu avea încă autocompletarea mai rapidă pentru fișiere mari; cel măsurat pe Linux o avea.</li>
-<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+<li>Animațiile sunt pornite implicit în v0.6.11. Cu ele pornite, medianele la tastare au fost la cel mult 1,5 ms de acestea.</li>
+<li>NotepadEX v0.6.11, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+</ul>
+<h3>Pornire, cursor și închidere pe laptop</h3>
+<p>Doar NotepadEX v0.6.11; aici nu a fost măsurat alt editor. Pornirea este timpul până apare fereastra, apoi până când imaginea ei nu se mai schimbă.</p>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Pornire cu</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">Niciun fișier</th><td>0,20 s; 0,33 s</td><td>1,24 s; 1,66 s</td></tr>
+<tr><th scope="row">Rust, 8 KB</th><td>0,17 s; 0,34 s</td><td>0,87 s; 1,26 s</td></tr>
+<tr><th scope="row">Rust, 227 KB</th><td>0,18 s; 0,34 s</td><td>0,86 s; 1,26 s</td></tr>
+<tr><th scope="row">JSON, 5 MB</th><td>0,18 s; 0,85 s</td><td>0,80 s; 1,66 s</td></tr>
+<tr><th scope="row">JSON, 50 MB</th><td>0,18 s; 0,89 s</td><td>0,84 s; 1,73 s</td></tr>
+</tbody></table></div>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Acțiune</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">Mutarea cursorului<small>La stânga și în jos, toate fișierele</small></th><td>17–21 ms</td><td>22–29 ms</td></tr>
+<tr><th scope="row">Page Down, până când pagina stă pe loc<small>Animații oprite</small></th><td>cam 50 ms</td><td>cam 65 ms</td></tr>
+<tr><th scope="row">Page Down, până când pagina stă pe loc<small>Animații pornite</small></th><td>cam 350 ms</td><td>cam 415 ms</td></tr>
+<tr><th scope="row">Închidere, până când dispare fereastra<small>Toate fișierele</small></th><td>sub 25 ms</td><td>sub 25 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Pornire: valoarea din mijloc din cinci porniri, cu setări noi și fără pluginuri. NotepadEX fusese pornit cu puțin timp înainte, așa că prima pornire după deschiderea calculatorului poate fi mai lentă.</li>
+<li>Fără fișier, pornirile pe T1200 au variat între 0,8 și 1,8 secunde.</li>
+<li>Cursor: mediane din 30 de apăsări, trei rulări pentru fiecare fișier. Page Down: 40 de apăsări pentru fiecare număr, în fișierul de 227 KB.</li>
+<li>NotepadEX folosește aici placa grafică Intel dacă nu i se spune altfel, iar ecranul laptopului este conectat la ea.</li>
 </ul>
 </section>
 
 <section class="sec" id="matrix">
 <h2>Matricea completă</h2>
-<div class="key"><span><i class="g y"></i>Inclus</span><span><i class="g p"></i>Parțial</span><span><i class="g x"></i>Printr-un plugin sau o extensie</span><span><i class="g n"></i>Indisponibil</span></div>
+<div class="key"><span><i class="g y"></i>Integrat</span><span><i class="g p"></i>Parțial: există, dar vizibil în urma celui mai bun din rând</span><span><i class="g x"></i>Printr-un plugin sau o extensie</span><span><i class="g n"></i>Indisponibil</span></div>
 <div class="ctl" role="group" aria-label="Filtre">
 <button data-k="grp" data-v="" aria-pressed="true">Toate produsele</button>
 <button data-k="grp" data-v="code" aria-pressed="false">Editoare de cod</button>
@@ -176,33 +209,29 @@ wide: yes
 
 <section class="sec" id="register">
 <h2>Lipsurile deschise ale NotepadEX</h2>
-<p>Fiecare funcție care încă lipsește din NotepadEX sau este doar parțial construită, comparat cu Notepad++ și cu Zed, cu stadiul ei și un efort aproximativ: S până la o zi, M câteva zile, L una până la trei săptămâni, XL o lună sau mai mult.</p>
-<div class="cols">
-<div><div class="ctl" role="group" aria-label="Filtrul listei">
-<button data-r="" aria-pressed="true">Ambele</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
-<div class="cnt" id="rcnt"></div></div>
-</div>
+<p>Ce îi lipsește încă lui NotepadEX sau are doar parțial, comparat cu Zed, cu starea și un efort aproximativ: S până la o zi, M câteva zile, L una până la trei săptămâni, XL o lună sau mai mult. La nivelul v0.6.19; pe această listă nu a mai rămas nimic față de Notepad++.</p>
+<div class="cnt" id="rcnt"></div>
 <div id="reg"></div>
 </section>
 </div></div>
 
 <div class="band foot"><div class="wrap">
-<h2>De ce aceste produse și cum a fost verificat</h2>
+<h2>De ce aceste produse și cum s-a verificat</h2>
 <ul>
-<li><b>Notepad++ și Zed</b> sunt cele două produse din care NotepadEX portează; coloanele lor și lista lipsurilor deschise provin din codul lor sursă și din cel al NotepadEX.</li>
-<li><b>VS Code</b> este editorul cu care majoritatea oamenilor ar compara NotepadEX; <b>Sublime Text</b> este cel mai apropiat ca spirit: nativ, rapid și plătit. <b>Notepad din Windows</b> are acum file, formatare Markdown, tabele și unelte AI pentru text.</li>
-<li><b>Obsidian</b> și <b>OneNote</b> sunt cele mai cunoscute aplicații de note. <b>Typora</b> este referința pentru scrierea vizuală de Markdown, iar <b>Logseq</b> este outliner-ul open-source cu legături și graf.</li>
-<li>Lăsate deoparte: Notion (o bază de date web, nu un editor de fișiere), Joplin (apropiat de Obsidian aici), Cursor și alte variante ale VS Code, IDE-urile JetBrains, Vim, Helix și Kate.</li>
-<li>Coloana NotepadEX este citită din codul sursă din 23 decembrie 2026, pe <code>develop</code> după PR 380; cele mai noi schimbări pot să nu fie încă într-o versiune publicată. Celelalte coloane provin din notele de versiune și documentația producătorilor din decembrie 2026; marcajele pentru cititoarele de ecran și câteva funcții disponibile doar prin pluginuri sunt o estimare, nu un test.</li>
-<li>Versiuni: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Notepad pentru Windows 11, Obsidian 1.14, OneNote pentru Microsoft 365, Typora 1.14, Logseq 0.10 și beta 2.0 cu bază de date acolo unde este marcat.</li>
-<li>Surse: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
+<li><b>Notepad++ și Zed</b> sunt cele două produse din care NotepadEX preia; coloanele lor și lista golurilor rămase vin din codul lor sursă și din cel al NotepadEX.</li>
+<li><b>VS Code</b> este editorul cu care cei mai mulți ar compara NotepadEX; <b>Sublime Text</b> este cel mai apropiat ca spirit: nativ, rapid și plătit. <b>Windows Notepad</b> are acum file, formatare Markdown, tabele și unelte AI pentru text.</li>
+<li><b>Obsidian</b> și <b>OneNote</b> sunt cele mai cunoscute aplicații de notițe. <b>Typora</b> este reperul pentru scrierea vizuală în Markdown, iar <b>Logseq</b> este editorul de schițe open source cu legături și graf.</li>
+<li>Lăsate pe dinafară: Notion (o bază de date web, nu un editor de fișiere), Joplin (aici e apropiat de Obsidian), Cursor și alte derivate VS Code, IDE-urile JetBrains, Vim, Helix și Kate.</li>
+<li>Coloana NotepadEX este citită din codul său sursă și din documentație pe 30 decembrie 2026, pentru v0.6.19. Are 65 din cele 72 de puncte; VS Code are 49,5, iar Zed 47,5. O numărătoare mai veche îi dădea 71. Pe 29 decembrie grila a fost punctată mai strict: o funcție care există, dar e vizibil în urma celui mai bun produs din rândul ei, e acum parțială, ceea ce a schimbat 13 rânduri pentru NotepadEX și patru marcaje ale altor produse. Lista îl și favorizează pe NotepadEX: a pornit de la ce are Notepad++ și a crescut cu ce a adăugat NotepadEX, așa că toate rândurile de editare sunt lucruri pe care le are. Celelalte coloane vin din notele de versiune și documentația producătorilor, la nivelul lunii decembrie 2026; marcajele pentru cititoarele de ecran și pentru câteva funcții disponibile doar prin plugin sunt o apreciere, nu un test.</li>
+<li>Versiuni: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Notepad pentru Windows 11, Obsidian 1.14, OneNote pentru Microsoft 365, Typora 1.14, Logseq 0.10 și versiunea beta 2.0 cu bază de date, unde e marcată.</li>
+<li>Surse: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://zed.dev/docs/ai/tools.html">Zed agent tools</a>, <a href="https://zed.dev/docs/remote-development">Zed remote development</a>, <a href="https://zed.dev/docs/debugger">Zed debugger</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
 </ul>
 </div></div>
 <noscript><p class="band">Tabelele de comparație au nevoie de JavaScript.</p></noscript>
 </div>
 <script>
 {
-const P=[["ex","NotepadEX","23 dec. 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const P=[["ex","NotepadEX","0.6.19","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
 const K=P.map(p=>p[0]);
 // codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
 const M=[
@@ -223,68 +252,68 @@ const M=[
 ["Editare","Selecție pe coloană (dreptunghiulară)","yyyyynnnnn",{}],
 ["Editare","Căutare și înlocuire cu expresii regulate","yyyyynpnyn",{ex:"Formatul de înlocuire Boost: schimbarea literelor cu \\U \\L \\E și condiții (?1yes:no)",nt:"Căutare și înlocuire simple",ob:"Regex la căutare, fără înlocuire cu regex"}],
 ["Editare","Căutare în fișiere sau în note","yyyyynyyyy",{}],
-["Editare","Restrângere","yyyyynypny",{ob:"Titluri și liste",on:"Restrângerea nivelurilor de structură",lq:"Restrângerea blocurilor"}],
+["Editare","Restrângere","yyyyynypny",{ex:"După blocurile proprii fiecărui limbaj, comentarii, #region și indentare",ob:"Titluri și liste",on:"Restrângerea nivelurilor de structură",lq:"Restrângerea blocurilor"}],
 ["Editare","Înregistrare de macrocomenzi","yynxynnnnn",{st:"Înregistrează și salvează macrocomenzi"}],
-["Editare","Scurtături Vim","ynyxynynnn",{st:"Modul Vintage, inclus",ob:"Mod Vim în setări"}],
-["Editare","Verificare ortografică","yxxxyyyyyy",{np:"Pluginul DSpellCheck, oferit de programul de instalare",zd:"Extensii cu servere de limbaj pentru verificare ortografică"}],
-["Editare","Codificări și sfârșituri de linie","yypyypnnpn",{nt:"ANSI, UTF-8 și UTF-16",ob:"Doar Markdown în UTF-8"}],
-["Editare","Compararea a două fișiere","yxyypnnnnn",{np:"Pluginul ComparePlus",zd:"Vizualizare de diferențe",st:"Diferențe git în margine; diff complet în Sublime Merge"}],
+["Editare","Scurtături Vim","ynyxynynnn",{ex:"Modul Vim cu operatori, obiecte de text, registre, macrocomenzi și linia de comandă :; și modul Helix",st:"Modul Vintage, inclus",ob:"Mod Vim în setări"}],
+["Editare","Verificare ortografică","yxxxyyyyyy",{ex:"Integrată ca Plugins > DSpellCheck, cu dicționare Hunspell în 70 de limbi; gramatica și stilul pentru engleză sunt verificate offline",np:"Pluginul DSpellCheck, oferit de programul de instalare",zd:"Extensii cu servere de limbaj pentru verificare ortografică"}],
+["Editare","Codificări și sfârșituri de linie","yypyypnnpn",{ex:"Meniul Encoding complet, cu detectarea paginilor de cod vechi",nt:"ANSI, UTF-8 și UTF-16",ob:"Doar Markdown în UTF-8"}],
+["Editare","Compararea a două fișiere","yxyypnnnnn",{ex:"View > Compare: tastezi în ambele părți, cu modificări la nivel de cuvânt și blocuri mutate, față de alt document, fișierul salvat, clipboard sau ultimul commit; și foldere și îmbinări în trei părți",np:"Pluginul ComparePlus",zd:"Vizualizare de diferențe",st:"Diferențe git în margine; diff complet în Sublime Merge"}],
 ["Editare","Minimap sau hartă a documentului","yyyyynnnnn",{}],
-["Editare","Paletă de comenzi","ynyyynynny",{ex:"Găsește și orice control din Preferințe"}],
+["Editare","Paleta de comenzi","ynyyynynny",{ex:"Găsește și orice control din Preferințe"}],
 ["Editare","Urmărirea unui fișier care crește (tail -f)","yynnnnnnnn",{}],
 
 ["Unelte pentru cod","Completarea cuvintelor și funcțiilor","yyyyynnnnn",{}],
-["Unelte pentru cod","Servere de limbaj: definiție, referințe, redenumire, hover","yxyyxnnnnn",{np:"Pluginul LSP al comunității",st:"Pachetul LSP"}],
-["Unelte pentru cod","Diagnostice și corecturi rapide","yxyyxnnnnn",{ex:"Prin serverele de limbaj"}],
-["Unelte pentru cod","Structură sau listă de funcții","yyyyynynyp",{ob:"Structura titlurilor",ty:"Panou de structură",lq:"Pagina este ea însăși o structură"}],
+["Unelte pentru cod","Servere de limbaj: definiție, referințe, redenumire, hover","yxyyxnnnnn",{ex:"70 de servere cunoscute, instalate ca în Zed, și un motor integrat pentru 38 de limbaje care nu au niciunul; în aplicația web 18 servere și unul care citește celelalte limbaje după nume",np:"Pluginul LSP al comunității",st:"Pachetul LSP"}],
+["Unelte pentru cod","Diagnostice și corecturi rapide","yxyyxnnnnn",{ex:"Prin servere de limbaj și motorul integrat"}],
+["Unelte pentru cod","Structură sau listă de funcții","yyyyynynyp",{ex:"Analizoarele Function List din Notepad++, firimituri de navigare și @ din paletă, din arborele sintactic sau din serverele de limbaj",ob:"Structura titlurilor",ty:"Panou de structură",lq:"Pagina este ea însăși o structură"}],
 ["Unelte pentru cod","Breadcrumbs","ynyynnnnnn",{ex:"Calea și elementele structurii din jurul cursorului, deasupra fiecărei vizualizări"}],
 ["Unelte pentru cod","Formatare","yxyyxnnnnn",{ex:"Prettier, comenzi de formatare din settings.json, servere de limbaj, formatare la salvare"}],
 ["Unelte pentru cod","Rularea comenzilor și a sarcinilor de build","ypyyynnnnn",{ex:"tasks.json, ▶ lângă teste și main, meniul Executare",np:"Meniul Executare",st:"Sisteme de build"}],
-["Unelte pentru cod","Depanator","ynyynnnnnn",{}],
-["Unelte pentru cod","Terminal integrat","yxyyxnnnnn",{np:"Consola NppExec",st:"Pachetul Terminus"}],
-["Unelte pentru cod","Git","ynyypnxnnp",{st:"Diferențe și stare în margine; Sublime Merge pentru rest",ob:"Pluginul Obsidian Git",lq:"Commit automat opțional"}],
-["Unelte pentru cod","Dezvoltare la distanță (SSH, containere)","ynyynnnnnn",{}],
+["Unelte pentru cod","Depanatorul","pnyynnnnnn",{ex:"Puncte de întrerupere condiționale, puncte de jurnal, excepții, expresii urmărite, memorie și pauză la schimbarea unei valori. Dar adaptorul de depanare al fiecărui limbaj trebuie instalat întâi ca extensie Zed, lansarea cere adesea editarea unui JSON și nu există depanator pentru Java"}],
+["Unelte pentru cod","Terminal integrat","yxyyxnnnnn",{ex:"View > Terminal: shellul tău cu file, panouri împărțite, căutare, căi pe care se poate da clic și imagini; doar pe desktop",np:"Consola NppExec",st:"Pachetul Terminus"}],
+["Unelte pentru cod","Git","ynyypnxnnp",{ex:"Linii modificate în margine, blame în linie, un panou Git pentru a pune în stage fișiere sau bucăți separate, graful commit-urilor, stash-uri, rebase interactiv, worktree-uri, un rezolvator de conflicte de îmbinare, plus pull request-uri și issue-uri GitHub și GitLab",st:"Diferențe și stare în margine; Sublime Merge pentru rest",ob:"Pluginul Obsidian Git",lq:"Commit automat opțional"}],
+["Unelte pentru cod","Dezvoltare la distanță (SSH, containere)","pnyynnnnnn",{ex:"Foldere prin SSH, în WSL și în containere de dezvoltare, cu terminalul, sarcinile, git, serverele de limbaj și depanatorul rulând acolo. Serverele cu Windows nu sunt acceptate, iar profilerul nu funcționează acolo"}],
 
-["AI","Completări în timp ce scrii","ynyynnxnnn",{zd:"Predicții de editare",vs:"GitHub Copilot",ob:"Pluginuri ale comunității"}],
-["AI","Chat și agenți","ynyynnxynx",{zd:"Panou de agent și agenți externi",vs:"Modul agent din Copilot",on:"Copilot în OneNote"}],
-["AI","Rescriere și rezumare de text","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) rescrie selecția și arată modificarea ca diff",nt:"Write, Rewrite și Summarize",on:"Copilot"}],
-["AI","Modele locale (Ollama)","yxyyxpxnnx",{ex:"Panoul de agent și Inline Assist rulează pe modele Ollama locale",np:"Pluginuri AI de la terți",zd:"Ollama și LM Studio ca furnizori de modele",vs:"Ollama prin Manage Models",st:"Pachete de la terți",nt:"Modele pe dispozitiv pe PC-urile Copilot+; fără alegerea modelului",ob:"Pluginuri ale comunității",lq:"Pluginuri"}],
+["AI","Completări în timp ce scrii","ynyynnxnnn",{ex:"AI Completion cu GitHub Copilot, Zeta 2.1, modelul deschis de la Zed, sau alt model Ollama local, ori un model găzduit Claude, OpenAI, Gemini sau OpenRouter cu cheia ta",zd:"Predicții de editare",vs:"GitHub Copilot",ob:"Pluginuri ale comunității"}],
+["AI","Chat și agenți","pnyynnxpnx",{ex:"View > Agent Panel, pe modele Ollama, Claude, OpenAI, Gemini sau OpenRouter: citește și editează fișiere, cu puncte de control, mai multe lucrări deodată și unelte MCP. În urma Zed: agentul propriu nu poate rula comenzi, vedea erorile serverelor de limbaj, deschide pagini web sau da de lucru altor agenți. Agenții externi, cum ar fi Claude Code, pot, pe desktop",zd:"Panou de agent și agenți externi",vs:"Modul agent din Copilot",on:"Copilot în OneNote: un chat, nu un agent"}],
+["AI","Rescriere și rezumare de text","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) rescrie selecția sau scrie la cursor, afișat în document ca o modificare pe care o accepți sau o respingi",nt:"Write, Rewrite și Summarize",on:"Copilot"}],
+["AI","Modele locale (Ollama)","yxyyxpxnnx",{ex:"Panoul agentului și asistentul în linie rulează pe Ollama și listează fiecare model local cu mărimea, fereastra de context și suportul pentru unelte; completările pot folosi și un model mic din NotepadEX, o descărcare opțională",np:"Pluginuri AI de la terți",zd:"Ollama și LM Studio ca furnizori de modele",vs:"Ollama prin Manage Models",st:"Pachete de la terți",nt:"Modele pe dispozitiv pe PC-urile Copilot+; fără alegerea modelului",ob:"Pluginuri ale comunității",lq:"Pluginuri"}],
 ["AI","AI creează fișiere noi","ynyynnxnnn",{ex:"Panoul de agent creează și editează fișiere cu permisiunea ta; agenții MCP au unealta create_file",zd:"Agentul creează și editează fișiere",vs:"Modul agent creează și editează fișiere",ob:"Pluginuri ale comunității"}],
 
-["Note și documente","Text formatat sau Markdown în timp real","ynnnnpyyyy",{nt:"Formatare Markdown cu o bară de unelte",ob:"Live Preview",ty:"Markdown WYSIWYG fără întreruperi"}],
-["Note și documente","Previzualizare Markdown","yxyyxyynyy",{np:"Pluginul MarkdownViewer++",zd:"Filă de previzualizare",vs:"Filă de previzualizare"}],
-["Note și documente","Tabele","ynnnnyyyyy",{nt:"Inserare de tabel, din ianuarie 2026",ob:"Editarea tabelelor în Live Preview",lq:"Vizualizări tabelare ale blocurilor etichetate în 2.0"}],
-["Note și documente","Imagini în document","ynpppnyyyy",{zd:"Filă de vizualizare a imaginilor",vs:"Filă de vizualizare a imaginilor",st:"Filă de vizualizare a imaginilor"}],
-["Note și documente","Formule și diagrame","ynppnnypyp",{zd:"Mermaid în previzualizarea Markdown",vs:"Formule în previzualizare; Mermaid prin extensie",ob:"LaTeX și Mermaid",on:"Editor de ecuații și formule scrise de mână",ty:"MathJax 4 și Mermaid 11",lq:"LaTeX; diagrame prin plugin"}],
-["Note și documente","Legături între note și backlinks","ynnnnnypny",{on:"Legături [[Page]], fără backlinks"}],
-["Note și documente","Vizualizare de graf","ynnnnnynny",{}],
-["Note și documente","Etichete, proprietăți și interogări","ynnnnnypny",{ob:"Proprietăți și Bases (vizualizări de bază de date)",on:"Etichete de note și rezumatul etichetelor",lq:"Etichete, proprietăți și interogări"}],
-["Note și documente","Note zilnice și șabloane","ynnnnnyyny",{on:"Șabloane de pagină",lq:"Jurnale"}],
-["Note și documente","Canvas sau pagină liberă","ynnnnnyynp",{ob:"Canvas",on:"Fiecare pagină este liberă",lq:"Table albe în versiunea bazată pe fișiere"}],
-["Note și documente","Scriere de mână, înregistrare audio și OCR","pnnnnnxynn",{on:"Redarea scrisului de mână, audio, text din imagini"}],
-["Note și documente","Web clipper","ynnnnnyynn",{}],
-["Note și documente","Tipărire sau export în PDF","yynxxyyyyy",{np:"Tipărire nativă și NppExport",ty:"PDF, HTML, Word și altele"}],
+["Note și documente","Text formatat sau Markdown în timp real","ynnnnpyyyy",{ex:"View > Live Markdown Editing redă toate liniile în afară de cea editată, inclusiv imaginile",nt:"Formatare Markdown cu o bară de unelte",ob:"Live Preview",ty:"Markdown WYSIWYG fără întreruperi"}],
+["Note și documente","Previzualizarea Markdown","yxyyxyynyy",{ex:"Panou de previzualizare live, pe desktop și în aplicația web, cu imagini, formule și Mermaid; casetele de sarcini pot fi bifate",np:"Pluginul MarkdownViewer++",zd:"Filă de previzualizare",vs:"Filă de previzualizare"}],
+["Note și documente","Tabele","ynnnnpyyyy",{ex:"Fișiere CSV și Excel ca foaie de calcul cu formule, un filtru pentru fiecare coloană, tabele pivot și grafice; unelte pentru tabele Markdown cu Tab între celule",nt:"Inserează tabele simple, din ianuarie 2026",ob:"Editarea tabelelor în Live Preview",lq:"Vizualizări tabelare ale blocurilor etichetate în 2.0"}],
+["Note și documente","Imagini în document","ynpppnyyyy",{ex:"Imaginile apar în notiță cu Live Markdown Editing; cele lipite sau trase sunt salvate lângă ea. Există și o filă de vizualizare a imaginilor",zd:"Filă de vizualizare a imaginilor",vs:"Filă de vizualizare a imaginilor",st:"Filă de vizualizare a imaginilor"}],
+["Note și documente","Formule și diagrame","ynppnnypyp",{ex:"Formule LaTeX și Mermaid în previzualizarea Markdown",zd:"Mermaid în previzualizarea Markdown",vs:"Formule în previzualizare; Mermaid prin extensie",ob:"LaTeX și Mermaid",on:"Editor de ecuații și formule scrise de mână",ty:"MathJax 4 și Mermaid 11",lq:"LaTeX; diagrame prin plugin"}],
+["Note și documente","Legături între note și backlinks","ynnnnnypny",{ex:"[[legături wiki]] și un panou Backlinks",on:"Legături [[Page]], fără backlinks"}],
+["Note și documente","Vizualizare de graf","ynnnnnynny",{ex:"View > Graph View al [[legăturilor wiki]], întreg sau în jurul unei notițe"}],
+["Note și documente","Etichete, proprietăți și interogări","pnnnnnypny",{ex:"Panou de etichete, proprietăți editate ca și câmpuri, interogări Dataview și Obsidian Bases. Lipsesc interogările pentru sarcini și calendar, câmpurile în linie, interogările JavaScript și rezumatele din Bases",ob:"Proprietăți și Bases (vizualizări de bază de date)",on:"Etichete de note și rezumatul etichetelor",lq:"Etichete, proprietăți și interogări"}],
+["Note și documente","Note zilnice și șabloane","ynnnnnyyny",{ex:"Notițe zilnice, o ciornă rapidă și New from Template",on:"Șabloane de pagină",lq:"Jurnale"}],
+["Note și documente","Canvas sau pagină liberă","ynnnnnyynp",{ex:"Planșe în formatul .canvas al Obsidian, cu carduri, notițe, legături, grupuri și săgeți",ob:"Canvas",on:"Fiecare pagină este liberă",lq:"Table albe în versiunea bazată pe fișiere"}],
+["Note și documente","Scriere de mână, înregistrare audio și OCR","pnnnnnxynn",{ex:"Scris de mână cu presiunea stiloului în notițe Markdown, înregistrări cu transcriere pe care se poate da clic, text din imagini. Fără redarea cernelii, iar înregistrarea, redarea și textul din imagini au nevoie de aplicația pentru desktop",on:"Redarea scrisului de mână, audio, text din imagini"}],
+["Note și documente","Web clipper","pnnnnnyynn",{ex:"Extensie pentru Chrome, Edge și Firefox care salvează pagini ca Markdown; trebuie instalată manual, pentru că nu se află în magazinele browserelor"}],
+["Note și documente","Tipărire sau export în PDF","yynxxyyyyy",{ex:"Fereastră de tipărire cu previzualizare, Print Now și export în PDF",np:"Tipărire nativă și NppExport",ty:"PDF, HTML, Word și altele"}],
 
 ["Fișiere, sincronizare și istoric","Arbore de foldere sau de proiect","yyyyynyyyp",{ex:"Folder ca spațiu de lucru și panourile de proiecte",on:"Blocnotesuri și secțiuni",lq:"Lista tuturor paginilor"}],
-["Fișiere, sincronizare și istoric","Creare, redenumire și ștergere în arbore","ynyyynyyyy",{np:"Folder ca spațiu de lucru doar răsfoiește"}],
+["Fișiere, sincronizare și istoric","Creare, redenumire și ștergere în arbore","ynyyynyyyy",{ex:"Folder as Workspace: fișier sau folder nou, redenumire, ștergere în Coșul de reciclare, culori git; și pe servere SSH",np:"Folder ca spațiu de lucru doar răsfoiește"}],
 ["Fișiere, sincronizare și istoric","Păstrează lucrul nesalvat între porniri","yyyyyyyypy",{ty:"Salvarea automată este o setare"}],
-["Fișiere, sincronizare și istoric","Sincronizarea documentelor între dispozitive","pnnnnnyynp",{vs:"Doar Settings Sync",ob:"Obsidian Sync (plătit) sau orice sincronizare de foldere",on:"OneDrive",lq:"Sincronizare în beta 2.0"}],
-["Fișiere, sincronizare și istoric","Colaborare în timp real","ynyxnnnynp",{zd:"Proiecte și canale partajate",vs:"Extensia Live Share",on:"Blocnotesuri partajate",lq:"În beta 2.0"}],
-["Fișiere, sincronizare și istoric","Istoricul versiunilor","ynpynnyypp",{ex:"Istoric local al fiecărei salvări (comparare, restaurare), plus git: modificările de la ultimul commit, istoricul și blame-ul unui fișier",zd:"Prin git",vs:"Istoric local în Timeline",ob:"Recuperarea fișierelor; Sync păstrează versiunile",on:"Versiuni ale paginilor",ty:"De la sistemul de operare",lq:"Prin git sau sincronizare"}],
-["Fișiere, sincronizare și istoric","Note criptate","yxnnnnpynp",{np:"Pluginul NppCrypt",ob:"Sync este criptat end-to-end",on:"Secțiuni protejate cu parolă",lq:"Sincronizare criptată în 2.0"}],
+["Fișiere, sincronizare și istoric","Sincronizarea documentelor între dispozitive","pnnnnnyynp",{ex:"Dropbox, Google Drive sau OneDrive: documentele deschise pe desktop și pe web, cu editările din linii diferite îmbinate. Folderele întregi se sincronizează doar între desktopuri, nu cu aplicația web sau cu un telefon",vs:"Doar Settings Sync",ob:"Obsidian Sync (plătit) sau orice sincronizare de foldere",on:"OneDrive",lq:"Sincronizare în beta 2.0"}],
+["Fișiere, sincronizare și istoric","Colaborare în timp real","pnyxnnnynp",{ex:"File > Collaborate: criptat, cu cursoarele tuturor, apeluri vocale și partajarea ecranului. Când nu e posibilă o conexiune directă, trebuie să rulezi un releu propriu, iar aplicația web nu are terminal partajat sau canale",zd:"Proiecte și canale partajate",vs:"Extensia Live Share",on:"Blocnotesuri partajate",lq:"În beta 2.0"}],
+["Fișiere, sincronizare și istoric","Istoricul versiunilor","pnpynnyypp",{ex:"Prin git și, în folderele sincronizate, timp de 30 de zile: o singură comandă face dintr-un folder un depozit; modificările de la ultimul commit, istoricul unui fișier și blame",zd:"Prin git",vs:"Istoric local în Timeline",ob:"Recuperarea fișierelor; Sync păstrează versiunile",on:"Versiuni ale paginilor",ty:"De la sistemul de operare",lq:"Prin git sau sincronizare"}],
+["Fișiere, sincronizare și istoric","Note criptate","yxnnnnpynp",{ex:"Fișiere protejate cu parolă în formatul age",np:"Pluginul NppCrypt",ob:"Sync este criptat end-to-end",on:"Secțiuni protejate cu parolă",lq:"Sincronizare criptată în 2.0"}],
 
 ["Personalizare și accesibilitate","Teme","yyyyypypyy",{nt:"Luminos și întunecat",on:"Luminos și întunecat"}],
-["Personalizare și accesibilitate","Pluginuri sau extensii","yyyyynyppy",{on:"Add-in-uri COM, doar Windows desktop",ty:"Doar teme și CSS"}],
-["Personalizare și accesibilitate","Remaparea scurtăturilor","yyyyynynpy",{ty:"Prin fișierul de configurare"}],
-["Personalizare și accesibilitate","Interfață tradusă","yynynyyyyy",{ex:"Circa 90 de limbi, traducerile Notepad++",zd:"Doar engleză",st:"Doar engleză"}],
-["Personalizare și accesibilitate","Cititoare de ecran","pypynypypp",{}],
+["Personalizare și accesibilitate","Pluginuri sau extensii","pypyynyppy",{ex:"Pluginuri Notepad++ pe Windows, majoritatea extensiilor Zed, pluginuri WebAssembly și scripturi Lua. Dar trăiește din cataloagele altor editoare: puține pluginuri sunt făcute chiar pentru NotepadEX, iar cele din VS Code nu rulează",on:"Add-in-uri COM, doar Windows desktop",ty:"Doar teme și CSS",zd:"Limbaje, teme, servere și depanatoare; extensiile nu pot adăuga panouri"}],
+["Personalizare și accesibilitate","Remaparea scurtăturilor","yyyyynynpy",{ex:"Shortcut Mapper și combinațiile de taste VS Code, Sublime Text, JetBrains și Emacs",ty:"Prin fișierul de configurare"}],
+["Personalizare și accesibilitate","Interfață tradusă","pynynyyyyy",{ex:"Completă în 22 de limbi; alte aproximativ 70 traduc meniurile și dialogurile Notepad++",zd:"Doar engleză",st:"Doar engleză"}],
+["Personalizare și accesibilitate","Cititoare de ecran","pypynypypp",{ex:"Gândit pentru întregul document, dialoguri, meniuri și terminal, și pentru aplicația web, dar nimeni care folosește un cititor de ecran nu a confirmat încă cât de bine funcționează"}],
 ["Personalizare și accesibilitate","Pictogramă în zona de notificare","yynnnnnnnn",{}],
 ["Personalizare și accesibilitate","Opțiuni în linia de comandă","yyyyynynpn",{ex:"Toate opțiunile Notepad++, plus --diff",ob:"CLI din 1.12"}],
 
-["Ajutor și integrări","Documentație online cu căutare","yyyyppyyyy",{ex:"notepadex.com/docs: 70 de pagini cu căutare, selector de platformă și capturi de ecran; întâi în engleză, traducerile urmează",np:"npp-user-manual.org",st:"Pagini de referință fără casetă de căutare",nt:"Articole Microsoft Support"}],
-["Ajutor și integrări","Documentație în multe limbi","ynnnnyyypn",{ex:"Engleză și 22 de traduceri",np:"Doar engleză",zd:"Doar engleză",vs:"Doar engleză; interfața este tradusă",nt:"Microsoft Support în multe limbi",ob:"Ajutor tradus de comunitate",on:"Microsoft Support în multe limbi",ty:"Engleză și chineză"}],
+["Ajutor și integrări","Documentație online cu căutare","yyyyppyyyy",{ex:"notepadex.com/docs: fiecare funcție, cu o bară de căutare, un cuprins pe fiecare pagină și un selector de platformă unde Windows, macOS, Linux și aplicația web diferă",np:"npp-user-manual.org",st:"Pagini de referință fără casetă de căutare",nt:"Articole Microsoft Support"}],
+["Ajutor și integrări","Documentație în multe limbi","ynnnnyyypn",{ex:"Engleză și 22 de traduceri; doar listele de referință ale comenzilor, scurtăturilor și setărilor sunt numai în engleză",np:"Doar engleză",zd:"Doar engleză",vs:"Doar engleză; interfața este tradusă",nt:"Microsoft Support în multe limbi",ob:"Ajutor tradus de comunitate",on:"Microsoft Support în multe limbi",ty:"Engleză și chineză"}],
 ["Ajutor și integrări","Raportarea unei probleme din aplicație","ynyynynynn",{ex:"? > Submit Feedback... deschide un issue nou pe GitHub cu versiunea completată; issue-urile GitHub sunt asistența",np:"Informații de depanare de lipit într-un raport",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Trimite feedback, prin Feedback Hub",on:"Help > Feedback"}],
-["Ajutor și integrări","Conexiuni cu alte aplicații și servicii","ynyynnxynx",{ex:"Preferințe > Integrations: Claude și alți șapte clienți MCP, GitHub Gist, webhook-uri Slack, Discord, Mattermost și Google Chat, Dropbox; servere de context ale extensiilor",zd:"Servere de context MCP, furnizori AI și găzduiri git",vs:"Servere MCP și extensii",ob:"Pluginuri ale comunității",on:"Outlook, Teams și Power Automate",lq:"Pluginuri"}],
+["Ajutor și integrări","Conexiuni cu alte aplicații și servicii","pnpynnxynx",{ex:"Clienți MCP, cum ar fi Claude și Cursor, GitHub Gist, webhookuri pentru Slack, Discord, Mattermost și Google Chat, plus Dropbox, Google Drive și OneDrive; mult mai puține decât ajung extensiile VS Code",zd:"Servere de context MCP, furnizori AI și găzduiri git",vs:"Servere MCP și extensii",ob:"Pluginuri ale comunității",on:"Outlook, Teams și Power Automate",lq:"Pluginuri"}],
 ];
 const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
 const cats=[...new Set(R.map(r=>r.a))];
@@ -298,10 +327,10 @@ const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
 const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
 const nr=R.filter(r=>r.a==="Note și documente"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
 document.getElementById("figs").innerHTML=[
- ["hi",`${Math.round(tot[0]*100)}%`,"din toate funcțiile sunt incluse în NotepadEX"],
+["hi",`${Math.round(tot[0]*100)}%`,"Partea NotepadEX din listă, cu funcțiile parțiale la jumătate"],
  ["",`${rank} din 10`,"locul lui după această măsură"],
  ["",R.length,"funcții comparate, în "+cats.length+" zone"],
- ["",lacks,"unde un alt produs o are, iar NotepadEX nu"],
+["",lacks,"unde alt produs se descurcă mai bine decât NotepadEX"],
  ["",`${notesOnly} din ${nr.length}`,"funcții pentru note și documente pe care NotepadEX nu le are deloc"]
 ].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
 // heat grid
@@ -333,8 +362,8 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
  if(t)w.scrollTop=t.offsetTop-40}));
 sync();render();
 
-// gap register, updated on 23 December 2026 on develop after PR 380
-const D=[["np", "Afișare și panouri", "Managerul de andocare", "p", "S", "Panourile pluginurilor Notepad++ au zone de andocare proprii și nu le pot împărți cu cele ale NotepadEX.", ""], ["np", "Pluginuri", "API-ul de module Notepad++", "p", "M", "Majoritatea pluginurilor funcționează, dar cele care desenează în ferestrele Notepad++ s-ar putea să nu.", ""], ["zed", "Servere de limbaj", "Servere de limbaj în aplicația web", "p", "L", "Au servere și Python, scripturile shell, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma și Elm. C, C++, C#, Java, Go, Rust și alte aproximativ 50 de limbaje sunt citite după nume, fără tipuri: serverele lor proprii au nevoie de programul desktop, pentru că un browser nu poate porni programe.", ""], ["zed", "Extensii", "Detalii ale extensiilor dincolo de cele nouă tipuri", "p", "M", "Fragmentele de cod din extensii sunt deocamdată doar listate, iar aplicația web nu are extensii.", ""], ["zed", "Editare", "Hărți de taste de bază și editor de hărți de taste", "p", "M", "Există scurtături din VS Code, Sublime Text, JetBrains și Emacs, dar o scurtătură nu poate fi limitată la un context.", ""], ["zed", "Editare", "Predicții de editare și Copilot", "p", "L", "Completări de la GitHub Copilot sau de la modele Ollama, Claude, OpenAI sau OpenRouter. Fără predicțiile Zed.", ""], ["zed", "AI și colaborare", "Colaborare în timp real", "p", "XL", "Se partajează documentele deschise. Fără proiecte partajate, canale sau apeluri și încă fără un releu public.", ""], ["zed", "Spațiu de lucru și interfață", "Fișiere de setări și interfață pentru setări", "p", "M", "settings.json acoperă setările de editare; restul sunt doar în Preferințe.", ""], ["zed", "Spațiu de lucru și interfață", "Dezvoltare la distanță", "p", "M", "Depanatorul nu rulează pe server sau în container.", ""]];
+// gap register, updated on 30 December 2026 for v0.6.19
+const D=[["zed", "AI și colaborare", "Uneltele agentului integrat", "p", "L", "Citește, caută și editează fișiere. Nu poate rula comenzi într-un terminal, citi erorile serverelor de limbaj, deschide pagini web sau porni alți agenți pentru o parte din lucru și nu există o vizualizare care să îl urmărească prin fișiere. Agenții externi, cum ar fi Claude Code, vin cu unelte proprii, pe desktop.", ""], ["zed", "Dezvoltare la distanță", "Servere care rulează Windows", "m", "L", "Folderele la distanță și containerele de dezvoltare au nevoie de un server cu Linux sau macOS.", ""], ["zed", "Depanatorul", "Adaptoare de depanare care vin cu programul", "p", "M", "Zed depanează C, C++, Go, JavaScript, PHP, Python și Rust fără extensie. În NotepadEX, adaptorul fiecărui limbaj se instalează întâi ca extensie și nu există unul pentru Java.", ""], ["zed", "Servere de limbaj", "Servere de limbaj în aplicația web", "p", "L", "Servere de limbaj reale pentru JavaScript și TypeScript, Python, shell, Vue, Svelte, Astro, JSON, CSS, HTML, XML, Markdown, YAML, TOML, GraphQL, Dockerfile, Prisma și Elm, peste folderul deschis. C, C++, C#, Java, Go, Rust și încă vreo 50 de limbaje sunt citite după nume, fără tipuri: serverele lor sunt programe pe care niciun browser nu le poate porni.", ""], ["zed", "Extensii", "Detalii despre extensii", "p", "M", "Toate funcționează pe desktop. În aplicația web, serverele de limbaj și serverele de context din extensii rulează când au nevoie doar de Node.js. Cele care sunt programe pentru un singur sistem, cum ar fi cele scrise în Rust sau Go, adaptoarele de depanare și gramaticile, care colorează limbajele unei extensii, au nevoie de programul pentru desktop.", ""], ["zed", "AI și colaborare", "Colaborare în timp real", "p", "S", "Se partajează documente deschise, foldere de proiect, un terminal și un ecran, cu cursoare și urmărire. Apeluri vocale și canale cu notițe partajate. Aplicația web face asta prin releul tău propriu, în afară de partajarea unui terminal și de canale. Nu este planificat un releu public.", ""]];
 const SL={m:"Lipsește",p:"Parțial",s:"Schelet"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

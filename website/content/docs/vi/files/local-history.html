@@ -1,0 +1,31 @@
+<!--
+title: Lịch sử tệp với git
+seo: Lịch sử tệp với git
+description: NotepadEX để git lo lịch sử tệp. Biến thư mục thành kho git bằng một lệnh, commit công việc, và quay lại các phiên bản trước.
+-->
+<p>NotepadEX không tự giữ bản sao các lần lưu: <a href="/docs/code/git/">git</a> làm việc đó tốt hơn. <b>Khởi tạo kho Git</b> thiết lập thư mục cho git.</p>
+
+<h2>Vì sao dùng git</h2>
+<ul>
+<li>Commit là một phiên bản của cả thư mục, kể cả tệp đã xóa, không chỉ của một tệp.</li>
+<li>Bạn chọn thế nào là một phiên bản và ghi lại đã đổi gì.</li>
+<li>Phiên bản không hết hạn và không bị NotepadEX giới hạn kích thước.</li>
+<li>Bạn chép được lịch sử lên máy chủ như GitHub, và chương trình khác cũng đọc được.</li>
+</ul>
+
+<h2>Bắt đầu một lịch sử</h2>
+<ol class="steps">
+<li>Cài <a href="https://git-scm.com/downloads">git</a> nếu chưa có.</li>
+<li>Mở một tệp trong thư mục, hoặc chính thư mục bằng <b>Tệp &gt; Mở thư mục như là không gian làm việc</b>.</li>
+<li>Chọn <b>Tệp &gt; Khởi tạo kho Git...</b>. Nút này cũng có trong bảng Git và dưới <b>Dòng thời gian</b> trong Explorer.</li>
+<li>Kiểm tra thư mục trong cửa sổ rồi nhấp <b>Khởi tạo</b>. Việc này thêm thư mục ẩn <code>.git</code> và không đổi tệp nào của bạn.</li>
+<li>Trong bảng Git, gõ thông điệp rồi nhấp <b>Commit tất cả</b>. Đó là phiên bản đầu tiên.</li>
+</ol>
+<p>Không có gì được giữ cho đến khi bạn commit, nên hãy commit mỗi khi muốn có thể quay lại.</p>
+
+<h2>Xem các phiên bản trước</h2>
+<p><b>Xem &gt; Git &gt; Lịch sử của tệp hiện tại</b> liệt kê các commit đã đổi một tệp, và <b>Diff của tệp hiện tại</b> cho biết bạn đã đổi gì từ commit cuối. <a href="/docs/code/git/">Git</a> mô tả phần còn lại.</p>
+
+<h2>Phiên bản do NotepadEX cũ giữ</h2>
+<p>Đến bản 0.6.7, NotepadEX giữ bản sao của mọi lần lưu, gọi là Local History. Các bản sao đó không bị xóa: chúng là tệp thường trong thư mục <code>history</code> của thư mục thiết đặt. Trong mỗi thư mục con, <code>entries.json</code> cho biết bản sao thuộc tệp nào. Xóa <code>history</code> khi không cần nữa.</p>
+<div class="callout"><p>Git là một chương trình trên máy của bạn, nên tính năng này có trong chương trình máy tính, không có trong ứng dụng web.</p></div>

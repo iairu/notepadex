@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json és nyelvenkénti beállítások
+description: Állítson be mindent szövegként a NotepadEX-ben: tabulátorméret, tördelés és formázás nyelvenként vagy projektenként, Zed-formájú settings.json-nal.
+-->
+<p>A(z) <b>Beállítások &gt; Gépház</b> a Notepad++ beállításait tartalmazza. Ezen felül a NotepadEX beolvas egy Zed-formájú <code>settings.json</code> fájlt. Ez mindent beállíthat, amit a Gépház és a Nézet menü, olyat is, aminek ott nincs helye, és egyetlen nyelvre vonatkozó beállításokat is.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="Új settings.json: a fájl célját leíró megjegyzések és bekapcsolható beállítások minden fájlhoz és egyes nyelvekhez"><figcaption>A NotepadEX által létrehozott settings.json bekapcsolható beállításokat sorol fel.</figcaption></figure>
+<p>Nyissa meg a Gépház ablak alján a(z) <b>settings.json szerkesztése...</b> gombbal. Első alkalommal megjegyzésekkel ellátott sablonból készül. Egy projektnek saját <code>.zed/settings.json</code> fájlja lehet a gyökérmappájában.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>A változtatások a fájl mentésekor azonnal érvénybe lépnek. Ha hiba van benne, az állapotsor megmondja, hol, és a korábbi tartalom marad érvényben, amíg hiba nélkül nem menti. A megjegyzések és a záró vesszők megengedettek.</p>
+
+<h2>Billentyűk</h2>
+<table>
+<thead><tr><th>Billentyű</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Tabulátorszélesség és behúzásméret, 1–64</td></tr>
+<tr><td><code>hard_tabs</code></td><td>A(z) <code>true</code> tabulátorral, a(z) <code>false</code> szóközzel húz be</td></tr>
+<tr><td><code>backspace_unindents</code></td><td>A(z) <code>true</code> hatására a behúzásban a(z) <kbd>Backspace</kbd> egy teljes szintet töröl</td></tr>
+<tr><td><code>auto_indent</code></td><td>Be- vagy kikapcsolja az automatikus behúzást</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> vagy <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>Az az oszlop, ahol a sorok tördelődnek, nélküle 80</td></tr>
+<tr><td><code>show_whitespaces</code></td><td>A(z) <code>"all"</code> mutatja a szóközöket és tabulátorokat, a(z) <code>"none"</code> elrejti</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Mentéskor levágja a sorvégi szóközöket</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Mentéskor sortöréssel zárja a fájlt</td></tr>
+<tr><td><code>use_autoclose</code></td><td>A(z) <code>false</code> leállítja a záró zárójelek és idézőjelek beszúrását</td></tr>
+<tr><td><code>syntax_errors</code></td><td>A(z) <code>false</code> leállítja a hibás szintaxis aláhúzását</td></tr>
+<tr><td><code>deceptive_characters</code></td><td>A(z) <code>false</code> leállítja a láthatatlan, fordított és hasonmás karakterek megjelölését</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td>A(z) <code>false</code> elrejti a sorszámokat</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Lásd: <a href="/docs/code/formatting/">formázás</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Lásd: <a href="/docs/customize/fonts/">betűtípusok</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Ennyi perc után <a href="/docs/files/windows-and-tabs/#sleeping-tabs">alszik el</a> egy nem használt lap (10; <code>0</code> = soha)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Hány megabájtot foglalhat körülbelül az összes nyitott lap együtt, mielőtt a nem látszók korábban <a href="/docs/files/windows-and-tabs/#sleeping-tabs">elalszanak</a> (256; <code>0</code> = nincs korlát)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td>A(z) <code>false</code> kikapcsolja a parancsok jelöléseit, illetve a legutóbbi munkamenet termináljainak visszahozását</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td>A(z) <code>false</code> a NotepadEX-szel együtt leállítja a shelleket, ahelyett hogy frissítés vagy újraindítás közben <a href="/docs/code/terminal/#programs-that-keep-running">futva maradnának</a></td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td>A(z) <code>false</code> <a href="/docs/code/terminal/#paste">előzetes kérdés</a> nélkül illeszt be a terminálba</td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Minden beállítás</h2>
+<p>A saját <code>settings.json</code> fájljában a Gépház minden oldalának, a Nézet menünek és olyan ablakoknak, mint a helyesírás-ellenőrzés, az Agent Panel és a HEX-Editor, van szakasza:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Kattintson a Gépház ablak alján a(z) <b>Az összes beállítás</b> gombra, hogy új lapon mindet felsorolja: mit csinál, mire állítható, és mi a jelenlegi értéke. Amit szeretne, másolja a(z) <code>settings.json</code> fájljába.</p>
+<ul>
+<li>Ami a fájlban van, felülírja a Gépházat. Ha egy ilyen beállítást a Gépházban vagy egy menüben módosít, a NotepadEX beírja az új értéket a fájlba, a megjegyzéseit pedig érintetlenül hagyja.</li>
+<li>Ha kivesz egy beállítást a fájlból, ismét a korábbi érték érvényes.</li>
+<li>A projekt <code>.zed/settings.json</code> fájlja ezeket nem állíthatja be, így egy megnyitott mappa nem tudja módosítani a programot.</li>
+<li>Jelszavak, tokenek és API-kulcsok soha nincsenek a fájlban.</li>
+<li>A webalkalmazás nem olvassa a(z) <code>settings.json</code> fájlt.</li>
+</ul>
+
+<h2>Melyik beállítás érvényesül</h2>
+<p>A leggyengébbtől a legerősebbig:</p>
+<ol>
+<li>Gépház</li>
+<li>Az Ön <code>settings.json</code> fájlja</li>
+<li>A projekt <code>.zed/settings.json</code> fájlja</li>
+<li>A dokumentum nyelvének blokkja az Ön fájljában</li>
+<li>A nyelv blokkja a projekt fájljában</li>
+<li>A fájl <code>.editorconfig</code> fájlja</li>
+</ol>
+<p>A nyelvi blokkot a nyelv neve alapján találja meg a Nyelv menüben vagy a Zedben, például <code>"C++"</code> vagy <code>"Shell Script"</code>.</p>

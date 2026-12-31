@@ -9,15 +9,15 @@ description: Inicia los servidores MCP de extensiones de Zed, o los tuyos, desde
 
 <h2 id="use">Usar un servidor de contexto</h2>
 <ol class="steps" data-howto="Llamar a una herramienta de un servidor de contexto MCP en NotepadEX">
-<li>Elige <b>Zed Extensions &gt; Context Servers...</b>. Muestra los servidores de tus extensiones activadas y de tus ajustes.</li>
-<li>Haz clic en <b>Start</b> junto a un servidor. Una vez en marcha, se muestran sus <b>Tools</b>, <b>Prompts</b> y <b>Resources</b>, con cuántos tiene de cada tipo.</li>
-<li>Elige una herramienta, rellena sus <b>Arguments (JSON):</b> y haz clic en <b>Call Tool</b>. Para un prompt, rellena sus argumentos y haz clic en <b>Get Prompt</b>; para un recurso, haz clic en <b>Read Resource</b>.</li>
-<li>Elige <b>Insert at Caret</b> u <b>Open in New Tab</b> para el resultado.</li>
+<li>Elige <b>Extensiones de Zed &gt; Servidores de contexto...</b>. Muestra los servidores de tus extensiones activadas y de tus ajustes.</li>
+<li>Haz clic en <b>Inicio</b> junto a un servidor. Una vez en marcha, se muestran sus <b>Tools</b>, <b>Prompts</b> y <b>Recursos</b>, con cuántos tiene de cada tipo.</li>
+<li>Elige una herramienta, rellena sus <b>Arguments (JSON):</b> y haz clic en <b>Llamar a herramienta</b>. Para un prompt, rellena sus argumentos y haz clic en <b>Obtener prompt</b>; para un recurso, haz clic en <b>Leer recurso</b>.</li>
+<li>Elige <b>Insertar en el cursor</b> u <b>Abrir en pestaña nueva</b> para el resultado.</li>
 </ol>
-<p><b>Stop</b> detiene el servidor. Si un servidor necesita ajustes, como una clave de API, la ventana los muestra en <b>Setting it up</b>.</p>
+<p><b>Detener</b> detiene el servidor. Si un servidor necesita ajustes, como una clave de API, la ventana los muestra en <b>Configurándolo</b>.</p>
 
 <h2 id="settings">Ajustes y servidores propios</h2>
-<p><b>Zed Extensions &gt; Extension Settings</b> abre <code>extension-settings.json</code>, con el formato de los ajustes de Zed. Su sección <code>context_servers</code> contiene los ajustes de los servidores de las extensiones, y puede añadir servidores propios: cualquier servidor MCP que se ejecute como programa.</p>
+<p><b>Extensiones de Zed &gt; Configuración de extensiones</b> abre <code>extension-settings.json</code>, con el formato de los ajustes de Zed. Su sección <code>context_servers</code> contiene los ajustes de los servidores de las extensiones, y puede añadir servidores propios: cualquier servidor MCP que se ejecute como programa.</p>
 <pre><code>{
   "context_servers": {
     // settings for an extension's server
@@ -30,4 +30,4 @@ description: Inicia los servidores MCP de extensiones de Zed, o los tuyos, desde
   }
 }</code></pre>
 <p><code>command</code> también puede ser un objeto con <code>path</code>, <code>args</code> y <code>env</code>, como en Zed.</p>
-<div class="callout"><p>Los servidores de contexto ejecutan programas en su equipo. En la aplicación web, los que solo necesitan Node.js se ejecutan dentro del navegador. Instala extensiones solo de fuentes en las que confíes.</p></div>
+<div class="callout"><p>Los servidores de contexto ejecutan programas en tu equipo. En la aplicación web, los que solo necesitan Node.js se ejecutan dentro del navegador. NotepadEX <a href="/docs/extensions/zed-extensions/#permissions">pregunta antes de iniciar uno</a> que traiga una extensión. Instala extensiones solo de fuentes en las que confíes.</p></div>

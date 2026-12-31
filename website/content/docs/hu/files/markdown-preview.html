@@ -3,16 +3,26 @@ title: Markdown-előnézet
 seo: Élő Markdown-előnézet a NotepadEX-ben
 description: A Nézet > Markdown Preview gépelés közben a szerkesztő mellett mutatja a megjelenített Markdownt, táblázatokkal és kipipálható feladatlistákkal.
 -->
-<p>A <b>Nézet &gt; Markdown Preview</b> a szerkesztett Markdown-dokumentumot megjelenítve mutatja egy mellette lévő panelen, gépelés közben frissítve, ahogy a Zed és a VS Code is teszi.</p>
+<p>A <b>Nézet &gt; Markdown-előnézet</b> a szerkesztett Markdown-dokumentumot megjelenítve mutatja egy mellette lévő panelen, gépelés közben frissítve, ahogy a Zed és a VS Code is teszi.</p>
 <figure><img src="/docs-img/markdown-preview.webp" alt="Egy feladatlistát és táblázatot tartalmazó Markdown-dokumentum a szerkesztőben, jobb oldalon egy panelen a megjelenített előnézetével"><figcaption>Egy Markdown-dokumentum és élő előnézete.</figcaption></figure>
 
 <h2>Az előnézet megjelenítése</h2>
 <ol class="steps" data-howto="Markdown-dokumentum előnézete a NotepadEX-ben">
 <li>Nyisson meg egy Markdown-fájlt (<code>.md</code>).</li>
-<li>Válassza a <b>Nézet &gt; Markdown Preview</b> parancsot, vagy futtassa a <b>View: Markdown Preview</b> parancsot a <a href="/docs/customize/title-bar-and-palette/">parancspalettáról</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Válassza a <b>Nézet &gt; Markdown-előnézet</b> parancsot, vagy futtassa a <b>Nézet: Markdown-előnézet</b> parancsot a <a href="/docs/customize/title-bar-and-palette/">parancspalettáról</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Az előnézet mindig az éppen aktív Markdown-dokumentumot követi. A bezárásához válassza ismét a parancsot.</li>
 </ol>
-<p>Az előnézet megjeleníti a címsorokat, listákat, táblázatokat, feladatlistákat, kódblokkokat, idézeteket és hivatkozásokat. Egy fájl a kiterjesztése alapján számít Markdownnak, vagy ha a nyelvét Markdownra állítja.</p>
+<p>Az előnézet címsorokat, listákat, táblázatokat, feladatlistákat, kódblokkokat, idézeteket és hivatkozásokat jelenít meg. Azt is mutatja, amit az <a href="/docs/notes/live-markdown/">élő Markdown-szerkesztés</a> tesz: a kiemelő blokkokat, például <code>&gt; [!warning] Title</code>, a színükben, a(z) <code>==highlighted==</code> szöveget, a(z) <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> és <code>&lt;kbd&gt;</code> elemeket, a(z) <code>#tags</code> címkéket és a(z) <code>[[note links]]</code> hivatkozásokat, amelyek rájuk kattintva megnyitják a jegyzetet. Egy fájl a kiterjesztése alapján számít Markdownnak, vagy ha a nyelvét Markdownra állítja.</p>
+
+<h2 id="web-pictures">Képek a webről és hálózati szerverekről</h2>
+<p>A webes kép elárulja a webhelyének, hogy megnyitotta a dokumentumot. A hálózati szerveren lévő (<code>\\server\share</code>) arra késztetheti a Windowst, hogy elküldje neki a bejelentkezési adatait. Ezért egyik sem töltődik be magától. Helyette az ablak alján egy sáv nevezi meg a webhelyeket és szervereket:</p>
+<ul>
+<li>A(z) <b>Megjelenítés</b> betölti ezeknek a webhelyeknek a webes képeit a NotepadEX bezárásáig.</li>
+<li>A(z) <b>Megjelenítés mindig</b> ettől kezdve minden webes képet betölt. A visszaállításhoz kapcsolja ki a(z) <b>Gépház &gt; Felhő és hivatkozások</b> pontban a(z) <b>Webes képek megjelenítése kérdés nélkül</b> beállítást.</li>
+<li>Hálózati szerver esetén a(z) <b>Megjelenítés...</b> előbb a <a href="/docs/files/sessions-and-backup/#network-paths">Hálózati útvonal figyelmeztetéssel</a> kérdez rá.</li>
+<li>A(z) <b>Most nem</b> a NotepadEX bezárásáig elrejti a sávot ezeknél a webhelyeknél vagy szervereknél.</li>
+</ul>
+<p>A gépén lévő fájlok képei a korábbiak szerint jelennek meg, ahogy azok is, amelyek azon a szerveren vannak, ahonnan a dokumentumot megnyitotta. Ugyanez igaz az <a href="/docs/notes/live-markdown/">élő Markdown-szerkesztésre</a>, a jegyzetek felvételeire, a vásznakra, diagramokra, pull requestekre, issue-kra és az MI-válaszokra. Az export kihagyja, amit nem engedélyezett, és felsorolja.</p>
 
 <h2>Feladatlisták kipipálása az előnézetben</h2>
 <p>A feladatlisták négyzetei (<code>- [ ] item</code>) az előnézetben is kipipálhatók, és a dokumentum követi a változást: a szövegben a <code>[ ]</code> helyére <code>[x]</code> kerül, egyetlen visszavonható lépésként.</p>

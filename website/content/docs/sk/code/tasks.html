@@ -9,17 +9,17 @@ description: Spúšťajte v NotepadEX zostavenia, testy a skripty ako úlohy, so
 
 <h2>Spustenie úlohy</h2>
 <ul>
-<li><b>Spustiť &gt; Run Task</b>, alebo <code>!</code> v palete príkazov, vypíše úlohy, naposledy spustenú ako prvú. Vyberte jednu a stlačte <kbd>Enter</kbd>.</li>
-<li><b>Spustiť &gt; Rerun Last Task</b> znova spustí poslednú.</li>
-<li><b>Spustiť &gt; Stop Task</b> zastaví bežiacu.</li>
+<li><b>Spustiť &gt; Spustiť úlohu</b>, alebo <code>!</code> v palete príkazov, vypíše úlohy, naposledy spustenú ako prvú. Vyberte jednu a stlačte <kbd>Enter</kbd>.</li>
+<li><b>Spustiť &gt; Znova spustiť poslednú úlohu</b> znova spustí poslednú.</li>
+<li><b>Spustiť &gt; Zastaviť úlohu</b> zastaví bežiacu.</li>
 </ul>
-<p>Výstup úlohy sa objaví v paneli <a href="/docs/code/terminal/">terminálu</a>, označený ▶ počas behu, ✓ po úspechu a ✗ po neúspechu.</p>
+<p>Výstup úlohy sa zobrazí v paneli <a href="/docs/code/terminal/">terminálu</a>, počas behu označený ▶, po úspechu ✓ a po zlyhaní ✗. <b>(restricted)</b> vedľa názvu znamená, že beží v <a href="/docs/files/workspace-and-projects/#restricted-mode">obmedzenom režime</a>, ako v priečinku, ktorému ste nedôverovali.</p>
 
 <h2>Chyby v editore</h2>
-<p>Keď úloha vypíše chybu so súborom a riadkom, NotepadEX ju v tom súbore podčiarkne: chyby červenou, upozornenia žltou. Podržte na nej ukazovateľ a zobrazí sa správa. <b>Doplnky &gt; Language Server &gt; Show Problems</b> ich vypíše pre všetky súbory spolu s tým, čo hlásia jazykové servery, a stavový riadok ich počíta.</p>
+<p>Keď úloha vypíše chybu so súborom a riadkom, NotepadEX ju v tom súbore podčiarkne: chyby červenou, upozornenia žltou. Podržte na nej ukazovateľ a zobrazí sa správa. <b>Doplnky &gt; Jazykový server &gt; Zobraziť problémy</b> ich vypíše pre všetky súbory spolu s tým, čo hlásia jazykové servery, a stavový riadok ich počíta.</p>
 <ul>
 <li>Podoby chýb bežných nástrojov sú známe: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP a ďalšie.</li>
-<li>Podčiarknutie sa posúva s textom. Zmizne, keď upravíte, čo označuje, keď sa úloha spustí znova, alebo príkazom <b>Spustiť &gt; Clear Build Errors</b>.</li>
+<li>Podčiarknutie sa posúva s textom. Zmizne, keď upravíte, čo označuje, keď sa úloha spustí znova, alebo príkazom <b>Spustiť &gt; Vymazať chyby zostavenia</b>.</li>
 <li>Ak jazykový server hlási v riadku rovnaký druh problému, zobrazí sa jeho správa.</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: Spúšťajte v NotepadEX zostavenia, testy a skripty ako úlohy, so
 </ul>
 
 <h2>Spustiteľné bloky: ▶ na okraji</h2>
-<p>NotepadEX nájde v kóde testy, funkcie <code>main</code> a skripty z <code>package.json</code> a umiestni vedľa nich na okraj ▶. Kliknite naň, alebo použite <b>Spustiť &gt; Run Runnable at Caret</b>, a spustíte práve ten jeden test alebo program.</p>
+<p>NotepadEX nájde v kóde testy, funkcie <code>main</code> a skripty z <code>package.json</code> a umiestni vedľa nich na okraj ▶. Kliknite naň, alebo použite <b>Spustiť &gt; Spustiť spustiteľné na mieste kurzora</b>, a spustíte práve ten jeden test alebo program.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Súbor v Ruste so značkami prehrávania na okraji pri main a dvoch testoch a terminál pod ním s výstupom cargo test pre jeden test"><figcaption>Spustenie jedného testu v Ruste cez ▶ vedľa neho.</figcaption></figure>
 
 <h2>Vstavané úlohy</h2>
@@ -78,7 +78,7 @@ description: Spúšťajte v NotepadEX zostavenia, testy a skripty ako úlohy, so
 <p>Rozšírenie, ktoré pridáva jazyk, môže preň priniesť úlohy v súbore <code>languages/&lt;name&gt;/tasks.json</code> vo formáte Zedu. Zobrazia sa pri dokumentoch v tomto jazyku, kým je rozšírenie zapnuté.</p>
 
 <h2>Úlohy vo webovej aplikácii</h2>
-<p>Webová aplikácia spúšťa JavaScript v prehliadači, v pracovnom vlákne na pozadí. Jednorazový príkaz sa spustí ako JavaScript a úloha, ktorá spúšťa <code>node</code>, <code>deno</code>, <code>bun</code> s otvoreným dokumentom, spustí tento dokument. Výstup sa zobrazí na vlastnej karte a <b>Spustiť &gt; Stop Task</b> ho zastaví. Prehliadač nemá priečinky projektu, preto úlohy pochádzajú z otvorených dokumentov s názvom <code>tasks.json</code>; <b>Spustiť &gt; Edit Project Tasks</b> taký vytvorí.</p>
+<p>Webová aplikácia spúšťa JavaScript v prehliadači v pozaďovom workeri. Jednorazový príkaz beží ako JavaScript a úloha, ktorá na otvorenom dokumente spúšťa <code>node</code>, <code>deno</code> alebo <code>bun</code>, spustí daný dokument. Výstup sa zobrazí vo vlastnej karte a <b>Spustiť &gt; Zastaviť úlohu</b> ho zastaví. Úlohy pochádzajú z otvorených dokumentov s názvom <code>tasks.json</code>; <b>Spustiť &gt; Edit Project Tasks</b> taký vytvorí.</p>
 
 <h2>Klasická ponuka Spustiť</h2>
 <p><b>Spustiť &gt; Spustiť</b> (<kbd>F5</kbd>) je tá z Notepad++: napíšte príkaz s premennými ako <code>$(FULL_CURRENT_PATH)</code> a spustite ho, alebo ho <b>Uložte</b> pod názvom a so skratkou do dolnej časti ponuky Spustiť. Tieto príkazy spustia program a nezobrazia jeho výstup; úlohy áno.</p>

@@ -1,0 +1,27 @@
+<!--
+title: Font
+seo: Font, ligatur, dan font cadangan
+description: Pilih font editor di NotepadEX, nyalakan ligatur dan fitur OpenType, atur font cadangan untuk aksara lain, dan tampilkan emoji berwarna.
+-->
+<p><b>Pengaturan &gt; Preferensi &gt; Fon</b> mengatur font editor, dengan pratinjau mode terang dan gelap di sampingnya. Di aplikasi web, browser yang memilih font.</p>
+<figure><img src="/docs-img/prefs-fonts.webp" alt="Halaman Fonts di Preferensi: font editor, ligatur dan fitur OpenType, font cadangan, dan cara teks digambar"><figcaption>Pengaturan &gt; Preferensi &gt; Fonts.</figcaption></figure>
+
+<h2>Font editor</h2>
+<p>Tema punya font sendiri, diatur di <b>Pengaturan &gt; Konfigurator Gaya</b> seperti di Notepad++; lihat <a href="/docs/customize/dark-mode-and-styles/">Mode gelap dan gaya</a>. Halaman menampilkan font itu sampai Anda mengubah font, ukuran, tebal, miring, atau garis bawah di sini: itu mencentang <b>Gunakan fon ini dengan setiap tema</b>. Hapus centangnya untuk kembali ke font tema. Ketebalan, tinggi baris, dan jarak antarhuruf selalu berlaku.</p>
+
+<h2>Memilih font</h2>
+<p>Daftar menampilkan setiap font terpasang dengan hurufnya sendiri. Ketik untuk mencarinya menurut nama, atau klik <b>Sans Serif</b>, <b>Serif</b>, <b>Monospasi</b>, atau jenis lain untuk hanya melihat itu. Font di bawah penunjuk atau tombol panah dipratinjau di bawah daftar, dalam teks yang bisa Anda ubah; Enter atau klik memilihnya. Font yang Anda pasang saat NotepadEX terbuka muncul saat daftar dibuka berikutnya. Daftar font lain, seperti <b>Umum &gt; Dialog Font</b> dan milik Konfigurator Gaya, bekerja dengan cara yang sama.</p>
+
+<h2>Ligatur dan fitur OpenType</h2>
+<ul>
+<li><b>Draw ligatures</b> menyambung karakter seperti <code>=&gt;</code> dan <code>!=</code> bila font memilikinya, seperti Fira Code dan Cascadia Code. <b>Tampilkan karakter satu per satu saat kursor berada pada ligatur</b> menguraikannya saat Anda menyuntingnya.</li>
+<li><b>Fitur</b> menerima nama fitur OpenType, seperti <code>ss01</code>, <code>zero</code>, <code>cv05=2</code>, atau <code>-calt</code>. Font menentukan mana yang ada.</li>
+</ul>
+
+<h2>Font cadangan</h2>
+<p>Karakter yang tidak dimiliki font editor diambil dari font pertama di daftar ini yang memilikinya. Pisahkan nama dengan koma, misalnya <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Terpasang</b> mendaftar font di komputer ini.</p>
+
+<h2>Perenderan</h2>
+<p>Emoji bisa ditampilkan berwarna, dan teks bisa digambar lebih tajam: huruf dan kolomnya lalu berada pada piksel utuh layar.</p>
+<p><b>Preferensi &gt; Pengeditan &gt; Fon halus</b> menentukan cara tepi huruf editor digambar. <b>Aktif</b> memakai gradasi antara teks dan latar (anti-aliasing). <b>Nonaktif</b> tidak memakainya: setiap piksel menyala atau mati. <b>Baku (Sistem)</b> mengikuti pengaturan Windows, dan sama dengan <b>Aktif</b> di sistem lain. Di <code>settings.json</code> namanya <code>smooth_font</code>: <code>system</code>, <code>disabled</code>, atau <code>enabled</code>.</p>
+<p>Pengaturan yang sama adalah <code>buffer_font_features</code> dan <code>buffer_font_fallbacks</code> di <a href="/docs/customize/settings-json/">settings.json</a>.</p>

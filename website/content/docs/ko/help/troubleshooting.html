@@ -15,10 +15,36 @@ description: 자주 생기는 NotepadEX 문제의 해결 방법: 첫 실행, 창
 
 <h2 id="window">창이 나타나지 않거나 이상하게 보일 때</h2>
 <ul>
-<li>NotepadEX는 OpenGL로 화면을 그립니다. 그래픽 드라이버가 제대로 동작하지 않는 컴퓨터나 가상 머신이라면 먼저 드라이버를 업데이트하세요.</li>
+<li id="graphics">NotepadEX는 OpenGL로 그립니다. 원격 데스크톱, 가상 머신, 오래된 드라이버처럼 Windows에 동작하는 OpenGL 드라이버가 없으면 DirectX 12를 대신 쓰며, 필요하면 그래픽 카드 없이 씁니다. <b>? &gt; 디버그 정보</b> 메뉴의 <b>그래픽</b> 뒤에 무엇을 쓰는지 표시됩니다.</li>
+<li>Windows에서 창이 열리지만 이상하게 보이면 NotepadEX를 닫고 <code>notepadex -graphics=directx</code> 옵션으로, 또는 그래픽 카드 없이 그리는(더 느림) <code>notepadex -graphics=software</code> 옵션으로 시작하세요. 항상 다른 방식이나 그래픽 카드로 그리려면(Linux 포함) <a href="/docs/customize/preferences/#graphics">환경설정 &gt; Graphics</a>에서 고르세요. 선택한 방식이 동작하지 않으면 자동으로 돌아갑니다.</li>
+<li id="rendering-mode">Windows에서 글자가 이상하거나 너무 가늘면 <b>환경설정 &gt; 기타</b>의 다른 <b>렌더링 모드</b>를 시도하세요: GDI, DirectWrite, 또는 Windows의 ClearType 대비 설정을 따르는 GDI DC에 DirectWrite 그리기. 바로 바뀝니다. 모드마다 글자를 다르게 그리며 열과 합자는 같습니다.</li>
+<li>창을 그릴 수 없다는 메시지가 나오면 그래픽 카드나 가상 머신의 드라이버를 업데이트하세요. 메시지에 시도한 것이 나열됩니다.</li>
+<li>그래픽 드라이버 때문에 NotepadEX가 시작하다 닫히면 <a href="#safe-start">안전 모드로 시작</a>하세요. Windows에서 안전 시작은 OpenGL 대신 DirectX로 그립니다.</li>
 <li>모니터를 바꾼 뒤 NotepadEX가 화면 밖에서 열린다면 <code>notepadex -x0 -y0</code>으로 시작해 왼쪽 위에 놓으세요.</li>
-<li>제목 표시줄이 데스크톱과 어울리지 않으면 <a href="/docs/customize/title-bar-and-palette/">환경설정 &gt; Title Bar</a>에서 <b>Use the system's title bar</b>를 체크하세요.</li>
+<li>제목 표시줄이 데스크톱과 어울리지 않으면 <a href="/docs/customize/title-bar-and-palette/">환경설정 &gt; Title Bar</a>에서 <b>시스템 제목 표시줄 사용</b>를 체크하세요.</li>
 </ul>
+
+<h2 id="safe-start">NotepadEX가 시작하자마자 닫히거나 멈춤</h2>
+<p>다시 여세요. NotepadEX가 처음 20초 안에 충돌했거나 강제 종료할 때까지 멈췄으면 이번에는 어떻게 시작할지 묻습니다.</p>
+<ul>
+<li><b>안전하게 시작</b> 버튼은 플러그인, 시작 스크립트, Zed 확장, 지난 세션을 제외합니다. 아무것도 삭제하지 않습니다. 세션과 저장하지 않은 텍스트는 다음 정상 시작에 열립니다. 안전 시작은 자체 세션이 없으므로 거기서 쓴 것은 저장하세요. <b>안전 시작</b> 창의 <b>정상적으로 다시 시작</b> 버튼은 안전 모드를 끝냅니다.</li>
+<li><b>Return to</b> 이전 버전 버튼은 NotepadEX가 업데이트되었고 새 버전이 아직 정상 시작하지 못했을 때 나타납니다. <a href="/docs/getting-started/updating/#return">업데이트</a>를 참고하세요.</li>
+<li><b>정상적으로 시작</b> 버튼은 모든 것을 켜고 다시 시도합니다.</li>
+</ul>
+<p>Windows에서는 버튼 이름이 <b>예</b>, <b>아니오</b>, <b>확인</b>, <b>취소</b>이며 텍스트가 각 버튼의 일을 알려 줍니다. 언제든 안전하게 시작하려면 <code>notepadex -safeStart</code> 명령을 실행하세요.</p>
+
+<h2 id="slow-start">NotepadEX가 느리게 시작함</h2>
+<p><b>? &gt; 디버그 정보</b> 메뉴의 <b>시작</b> 뒤에 이번 시작에 걸린 시간과 가장 긴 세 단계가 표시됩니다. 최근 20번의 시작은 이 컴퓨터의 설정 폴더 <code>starts.log</code> 파일에 있어 나중에 느린 시작을 찾아볼 수 있습니다. 파일에는 단계와 시간만 있고 파일 이름은 없습니다. Windows에서 첫 줄은 NotepadEX 코드가 시작하기 전 시간으로, Windows와 백신 프로그램이 쓴 시간입니다.</p>
+<p><a href="{{newissue}}">느린 시작을 신고</a>할 때는 그 파일을 첨부하세요.</p>
+
+<h2 id="freeze">NotepadEX가 멈추거나 일부가 실패함</h2>
+<p>NotepadEX의 일부가 실패하거나 창이 1초 넘게 응답하지 않으면 컴퓨터에 보고서를 씁니다. <b>? &gt; 충돌 보고서...</b> 메뉴에 나열됩니다.</p>
+<ul>
+<li><b>보고서 표시</b> 버튼은 하나를 엽니다. 멈춤 보고서는 프로그램의 어디에서 멈췄고 무엇이 얼마나 실행 중이었는지 알려 줍니다. 문서의 이름이나 내용은 없습니다.</li>
+<li><b>GitHub에 보고...</b> 버튼은 브라우저에 새 이슈를, 첨부할 보고서가 있는 폴더를 엽니다. NotepadEX는 보고서를 직접 보내지 않습니다.</li>
+<li><b>이 충돌 집계</b>는 문제가 발생했다는 사실을 개발자에게 알립니다. 한 번 누르면 버전, 시스템, 실패한 함수가 notepadex.com으로 전송되며 그 외에는 아무것도 보내지 않습니다. 창에 해당 줄이 먼저 표시됩니다.</li>
+</ul>
+<p>멈춘 NotepadEX를 강제 종료했으면 다음 시작에 보고서가 보이고 <a href="/docs/files/sessions-and-backup/#snapshot">저장하지 않은 문서</a>가 돌아옵니다. 웹 앱은 보고서를 쓰지 않습니다.</p>
 
 <h2 id="reset">깨끗한 설정으로 시작하기</h2>
 <p>어떤 설정이 문제를 일으키는지 알아보려면, 내 설정은 건드리지 않고 빈 설정 폴더로 한 번 시작해 보세요.</p>
@@ -28,16 +54,17 @@ description: 자주 생기는 NotepadEX 문제의 해결 방법: 첫 실행, 창
 <h2 id="plugins">플러그인이나 확장이 이상하게 동작할 때</h2>
 <ul>
 <li><code>notepadex -noPlugin</code>으로 시작하면 Notepad++ 플러그인 없이 시작합니다.</li>
-<li><b>Zed Extensions &gt; Zed Extensions Manager</b>에서 확장을 하나씩 사용 중지해 보세요.</li>
+<li>Notepad++ 플러그인에 빠진 것이 있으면 <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">NotepadEX 안에서 실행</a>하게 하세요.</li>
+<li><b>Zed 확장 기능 &gt; Zed 확장 기능 관리자</b>에서 확장을 하나씩 사용 중지해 보세요.</li>
 </ul>
 
 <h2 id="lsp">자동 완성이나 오류가 표시되지 않을 때</h2>
-<p>그 언어의 <a href="/docs/code/language-servers/">언어 서버</a>가 설치되어 있어야 합니다. 언어 서버가 없으면 상태 표시줄에 알려 줍니다. <b>플러그인 &gt; Language Server &gt; Install for This Language</b>(명령 팔레트에도 있음)를 고르거나, 직접 설치하고 <code>lsp.json</code>(<b>플러그인 &gt; Language Server &gt; Settings (lsp.json)</b>)에 경로를 지정하세요.</p>
+<p>그 언어의 <a href="/docs/code/language-servers/">언어 서버</a>가 설치되어 있어야 합니다. 언어 서버가 없으면 상태 표시줄에 알려 줍니다. <b>플러그인 &gt; 언어 서버 &gt; 이 언어용으로 설치</b>(명령 팔레트에도 있음)를 고르거나, 직접 설치하고 <code>lsp.json</code>(<b>플러그인 &gt; 언어 서버 &gt; 설정 (lsp.json)</b>)에 경로를 지정하세요.</p>
 
 <h2 id="unsaved">NotepadEX를 닫았더니 텍스트가 사라졌을 때</h2>
 <ul>
 <li><a href="/docs/files/sessions-and-backup/#snapshot">세션 스냅샷</a>이 켜져 있으면(기본값) 저장하지 않은 문서는 다음에 시작할 때 돌아옵니다. <code>-nosession</code> 없이 NotepadEX를 평소대로 시작하세요.</li>
-<li>저장한 파일이라면 <a href="/docs/files/local-history/">파일 &gt; Local History</a>에 이전 저장본이 남아 있습니다.</li>
+<li>저장된 파일은 폴더가 <a href="/docs/files/local-history/">git에</a> 있으면 이전 커밋으로 돌아가세요.</li>
 <li>웹 앱에서는 텍스트가 사이트의 브라우저 저장소에 있습니다. 같은 브라우저와 프로필을 써야 하며, 사이트 데이터를 지우지 않아야 합니다.</li>
 </ul>
 
@@ -46,7 +73,7 @@ description: 자주 생기는 NotepadEX 문제의 해결 방법: 첫 실행, 창
 
 <h2 id="sync">Dropbox 동기화가 멈췄을 때</h2>
 <ul>
-<li><b>설정 &gt; Dropbox Sync...</b>를 열면 오류가 표시됩니다. <b>Sync now</b>를 누르면 곧바로 다시 시도합니다.</li>
+<li><b>설정 &gt; 클라우드 동기화...</b> 메뉴를 여세요. 오류가 표시됩니다. <b>지금 동기화</b> 버튼은 바로 다시 시도합니다.</li>
 <li>Dropbox가 연결을 허용하지 않으면 <a href="/docs/sync/own-dropbox-app/">내 Dropbox 앱을 쓰세요</a>.</li>
 <li><b>(conflicted copy)</b>라는 이름의 탭은 문서가 두 기기에서 동시에 편집되었다는 뜻입니다. <a href="/docs/sync/dropbox-sync/#conflicts">두 기기에서의 편집</a>을 참고하세요.</li>
 </ul>

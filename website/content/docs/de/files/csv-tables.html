@@ -1,0 +1,87 @@
+<!--
+title: CSV- und Markdown-Tabellen
+seo: CSV als Tabelle, Markdown-Tabellen
+description: CSV-, TSV- und Excel-Dateien als Tabelle mit Formeln, Filtern, Diagrammen und Pivottabellen bearbeiten und Markdown-Tabellen beim Tippen formatieren.
+-->
+<h2>CSV-Dateien als Tabelle</h2>
+<p><b>Ansicht &gt; CSV-Tabellenansicht</b> zeigt die aktive CSV- oder TSV-Datei als Tabellenblatt, im Tab der Datei. Jeder Tab behält seine Wahl, auch nach einem Neustart. <b>Als Text öffnen</b> oder derselbe Befehl erneut führt zum Text zurück, mit dem Cursor in der markierten Zelle. Eine Änderung in der Tabelle ist ein Rückgängig-Schritt des Dokuments. Nur geänderte Felder werden geschrieben; der Rest der Datei bleibt, wie er ist.</p>
+<figure><img src="/docs-img/csv-table.webp" alt="CSV Table View mit einer Liste von Reisen im Tab der Datei, ein markierter Zellenblock und darunter Summe und Mittelwert"><figcaption>Eine CSV-Datei als Tabellenblatt, im eigenen Tab.</figcaption></figure>
+<ul>
+<li>Die Pfeilschaltflächen neben dem Buchstaben einer Spalte sortieren nach ihr: aufsteigend, absteigend und zurück wie in der Datei. Die Datei behält ihre Reihenfolge, bis Sie auf <b>Sortierung auf Datei anwenden</b> klicken.</li>
+<li><b>Filter</b> zeigt nur die Zeilen mit dem eingegebenen Text. Um <a href="#filters">eine Spalte</a> zu filtern, verwenden Sie den Trichter neben ihrem Buchstaben.</li>
+<li>Das <b>Trennzeichen</b> wird selbst erkannt. Wählen Sie Komma, Semikolon, Tabulator oder senkrechten Strich, wenn die Vermutung falsch ist, und haken Sie <b>Erste Zeile ist Überschrift</b> an, wenn es zutrifft: Die Kopfzeile bleibt dann sichtbar.</li>
+<li>Ziehen Sie den Rand eines Spaltenbuchstabens, um die Breite zu ändern, oder doppelklicken Sie darauf, um sie an den Text anzupassen.</li>
+<li>Ziehen Sie die Bildlaufleisten rechts und unten, um zu jeder Zeile und Spalte zu gelangen. Spaltenbuchstaben, Kopfzeile und Zeilennummern bleiben sichtbar.</li>
+<li><b>Suchen &gt; Suchen</b> durchsucht die Datei und markiert die Zelle mit dem Fund.</li>
+<li>Um Text und Tabelle nebeneinander zu sehen, klicken Sie mit rechts auf den Tab und wählen <b>In zweite Ansicht duplizieren</b>: Eine Ansicht kann die Tabelle zeigen, die andere den Text.</li>
+</ul>
+
+<h3 id="cells">Markieren und tippen</h3>
+<ul>
+<li>Ziehen Sie über Zellen oder halten Sie <kbd>Shift</kbd> bei Klick oder Pfeiltaste gedrückt, um einen Block zu markieren. Zeilennummer und Spaltenbuchstabe markieren alles darin.</li>
+<li>Tippen ersetzt eine Zelle. <kbd>F2</kbd> oder ein Doppelklick bearbeitet ihren Text, ebenso das Feld über der Tabelle. <kbd>Enter</kbd> geht nach unten, <kbd>Tab</kbd> nach rechts, und <kbd>Esc</kbd> lässt die Zelle, wie sie war.</li>
+<li><kbd>Ctrl</kbd> mit einer Pfeiltaste springt ans Ende der gefüllten Zellen. <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd> und <kbd>Page Down</kbd> funktionieren wie in anderen Tabellenprogrammen, und <kbd>Ctrl+Space</kbd> und <kbd>Shift+Space</kbd> markieren Spalten und Zeilen.</li>
+<li>Die mit <b>+</b> markierte Zeile und Spalte sind leer: Tippen Sie dort, um eine hinzuzufügen.</li>
+</ul>
+
+<h3 id="blocks">Kopieren, einfügen und ausfüllen</h3>
+<ul>
+<li>Schneiden, kopieren und fügen Sie Zellenblöcke ein, auch aus und nach Excel, LibreOffice und Google Sheets. Die Tabelle wächst, wenn ein Block mehr Platz braucht.</li>
+<li>Fügen Sie einen Wert in eine größere Auswahl ein, um sie ganz zu füllen. <kbd>Ctrl+D</kbd> wiederholt die erste markierte Zeile in den darunter, und <kbd>Del</kbd> leert die Zellen.</li>
+</ul>
+
+<h3 id="rows-and-columns">Zeilen und Spalten</h3>
+<p>Die Schaltflächen <b>Einfügen</b> und <b>Löschen</b> und das Rechtsklickmenü fügen so viele Zeilen oder Spalten hinzu oder löschen so viele, wie markiert sind. Formeln folgen den Zellen, auf die sie verweisen.</p>
+
+<h3 id="formulas">Summen und Formeln</h3>
+<p>Die Zeile unter der Tabelle zeigt Summe, Mittelwert, kleinsten, größten Wert und Anzahl der markierten Zellen. <b>Σ Sum</b> schreibt eine solche Summe unter die markierten Zellen oder, bei einer einzelnen Zelle, unter die ganze Spalte.</p>
+<p>Eine Zelle, die mit <code>=</code> beginnt, ist eine Formel: <code>=B2*C2</code>, <code>=SUM(D2:D20)</code>, <code>=IF(C2&gt;10,"many","few")</code>. Die Datei behält die Formel, die Excel und LibreOffice beim Öffnen ebenfalls berechnen, und die Tabelle zeigt das Ergebnis. Während Sie eine Formel tippen, klicken oder ziehen Sie über Zellen, um sie einzusetzen. <code>$</code> hält einen Bezug beim Kopieren der Formel fest, wie in <code>$B$1</code>.</p>
+<ul>
+<li>Zahlen: <code>SUM</code>, <code>AVERAGE</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>PRODUCT</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>COUNTBLANK</code>, <code>SUMIF</code>, <code>COUNTIF</code>, <code>AVERAGEIF</code>, <code>ROUND</code>, <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>TRUNC</code>, <code>INT</code>, <code>ABS</code>, <code>SQRT</code>, <code>POWER</code>, <code>MOD</code></li>
+<li>Bedingungen: <code>IF</code>, <code>IFERROR</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code></li>
+<li>Text: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code> und <code>&amp;</code> zum Verbinden von Texten</li>
+</ul>
+<p>In einer Datei mit Dezimalkomma, etwa <code>2,5</code>, verwenden auch Formeln es, mit Semikolons zwischen den Argumenten: <code>=ROUND(A2*1,2;1)</code>.</p>
+<p>Für ein Programm, das keine Formeln lesen kann, markieren Sie die Zellen und wählen im Rechtsklickmenü <b>Formeln durch Ergebnisse ersetzen</b>.</p>
+
+<h2 id="filters">Nach Spalte filtern</h2>
+<p>Der Trichter neben dem Buchstaben einer Spalte öffnet den Filter dieser Spalte. Wählen Sie eine Bedingung, etwa <b>Enthält</b>, <b>Ist größer als</b> oder <b>Ist zwischen</b>, oder entfernen Sie die Haken bei Werten, die Sie nicht sehen wollen. Eine Suche findet einen Wert in einer langen Liste, und die Zahl daneben sagt, wie viele Zeilen ihn haben.</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="Der Filter der Spalte Region, mit dem Wert East ohne Haken und den drei anderen Regionen angehakt"><figcaption>Zeilen der Region East sind ausgeblendet.</figcaption></figure>
+<p>Eine Zeile wird angezeigt, wenn sie die Filter aller Spalten passiert. Ein farbiger Trichter ist ein aktiver Filter, und <b>Filter löschen</b> entfernt alle. Filter blenden Zeilen nur in der Tabelle aus: Die Datei behält jede Zeile.</p>
+
+<h2 id="pivot-tables">Pivottabellen</h2>
+<p><b>Pivot-Tabelle</b> oben in der Tabelle gruppiert die Zeilen nach den Werten einer Spalte und rechnet eine andere zusammen. Wählen Sie, was die <b>Zeilen</b> bildet, was die <b>Spalten</b>, falls Sie welche möchten, und was unter <b>Werte</b> berechnet werden soll: Summe, Anzahl, Mittelwert, kleinster, größter Wert oder Anzahl verschiedener Werte. Daten wie <code>2026-12-24</code> lassen sich nach Monat, Quartal oder Jahr gruppieren.</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="Eine Pivottabelle mit den verkauften Stückzahlen je Region, einer Spalte je Produkt und Summen"><figcaption>Verkaufte Stückzahlen nach Region und Produkt.</figcaption></figure>
+<p>Sie zählt nur die Zeilen, die die Filter durchlassen, und folgt jeder Änderung der Tabelle. <b>Kopieren</b> legt sie in die Zwischenablage, <b>Als CSV öffnen</b> öffnet sie in einem neuen Tab, und <b>Als Diagramm</b> zeichnet sie.</p>
+
+<h2 id="charts">Diagramme</h2>
+<p><b>Diagramm</b> zeichnet die angezeigten Zeilen als Säulen-, Balken-, Linien-, Flächen-, Kreis- oder Punktdiagramm. Wählen Sie die Spalte, die die Gruppen benennt, und eine oder mehrere Spalten mit den Werten. Haben mehrere Zeilen denselben Namen, addiert, zählt oder mittelt <b>Gleicher Name</b> sie. Zeigen Sie auf einen Teil des Diagramms, um seine Zahlen zu lesen.</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="Ein Diagramm mit einer gestapelten Säule je Region, einer Farbe je Produkt und den Zahlen einer Region neben dem Mauszeiger"><figcaption>Ein Diagramm der Pivottabelle.</figcaption></figure>
+<p><b>Bild kopieren</b>, <b>Als PNG speichern</b> und <b>Als SVG speichern</b> liefern das Diagramm auf weißem Hintergrund, für ein Dokument oder eine Folie. NotepadEX merkt sich Diagramm und Pivottabelle jeder Datei.</p>
+
+<h2 id="excel">Excel-Dateien</h2>
+<p>Öffnen Sie eine <code>.xlsx</code>- oder <code>.xlsm</code>-Arbeitsmappe wie jede andere Datei. Ihr Tab zeigt eines der Blätter als Tabelle, und <b>Blatt</b> führt zu den anderen. Ändern Sie Zellen, Zeilen und Spalten wie in einer CSV-Datei und speichern Sie mit <kbd>Ctrl+S</kbd>. Nur die geänderten Zellen werden in die Mappe geschrieben: Formatierung, Diagramme, Makros und die anderen Blätter bleiben.</p>
+<figure><img src="/docs-img/excel.webp" alt="Eine Arbeitsmappe mit einem Budget: das Blatt als Tabelle mit Daten, Beträgen und Prozentwerten"><figcaption>Ein Blatt einer Excel-Arbeitsmappe.</figcaption></figure>
+<ul>
+<li><b>Als Text öffnen</b> zeigt das Blatt als CSV, mit Formeln wie in Excel.</li>
+<li>Ein graues Ergebnis stammt aus Excel: NotepadEX kann diese Formel nicht berechnen und zeigt, was Excel beim Speichern der Datei hatte. Excel berechnet alle Formeln beim Öffnen der Mappe neu.</li>
+<li><b>Als Excel speichern</b> speichert eine Kopie einer CSV-Datei als Arbeitsmappe, <b>Als CSV speichern</b> speichert, was ein Blatt zeigt. <b>Datei &gt; Speichern unter</b> mit der Endung <code>.xlsx</code> oder <code>.csv</code> tut dasselbe und arbeitet mit der neuen Datei weiter.</li>
+</ul>
+<p>Einiges, was Sie wissen sollten, bevor Sie eine Arbeitsmappe ändern:</p>
+<ul>
+<li>Das Einfügen oder Löschen von Zeilen und Spalten verschiebt die Zellen, aber nicht ihre Formatierung, und Formeln auf anderen Blättern folgen nicht.</li>
+<li>Die hier erstellten Diagramme und Pivottabellen werden nicht in die Arbeitsmappe geschrieben.</li>
+<li>Alte <code>.xls</code>-Dateien und Arbeitsmappen mit Passwort lassen sich nicht öffnen.</li>
+<li>In der Web-App speichern Sie, bevor Sie zu einem anderen Blatt wechseln.</li>
+</ul>
+<p>Die Desktop-App liest und ändert Arbeitsmappen in einem <a href="/docs/files/image-and-pdf-viewers/#protection">abgeschotteten Prozess</a>, eine schädliche kann also Ihre anderen Dateien nicht erreichen.</p>
+
+<h2>Markdown-Tabellen</h2>
+<p>Mit dem Cursor in einer Markdown-Tabelle bietet <b>Bearbeiten &gt; Markdown-Tabelle</b> die Befehle zur Bearbeitung:</p>
+<ul>
+<li><b>Tabelle formatieren</b> richtet die Spalten aus.</li>
+<li>Zeilen und Spalten einfügen und löschen und eine Spalte nach links oder rechts verschieben.</li>
+<li>Eine Spalte links, zentriert oder rechts ausrichten.</li>
+<li>Die Zeilen nach der Spalte des Cursors auf- oder absteigend sortieren.</li>
+</ul>
+<p><kbd>Tab</kbd> und <kbd>Shift+Tab</kbd> wechseln zwischen den Zellen. <b>Tabelle einfügen</b> beginnt eine neue, und <b>CSV/TSV-Auswahl in Tabelle umwandeln</b> macht aus den markierten Zeilen eine.</p>

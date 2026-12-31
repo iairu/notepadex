@@ -1,0 +1,64 @@
+<!--
+title: ノートのプロパティとクエリ
+seo: ノートのプロパティ、Dataview クエリ、Bases
+description: NotepadEX で Markdown ノートのフロントマターを項目として編集し、Dataview クエリや Obsidian Bases で、ノートの表、一覧、カードをライブ表示できます。
+-->
+<p>ノートには、ステータス、期限、タグ、評価などの<b>プロパティ</b>を持たせられます。NotepadEX はこれを項目として編集でき、ノート内の<b>クエリ</b>は、プロパティ、タグ、リンク、フォルダーが一致するノートの表、一覧、カードをライブ表示します。ファイルは普通の Markdown のままで、Obsidian の Dataview や Bases 向けのクエリはほとんどそのまま動きます。</p>
+<figure><img src="/docs-img/note-queries.webp" alt="エディターの読書リストのノートと、ステータス別にまとめた本の表があるプレビュー"><figcaption>ノート内のクエリと、Markdown プレビューに表示される表。</figcaption></figure>
+
+<h2 id="properties">プロパティを項目として編集する</h2>
+<p><b>表示 &gt; プロパティ</b> を選びます。パネルには、現在のノートのフロントマター（先頭の 2 つの <code>---</code> 行の間のブロック）が表示されます。</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li><b>プロパティを追加</b> に名前を入力するか、他のノートで使っているものを選びます。フロントマターのないノートには追加されます。</li>
+<li>プロパティの前のボタンで、種類（テキスト、リスト、数値、チェックボックス、日付、日時）の変更、移動、削除ができます。</li>
+<li>欄の横の矢印は、他のノートの値、日付の場合はカレンダーを表示します。</li>
+<li>各変更は元に戻せる 1 ステップで、そのプロパティの行だけが変わります。入れ子の YAML は表示されますが、編集はテキストで行います。</li>
+</ul>
+
+<h2 id="queries">クエリでノートを表示する</h2>
+<p>Markdown ノートに <code>dataview</code> ブロックを入れるか、<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>から <b>ノート: クエリを挿入</b> を実行して、<b>表示 &gt; Markdownプレビュー</b> を開きます。</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li>最初に <code>TABLE</code>、<code>LIST</code>、<code>CARDS</code> と表示するプロパティを書きます。<code>WITHOUT ID</code> はノートの列を省きます。</li>
+<li><code>FROM</code> には、<code>#tag</code>、<code>"folder"</code>、またはそれにリンクするノートを対象にする <code>[[note]]</code> を指定し、<code>AND</code> と <code>OR</code> で結合します。先頭の <code>-</code> はノートを除外します。</li>
+<li><code>WHERE</code>、<code>SORT</code>、<code>GROUP BY</code>、<code>FLATTEN</code>、<code>LIMIT</code> は Dataview と同じく動作します。<code>file.tags</code> などのリストでグループ化すると、ノートは各項目の下に表示されます。</li>
+<li>どのノートにも <code>file.name</code>、<code>file.folder</code>、<code>file.path</code>、<code>file.tags</code>、<code>file.size</code>、<code>file.mtime</code>、<code>file.ctime</code>、<code>file.outlinks</code>、<code>file.inlinks</code> があります。</li>
+</ul>
+<p><code>query</code> ブロックは、タグパネルと同じ検索（<code>#book status:reading</code> など）も受け付け、一覧を表示します。</p>
+<p>対象は、<a href="/docs/files/workspace-and-projects/">エクスプローラー</a>で開いたフォルダーのノートと開いている文書です。結果は入力に追従し、ディスク上の変更は約 10 秒以内に反映されます。Web アプリも、開いたフォルダーを読みます。</p>
+
+<h2 id="edit">結果を操作する</h2>
+<ul>
+<li>ノートをクリックすると開き、タグをクリックすると検索します。</li>
+<li>列名をクリックすると並べ替え、もう一度で逆順、さらにもう一度でクエリ自体の順になります。</li>
+<li>プロパティはダブルクリックで編集し、チェックボックスはチェックします。ノートが開いていればそのタブで変更し、そうでなければ<b>ファイルがすぐに保存されます</b>。</li>
+<li><b>…</b> ボタンは、結果を Markdown の表か CSV としてコピーします。</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p><code>.base</code> ファイルや、ノート内の <code>base</code> ブロックは、Markdown プレビューにビューを表示します。表、一覧、画像付きカードで、フィルター、数式、並べ替え、グループ化も反映します。</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">まだ対応していないもの</h2>
+<p>Dataview の <code>TASK</code> と <code>CALENDAR</code> クエリ、インラインの <code>key:: value</code> 項目、JavaScript クエリ、<code>filter</code> や <code>map</code> など関数を受け取る関数は未対応です。Bases の集計は省かれ、地図ビューは表として表示されます。</p>

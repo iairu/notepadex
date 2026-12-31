@@ -1,0 +1,51 @@
+<!--
+title: Test Explorer
+seo: Tesztek futtatása, hibakeresése és mérése
+description: Listázza, futtassa és hibakeresse egy projekt tesztjeit a NotepadEX-ben: Rust, Python, JavaScript, Go, Java, C#, C++, PHP vagy Ruby, mentéskor is.
+-->
+<p>A(z) <b>Futtatás &gt; Tesztek &gt; Tesztkezelő</b> felsorolja a megnyitott projekt tesztjeit, és a projekt saját eszközével futtatja őket. Semmit nem kell beállítani.</p>
+<figure><img src="/docs-img/test-explorer.webp" alt="A bal oldali Test Explorer egy Rust-projekt három, mind sikeres tesztjével, a kódban a tesztek mellett zöld pipákkal"><figcaption>A Test Explorer, és az eredmények a kód mellett.</figcaption></figure>
+<table>
+<thead><tr><th>Eszköz</th><th>Ami alapján megtalálja</th><th>A lefedettséghez szükséges</th><th>A hibakereséshez szükséges</th></tr></thead>
+<tbody>
+<tr><td><code>cargo test</code></td><td><code>Cargo.toml</code></td><td><code>cargo install cargo-llvm-cov</code></td><td>Semmi: a CodeLLDB az első használatkor töltődik le</td></tr>
+<tr><td>pytest</td><td><code>test_*.py</code> és <code>*_test.py</code></td><td><code>pip install coverage</code></td><td><code>pip install debugpy</code></td></tr>
+<tr><td>Jest</td><td><code>jest</code> a(z) <code>package.json</code> fájlban</td><td>Semmi</td><td>Semmi: a js-debug az első használatkor töltődik le</td></tr>
+<tr><td>Vitest</td><td><code>vitest</code> a(z) <code>package.json</code> fájlban</td><td><code>npm install -D @vitest/coverage-v8</code></td><td>Ugyanaz, mint a Jestnél</td></tr>
+<tr><td><code>go test</code></td><td><code>go.mod</code></td><td>Semmi</td><td>Delve (<code>dlv</code>)</td></tr>
+<tr><td>Maven</td><td><code>pom.xml</code></td><td>Semmi: a JaCoCót a Maven futtatja</td><td>Nem érhető el</td></tr>
+<tr><td>Gradle</td><td><code>build.gradle</code> vagy <code>build.gradle.kts</code></td><td>Semmi: a JaCoCót a Gradle futtatja</td><td>Nem érhető el</td></tr>
+<tr><td><code>dotnet test</code> (xUnit, NUnit, MSTest)</td><td>Egy tesztprojekt <code>.csproj</code> fájlja</td><td><code>dotnet add package coverlet.collector</code>, amely az új tesztprojektekben benne van</td><td>Semmi: a netcoredbg az első használatkor töltődik le. macOS-en fordítsa le, és tegye a(z) <code>PATH</code> útvonalra</td></tr>
+<tr><td>GoogleTest, Catch2 és doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code>, valamint GCC vagy Clang</td><td>Semmi: a CodeLLDB az első használatkor töltődik le</td></tr>
+<tr><td>PHPUnit és Pest</td><td><code>composer.json</code> vagy <code>phpunit.xml</code></td><td>A PCOV vagy Xdebug PHP-bővítmény</td><td>Xdebug: a hibakereső adaptere az első használatkor, a beleegyezése után töltődik le, és Node.js kell hozzá</td></tr>
+<tr><td>RSpec és Minitest</td><td><code>*_spec.rb</code>, <code>*_test.rb</code> és <code>test_*.rb</code></td><td>Semmi</td><td><code>gem install debug</code></td></tr>
+</tbody>
+</table>
+<p>Ha valami hiányzik, a panel jelzi, és egy gombbal lefuttathatja a parancsot a terminálban. Pythonnál a projekt <code>.venv</code> mappáját használja, ha van.</p>
+<p>A Java, C# és C++ előbb lefordul; a(z) <b>Napló</b> lap mutatja, mit mond a fordító. Egy C++-projekt az utolsó build mappájában, vagy itt fordul: <code>build</code>, a lefedettséghez pedig azon belül itt: <code>notepadex-coverage</code>. Ha a buildnek nincs hibakeresési információja, a hibakeresés készít egyet itt: <code>notepadex-debug</code>. A csak a CTest által ismert tesztek az első futás után a CTest alatt szerepelnek.</p>
+
+<h2>Tesztek futtatása</h2>
+<ul>
+<li>A(z) <b>Az összes futtatása</b> mindent futtat, a(z) <b>Sikertelen</b> csak a sikertelen teszteket, a ▶ pedig egy tesztet, csoportot vagy fájlt.</li>
+<li>A szerkesztőben a teszt melletti ▶ ugyanezt teszi, és az eredményévé válik: ✓, ✖ vagy – a kihagyottnál.</li>
+<li>Jelöljön ki egy tesztet az üzenetéhez, a kimenetéhez és a hibás sorra mutató hivatkozáshoz. Az a sor a szerkesztőben is mutatja az üzenetet.</li>
+<li>A futás közben létrejövő tesztek, például paraméterkészletek, <code>test.each</code>, adatkészletek és Go-altesztek, az első futás után a tesztjük alatt jelennek meg.</li>
+</ul>
+<p>Nem megbízhatónak jelölt mappában a tesztek <a href="/docs/files/workspace-and-projects/#restricted-mode">korlátozott módban</a> futnak. A máshol lévő fájlt vagy weboldalt igénylő teszt ott sikertelen, amíg nem engedélyezi.</p>
+
+<h2 id="on-save">Tesztek minden mentéskor</h2>
+<p>Kapcsolja be a(z) <b>Futtatás &gt; Tesztek &gt; Érintett tesztek futtatása mentéskor</b> parancsot, vagy a Test Explorer <b>Mentéskor</b> gombját. Minden fájlmentéskor lefutnak a benne lévő tesztek, valamint azoknak a fájloknak a tesztjei, amelyek közvetlenül vagy más fájlokon keresztül használják. Az eredmények a margón és a panelen jelennek meg. Üzenet csak akkor jön, amikor tesztek kezdenek elbukni vagy ismét sikerülni.</p>
+<p>Hogy mi használ egy fájlt, a kódból olvassa ki: importok Rust, Python, Go, JavaScript és TypeScript esetén, <code>#include</code> C++-ban, valamint osztálynevek Java, C#, PHP és Ruby esetén. A fájlt más módon elérő tesztet, például ha beolvassa, vagy a nevét sztringben tartalmazza, nem találja meg: ezekhez használja a(z) <b>Az összes futtatása</b> gombot. A tesztek futása közbeni újabb mentés az új kóddal indítja újra őket. A saját kezűleg indított tesztek előbb befejeződnek.</p>
+
+<h2>Teszt hibakeresése</h2>
+<p>A bogár gomb, vagy a helyi menü <b>Teszt hibakeresése</b> parancsa a tesztet a <a href="/docs/code/debugger/">hibakeresőben</a> indítja a töréspontjaival. A NotepadEX-ben Javához még nincs hibakereső. A CodeLLDB a GoogleTest egyes osztályainál összeomlik; ha az LLVM <code>lldb-dap</code> programja a(z) <code>PATH</code> útvonalon van, azt használja helyette.</p>
+
+<h2>Lefedettség</h2>
+<p>A(z) <b>Lefedettség</b> gomb lefuttatja a teszteket, és csíkot rajzol a szerkesztő margójára: a zöld sorok lefutottak, a pirosak nem, a sárgák kihagytak egy ágat. A(z) <b>Lefedettség</b> lap a fájlokat sorolja fel. A(z) <b>Futtatás &gt; Tesztek &gt; Lefedettség megjelenítése a margón</b> elrejti a csíkot.</p>
+
+<h2 id="profile">Miért lassú egy teszt</h2>
+<p>A helyi menü <b>Profile Test</b> vagy a(z) <b>Futtatás &gt; Tesztek &gt; A kurzornál lévő teszt profilozása</b> parancsa rögzíti, mivel tölti az időt a teszt, és a szerkesztőben mutatja a lassú sorokat. Lásd: <a href="/docs/code/profiler/">profilozó</a>.</p>
+
+<h2>Távoli mappák, konténerek és WSL</h2>
+<p>SSH-n, <a href="/docs/code/dev-containers/">fejlesztői konténerben</a> vagy <a href="/docs/code/wsl/">WSL</a> mappájában megnyitott mappában a tesztek ott futnak, az ott telepített eszközökkel, és <a href="/docs/code/debugger/#elsewhere">ott hibakereshetők</a> is. A CodeLLDB, js-debug, netcoredbg és a PHP-adapter az első használatkor átmásolódik a szerverre; a debugpy, Delve, Xdebug és a Ruby debug gemje legyen rajta telepítve.</p>
+<p>A webalkalmazásban nincs Test Explorer, mert nem tud programokat indítani.</p>

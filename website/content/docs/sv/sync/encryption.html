@@ -1,0 +1,46 @@
+<!--
+title: Totalsträckskryptering
+seo: Kryptera synkroniserade filer i molnet
+description: Kryptera dokumenten, inställningarna och mapparna NotepadEX synkroniserar med ett lösenord bara du känner, så att molntjänsten inte kan läsa dem.
+-->
+<p>Utan kryptering kan tjänsten som lagrar dem läsa filerna NotepadEX synkroniserar, liksom den som kommer in på ditt konto där. Med <b>End-to-end-kryptering</b> krypterar din enhet dem innan de skickas, och bara dina enheter kan läsa dem. Det omfattar allt Cloud Sync lagrar: öppna dokument, sessioner, inställningar och synkroniserade mappar, inklusive namnen. Det är avstängt tills du slår på det.</p>
+<div class="note warn"><p>Om du tappar bort lösenordet och inte har någon enhet kvar som synkroniserar är <b>allt i molnet förlorat</b>. Ingen kan återställa lösenordet. Filerna på dina enheter förblir som de är.</p></div>
+
+<h2 id="turn-on">Slå på den</h2>
+<ol class="steps" data-howto="Kryptera filer som synkroniseras med NotepadEX">
+<li>Uppdatera NotepadEX på alla dina enheter. <a href="#older">Äldre versioner</a> kan inte läsa krypterade filer.</li>
+<li>Öppna <b>Inställningar &gt; Molnsynkronisering...</b> på en länkad enhet och klicka på <b>Slå på...</b> under <b>End-to-end-kryptering</b>.</li>
+<li>Välj ett lösenord på minst 10 tecken. Några slumpmässiga ord är ett bra val. Spara det på ett säkert ställe, till exempel i en lösenordshanterare.</li>
+<li>Klicka på <b>Slå på</b>. Det som redan finns i molnet krypteras nu. Fönstret anger hur många filer som återstår.</li>
+</ol>
+<p>De läsbara filerna tas bort först när alla har krypterats och kopiorna har kontrollerats. Synkroniseringen pausar fram till dess. Du kan fortsätta arbeta och stänga NotepadEX: det fortsätter vid nästa start.</p>
+<p>Dropbox och OneDrive behåller borttagna filer en tid. Ta bort dem för gott på tjänstens webbplats: under <b>Deleted files</b> i Dropbox, i <b>Recycle bin</b> i OneDrive.</p>
+
+<h2 id="devices">Dina andra enheter</h2>
+<p>Var och en slutar synkronisera och frågar efter lösenordet en gång, i <b>Inställningar &gt; Molnsynkronisering...</b>. Skrivbordsprogrammet förvarar nyckeln i systemets lagring för inloggningsuppgifter, eller i en fil som bara du kan läsa om det inte finns någon. Webbappen förvarar den i webbläsaren. <b>Ta bort länk</b> tar bort den.</p>
+
+<h2 id="password">Byt lösenord</h2>
+<p>Klicka på <b>Ändra lösenord...</b> på en enhet som synkroniserar. Det frågar inte efter det gamla lösenordet, så du kan använda det även när du har glömt det. Enheter som redan synkroniserar tillfrågas inte igen.</p>
+<p>Ett nytt lösenord ändrar inte själva nyckeln. Om någon känner till det gamla lösenordet och kan ha kopierat dina filer stänger du av krypteringen och slår på den igen.</p>
+
+<h2 id="older">Enheter med en äldre version</h2>
+<p>För en version före 0.6.8 ser krypterade filer ut att vara borta. Den stänger synkroniserade flikar utan osparad text och slutar synkronisera mappar, vars filer blir kvar. Det du senare ändrar där hamnar läsbart i molnet. Fönstret på dina andra enheter anger då hur många filer som fortfarande kan läsas: uppdatera den gamla enheten och klicka på <b>Kryptera dem</b>.</p>
+
+<h2 id="visible">Vad tjänsten fortfarande ser</h2>
+<ul>
+<li>Hur många dokument, sessioner och mappar det finns, hur stora filerna är, om två av dem är likadana och när de ändras.</li>
+<li>Filer du själv lägger i NotepadEX:s mapp i molnet, i mappar under andra.</li>
+</ul>
+<p>Den kan ta bort filer eller återföra äldre, men inte ändra innehållet, och NotepadEX <a href="#old-files">märker det</a>. Filer på dina egna enheter krypteras inte av detta. För enskilda filer använder du <b>Arkiv &gt; Lösenordsskydd</b>.</p>
+
+<h2 id="old-files">När molnet returnerar gamla filer</h2>
+<p>Varje enhet kommer ihåg den senaste versionen av varje fil den sett, och dina enheter har ett krypterat register över sina ändringar i molnet. Saknas en fil där, eller har en gammal version, och ingen av enheterna har registrerat en sådan ändring, lämnar NotepadEX dina filer som de är: ingen flik stängs och ingenting tas bort eller ersätts. Efter två minuter talar det om det och listar filerna i <b>Inställningar &gt; Molnsynkronisering...</b>:</p>
+<ul>
+<li><b>Behåll den här enhetens filer</b> skickar det den här enheten har till molnet igen. Använd det om du inte vet varför filerna ändrades.</li>
+<li><b>Använd det som finns i molnet</b> tar över ändringen på alla dina enheter. Använd det om du själv har återställt eller tagit bort filerna, till exempel på tjänstens webbplats.</li>
+</ul>
+<p>En enhet med en NotepadEX-version som inte för detta register orsakar samma varning när den stänger eller tar bort något: uppdatera den. Hittar du ingen orsak byter du lösenordet för ditt konto hos tjänsten och kontrollerar vem som har åtkomst.</p>
+<p>NotepadEX kan inte märka en ändring som tjänsten helt döljer för en enhet, tillsammans med registreringen av den. Nya filer i en synkroniserad mapp registreras först när de ändras, så en som aldrig når en andra enhet rapporteras inte där.</p>
+
+<h2 id="turn-off">Stäng av den</h2>
+<p>Klicka på <b>Stäng av...</b>. Allt i molnet dekrypteras. Dina andra enheter slutar och frågar innan de synkroniserar utan kryptering. Har du inte själv stängt av den ska du inte godkänna: någon kan ha tagit bort nyckeln för att göra dina filer läsbara.</p>

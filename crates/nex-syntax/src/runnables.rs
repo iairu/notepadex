@@ -29,7 +29,7 @@ impl RunnablesConfig {
 }
 
 /// A place a task can run.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Runnable {
     /// The kinds of task (`rust-test`); one pattern can set several.
     pub tags: Vec<String>,
@@ -112,7 +112,7 @@ mod tests {
         let (config, dropped) =
             RunnablesConfig::new(&language, grammars::runnables_query(g.name).unwrap()).unwrap();
         assert!(dropped.is_empty(), "{grammar}: {dropped:?}");
-        let mut parser = tree_sitter::Parser::new();
+        let mut parser = crate::Parser::new();
         parser.set_language(&language).unwrap();
         let tree = parser.parse(text, None).unwrap();
         runnables(&config, &tree, text)

@@ -1,0 +1,51 @@
+<!--
+title: Test Explorer
+seo: Test çalıştırma, hata ayıklama ve ölçme
+description: NotepadEX'te Rust, Python, JavaScript, Go, Java, C#, C++, PHP ya da Ruby testlerini listeleyin, çalıştırın ve ayıklayın; her kaydetmede de.
+-->
+<p><b>Çalıştır &gt; Testler &gt; Test Gezgini</b>, açık projenin testlerini listeler ve projenin kendi aracıyla çalıştırır. Hiçbir şey kurulması gerekmez.</p>
+<figure><img src="/docs-img/test-explorer.webp" alt="Solda bir Rust projesinin üç testini gösteren Test Explorer: hepsi geçmiş ve koddaki testlerin yanında yeşil onay işaretleri var"><figcaption>Test Explorer ve kodun yanındaki sonuçlar.</figcaption></figure>
+<table>
+<thead><tr><th>Araç</th><th>Bulan</th><th>Kapsam için gereken</th><th>Hata ayıklama için gereken</th></tr></thead>
+<tbody>
+<tr><td><code>cargo test</code></td><td><code>Cargo.toml</code></td><td><code>cargo install cargo-llvm-cov</code></td><td>Hiçbir şey: CodeLLDB ilk kullanımda indirilir</td></tr>
+<tr><td>pytest</td><td><code>test_*.py</code> ve <code>*_test.py</code></td><td><code>pip install coverage</code></td><td><code>pip install debugpy</code></td></tr>
+<tr><td>Jest</td><td><code>package.json</code> içinde <code>jest</code></td><td>Hiçbir şey</td><td>Hiçbir şey: js-debug ilk kullanımda indirilir</td></tr>
+<tr><td>Vitest</td><td><code>package.json</code> içinde <code>vitest</code></td><td><code>npm install -D @vitest/coverage-v8</code></td><td>Jest ile aynı</td></tr>
+<tr><td><code>go test</code></td><td><code>go.mod</code></td><td>Hiçbir şey</td><td>Delve (<code>dlv</code>)</td></tr>
+<tr><td>Maven</td><td><code>pom.xml</code></td><td>Hiçbir şey: JaCoCo'yu Maven çalıştırır</td><td>Yok</td></tr>
+<tr><td>Gradle</td><td><code>build.gradle</code> ya da <code>build.gradle.kts</code></td><td>Hiçbir şey: JaCoCo'yu Gradle çalıştırır</td><td>Yok</td></tr>
+<tr><td><code>dotnet test</code> (xUnit, NUnit, MSTest)</td><td>Bir test projesinin <code>.csproj</code> dosyası</td><td>Yeni test projelerinde bulunan <code>dotnet add package coverlet.collector</code></td><td>Hiçbir şey: netcoredbg ilk kullanımda indirilir. macOS'ta onu derleyip <code>PATH</code> üzerine koyun</td></tr>
+<tr><td>GoogleTest, Catch2 ve doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code> ve GCC ya da Clang</td><td>Hiçbir şey: CodeLLDB ilk kullanımda indirilir</td></tr>
+<tr><td>PHPUnit ve Pest</td><td><code>composer.json</code> ya da <code>phpunit.xml</code></td><td>PCOV ya da Xdebug PHP uzantısı</td><td>Xdebug: hata ayıklama bağdaştırıcısı onayınızdan sonra ilk kullanımda indirilir ve Node.js gerektirir</td></tr>
+<tr><td>RSpec ve Minitest</td><td><code>*_spec.rb</code>, <code>*_test.rb</code> ve <code>test_*.rb</code></td><td>Hiçbir şey</td><td><code>gem install debug</code></td></tr>
+</tbody>
+</table>
+<p>Bir şey eksik olduğunda panel bunu söyler ve komutu terminalde çalıştıran bir düğmesi vardır. Python için varsa projenin <code>.venv</code> klasörü kullanılır.</p>
+<p>Java, C# ve C++ önce derlenir; <b>Günlük</b> sekmesi derleyicinin söylediklerini gösterir. C++ projesi son derlemesinin klasöründe ya da <code>build</code> içinde, kapsam için de içindeki <code>notepadex-coverage</code> klasöründe derlenir. O derlemede hata ayıklama bilgisi yoksa hata ayıklama için <code>notepadex-debug</code> içinde bir tane oluşturulur. Yalnızca CTest'in bildiği testler ilk çalıştırmadan sonra CTest altında listelenir.</p>
+
+<h2>Testleri çalıştırma</h2>
+<ul>
+<li><b>Tümünü Çalıştır</b> her şeyi, <b>Başarısız</b> yalnızca başarısız olan testleri, ▶ ise tek bir testi, grubu ya da dosyayı çalıştırır.</li>
+<li>Düzenleyicide bir testin yanındaki ▶ aynısını yapar ve sonucuna dönüşür: ✓, ✖ ya da atlanan için –.</li>
+<li>İletisi, çıktısı ve başarısız olan satırın bağlantısı için bir test seçin. O satır, iletiyi düzenleyicide de gösterir.</li>
+<li><code>test.each</code> gibi parametre kümeleri, veri kümeleri ve Go alt testleri gibi çalışırken oluşan testler ilk çalıştırmadan sonra testlerinin altında görünür.</li>
+</ul>
+<p>Güvenmediğiniz bir klasörde testler <a href="/docs/files/workspace-and-projects/#restricted-mode">Kısıtlı Modda</a> çalışır. Başka bir yerdeki dosyaya ya da bir web sitesine ihtiyaç duyan test, siz izin verene kadar orada başarısız olur.</p>
+
+<h2 id="on-save">Her kaydetmede test</h2>
+<p><b>Çalıştır &gt; Testler &gt; Kaydederken Etkilenen Testleri Çalıştır</b> seçeneğini ya da Test Explorer'ın <b>Kaydederken</b> düğmesini açın. Bir dosyayı her kaydettiğinizde içindeki testler ve onu doğrudan ya da başka dosyalar yoluyla kullanan dosyalardaki testler çalışır. Sonuçlar kenar boşluğunda ve panelde görünür. İleti yalnızca testler başarısız olmaya ya da yeniden geçmeye başladığında görünür.</p>
+<p>Bir dosyayı neyin kullandığı koddan okunur: Rust, Python, Go, JavaScript ve TypeScript'te import'lar, C++'ta <code>#include</code>, Java, C#, PHP ve Ruby'de sınıf adları. Bir dosyaya başka yoldan (okuyarak ya da adını bir dizede anarak) ulaşan test bulunmaz: onlar için <b>Tümünü Çalıştır</b> kullanın. Testler çalışırken yeniden kaydetmek onları yeni kodla yeniden başlatır. Kendi başlattığınız testler önce bitirilir.</p>
+
+<h2>Test ayıklama</h2>
+<p>Böcek düğmesi ya da bağlam menüsündeki <b>Testin Hatalarını Ayıkla</b>, testi kesme noktalarınızla <a href="/docs/code/debugger/">hata ayıklayıcıda</a> başlatır. NotepadEX'te Java için henüz hata ayıklayıcı yoktur. CodeLLDB, GoogleTest'in bazı sınıflarında çöker; LLVM'nin <code>lldb-dap</code> programı <code>PATH</code> üzerindeyse onun yerine o kullanılır.</p>
+
+<h2>Kapsam</h2>
+<p><b>Kapsam</b> düğmesi testleri çalıştırır ve düzenleyicinin kenar boşluğuna bir şerit çizer: yeşil satırlar çalışmış, kırmızılar çalışmamış, sarılar bir dalı atlamıştır. <b>Kapsam</b> sekmesi dosyaları listeler. <b>Çalıştır &gt; Testler &gt; Kapsamı Kenar Boşluğunda Göster</b> şeridi gizler.</p>
+
+<h2 id="profile">Testin neden yavaş olduğunu bulma</h2>
+<p>Bağlam menüsündeki <b>Profile Test</b> ya da <b>Çalıştır &gt; Testler &gt; İmleç Konumundaki Testin Profilini Çıkar</b>, testin zamanını nerede harcadığını kaydeder ve yavaş satırları düzenleyicide gösterir. Bkz. <a href="/docs/code/profiler/">Profil oluşturucu</a>.</p>
+
+<h2>Uzak klasörler, kapsayıcılar ve WSL</h2>
+<p>SSH üzerinden açılan bir klasörde, <a href="/docs/code/dev-containers/">geliştirme kapsayıcısında</a> ve <a href="/docs/code/wsl/">WSL</a> klasöründe testler orada, orada yüklü araçlarla çalışır ve <a href="/docs/code/debugger/#elsewhere">orada ayıklanabilir</a>. CodeLLDB, js-debug, netcoredbg ve PHP bağdaştırıcısı ilk kullanımda sunucuya kopyalanır; debugpy, Delve, Xdebug ve Ruby'nin debug gem'i sunucuda yüklü olmalıdır.</p>
+<p>Web uygulamasında Test Explorer yoktur, çünkü program başlatamaz.</p>

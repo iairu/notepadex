@@ -732,7 +732,7 @@ fn save(app: &mut App, ctx: &egui::Context) -> bool {
             );
             return false;
         }
-        app.notify(ctx, format!("Saved {file}"));
+        app.notify(ctx, crate::said!("Saved {file}"));
     }
     app.syntax.set_preview(None);
     app.syntax.reload();
@@ -777,7 +777,7 @@ pub fn import_themes(app: &mut App, ctx: &egui::Context) {
             );
         }
         if !failed.is_empty() {
-            text += &format!("\n\nNot imported:\n{}", failed.join("\n"));
+            text += &crate::said!("\n\nNot imported:\n{}", failed.join("\n"));
         }
         app.dialogs.message("Import style theme(s)", text.trim());
         let _ = ctx;

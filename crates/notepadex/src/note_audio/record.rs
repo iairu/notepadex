@@ -150,7 +150,9 @@ fn record(
     // what there is stays, however it ended
     let kept = match file {
         Some(f) => f.finish(),
-        None => run.clone().and(Err("nothing was heard".into())),
+        None => run
+            .clone()
+            .and(Err(crate::native_lang::ui("nothing was heard").into_owned())),
     };
     run.and(kept)
 }

@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: spara webbsidor som anteckningar
+description: Spara en webbsida, eller den markerade delen, från Chrome, Edge eller Firefox som en Markdown-anteckning i en mapp på din dator med Web Clipper.
+-->
+<p>NotepadEX Web Clipper är ett webbläsartillägg för Chrome, Edge, Firefox och andra Chromium-webbläsare. Det sparar en webbsida, eller den del du har markerat, som en Markdown-anteckning i en mapp på din dator.</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="Web Clippers inställningar med porten, mappen för urklippen och parkopplingsnyckeln"><figcaption>Web Clippers inställningar i NotepadEX.</figcaption></figure>
+
+<h2>Ställ in det</h2>
+<ol class="steps">
+<li>Öppna <b>Verktyg &gt; Integrationer &gt; Webbklipp...</b> i NotepadEX och bocka för <b>Ta emot klipp från webbläsartillägget</b>.</li>
+<li>Välj en mapp om du inte vill ha <code>Documents/NotepadEX/Clippings</code>. Kopiera parkopplingsnyckeln och klicka på <b>Spara</b>.</li>
+<li>Hämta projektets <a href="{{repo}}/tree/main/clipper">mapp <code>clipper</code></a>. Öppna <code>chrome://extensions</code> i Chrome eller Edge, slå på <b>Developer mode</b>, klicka på <b>Load unpacked</b> och välj den mappen. Öppna <code>about:debugging#/runtime/this-firefox</code> i Firefox, klicka på <b>Load Temporary Add-on...</b> och välj dess <code>manifest.json</code>.</li>
+<li>Öppna tilläggets alternativ, klistra in parkopplingsnyckeln och klicka på <b>Test Connection</b>.</li>
+</ol>
+
+<h2>Klipp en sida</h2>
+<ul>
+<li>Knappen i verktygsfältet (<kbd>Alt+Shift+K</kbd>) öppnar en ruta där du kan ändra titeln, välja <b>Article</b>, <b>Whole page</b> eller <b>Markering</b> och lägga till taggar.</li>
+<li>Högerklicka på en sida eller markering för samma val.</li>
+<li><kbd>Alt+Shift+J</kbd> klipper direkt: markeringen om det finns en, annars artikeln. Knappen visar ✓ när anteckningen har sparats.</li>
+</ul>
+<p><b>Article</b> behåller huvudtexten och utelämnar menyer, sidofält och sidfot. Varje klipp är en ny fil namngiven efter titeln, med adressen, datumet och taggarna överst. Ingen anteckning skrivs någonsin över.</p>
+
+<h2>Är det säkert?</h2>
+<p>Mottagaren körs bara medan rutan är förbockad, och bara på din dator: andra i nätverket når den inte, och webbsidor nekas. Tillägget måste skicka parkopplingsnyckeln, och <b>Ny nyckel</b> ersätter den. Anteckningar skrivs bara inuti mappen du valde.</p>

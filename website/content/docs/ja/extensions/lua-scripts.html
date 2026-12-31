@@ -1,0 +1,126 @@
+<!--
+title: Lua スクリプト
+seo: Lua スクリプトで NotepadEX を自動化
+description: NotepadEX で文書を編集し、メニューコマンドを実行し、イベントに反応する Lua スクリプトを書き、スクリプトコンソールで試して、ショートカットに割り当てられます。
+-->
+<p>NotepadEX にはスクリプト言語 Lua 5.4 が組み込まれており、<a href="/docs/editing/macros/">マクロ</a>や検索と置換では足りない編集に使えます。スクリプトは文書を読み書きし、任意のメニューコマンドを実行し、質問を表示し、ファイルを開いた・変更した・保存したときに反応できます。Notepad++ の PythonScript や LuaScript プラグインと同じことを、Windows、macOS、Linux で、何もインストールせずに行えます。</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="行を長さ順に並べ替える Lua スクリプトをエディターで開き、下のスクリプトコンソールに出力、入力した行、エラーが表示されています"><figcaption>スクリプトとスクリプトコンソール。</figcaption></figure>
+<div class="callout"><p>スクリプトにはデスクトップ版が必要です。自分の権限で実行され、他のプログラムと同じくファイルを読み書きできます。信頼できるスクリプトだけを実行してください。</p></div>
+
+<h2>スクリプトを書いて実行する</h2>
+<ol class="steps" data-howto="NotepadEX で Lua スクリプトを書く">
+<li><b>プラグイン &gt; Luaスクリプト &gt; 新しいスクリプト...</b> を選び、名前を付けます。選択テキストを大文字にする小さなスクリプトが開きます。</li>
+<li>内容を変更し、同じメニューの <b>現在の文書をスクリプトとして実行</b> を選んで試します。保存の有無にかかわらず、開いている文書はこの方法で実行できます。</li>
+<li>保存します。<b>プラグイン &gt; Luaスクリプト</b> と<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>（<kbd>Ctrl+Shift+P</kbd>）に表示されます。</li>
+</ol>
+<p>スクリプトが文書に加えた変更はすべて 1 ステップです。<kbd>Ctrl+Z</kbd> でまとめて取り消せます。<b>サンプルスクリプトを追加</b> は、学習用のスクリプトをメニューに追加します。</p>
+<p>スクリプトは、設定フォルダーの <code>scripts</code> フォルダーにある <code>.lua</code> ファイルです。<b>スクリプトフォルダーを開く</b> で開きます。中のフォルダーはサブメニューになります。<code>scripts/lib</code> のファイルは一覧に表示されません。これは、スクリプトが <code>require</code> で読み込むモジュールです。</p>
+
+<h2>スクリプトをショートカットに割り当てる</h2>
+<p><b>プラグイン &gt; Luaスクリプト &gt; ショートカットを変更...</b>、または <b>設定 &gt; ショートカット管理</b> の <b>プラグイン</b> タブを選び、スクリプトをダブルクリックします。詳しくは<a href="/docs/customize/keyboard-shortcuts/">キーボードショートカット</a>をご覧ください。</p>
+
+<h2>スクリプトコンソール</h2>
+<p><b>プラグイン &gt; Luaスクリプト &gt; スクリプトコンソールを表示</b> には、スクリプトの <code>print</code> の出力とエラーが表示されます。エラーをクリックするとその行に移動します。下の行に Lua を入力して <kbd>Enter</kbd> で実行します。式の値は表示され、<kbd>Up</kbd> で以前入力した行を呼び出せます。<b>停止</b> は時間のかかりすぎるスクリプトを終了します。</p>
+
+<h2>マクロをスクリプトに変換する</h2>
+<p><b>マクロ &gt; マクロをスクリプトに変換</b> は、記録したマクロと保存したマクロを一覧表示し、選んだものをスクリプトとして開きます。各手順は次のような行になり、自由に変更できます。</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>イベントに反応する</h2>
+<p><code>startup.lua</code> スクリプトは NotepadEX の起動時に実行されます。<b>起動スクリプトを編集</b> を選んで作成します。何かが起きたときに実行する関数はここに書きます。次の例は、Python ファイルを保存するたびに行末の空白を削除します。</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>関数は、スクリプト終了後も登録されたままです。再実行すると置き換わり、<b>イベントハンドラーとタイマーを削除</b> ですべて削除できます。失敗した関数は削除され、エラーがコンソールに表示されます。NotepadEX を <code>-noPlugin</code> で起動すると <code>startup.lua</code> は実行されません。</p>
+<table>
+<thead><tr><th>イベント</th><th>使う場面</th><th>関数が受け取る値</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>ファイルを開いた、新しい文書を作成した</td><td>文書</td></tr>
+<tr><td><code>close</code></td><td>文書を閉じた</td><td>その名前</td></tr>
+<tr><td><code>activate</code></td><td>別のタブが手前になった</td><td>文書</td></tr>
+<tr><td><code>change</code></td><td>アクティブな文書を変更した</td><td>文書</td></tr>
+<tr><td><code>select</code></td><td>キャレットか選択範囲が移動した</td><td>文書、開始、終了</td></tr>
+<tr><td><code>char</code></td><td>文字を入力した</td><td>文書、文字</td></tr>
+<tr><td><code>beforesave</code></td><td>文書を保存する直前。ここでの変更も保存されます。ダイアログは表示できません</td><td>文書</td></tr>
+<tr><td><code>save</code></td><td>文書を保存した</td><td>文書</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX が終了する</td><td>なし</td></tr>
+</tbody>
+</table>
+
+<h2>リファレンス: <code>npp</code></h2>
+<p><code>npp</code> は NotepadEX です。その関数はドットで呼び出します。</p>
+<table>
+<thead><tr><th>関数</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>メニューコマンドをパス（<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>）、Notepad++ の名前（<code>"IDM_EDIT_UPPERCASE"</code>）、番号のいずれかで実行します。グレー表示の場合は <code>false</code></td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td><code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code> のように検索ダイアログのボタンを押し、ダイアログはそのまま残します。<code>find</code> や <code>replace</code> が何も見つけない場合は <code>false</code></td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>指定のテキストを含むコマンドのパス</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>アクティブな文書。全文書の一覧</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>ファイルや新しい文書を開いて返します</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>すべての文書を保存します</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>メッセージを表示します</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>はい・いいえを尋ねます: <code>true</code> か <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>テキストを尋ねます。キャンセル時は <code>nil</code></td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>一覧から選ばせます: その番号か <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>ステータスバーにテキストを表示します</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>クリップボードのテキスト</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td><b>実行 &gt; 実行</b> と同じようにプログラムを起動します</td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>キャレットが文書の末尾に達するまで関数を実行します</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>待機します。NotepadEX は操作可能です</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>イベントで関数を実行します</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>関数を後で 1 回、または繰り返し実行します</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td><code>on</code>、<code>after</code>、<code>every</code> が返したものを解除します</td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>言語名、ワークスペースとしてのフォルダーのフォルダー、設定フォルダー</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>バージョンとスクリプトフォルダー（テキスト）</td></tr>
+</tbody>
+</table>
+
+<h2>リファレンス: 文書</h2>
+<p><code>editor</code> は、その時点のアクティブな文書です。<code>npp.current()</code>、<code>npp.open()</code>、イベントは特定の 1 つの文書を返します。関数はコロンで呼び出し、どちらも共通です。</p>
+<p>位置は 0 から数える文字数なので、<code>editor:slice(0, 3)</code> は最初の 3 文字です。行と列は、ステータスバーと同じく 1 から数えます。改行は <code>\n</code> と書くと、文書自体の改行コードになります。</p>
+<table>
+<thead><tr><th>関数</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>テキスト全体</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>文字数と行数</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>1 行（改行なし）</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>行の一覧。番号を省くとすべて</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>選択した各行（未選択なら全行）に <code>f(text, number)</code> を呼び出します。新しいテキストを返すか、<code>false</code> で行を削除、<code>nil</code> でそのままにします</td></tr>
+<tr><td><code>change_lines(f)</code></td><td><code>f</code> にその行の一覧を渡し、並べ替え、絞り込み、置換をさせます</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>各選択範囲（未選択ならテキスト全体）に <code>f(text)</code> を呼び出し、戻り値に置き換えます</td></tr>
+<tr><td><code>line_range()</code></td><td>最初と最後の選択行</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>2 つの位置の間のテキスト</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>すべてのキャレット（選択範囲の代わり）、末尾、または指定位置に挿入します</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>テキストの一部を変更します</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>手で操作するように、テキストを入力またはキーを押します</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>選択範囲を切り取る、またはコピーします</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>キャレットの位置の取得と移動</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>選択範囲: テキスト、開始、終了</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>すべての選択範囲を <code>{start, stop}</code> の一覧で返します</td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>位置と行の相互変換</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>その位置の単語の開始と終了</td></tr>
+<tr><td><code>find(what, options)</code></td><td>最初の一致の開始と終了、続いてグループ。一致がなければ <code>nil</code></td></tr>
+<tr><td><code>matches(what, options)</code></td><td>すべての一致: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>すべての一致を置換し、件数を返します。<code>with</code> はテキスト（<code>$1</code> は最初のグループ）か、一致とグループを受け取る関数です</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>ブックマークされた行</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>1 つ戻る・進む</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>タブ名、ファイル（ない場合は <code>nil</code>）、未保存の変更の有無</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>ステータスバーの表示内容。<code>set_language</code>、<code>set_eol("crlf")</code>、<code>set_encoding("utf-8")</code>、<code>set_read_only(true)</code> で変更します</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>タブを手前にする、保存する、閉じる。<code>close()</code> は未保存の変更を確認し、<code>close(true)</code> は破棄します</td></tr>
+</tbody>
+</table>
+<p><code>npp.search</code> のボタンは <code>find</code>、<code>count</code>、<code>find_all</code>、<code>find_all_open</code>、<code>replace</code>、<code>replace_all</code>、<code>replace_all_open</code>、<code>find_in_files</code>、<code>replace_in_files</code>、<code>find_in_projects</code>、<code>replace_in_projects</code>、<code>mark_all</code>、<code>clear_marks</code> です。オプションはテキストの <code>find</code>、<code>replace</code>、<code>folder</code>、<code>filters</code> と、<code>true</code> を指定する <code>regex</code>、<code>extended</code>、<code>case</code>、<code>word</code>、<code>dotall</code>、<code>wrap</code>、<code>up</code>、<code>selection</code>、<code>purge</code>、<code>bookmark</code>、<code>subfolders</code>、<code>hidden</code>、<code>project1</code>～<code>project3</code> で、それぞれ該当するボタンで使います。ファイル内の置換は先に変更一覧を表示し、開いている全文書の置換はダイアログと同じく確認します。</p>
+<p><code>find</code>、<code>matches</code>、<code>replace</code> のオプションはテーブルです: <code>regex</code>、<code>case</code>（大文字小文字を区別）、<code>word</code>（単語全体）、<code>dotall</code>（<code>.</code> が改行にも一致）、検索範囲の位置の <code>from</code> と <code>to</code>。</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>Lua 自体のライブラリ（<code>string</code>、<code>table</code>、<code>math</code>、<code>io</code>、<code>os</code>、<code>utf8</code>）も使えます。説明は <a href="https://www.lua.org/manual/5.4/">Lua のマニュアル</a>にあります。</p>

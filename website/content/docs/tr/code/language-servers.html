@@ -3,62 +3,78 @@ title: Dil sunucuları
 seo: Dil sunucuları (LSP): tamamlama, yeniden adlandırma
 description: NotepadEX; tamamlama, üzerine gelme, tanımlar, başvurular, yeniden adlandırma, kod eylemleri, satır içi ipuçları ve tanılamalar için dil sunucularını çalıştırır ve kurar.
 -->
-<p>Dil sunucusu, tek bir dili derinlemesine anlayan bir programdır: bir fonksiyonun nerede tanımlandığını, bir değişkenin türünü ve hangi satırlarda hata olduğunu bilir. NotepadEX, Zed ve VS Code gibi, etkin sekmedeki dosya için doğru dil sunucusunu başlatır ve ilk seferde sizin için kurar. rust-analyzer ve clangd'den Pyright, gopls ve TypeScript sunucusuna kadar yaklaşık 70 sunucuyu tanır.</p>
+<p>Dil sunucusu, tek bir dili derinlemesine anlayan bir programdır: bir fonksiyonun nerede tanımlandığını, bir değişkenin türünü ve hangi satırlarda hata olduğunu bilir. NotepadEX, Zed ve VS Code gibi, etkin sekmedeki dosya için doğru dil sunucusunu başlatır ve ilk seferde sizin için kurmayı önerir. rust-analyzer ve clangd'den Pyright, gopls ve TypeScript sunucusuna kadar yaklaşık 70 sunucuyu tanır.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Bir hatanın altı çizili ve mesajı bir araç ipucunda gösterilen, gopls tamamlama listesi açık bir Go dosyası"><figcaption>Bir Go dosyasında gopls: bir tanılama, araç ipucu ve tamamlamalar.</figcaption></figure>
 
 <h2>Hiçbir şey yapmadan elde ettikleriniz</h2>
 <ul>
 <li><b>Tanılamalar:</b> hatalar ve uyarılar dalgalı bir çizgiyle altı çizili gösterilir; okumak için fareyi birinin üzerinde bekletin. Durum çubuğu bunları sayar.</li>
 <li><b>Üzerine gelme:</b> türünü ve belgelerini görmek için fareyi bir adın üzerinde bekletin.</li>
-<li>Yazarken ya da <kbd>Ctrl+Space</kbd> ile <b>tamamlama</b>; <code>(</code> ve <code>,</code> sonrasında <b>parametre ipuçları</b>.</li>
+<li>Yazarken ya da <kbd>Ctrl+Space</kbd> ile <b>tamamlama</b>, <code>(</code> ve <code>,</code> sonrasında <b>parametre ipuçları</b>. Seçili girdinin belgesi listenin yanında gösterilir; başka bir dosya ya da modülden gelen girdi import satırını da ekler.</li>
+<li><b>Bağlı etiketler:</b> bir HTML ya da JSX etiketinin adını değiştirin, kapanış etiketi de değişir.</li>
+<li>Metindeki <b>renkler</b> kendi renkleriyle altı çizili gösterilir, kullanılmayan kod soluklaştırılır ve kullanımdan kaldırılmış adların üstü çizilir.</li>
+<li><b>İçe aktarmalar dosyaları izler:</b> Explorer'da bir dosyayı yeniden adlandırın ya da taşıyın; onu içe aktaran dosyalar güncellenir. Değişikliği inceleyebilmeniz için kaydedilmeden bırakılır.</li>
 <li><b>Tanıma git:</b> bir ada <kbd>Ctrl</kbd> ile tıklayın.</li>
 <li>İmlecin altındaki simgenin diğer geçtiği yerler vurgulanır.</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">Fonksiyon Listesi, gezinti yolu</a> ve katlama, sunucunun dosyaya bakışını kullanır.</li>
 </ul>
+<p>38 dilin kurulabilecek bir sunucusu yoktur; aralarında Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI ve kayıt defteri dosyaları vardır. Bunlar için NotepadEX'in kendi motoru bulunur; durum çubuğunda <b>yerleşik</b> olarak görünür. Dilin adlarını tamamlar ve açıklar, tanımları ve kullanımları bulur, yeniden adlandırır; sonu olmayan blokları, açık kalan dizeleri ve var olmayan etiketlere atlamaları işaretler. HEX dosyalarının sağlama toplamlarını, yama dosyalarının satır sayılarını ve cron tablolarının zamanlarını da denetler. Türleri bilmez. Kapatmak için <code>lsp.json</code> içindeki <code>servers</code> altında <code>"built-in": { "enabled": false }</code> ayarlayın.</p>
 
 <h2>Komutlar</h2>
-<p>Gerisi, Notepad++'ın eklentilerin eklediklerini tuttuğu <b>Eklentiler &gt; Language Server</b> menüsünde ve komut paletinde <b>Language Server: …</b> olarak bulunur.</p>
+<p>Gerisi, Notepad++'ın eklentilerin eklediklerini tuttuğu <b>Eklentiler &gt; Dil Sunucusu</b> içinde ve komut paletinde <b>Language Server: …</b> olarak bulunur.</p>
 <table>
 <thead><tr><th>Komut</th><th>Ne yapar</th></tr></thead>
 <tbody>
 <tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Oraya atlar; birden çok yer varsa Arama sonuçları panelinde listelenir</td></tr>
-<tr><td>Find All References</td><td>Her kullanımı Arama sonuçları panelinde dosyaya göre gruplanmış olarak listeler</td></tr>
+<tr><td>Find All References</td><td>Her kullanımı, Search results panelinde dosyalara göre gruplanmış düzenlenebilir alıntılar olarak açar</td></tr>
 <tr><td>Go to Symbol in Document / in Project</td><td><code>@</code> (bu dosyanın ana hatları) ya da <code>#</code> (tüm projenin simgeleri) ile palet</td></tr>
-<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Çağrı ve tür hiyerarşisi</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Hierarchy panelinde ağaç olarak çağrı ve tür hiyerarşisi. Çağrıları daha ileri izlemek için bir dal açın, oraya gitmek için <kbd>Enter</kbd> tuşuna basın ya da çift tıklayın</td></tr>
+<tr><td>Edit Color at Caret</td><td>Sunucunun rengi yazabileceği biçimlerle bir renk seçici</td></tr>
 <tr><td>Rename Symbol</td><td>Proje genelinde yeniden adlandırır; açık olmayan dosyalar kaydedilmemiş olarak açılır, böylece değişikliği gözden geçirip geri alabilirsiniz</td></tr>
 <tr><td>Code Actions</td><td>Hızlı düzeltmeler, yeniden düzenlemeler ve satırın kod merceği (code lens) öğeleri</td></tr>
-<tr><td>Organize Imports, Format Document, Format Selection</td><td>Tek bir geri alma adımı olarak uygulanır</td></tr>
+<tr><td>Organize Imports</td><td>Tek bir geri alma adımı olarak uygulanır</td></tr>
+<tr><td>Format Document, Format Selection, Format on Save</td><td><b>Düzen &gt; Biçim</b> ile aynıdır: bkz. <a href="/docs/code/formatting/">Biçimlendirme</a></td></tr>
 <tr><td>Show Parameter Info</td><td>İmza; geçerli parametre kalın yazılır</td></tr>
 <tr><td>Expand Selection, Shrink Selection</td><td>Seçimi çevreleyen ifadeye, deyime, bloğa… genişletir</td></tr>
 <tr><td>Open Link at Caret</td><td>Sunucunun belgede bulduğu bir bağlantıyı açar</td></tr>
-<tr><td>Show Problems</td><td>Projenin tüm hataları ve uyarıları, Arama sonuçları panelinde</td></tr>
-<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Aç/kapat ayarları; ipuçları ve mercekler satırlarının sonundan sonra çizilir</td></tr>
+<tr><td>Show Problems</td><td>Projenin tüm hataları ve uyarıları, her ileti satırlarının altında olacak biçimde Search results panelinde düzenlenebilir alıntılar olarak</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Linked Editing, Document Colors</td><td>Aç/kapat ayarları; ipuçları ve mercekler satırlarının sonundan sonra çizilir</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Rust fonksiyon çağrılarından sonra parametre türlerini gösteren satır içi ipuçları ve @ yazdıktan sonra dosyanın simgelerini listeleyen palet"><figcaption>Satır içi ipuçları ve dosyanın simgeleri için palette <code>@</code>.</figcaption></figure>
 
 <h2>Sunucular nasıl kurulur</h2>
-<p>Sunucusu bilgisayarınızda olmayan bir dosya açtığınızda NotepadEX onu bir kez, arka planda kurar ve hazır olunca başlatır. Durum çubuğu ilerlemeyi gösterir.</p>
+<p>Sunucusu bilgisayarınızda olmayan bir dosya açtığınızda NotepadEX kurmadan önce sorar. Durum çubuğunda örneğin <b>Install taplo?</b> görünür. Sunucuyu, sürümünü ve nereden geldiğini görmek için tıklayın ve seçin:</p>
+<ul>
+<li><b>Yükle</b> arka planda kurar ve hazır olunca başlatır. Durum çubuğu ilerlemeyi gösterir.</li>
+<li><b>Şimdi Değil</b> NotepadEX'i yeniden başlattığınızda yine sorar.</li>
+<li><b>Bir Daha Sorma</b> bu sunucuyu, palette <b>Dil Sunucusu: Bu Dil İçin Yükle</b> seçene kadar dışarıda bırakır.</li>
+</ul>
 <table>
 <thead><tr><th>Tür</th><th>Nasıl</th><th>Örnekler</th></tr></thead>
 <tbody>
-<tr><td>İndirilen</td><td>Sisteminiz için en son sürüm, sunucunun GitHub sürümlerinden</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>İndirilen</td><td>Sunucunun GitHub sürümlerinden, sisteminize uygun bir sürüm</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
 <tr><td>npm</td><td>npm ile kurulur. Bilgisayarda Node.js yoksa NotepadEX önce Node.js LTS'nin kendi kopyasını indirir</td><td>Pyright, TypeScript, HTML, CSS ve JSON sunucuları, bash-language-server, ESLint, Tailwind CSS</td></tr>
 <tr><td>go, cargo, pip, gem, dotnet</td><td>Bilgisayarınızda varsa o araç zinciri kurar</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
 <tr><td>Elle</td><td>Durum çubuğu neyi kurmanız gerektiğini söyler</td><td>Haskell (ghcup), OCaml (opam), Swift (araç zinciriyle gelir)</td></tr>
 </tbody>
 </table>
-<p>Sunucular ayarlar klasöründeki <code>lsp-servers</code> içinde tutulur. <code>PATH</code> üzerinde zaten bulunan bir sunucu her zaman indirilmiş olana tercih edilir; böylece kendiniz kurduğunuz sürüm kullanılır. Bunun yerine istek üzerine kurmak için <code>"auto_install": false</code> ayarlayın (aşağıya bakın) ve palette <b>Language Server: Install for This Language</b> komutunu kullanın.</p>
+<p>Bir proje klasöründe NotepadEX önce <a href="/docs/files/workspace-and-projects/#trust">klasöre güvenip güvenmediğinizi</a> sorar, çünkü sunucu proje dosyalarının söylediğini çalıştırır. Linux ve macOS'ta sunucu, ana klasörünüzün geri kalanını değil <a href="/docs/files/workspace-and-projects/#program-access">projeyi ve kendi dosyalarını</a> açar.</p>
+<p>Sunucular ayarlar klasöründeki <code>lsp-servers</code> dizininde tutulur. <code>PATH</code> üzerinde zaten bulunan bir sunucu indirilene her zaman üstün gelir; yani kendi yüklediğiniz sürüm kullanılır. Sorulmadan sunucu kurmak için aşağıdaki <code>lsp.json</code> dosyasında <code>"auto_install": true</code> ayarlayın. <code>false</code> ile hiç sorulmaz; paletteki <b>Dil Sunucusu: Bu Dil İçin Yükle</b> bir tane kurar.</p>
+<p>Her NotepadEX sunucuların o gün en yenisi olanı değil, sabit sürümlerini kurar. İndirmeler, npm ve Python paketleri, Node.js ve Java için dosyaların tam olarak beklenenler olduğunu da denetler ve değiştirilmiş bir dosyayı çalıştırmaz. Sunucuların yeni sürümleri NotepadEX'in yeni sürümleriyle gelir. İki araç sabit değildir: GitHub'ın güncel olmasını istediği GitHub Copilot dil sunucusu ve Zed uzantılarının indirdikleri.</p>
 <p>Bazı sunucular ana sunucunun yanında çalışır: TypeScript sunucusunun yanında ESLint, Tailwind CSS ve Biome, Pyright'ın yanında Ruff. ESLint, Tailwind CSS ve Biome yalnızca yapılandırma dosyaları olan projelerde başlar.</p>
 
 <h2>Ayarlar: lsp.json</h2>
-<p><b>Eklentiler &gt; Language Server &gt; Settings (lsp.json)</b> ya da palette <b>Language Server: Settings</b>, ayarlar klasöründeki <code>lsp.json</code> dosyasını açar. Bu dosya sunucuları kapatır, komut satırlarını değiştirir, ayar iletir ve başka diller için sunucu ekler:</p>
+<p><b>Eklentiler &gt; Dil Sunucusu &gt; Ayarlar (lsp.json)</b> ya da palette <b>Dil Sunucusu: Ayarlar</b>, ayarlar klasöründeki <code>lsp.json</code> dosyasını açar. Bu dosya sunucuları kapatır, komut satırlarını değiştirir, ayar iletir ve başka diller için sunucu ekler:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
-  "auto_install": true,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
+  "auto_install": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -74,6 +90,36 @@ description: NotepadEX; tamamlama, üzerine gelme, tanımlar, başvurular, yenid
 </ul>
 <p>Zed eklentileri de dil sunucuları getirebilir; bkz. <a href="/docs/extensions/zed-extensions/">Zed eklentileri</a>.</p>
 
+<h2 id="python">Python ortamını seçme</h2>
+<p>Python dosyasında durum çubuğu projenin kullandığı ortamı gösterir, örneğin <b>Python 3.12 (.venv)</b>. Başka birini seçmek için tıklayın. Listede proje için bulunan venv, uv ve Poetry sanal ortamları, conda ortamları ve <b>Sistem Python'u (PATH)</b> yer alır. Seçim her proje için saklanır.</p>
+<p>Siz seçene kadar <b>Otomatik</b> olur: projedeki sanal ortam önce gelir, <code>.venv</code> ve <code>venv</code> diğerlerinden önceliklidir. Ortam, dosyanın klasöründe ya da üst klasörde; açılan klasöre ya da depoya kadar (ikisinde de olmayan bir dosya için en fazla üç klasör yukarıda) aranır; proje açıkken oluşturduğunuzda da bulunur.</p>
+<p>Başka bir yerdeki ortam için <b>Ortam Klasörü Bağla...</b> ya da bir Python programı için <b>Yorumlayıcı Bağla...</b> seçin. Ardından <b>Bağlantıyı Kaldır</b> düğmesine basana kadar her projenin listesinde yer alır. <b>Yeni Ortam veya Paketler...</b> ile <a href="/docs/code/notebooks-and-repl/#packages">şablondan</a> yeni bir ortam oluşturulur.</p>
+<p>Dil sunucuları, görevler, testler, hata ayıklayıcı, yeni terminaller ve <a href="/docs/code/notebooks-and-repl/#python-environment">not defterleri</a> bu ortamı kullanır.</p>
+<p>Pyright, basedpyright, pylsp ve Ruff o ortamla başlar; <a href="/docs/code/tasks/">görevler</a> ve yeni <a href="/docs/code/terminal/">terminaller</a> ortam etkinleştirilmiş olarak çalışır. Bu yalnızca masaüstü uygulamasındadır.</p>
+
+<h2 id="toolchains">Node.js, Rust, Go ya da Java sürümünü seçme</h2>
+<p>JavaScript, TypeScript, Rust, Go, Java, Kotlin, Groovy ya da Scala dosyasında durum çubuğu projenin kullandığı sürümü gösterir, örneğin <b>Node.js 22.13</b>. Bilgisayarınızda yüklü diğer sürümlerden birini seçmek için tıklayın. Seçim her proje için saklanır; bir çalışma alanının paketleri onu paylaşır.</p>
+<table>
+<thead><tr><th>Dil Menüsü</th><th>Bulduğu sürümler</th><th>Sürüm isteyen dosyalar</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm, fnm, Volta, nodenv, n, asdf, mise, Homebrew ve <code>PATH</code> üzerindeki</td><td><code>.nvmrc</code>, <code>.node-version</code>, <code>package.json</code> içindeki Volta ayarı</td></tr>
+<tr><td>Rust</td><td>rustup araç zincirleri</td><td>rustup'ın kendisinin okuduğu <code>rust-toolchain.toml</code></td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>, go komutunun indirdikleri, goenv, gvm, asdf, mise, Homebrew ve sisteminkiler</td><td><code>.go-version</code> ve go komutunun kendisinin okuduğu <code>go.mod</code></td></tr>
+<tr><td>Java</td><td>SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, sistem klasörleri ve <code>JAVA_HOME</code> JDK'ları</td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p><b>Otomatik</b> ile proje, böyle bir dosyanın istediği sürümü (<code>.tool-versions</code> ya da <code>mise.toml</code> dahil), yoksa sistemin sürümünü alır. İstenen sürüm yüklü değilse liste bunu söyler; NotepadEX sürüm yüklemez. Bir sürüm yükledikten ya da böyle bir dosyayı değiştirdikten sonra listede <b>Sürümleri Yenile</b> seçin.</p>
+<p>Projenin <a href="/docs/code/tasks/">görevleri</a>, <a href="/docs/code/test-explorer/">testleri</a>, <a href="/docs/code/debugger/">hata ayıklayıcısı</a>, biçimlendiricileri ve yeni <a href="/docs/code/terminal/">terminalleri</a> bu sürümü kullanır. rust-analyzer ve gopls de öyle; Eclipse JDT LS kodunuzu o JDK'ya göre denetler. JavaScript ve TypeScript sunucuları kendi Node.js'lerinde çalışmaya devam eder. Zaten açık olan terminal kendi sürümünü korur ve kabuğunuzun başlangıç dosyaları yine onu değiştirebilir.</p>
+<p>Bu, masaüstü uygulamasında bu bilgisayardaki dosyalar içindir. WSL'de, SSH üzerinden ve geliştirme kapsayıcılarında orada yüklü sürüm kullanılır.</p>
+
+<h2 id="resting">Kullanmadığınız sunucular dinlenir</h2>
+<p>30 dakikadır kullanmadığınız bir dil sunucusu durur ve bellek harcamaz. Bu, dosyalarından hiçbiri ekranda değilken ya da NotepadEX'te hiçbir şey yapmadığınızda olur. Durum çubuğu onu <b>resting</b> olarak gösterir ve bulduğu hatalar olduğu yerde kalır.</p>
+<p>Dosyalarından birine döndüğünüzde kendiliğinden yeniden başlar ve projenizi, dosyayı ilk açtığınızdaki gibi yeniden okur. Süreyi değiştirmek için <code>lsp.json</code> dosyasında <code>"rest_after"</code> değerini başka bir dakika sayısına, sunucuların çalışır kalması için de <code>0</code> yapın.</p>
+
+<h2 id="memory">Sunucu çok fazla bellek kullandığında</h2>
+<p>NotepadEX, bilgisayarınızın belleğinin yarısından fazlasını kullanan bir sunucuyu her şeyi yavaşlatmadan önce durdurur ve size söyler. Sunucu bir kez kendiliğinden yeniden başlar. Aynısı bir saat içinde tekrar olursa siz <b>Dil Sunucusu: Yeniden Başlat</b> seçene kadar durmuş kalır.</p>
+<p><b>Dosya &gt; Yardımcı Programlar</b> penceresi her dil sunucusunun, ajanın ve MCP sunucusunun ne kadar bellek ve işlemci süresi kullandığını gösterir. Onları oradan durdurabilir ya da yeniden başlatabilir, başka bir sınır seçebilir ya da sınır koymayabilirsiniz. Ajanlar, çalıştırdıkları derlemeler yüzünden sınırın üstünde bellek kullanabilir; ancak bilgisayarın belleği neredeyse tükenmişse ve <a href="/docs/files/windows-and-tabs/#sleeping-tabs">NotepadEX'in kendisinin boşalttığı</a> yetmiyorsa ajanlar dahil en büyük program durdurulur. Başka bir bilgisayardaki, kapsayıcıdaki ya da WSL'deki sunucular ölçülmez.</p>
+
 <h2>Platform notları</h2>
 <div class="os">
 <div data-os="windows">
@@ -83,14 +129,15 @@ description: NotepadEX; tamamlama, üzerine gelme, tanımlar, başvurular, yenid
 <p>Önce <code>PATH</code> üzerindeki sunucu kullanılır. Dock'tan ya da uygulamalar menüsünden başlatılan uygulamalar terminalinizden daha kısa bir <code>PATH</code> alabilir; <code>~/.cargo/bin</code>, <code>~/go/bin</code> içine ya da nvm ile kurduğunuz bir sunucu bulunamıyorsa tam yolunu <code>lsp.json</code> içinde <code>command</code> olarak verin ya da NotepadEX'i bir terminalden başlatın.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Web uygulamasında <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> ve <b>TypeScript</b>, <b>TOML</b> ve <b>YAML</b> için dil sunucuları vardır. Uygulamanın parçasıdırlar ve tarayıcının içinde çalışırlar; bu yüzden yüklenecek bir şey yoktur ve metniniz hiçbir yere gönderilmez. Bir sunucu, dilindeki bir dosyayı ilk açtığınızda indirilir ve sonra çevrimdışı da çalışır. <code>package.json</code> ve <code>Cargo.toml</code> gibi dosyalar için sunucu, dosyanın şemasını da <code>schemastore.org</code> adresinden indirir.</p>
-<p>Proje klasörünü çalışma alanı olarak açarsanız sunucular klasörün diğer dosyalarına da bakar: tanımlar, başvurular ve yeniden adlandırma dosyalar arasında çalışır, TypeScript de <code>node_modules</code> içindeki paketlerin türlerini okur. Tek başına açılan bir dosya kendi başına ele alınır. Python, kabuk betikleri, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma ve Elm için de sunucu vardır. C, C++, C#, Java, Go, Rust ve yaklaşık 50 dil daha türler olmadan, adlara göre okunur: kendi sunucuları masaüstü programını gerektirir, çünkü bir tarayıcı program başlatamaz.</p>
+<p>Web uygulamasında şunlar için dil sunucuları vardır: <b>JSON</b>, <b>CSS</b> (SCSS ve Less ile), <b>HTML</b>, <b>JavaScript</b> ve <b>TypeScript</b>, <b>TOML</b> ve <b>YAML</b>, <b>Python</b> (basedpyright ve Ruff), <b>kabuk betikleri</b>, <b>Vue</b>, <b>Svelte</b> ve <b>Astro</b>, <b>Markdown</b>, <b>XML</b>, <b>GraphQL</b>, <b>Dockerfile</b>, <b>Prisma</b> ve <b>Elm</b>. Batch, AutoIt ve sunucusu olmayan diğer diller için yerleşik motor orada da çalışır. Hepsi uygulamanın parçasıdır ve tarayıcının içinde çalışır; bu yüzden kurulacak bir şey yoktur ve metniniz hiçbir yere gönderilmez. Bir sunucu, o dilde ilk dosya açtığınızda indirilir ve ondan sonra çevrimdışı çalışır. <code>package.json</code> ve <code>Cargo.toml</code> gibi dosyalar için sunucu, anahtarları tamamlayıp değerleri denetleyebilmek üzere dosyanın şemasını da <code>schemastore.org</code> adresinden indirir. Elm için <code>elm.json</code> dosyasının adını andığı paketleri GitHub'dan indirir.</p>
+<p>Projeyi <b>Dosya &gt; Klasörü Çalışma Alanı Olarak Aç</b> ile açın; sunucular diğer dosyalarına da bakar: tanımlar, başvurular ve yeniden adlandırma dosyadan dosyaya gider, HTML'deki sınıflar stil sayfalarına götürür ve TypeScript <code>node_modules</code> içindeki paketlerin türlerini okur. Tek başına açılan bir dosya kendi başınadır. <code>lsp.json</code> de çalışır ve tarayıcıda saklanır.</p>
+<p><b>C</b>, <b>C++</b>, <b>C#</b>, <b>Java</b>, <b>Git</b>, <b>Rust</b>, <b>PHP</b>, <b>Ruby</b>, <b>Kotlin</b>, <b>Swift</b> ve yaklaşık 50 dil daha, neyin nerede tanımlandığını okuyan tek bir sunucuyu paylaşır. Ana hatlar, proje sembolleri, tanımlar, başvurular, üzerine gelince bilgi, parametre ipuçları ve tamamlama sunar. Adlara bakar, türleri bilmez; bu yüzden iki şeyin adı aynıysa ikisini de görürsünüz ve yalnızca tek bir fonksiyon içindeki adlar yeniden adlandırılabilir. PHP, Ruby, Lua ve Go ayrıca söz dizimindeki ilk hataları gösterir; Go kodu biçimlendirilebilir. Bir <a href="/docs/extensions/zed-extensions/">Zed uzantısı</a>, yalnızca Node.js gerektiriyorsa, PHP uzantısının yaptığı gibi bir dile özel sunucuyu getirebilir; o zaman paylaşılan sunucunun yerini alır. clangd ya da rust-analyzer gibi program olan sunucular masaüstü programını gerektirir, çünkü tarayıcı program başlatamaz.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 
 <h2>Bir şey çalışmadığında</h2>
 <ul>
-<li>Durum çubuğu sunucunun adını ve durumunu gösterir. Bir sunucunun kurulu olmadığını söylüyorsa ipucunu izleyin ya da <b>Language Server: Install for This Language</b> komutunu çalıştırın.</li>
+<li>Durum çubuğu sunucunun adını ve durumunu gösterir. Bir sunucunun kurulu olmadığını söylüyorsa ipucunu izleyin ya da <b>Dil Sunucusu: Bu Dil İçin Yükle</b> komutunu çalıştırın.</li>
 <li>Pek çok sunucunun iyi çalışması için projenin kök klasörünü bilmesi gerekir: proje klasörünü <b>Dosya &gt; Klasörü Çalışma Alanı Olarak Aç</b> ile açın ya da dosyayı git deposunun içinde tutun.</li>
-<li>Palette <b>Language Server: Restart</b>, dosyanın sunucularını yeniden başlatır.</li>
+<li>Palette <b>Dil Sunucusu: Yeniden Başlat</b>, dosyanın sunucularını yeniden başlatır.</li>
 </ul>

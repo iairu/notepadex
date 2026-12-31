@@ -1,0 +1,33 @@
+<!--
+title: Kontrola pravopisu
+seo: Kontrola pravopisu ako v DSpellCheck
+description: Kontrolujte pravopis textov, komentárov a reťazcov v NotepadEX v jednom či viacerých jazykoch a gramatiku a štýl anglických textov offline.
+-->
+<p>NotepadEX má vstavaný korektor pravopisu, ktorý sa dodáva s Notepad++, DSpellCheck. Nesprávne napísané slová dostanú červené vlnité podčiarknutie. Používa slovníky Hunspell ako LibreOffice a Firefox.</p>
+<figure><img src="/docs-img/spell-check.webp" alt="List s červeným vlnitým podčiarknutím pod nesprávne napísanými slovami"><figcaption>Nesprávne napísané slová dostanú červené vlnité podčiarknutie.</figcaption></figure>
+
+<h2>Zapnutie</h2>
+<p><b>Doplnky &gt; DSpellCheck &gt; Automaticky kontrolovať pravopis dokumentu</b> zapína a vypína podčiarknutia. Angličtina (Spojené štáty) sa dodáva s programom.</p>
+<ul>
+<li>Kliknutím pravým tlačidlom na podčiarknuté slovo uvidíte opravy, môžete slovo ignorovať alebo pridať do svojho slovníka.</li>
+<li>V kóde sa kontrolujú len komentáre a reťazce. V obyčajnom texte, Markdowne, LaTeXu a HTML všetko okrem kódu, odkazov a značiek. V nastaveniach to môžete vypnúť.</li>
+</ul>
+
+<h2>Jazyky</h2>
+<p><b>Doplnky &gt; DSpellCheck &gt; Zmeniť aktuálny jazyk</b> vyberá jazyk a <b>Ďalšie jazyky...</b> otvorí zoznam slovníkov na stiahnutie. Zaškrtnite viac naraz a kontroluje sa voči všetkým: slovo je správne, keď ho má ktorýkoľvek z nich.</p>
+<p>Desktopový program nájde aj slovníky Hunspell, ktoré už v počítači sú, z Notepad++, LibreOffice alebo systému. Webová aplikácia sťahuje slovníky pri každej návšteve znova, ak ich prehliadač už nemá.</p>
+
+<h2>Vaše vlastné slová</h2>
+<p>Okno nastavení DSpellCheck má stránku <b>Používateľský slovník</b> s pridanými slovami, jedno na riadok. <b>Vymazať ignorované slová</b> zabudne slová, ktoré ste sa rozhodli ignorovať.</p>
+
+<h2 id="grammar">Gramatika a štýl</h2>
+<p><b>Doplnky &gt; DSpellCheck &gt; Kontrolovať gramatiku a štýl</b> kontroluje aj vety anglických textov. Chyby ako <i>an car</i>, <i>should of</i> alebo dvakrát napísané slovo dostanú modré vlnité podčiarknutie. Štylistické veci ako <i>in order to</i>, <i>free gift</i> a veľmi dlhé vety fialové. Je to vypnuté, kým to nezapnete, lebo pravidlá sa načítavajú asi sekundu a zaberajú okolo 150 MB pamäte.</p>
+<p>Všetko sa kontroluje na vašom počítači. Funguje to bez internetu a váš text sa nikam neposiela. Webová aplikácia kontroluje rovnako priamo v prehliadači.</p>
+<figure><img src="/docs-img/grammar.webp" alt="Poznámka s modrým a fialovým vlnitým podčiarknutím a tipom na nadbytočnú frázu"><figcaption>Chyby sú modré a štylistické veci fialové.</figcaption></figure>
+<ul>
+<li>Podržte myš na podčiarknutí a prečítate, čo je zle. Kliknutím pravým tlačidlom vyberiete opravu, ignorujete ho do zatvorenia NotepadEX alebo vypnete pravidlo, ktoré ho našlo.</li>
+<li><b>Ďalší problém gramatiky alebo štýlu</b> a <b>Predchádzajúci problém gramatiky alebo štýlu</b> v tej istej ponuke prechádzajú celým dokumentom a stavový riadok pri každom zastavení hovorí, čo je zle.</li>
+<li>V Markdowne, HTML a LaTeXu sa odseky kontrolujú bez značkovania, kódu a vzorcov. V kóde sa kontrolujú komentáre.</li>
+<li>Odseky v iných jazykoch sa nechávajú tak. Pravopis sa stále kontroluje slovníkmi uvedenými vyššie.</li>
+</ul>
+<p><b>Nastavenia gramatiky a štýlu...</b> zapína a vypína chyby, štýl a komentáre v kóde zvlášť a vyberá americkú, britskú, kanadskú, austrálsku alebo indickú angličtinu. Predvolene je to angličtina vášho slovníka pravopisu. Zoznam nižšie obsahuje všetky pravidlá, viac než 900. Niektoré sú na začiatku vypnuté, lebo ide o vec vkusu, napríklad <b>Oxford Comma</b>. Ďalším je trpný rod. Väčšina pravidiel je z nástroja <a href="https://writewithharper.com">Harper</a>, open source korektora gramatiky.</p>

@@ -1,0 +1,49 @@
+<!--
+title: Appels vocaux
+seo: Appels vocaux pendant l’édition à plusieurs
+description: Parlez avec ceux avec qui vous modifiez dans NotepadEX. Comment démarrer, rejoindre et quitter un appel, couper le son et choisir les appareils.
+-->
+<p>Vous pouvez parler avec les personnes avec qui vous <a href="/docs/sync/collaboration/">modifiez à plusieurs</a>, sans autre programme ni compte. Un appel appartient à une session ou à un <a href="/docs/sync/collaboration/#channels">canal</a>, et tous ceux qui y sont peuvent le rejoindre. Les appels n’ont que le son, pas de vidéo. Vous pouvez <a href="/docs/sync/collaboration/#screen">montrer votre écran</a> à côté d’un appel. L’application web a aussi les appels : votre navigateur demande s’il peut utiliser le microphone.</p>
+<figure><img src="/docs-img/voice-call.webp" alt="La fenêtre Channels avec Bob dans l’appel, et les boutons Mute, Sound Off et Leave Call à côté de Voice call"><figcaption>Un appel dans un canal. Le point vert est plein quand quelqu’un parle.</figcaption></figure>
+
+<h2 id="start">Démarrer un appel</h2>
+<ol class="steps" data-howto="Démarrer un appel vocal dans NotepadEX">
+<li><a href="/docs/sync/collaboration/">Partagez un document ou rejoignez une session</a> sous <b>Fichier &gt; Collaborer</b>, ou entrez dans un <a href="/docs/sync/collaboration/#channels">canal</a>.</li>
+<li>Appuyez sur <b>Démarrer l’appel</b> dans la fenêtre Collaborate ou Channels, ou choisissez <b>Fichier &gt; Collaborer &gt; Rejoindre ou quitter l’appel vocal</b>.</li>
+</ol>
+<p>Les autres reçoivent un avis que vous avez démarré un appel. Personne n’y est mis d’office : chacun rejoint quand il le veut.</p>
+<p>Si l’élément de menu est grisé, vous n’êtes encore dans aucune session ni aucun canal.</p>
+
+<h2 id="join">Rejoindre et quitter</h2>
+<p>Quand un appel est en cours, le bouton s’appelle <b>Rejoindre l’appel</b>, et à côté s’affiche le nombre de personnes. <b>Quitter l’appel</b> vous en sort, et vous restez dans la session ou le canal. Quitter ceux-ci met aussi fin à l’appel pour vous.</p>
+<p>Un son vous avertit quand quelqu’un arrive ou part. Pendant un appel, la barre d’état affiche <b>☎</b> ; cliquez là pour ouvrir la fenêtre avec les boutons. Vous ne pouvez être que dans un appel à la fois.</p>
+
+<h2 id="mute">Vous couper ou couper les autres</h2>
+<table>
+<thead><tr><th>Bouton</th><th>Ce qu’elle fait</th></tr></thead>
+<tbody>
+<tr><td><b>Couper le micro</b></td><td>Coupe votre microphone. Vous entendez toujours les autres. <b>Fichier &gt; Collaborer &gt; Couper ou rétablir le micro</b> fait de même.</td></tr>
+<tr><td><b>Couper le son</b></td><td>Vous n’entendez personne, et votre microphone est coupé aussi.</td></tr>
+<tr><td><b>Mettre en sourdine</b></td><td>Vous n’entendez pas cette personne-là, mais les autres continuent de l’entendre. Il est à côté de chaque personne de l’appel, dans la fenêtre Channels uniquement.</td></tr>
+</tbody>
+</table>
+<p>Les autres voient à côté de votre nom quand votre micro ou votre son est coupé.</p>
+
+<h2 id="devices">Choisir le microphone et les haut-parleurs</h2>
+<p>Pendant un appel, ouvrez <b>Micro et haut-parleurs</b> sous les boutons. NotepadEX utilise les appareils choisis par votre système jusqu’à ce que vous en choisissiez d’autres, et retient votre choix.</p>
+<p>Votre écho et les bruits constants autour de vous sont retirés avant tout envoi, et les voix faibles sont amplifiées.</p>
+
+<h2 id="privacy">Qui peut entendre un appel</h2>
+<ul>
+<li>Les voix sont chiffrées et suivent le même chemin que les modifications. Un <a href="/docs/sync/collaboration/#who-can-connect">relais</a> les transmet, mais ne peut pas les écouter.</li>
+<li>L’ordinateur de la personne qui partage, ou qui a le canal ouvert, transmet les voix aux autres.</li>
+<li>NotepadEX n’enregistre pas les appels.</li>
+</ul>
+
+<h2 id="problems">Quand quelque chose ne fonctionne pas</h2>
+<ul>
+<li><b>Quelqu’un ne peut pas rejoindre :</b> il lui faut la version 0.6.8 ou ultérieure du programme de bureau, ou la dernière application web.</li>
+<li><b>Une ligne rouge à propos du microphone ou des haut-parleurs :</b> l’appareil a été débranché ou ne peut pas être utilisé. NotepadEX réessaie toutes les quelques secondes. Dans l’application web, appuyez deux fois sur <b>Couper le micro</b> pour réessayer. Choisissez-en un autre sous <b>Micro et haut-parleurs</b>, et vérifiez que votre système autorise NotepadEX à utiliser le microphone.</li>
+<li><b>Pas de son sous Linux :</b> les appels nécessitent les outils de votre système audio. Installez le paquet <code>pulseaudio-utils</code>, <code>pipewire-bin</code> ou <code>alsa-utils</code>.</li>
+<li><b>Une connexion lente :</b> chaque personne qui parle prend environ 5 Ko par seconde, et le silence presque rien.</li>
+</ul>

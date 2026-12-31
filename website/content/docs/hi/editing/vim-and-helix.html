@@ -1,0 +1,60 @@
+<!--
+title: Vim और Helix मोड
+seo: Vim मोड, Helix मोड और keymap preset
+description: NotepadEX में Vim या Helix की से संपादन करें, prefix के बाद आ सकने वाली की देखें, या VS Code, Zed, Sublime Text, JetBrains या Emacs के शॉर्टकट लें।
+-->
+<p>NotepadEX Notepad++ की की के साथ शुरू होता है। <b>सेटिंग &gt; पसंदगी (Preferences) &gt; कीमैप</b> में बाकी हैं: Vim या Helix जैसा modal संपादन, और दूसरे एडिटरों के शॉर्टकट। वे Windows, macOS, Linux और वेब ऐप में एक जैसे काम करते हैं।</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="g की के बाद Vim मोड: स्टेटस बार NORMAL कहता है, और नीचे का बॉक्स आगे आ सकने वाली की सूचीबद्ध करता है"><figcaption>Vim मोड। g जैसी की के बाद, एक बॉक्स बताता है कि आगे क्या आ सकता है।</figcaption></figure>
+
+<h2>Vim मोड</h2>
+<p>इसे <b>पसंदगी (Preferences) &gt; कीमैप</b> में, या <a href="/docs/customize/title-bar-and-palette/">कमांड पैलेट</a> के Vim कमांड से चालू करें। स्टेटस बार मोड दिखाता है, और <kbd>Esc</kbd> या <kbd>Ctrl+[</kbd> Normal मोड पर लौटता है। इसमें है:</p>
+<ul>
+<li>Normal, Insert, Replace, Visual, Visual Line और Visual Block मोड, गिनती के साथ (<code>3dd</code>) और आखिरी बदलाव दोहराने के लिए <code>.</code>।</li>
+<li>motion और text object के साथ operator: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> और <code>&gt;</code>।</li>
+<li>Register (<code>"a</code> से <code>"z</code>, <code>"0</code>, क्लिपबोर्ड के लिए <code>"+</code>, <code>"_</code>), mark (<code>ma</code>, <code>'a</code>) और macro (<code>qa</code>, <code>@a</code>, <code>@@</code>)।</li>
+<li>खोज के लिए <code>/</code> और <code>?</code>, कर्सर वाले शब्द के लिए <code>*</code> और <code>#</code>, और <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> और <code>zM</code> से fold।</li>
+</ul>
+<p>जो की Vim इस्तेमाल नहीं करता, जैसे <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> और किसी अक्षर के साथ <kbd>Alt</kbd>, वे वही करती रहती हैं जो NotepadEX में करती हैं।</p>
+
+<h3>कमांड लाइन</h3>
+<table>
+<thead><tr><th>कमांड</th><th>यह क्या करता है</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>दस्तावेज़, सभी दस्तावेज़, या किसी और नाम से सेव करता है</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>टैब बंद करता है, सेव करके बंद करता है, या बाहर निकलता है</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>कोई फ़ाइल, या नया दस्तावेज़ खोलता है</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>दस्तावेज़ को दूसरे view में भी दिखाता है</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>अगला और पिछला टैब</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>पंक्ति में, या दस्तावेज़ में बदलता है</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>मेल खाने वाली, या न खाने वाली पंक्तियों पर कमांड चलाता है</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Normal मोड की की चलाता है, पंक्तियाँ सॉर्ट करता, मिटाता, हिलाता, कॉपी करता और जोड़ता है</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Word wrap, symbol, अक्षर के बड़े-छोटे रूप की अनदेखी और smart case; बंद करने के लिए नाम से पहले <code>no</code></td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>खोज के निशान हटाता है, register सूचीबद्ध करता है</td></tr>
+</tbody>
+</table>
+
+<h2>Helix मोड</h2>
+<p><b>Enable Helix mode</b> पर टिक करें। Helix में आप पहले चुनते हैं, फिर करते हैं: <code>w</code> अगला शब्द और <code>x</code> पंक्ति चुनता है, फिर <code>d</code> मिटाता है, <code>c</code> बदलता है, <code>y</code> कॉपी करता है और <code>p</code> पेस्ट करता है। कई चयन कई कर्सर होते हैं: <code>C</code> नीचे की पंक्ति पर एक जोड़ता है, और <code>s</code> चयन के अंदर पैटर्न से मेल खाने वाला चुनता है।</p>
+<p>चार की और की वाला मेनू खोलती हैं:</p>
+<table>
+<thead><tr><th>की</th><th>मेनू</th><th>उदाहरण</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>एडिटर के कमांड</td><td><code>f</code> फ़ाइल पर जाएँ, <code>b</code> खुले टैब, <code>s</code> symbol, <code>r</code> rename, <code>a</code> code action, <code>/</code> फ़ाइलों में खोजें, <code>g</code> Git, <code>t</code> टर्मिनल, <code>?</code> कमांड पैलेट</td></tr>
+<tr><td><kbd>g</kbd></td><td>Go to</td><td><code>g</code> पहली पंक्ति, <code>e</code> आखिरी पंक्ति, <code>d</code> परिभाषा, <code>r</code> reference, <code>n</code> और <code>p</code> अगला और पिछला टैब</td></tr>
+<tr><td><kbd>m</kbd></td><td>Match</td><td><code>m</code> मेल खाता ब्रैकेट, <code>i</code> और <code>a</code> अंदर और आसपास, <code>s</code>, <code>r</code> और <code>d</code> घेरने वाला जोड़ा जोड़ें, बदलें और मिटाएँ</td></tr>
+<tr><td><kbd>z</kbd></td><td>View</td><td><code>z</code> पंक्ति को बीच में लाता है, <code>t</code> और <code>b</code> उसे ऊपर या नीचे रखते हैं</td></tr>
+</tbody>
+</table>
+
+<h2>prefix के बाद आने वाली की</h2>
+<p><b>Show the keys that can follow a prefix</b> पर टिक हो तो जब कोई की दूसरी का इंतज़ार करे, नीचे दाईं ओर का बॉक्स बताता है कि आगे क्या आ सकता है: Vim के <code>g</code>, <code>z</code> और <code>d</code>, Helix के मेनू, या Emacs keymap का <kbd>Ctrl+X</kbd>।</p>
+
+<h2>दूसरी सेटिंग</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> उन्हें <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> और बाकी देता है। इसके बिना ये NotepadEX में अपना अर्थ रखती हैं।</li>
+<li><b>यैंक और पुट सिस्टम क्लिपबोर्ड का उपयोग करते हैं</b> से <code>y</code> और <code>p</code> दूसरे प्रोग्रामों के साथ क्लिपबोर्ड साझा करते हैं।</li>
+</ul>
+
+<h2>Keymap preset</h2>
+<p><b>कीमैप प्रीसेट</b> के नीचे <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> या <b>Emacs</b> चुनें ताकि कमांड को आपकी जानी-पहचानी की मिलें। <b>Notepad++ (डिफ़ॉल्ट)</b> उसकी की वापस रखता है। आपके macro और Run कमांड अपनी की रखते हैं। हर की अब भी <a href="/docs/customize/keyboard-shortcuts/">शॉर्टकट मेपर</a> में एक-एक करके बदली जा सकती है।</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="Preferences का Keymap पेज, Vim और Helix मोड के विकल्पों और keymap preset की सूची के साथ"><figcaption>Settings &gt; Preferences &gt; Keymap।</figcaption></figure>

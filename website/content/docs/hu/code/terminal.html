@@ -1,19 +1,26 @@
 <!--
 title: Terminál
 seo: A beépített terminál a NotepadEX-ben
-description: Nyisson shellt a szerkesztő alatt: PowerShell, bash, zsh vagy egy WSL-disztribúció valódi terminálban, színekkel, teljes képernyős programokkal és fülekkel.
+description: Valódi terminál a NotepadEX szerkesztője alatt: PowerShell, bash, zsh vagy WSL, osztott ablaktáblák, keresés, útvonalak és parancseredmények.
 -->
-<p>A <b>Nézet &gt; Terminal &gt; Show Terminal</b> a szerkesztő alatti panelen nyitja meg a shelljét, ahogy a Zedben és a VS Code-ban. Ez valódi terminál (Windowson ConPTY, macOS-en és Linuxon pszeudoterminál), így a színek, a promptok, a <code>vim</code>, a <code>htop</code> és más teljes képernyős programok is működnek, visszagörgetéssel.</p>
+<p>A <b>Nézet &gt; Terminál &gt; Terminál megjelenítése</b> a szerkesztő alatti panelen nyitja meg a shelljét, ahogy a Zedben és a VS Code-ban. Ez valódi terminál (Windowson ConPTY, macOS-en és Linuxon pszeudoterminál), így a színek, a promptok, a <code>vim</code>, a <code>htop</code> és más teljes képernyős programok is működnek, visszagörgetéssel.</p>
 <figure><img src="/docs-img/terminal.webp" alt="A szerkesztő alatti terminálpanel, amely egy projektmappában futtatja az ls parancsot színes kimenettel, a szerkesztő mellett a Git panellel és a Markdown-előnézettel"><figcaption>Az alulra dokkolt terminálpanel.</figcaption></figure>
 
 <h2>Terminál megnyitása</h2>
 <table>
 <thead><tr><th>Parancs (Nézet &gt; Terminal)</th><th>Mit nyit meg</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>Megjeleníti vagy elrejti a panelt, egy shellel a munkaterület mappájában</td></tr>
+<tr><td>Show Terminal</td><td>Megjeleníti a panelt egy shellel a munkaterület mappájában. Ha látszik, elrejti; a benne lévő shellek tovább futnak</td></tr>
 <tr><td>New Terminal</td><td>Egy újabb shellt a panel egy fülén</td></tr>
+<tr><td>New Terminal, Choose Shell...</td><td>Egy másik terminál a listából választott shellel</td></tr>
+<tr><td>Choose Default Shell...</td><td>Az új terminálok shelljét állítja be</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>Egy shellt az aktuális fájl mappájában</td></tr>
 <tr><td>New WSL Terminal</td><td>Az alapértelmezett WSL-disztribúció shelljét (Windows); a paletta minden telepített disztribúcióhoz felsorol egyet</td></tr>
+<tr><td>Split Terminal Right, Split Terminal Down</td><td>Ugyanaz a shell még egyszer, ugyanabban a mappában, emellett vagy ez alatt</td></tr>
+<tr><td>Close Terminal</td><td>Bezárja a terminált, amelybe gépel, és a benne lévő shellt</td></tr>
+<tr><td>Find in Terminal</td><td>A képernyőn lévő szövegben és a fölötte lévő utolsó 5000 sorban keres</td></tr>
+<tr><td>Previous Command, Next Command</td><td>Egyik parancsról a másikra görget</td></tr>
+<tr><td>Copy Last Command Output</td><td>Kimásolja az utolsó parancs kimenetét</td></tr>
 <tr><td>Run Selection in Terminal</td><td>A kijelölt szöveget vagy az aktuális sort elküldi a shellnek</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: Nyisson shellt a szerkesztő alatt: PowerShell, bash, zsh vagy egy 
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>Alapértelmezett shell</h2>
+<p>Amikor megnyitja az első terminálját, és több shell van, a NotepadEX megkérdezi, melyiket indítsák az új terminálok. Válasszon egyet, vagy a(z) <b>Mindig kérdezzen</b> lehetőséget, hogy mindig választhasson.</p>
+<p>Később a(z) <b>Nézet &gt; Terminál &gt; Alapértelmezett shell választása...</b> vagy a(z) <b>Beállítások &gt; Gépház &gt; Egyéb &gt; Terminál</b> paranccsal módosíthatja. Egy másik shellű terminálhoz kattintson a(z) <b>Új</b> melletti ▾ jelre. A WSL-ben és szervereken lévő mappák az adott hely shelljét nyitják meg.</p>
+
+<h2>Amikor egy shell véget ér</h2>
+<p>Írja be: <code>exit</code>, és a terminál a shelljével együtt bezárul. A panel az utolsó terminállal záródik be. Az el nem induló shell nyitva marad, hogy elolvashassa az okot, ahogy a befejezett <a href="/docs/code/tasks/">feladat</a> is.</p>
+
 <h2>Használat</h2>
 <ul>
-<li>A panel fejlécében a <b>Copy</b> és a <b>New</b> gomb található; egérrel kijelölve másolhat szöveget.</li>
-<li>Amíg a terminálon van a fókusz, a billentyűk a shellhez kerülnek, így a <kbd>Ctrl+C</kbd> ott leállít egy programot. Kattintson a szerkesztőbe, hogy ismét a dokumentumba gépeljen.</li>
+<li>A panel fejlécében ott a(z) <b>Új</b>, a(z) <b>Felosztás</b>, a(z) <b>Keresés</b> és a(z) <b>Másolás</b>, valamint több fül esetén mindegyikhez egy gomb. A többihez kattintson jobb gombbal a terminálra.</li>
+<li>Jelöljön ki szöveget az egérrel (szóhoz vagy útvonalhoz dupla, sorhoz tripla kattintás), és másolja a(z) <kbd>Ctrl+C</kbd> vagy a(z) <kbd>Ctrl+Shift+C</kbd> billentyűkkel.</li>
+<li>A billentyűk a shellhez mennek, amíg a terminálé a fókusz, így a(z) <kbd data-fixed="">Ctrl+C</kbd> ott leállít egy programot, ha nincs kijelölt szöveg (Macen függetlenül attól, van-e: a(z) <kbd>Cmd+C</kbd> másol). Kattintson a szerkesztőbe, hogy ismét a dokumentumba gépeljen.</li>
 <li>A panel a többi panelhez hasonlóan bármely oldalra dokkolható vagy lebegtethető: húzza a fejlécét, vagy használja a ▾ menüjét.</li>
 <li>A <a href="/docs/code/tasks/">feladatok</a> saját termináljaikban futnak, a shelljei mellett.</li>
+<li>A terminál fölötti <b>Korlátozott</b> azt jelenti, hogy <a href="/docs/files/workspace-and-projects/#restricted-mode">korlátozott módban</a> fut, mert nem jelölte megbízhatónak a mappát, vagy bekapcsolta azt. A projektet nyitja meg, a többi fájlját nem, és nem csatlakozik webhelyhez, amíg nem engedélyezi. Kattintson rá a módosításhoz.</li>
 </ul>
 
 <h2>Billentyűk a terminálban</h2>
-<p>A <kbd>Ctrl+Shift+D</kbd> jobbra, a <kbd>Ctrl+Shift+E</kbd> lefelé osztja fel a terminált, az <kbd>Alt+Arrow</kbd> a szomszédosba lép, a <kbd>Ctrl+Shift+W</kbd> bezárja. A <kbd>Ctrl+Shift+F</kbd> keres, a <kbd>Ctrl+Shift+Up</kbd> és a <kbd>Ctrl+Shift+Down</kbd> az előző és a következő parancsra ugrik, a <kbd>Shift+Page Up</kbd> és a <kbd>Shift+Page Down</kbd> görget.</p>
+<table>
+<thead><tr><th>Billentyű</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>Osztás jobbra, osztás lefelé</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>Gépelés a mellette lévő terminálban, ha osztott ablaktáblák vannak</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>A terminál bezárása</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Keresés; az <kbd>Enter</kbd> az előző, a(z) <kbd>Shift+Enter</kbd> a következő találatra lép</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Előző parancs, következő parancs</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>Görgetés</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>, <kbd>Ctrl+-</kbd> vagy <kbd>Ctrl</kbd> az egérgörgővel</td><td>A terminálok szövegének nagyítása vagy kicsinyítése; a(z) <kbd>Ctrl+0</kbd> vagy a(z) <kbd>Ctrl+/</kbd> visszaállítja a szokásos méretet. A szerkesztő szövege megtartja a méretét</td></tr>
+</tbody>
+</table>
 
-<h2>A parancsok és eredményeik</h2>
-<p>Minden parancs jelet kap a prompt mellett: zöld pontot, ha sikerült, piros keresztet, ha nem. Mutasson rá a kilépési kód, az időtartam és a mappa megtekintéséhez, vagy kattintson a parancs vagy a kimenete másolásához. Működik bash, zsh, fish és PowerShell alatt; a Windows parancssorában a jelek szürkék. Kikapcsolás: <code>"terminal": { "shell_integration": false }</code> a <code>settings.json</code> fájlban.</p>
+<h2 id="paste">Biztonságos beillesztés</h2>
+<p>A NotepadEX két esetben megmutatja a szöveget, és beillesztés előtt rákérdez:</p>
+<ul>
+<li><b>A parancsok azonnal lefutnának.</b> Egyes programok, például a PowerShell és a Parancssor, nem különböztetik meg a beillesztett szöveget a gépelttől, így minden sortörés <kbd>Enter</kbd> leütésnek számít. Ha csak a végén van sortörés, a(z) <b>Beillesztés futtatás nélkül</b> a parancsot a promptnál hagyja, hogy ellenőrizhesse.</li>
+<li><b>A szövegben rejtett karakterek vannak</b>, amelyekkel weboldalak elálcázhatnak egy parancsot. Ezek meg vannak jelölve a szövegben, és beillesztéskor kimaradnak.</li>
+</ul>
+<p>A bash, zsh és fish a beillesztés után általában <kbd>Enter</kbd> leütésre vár, ezért ott több sor kérdés nélkül beillesztődik. Ha soha ne kérdezzen, állítsa be a(z) <code>"terminal": { "warn_before_paste": false }</code> értéket a(z) <code>settings.json</code> fájlban.</p>
+
+<h2>Parancsok és eredményeik</h2>
+<p>Minden parancs jelölést kap a promptja mellett: zöld pontot, ha sikerült, piros keresztet, ha meghiúsult. Vigye a mutatót a jelölésre a kilépési kód, az időtartam és a mappa megtekintéséhez. Kattintson rá a parancs vagy a kimenete másolásához, vagy a parancs újbóli beírásához.</p>
+<p>Ez bash, zsh, fish, PowerShell és a Parancssor esetén működik; az utóbbi nem jelzi, hogy egy parancs meghiúsult-e, ezért a jelölései szürkék. A NotepadEX ezeket a shelleket egy kis szkripttel indítja; a saját indítófájljait a szokásos módon olvassa. A WSL-ben és szervereken lévő shellek csak akkor mutatnak jelöléseket, ha maguktól küldik, mint a fish 4. A szkript kikapcsolásához állítsa be a(z) <code>"terminal": { "shell_integration": false }</code> értéket a(z) <code>settings.json</code> fájlban.</p>
 
 <h2>Fájlok és hivatkozások megnyitása</h2>
-<p>Tartsa lenyomva a <kbd>Ctrl</kbd> billentyűt (macOS-en <kbd>Cmd</kbd>), és kattintson a kimenetben egy webcímre vagy fájlnévre. Az olyan hely, mint <code>src/main.rs:10:5</code>, az adott sorban és oszlopban nyílik meg.</p>
+<p>Tartsa lenyomva a(z) <kbd data-fixed="">Ctrl</kbd> billentyűt (macOS-en <kbd>Cmd</kbd>), és kattintson egy webcímre vagy egy fájlnévre a kimenetben. Az olyan hely, mint <code>src/main.rs:10:5</code> vagy <code>app.ts(12,7)</code>, annál a sornál és oszlopnál nyílik meg. A fájlokat a shell mappájában, majd a munkaterület mappáiban keresi.</p>
 
 <h2>Képek</h2>
-<p>A programok az iTerm2 és a kitty protokolljával vagy Sixellel képeket is megjeleníthetnek, például: <code>chafa picture.png</code>. Windowson a ConPTY egyes változatai kihagyják a képeket.</p>
+<p>A programok képeket mutathatnak az iTerm2 beágyazott képeivel, a kitty grafikus protokolljával vagy Sixellel, például <code>chafa picture.png</code>. Windowson a ConPTY áll a program és a terminál között, és egyes verziói eldobják a képeket, vagy szöveget tesznek rájuk.</p>
 
-<h2>Újraindítás után</h2>
-<p>A terminálok a munkamenettel együtt visszatérnek: a lapok és a felosztások, mindegyik a saját héjával, mappájával és utolsó 500 sorával. A futó programok nem indulnak újra. A szöveg csak ezen a gépen marad. Kikapcsolás: <code>"terminal": { "restore": false }</code>.</p>
+<h2>A parancsok és eredményeik</h2>
+<p>A terminálok a munkamenettel együtt térnek vissza: a fülek és osztott ablaktáblák, mindegyik a shelljével, mappájával és utolsó 500 sorával. Az időközben véget ért programokat, például mert a gépet újraindították, nem indítja el újra. A szöveg csak ezen a gépen marad, a beállítások mappájának <code>terminal/sessions</code> mappájában. Kikapcsoláshoz állítsa be: <code>"terminal": { "restore": false }</code>.</p>
+
+<h2>Tovább futó programok</h2>
+<p>A shell és a benne lévő programok tovább futnak a NotepadEX frissítése, újraindítása vagy összeomlása alatt. Amikor a NotepadEX visszatér, a terminál megmutatja, mit írtak közben, és tovább gépelhet.</p>
+<ul>
+<li>Összeomlás után és frissítés telepítése közben legfeljebb 24 órát várnak.</li>
+<li>Ha kilép a NotepadEX-ből, egy perc múlva véget érnek, hacsak újra nem nyitja meg.</li>
+<li>A terminál bezárása azonnal leállítja a programjait.</li>
+<li>A feladatok és a fejlesztői konténerek shelljei a NotepadEX-szel együtt érnek véget, és semmi nem éli túl a gép újraindítását.</li>
+<li>A korlátozott módú terminál ugyanolyan korlátozott, mint előtte.</li>
+</ul>
+<p>Ehhez minden shellnek saját kis folyamata van, amely a folyamatlistában <code>notepadex --terminal-host</code>, Windowson <code>notepadex-terminal</code> néven látszik. Ha inkább a NotepadEX-szel együtt érjenek véget a shellek, állítsa be: <code>"terminal": { "keep_running": false }</code>.</p>

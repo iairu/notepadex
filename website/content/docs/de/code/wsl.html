@@ -19,8 +19,11 @@ description: NotepadEX unter Windows mit Dateien in WSL: aus einer Linux-Shell �
 <h2>Language Server</h2>
 <p>Eine Datei in einer Distribution bekommt die Language Server, die <i>in dieser Distribution</i> installiert sind, dort gestartet mit dem <code>PATH</code> Ihrer Login-Shell, sodass <code>~/.cargo/bin</code>, <code>~/go/bin</code> und das Node von nvm gefunden werden. Dateipfade werden in beide Richtungen übersetzt. Fehlt ein Server, sagt die Statusleiste, was Sie in der Distribution installieren müssen; die eigenen Downloads von NotepadEX sind Windows-Programme und werden dort daher nicht verwendet.</p>
 
+<h2>Debuggen und Tests</h2>
+<p>Bei einem Projekt innerhalb einer Distribution laufen der <a href="/docs/code/debugger/#elsewhere">Debugger</a> und Ihr Programm in der Distribution, und der <a href="/docs/code/test-explorer/">Test-Explorer</a> führt die Tests des Projekts mit den dort installierten Werkzeugen aus und debuggt sie.</p>
+
 <h2>Terminal</h2>
 <ul>
-<li><b>Ansicht &gt; Terminal &gt; New WSL Terminal</b> öffnet die Shell der Standarddistribution im aktuellen Ordner; die Befehlspalette bietet <b>New WSL Terminal (&lt;distro&gt;)</b> für jede installierte Distribution.</li>
+<li><b>Ansicht &gt; Terminal &gt; Neues WSL-Terminal</b> öffnet die Shell der Standarddistribution im aktuellen Ordner; die Befehlspalette bietet <b>New WSL Terminal (&lt;distro&gt;)</b> für jede installierte Distribution.</li>
 <li>Ein Terminal, das für einen Ordner in einer Distribution geöffnet wird, ist die Shell dieser Distribution, in diesem Ordner.</li>
 </ul>

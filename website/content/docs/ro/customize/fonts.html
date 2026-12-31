@@ -1,0 +1,27 @@
+<!--
+title: Fonturi
+seo: Fonturi, ligaturi și fonturi de rezervă
+description: Alege fontul editorului în NotepadEX, activează ligaturi și funcții OpenType, setează fonturi de rezervă pentru alte scrieri și emoji color.
+-->
+<p><b>Setări &gt; Preferințe &gt; Fonturi</b> setează fontul editorului, cu o previzualizare în luminos și în întunecat alături. În aplicația web, fonturile le alege browserul.</p>
+<figure><img src="/docs-img/prefs-fonts.webp" alt="Pagina Fonts din Preferințe: fontul editorului, ligaturi și funcții OpenType, fonturi de rezervă și cum este desenat textul"><figcaption>Setări &gt; Preferințe &gt; Fonts.</figcaption></figure>
+
+<h2>Fontul editorului</h2>
+<p>O temă are un font propriu, setat în <b>Setări &gt; Configuratorul de stiluri</b> ca în Notepad++; vezi <a href="/docs/customize/dark-mode-and-styles/">Modul întunecat și stiluri</a>. Pagina arată acel font până schimbi aici fontul, mărimea, aldinele, cursivele sau sublinierea: asta bifează <b>Folosește acest font cu orice temă</b>. Debifează ca să revii la fontul temei. Grosimea, înălțimea liniei și spațierea literelor contează întotdeauna.</p>
+
+<h2>Alegerea unui font</h2>
+<p>Lista arată fiecare font instalat în propriile litere. Scrie ca să cauți după nume sau dă clic pe <b>Fără serife</b>, <b>Cu serife</b>, <b>Monospațiat</b> ori alt tip ca să vezi doar acelea. Fontul de sub indicator sau săgeți este previzualizat sub listă, într-un text pe care îl poți schimba; Enter sau un clic îl alege. Fonturile instalate cât e deschis NotepadEX apar la următoarea deschidere a listei. Celelalte liste de fonturi, precum <b>General &gt; Dialog Font</b> și cele din Configuratorul de stiluri, funcționează la fel.</p>
+
+<h2>Ligaturi și funcții OpenType</h2>
+<ul>
+<li><b>Draw ligatures</b> unește caractere precum <code>=&gt;</code> și <code>!=</code> când fontul le are, cum fac Fira Code și Cascadia Code. <b>Afișează caracterele separate cât timp cursorul este pe o ligatură</b> desparte una cât o editezi.</li>
+<li><b>Funcții</b> primește numele funcțiilor OpenType, precum <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> sau <code>-calt</code>. Fontul decide care există.</li>
+</ul>
+
+<h2>Fonturi de rezervă</h2>
+<p>Caracterele pe care nu le are fontul editorului vin din primul font din această listă care le are. Separă numele prin virgule, de exemplu <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Instalate</b> listează fonturile de pe acest calculator.</p>
+
+<h2>Redare</h2>
+<p>Emoji pot fi afișate color, iar textul poate fi desenat mai clar: literele și coloanele lui cad atunci pe pixeli întregi ai ecranului.</p>
+<p><b>Preferințe &gt; Editing 1 &gt; Netezirea fontului</b> spune cum sunt desenate marginile literelor din editor. <b>Activat</b> folosește nuanțe între text și fundal (anti-aliasing). <b>Dezactivat</b> nu folosește niciuna: fiecare pixel e aprins sau stins. <b>Implicit (sistem)</b> face cum e setat Windows și este la fel ca <b>Activat</b> pe alte sisteme. În <code>settings.json</code> este <code>smooth_font</code>: <code>system</code>, <code>disabled</code> sau <code>enabled</code>.</p>
+<p>Aceleași setări sunt <code>buffer_font_features</code> și <code>buffer_font_fallbacks</code> în <a href="/docs/customize/settings-json/">settings.json</a>.</p>

@@ -64,6 +64,18 @@ pub fn ask_or_later<T: Send + 'static>(
     desktop::ask_or_later(path, work, late, true)
 }
 
+/// The answer of `work`, which looks at `path`, before there is a window:
+/// nothing shows yet that the program waits, so it does that for `patience`
+/// at most. None when the drive did not answer.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn in_time<T: Send + 'static>(
+    path: &Path,
+    patience: std::time::Duration,
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
+    desktop::in_time(path, patience, work)
+}
+
 pub fn exists(path: &Path) -> Option<bool> {
     let p = path.to_path_buf();
     ask(path, move || nex_core::fs::exists(&p))
@@ -282,7 +294,9 @@ impl Facts {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub use desktop::all_answered;
 #[cfg(not(target_arch = "wasm32"))]
-pub use desktop::{answered_lately, facts, forget, is_elsewhere, is_silent, patiently, start};
+pub use desktop::{
+    answered_lately, facts, forget, is_elsewhere, is_silent, is_window, patiently, start,
+};
 
 /// The facts of a file that are asked for in every frame.
 #[cfg(target_arch = "wasm32")]
@@ -455,6 +469,28 @@ mod desktop {
         }
     }
 
+    /// See [`super::in_time`].
+    pub fn in_time<T: Send + 'static>(
+        path: &Path,
+        patience: Duration,
+        work: impl FnOnce() -> T + Send + 'static,
+    ) -> Option<T> {
+        if drive(path).is_none() {
+            return Some(work());
+        }
+        let (send, answer) = channel();
+        #[cfg(test)]
+        let place = path.to_path_buf();
+        let thread = std::thread::Builder::new().name("ask a drive".into());
+        let started = thread.spawn(move || {
+            #[cfg(test)]
+            crate::opening::tests::be_slow(&place);
+            let _ = send.send(work());
+        });
+        started.ok()?;
+        answer.recv_timeout(patience).ok()
+    }
+
     /// Answers that came late: by path, and which question it was.
     type Kept = HashMap<(PathBuf, TypeId), (Instant, Box<dyn Any + Send>)>;
     static KEPT: Mutex<Option<Kept>> = Mutex::new(None);
@@ -479,6 +515,11 @@ mod desktop {
 
     fn window() -> Option<egui::Context> {
         WINDOW.with(|w| w.borrow().clone())
+    }
+
+    /// Whether this is the window's thread, which must not wait.
+    pub fn is_window() -> bool {
+        window().is_some()
     }
 
     /// Whether the drive of `path` was asked something it did not answer yet.

@@ -1,0 +1,50 @@
+<!--
+title: Berkas di server (SFTP/SSH)
+nav: SFTP / SSH
+seo: Sunting berkas server lewat SFTP dan SSH
+description: Jelajahi server lewat SSH, buka berkasnya, dan simpan kembali di tempatnya, dengan key ssh, agen, dan ~/.ssh/config Anda.
+-->
+<p>NotepadEX membuka dan menyimpan berkas di server mana pun yang bisa Anda jangkau dengan SSH, seperti NppFTP untuk Notepad++. Ini berfungsi di Windows, macOS, dan Linux.</p>
+<figure><img src="/docs-img/sftp-open.webp" alt="Dialog Open from Server (SFTP) dengan kolom untuk server dan kata sandi"><figcaption>Open from Server (SFTP).</figcaption></figure>
+
+<h2>Membuka berkas</h2>
+<ol>
+<li>Pilih <b>Berkas &gt; Buka dari Server (SFTP)...</b> (atau <b>File: Open from Server</b> di palet perintah).</li>
+<li>Ketik servernya: <code>user@host</code>, <code>user@host:port</code>, atau nama <code>Host</code> di <code>~/.ssh/config</code> Anda. Klik <b>Hubungkan</b>.</li>
+<li>Jelajahi folder (klik ganda untuk masuk, ⬆ untuk naik, atau ketik jalur) lalu klik ganda berkas untuk membukanya.</li>
+</ol>
+<p>Baris perintah juga menerima URL: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> adalah berkas di folder beranda Anda.</p>
+<p>Bilah judul tab menampilkan alamat <code>sftp://</code> berkas. Server yang Anda pakai, dan folder terakhir masing-masing, didaftar di bawah <b>Terbaru</b>.</p>
+
+<h2>Menyimpan</h2>
+<ul>
+<li><b>Simpan</b> (Ctrl+S) menulis berkas kembali ke server. Berkas mempertahankan pemilik dan izinnya.</li>
+<li>Bila seseorang mengubah berkas di server sejak Anda membukanya, NotepadEX bertanya sebelum menimpa versi mereka.</li>
+<li>Bila server tidak bisa dijangkau, Anda mendapat pesan dan dokumen tetap berubah: simpan lagi untuk mencoba ulang.</li>
+<li><b>Berkas &gt; Simpan ke Server (SFTP)...</b> menyimpan dokumen saat ini (juga yang baru) ke folder di server.</li>
+</ul>
+
+<h2>Masuk</h2>
+<p>NotepadEX memakai program <code>ssh</code> sistem Anda (OpenSSH, yang disertakan dengan Windows 10 ke atas, macOS, dan Linux), sehingga key, agen SSH, <code>~/.ssh/config</code> (alias host, pengguna, port, jump host), dan <code>known_hosts</code> semuanya berfungsi seperti di terminal.</p>
+<ul>
+<li><b>Key dan agen</b> dicoba dulu. Bila Anda perlu kata sandi, atau passphrase key yang tidak ada di agen, ketik di kotak <b>Kata Sandi</b> lalu sambungkan lagi. Itu disimpan di memori sampai NotepadEX ditutup, tidak pernah di disk. Kata sandi memerlukan OpenSSH 8.4 atau lebih baru (Windows 11, macOS dan Linux terkini); dengan yang lebih lama, pakai key.</li>
+<li id="host-key"><b>NotepadEX bertanya sebelum memercayai server baru.</b> Pada koneksi pertama ia menampilkan sidik jari host key server. Bandingkan dengan yang dari penyedia atau administrator Anda, lalu klik <b>Percayai dan Hubungkan</b>, yang menambahkan key ke <code>known_hosts</code>, atau <b>Jangan Hubungkan</b>. Kata sandi Anda tidak dikirim sebelum Anda menjawab. Folder jarak jauh, git, dev container, dan basis data yang dijangkau lewat SSH bertanya dengan cara yang sama, dan terminal bertanya di terminal.</li>
+<li>Bila key sebuah server berubah nanti, NotepadEX menolak terhubung, seperti <code>ssh</code>.</li>
+<li>Pertanyaan itu memerlukan OpenSSH 8.4 atau lebih baru. Dengan yang lebih lama, sambungkan sekali dengan <code>ssh</code> di terminal untuk menerima key.</li>
+<li>Di Windows, bila <code>ssh</code> tidak ditemukan, pasang di Settings &gt; System &gt; Optional features &gt; OpenSSH Client.</li>
+</ul>
+
+<h2>Cara kerjanya</h2>
+<p>Berkas yang dibuka adalah salinan di komputer Anda, di folder cache NotepadEX (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> di Windows, <code>~/Library/Caches/NotepadEX/sftp</code> di macOS, <code>~/.cache/notepadex/sftp</code> di Linux). Semua yang berfungsi pada berkas berfungsi padanya: sesi, berkas terbaru, penyorotan sintaks. Menyimpan menulis salinan, lalu mengirimnya ke server. Bila cache dibersihkan, berkas dari sesi terakhir diambil lagi dari server. Berkas sebesar apa pun bisa dibuka: saat berkas besar datang, kemajuannya ditampilkan dengan tombol Cancel, dan tidak diambil lagi sampai berubah di server.</p>
+
+<h2 id="shared-connection">Bekerja di folder di server</h2>
+<p>Git dan perintah berkas pada folder yang dibuka dengan <b>Berkas &gt; Buka Folder Jarak Jauh (SSH)</b> berbagi satu koneksi, sehingga tidak masuk ke server setiap kali. Makin jauh servernya, makin banyak waktu yang dihemat.</p>
+<ul>
+<li><b>Perubahan di server tampil sendiri.</b> Saat program lain membuat, mengubah, atau menghapus berkas di sana, Explorer dan panel Git mengikuti setelah beberapa detik. Di folder yang sangat besar, lebih lama. Perubahan di dalam <code>node_modules</code>, di disk lain yang di-mount di folder, dan di dev container tampil lebih lambat.</li>
+<li><b>Koneksi yang putus dibuat lagi</b>, misalnya setelah laptop Anda tidur. Bila putus saat sesuatu sedang diubah di server, seperti commit, NotepadEX memberi tahu Anda dan tidak mengulanginya: periksa apakah sudah terlaksana.</li>
+<li><b>Tidak ada yang dipasang di server.</b> NotepadEX mengirim skrip shell kecil lewat koneksi. Skrip menyimpan berkasnya di folder sendiri di <code>/tmp</code>, yang dihapus saat koneksi berakhir. Di server tempat skrip tidak bisa berjalan, setiap perintah masuk sendiri.</li>
+</ul>
+<p>Terminal, server bahasa, dan transfer berkas punya koneksi sendiri.</p>
+
+<h2>Di aplikasi web</h2>
+<p>Browser tidak bisa membuka koneksi SSH, jadi aplikasi web menampilkan perintah ini tetapi tidak bisa menjangkau server: pakai aplikasi desktop untuk berkas di server.</p>

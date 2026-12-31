@@ -1,0 +1,30 @@
+<!--
+title: ファイルへ移動
+seo: Ctrl+P でファイルへ移動と最近のフォルダー
+description: ファイル名の一部を入力してワークスペース内の任意のファイルを開き、開いている文書を切り替え、指定の行に移動し、最近使ったフォルダーをもう一度開くことができます。
+-->
+<p><kbd>Ctrl+P</kbd> を押すか、<b>ファイル &gt; ファイルへ移動...</b> を選び、ファイル名の一部を入力します。コマンドパレットは、開いている文書と<a href="/docs/files/workspace-and-projects/">エクスプローラー</a>内のフォルダーのファイルを、一致度の高い順に表示し、同じ一致度では最後に使ったものが先です。入力前は直前の文書が一番上にあるため、<kbd>Ctrl+P</kbd> <kbd>Enter</kbd> で戻れます。<kbd>Enter</kbd> で選択中のものを開きます。</p>
+<figure><img src="/docs-img/go-to-file.webp" alt="geo と入力したコマンドパレットと、見つかった geometry.rs ファイル"><figcaption>ファイルへ移動は、名前の一部でファイルを見つけます。</figcaption></figure>
+<ul>
+<li>名前のどこかの文字や、<code>src/main</code> のようなパスの一部を入力します。</li>
+<li><code>.git</code>、<code>node_modules</code>、<code>target</code> フォルダーと隠しフォルダーは除外します。</li>
+<li>最大 50 万ファイル、Web アプリでは最大 5 万ファイルを一覧表示します。</li>
+</ul>
+
+<h2>最初の文字の働き</h2>
+<table>
+<thead><tr><th>入力</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td>名前</td><td>ファイルを開くか、開いている文書に切り替える</td></tr>
+<tr><td><code>&gt;</code></td><td>コマンドを実行するか設定を探す（<kbd>Ctrl+Shift+P</kbd> と同じ）</td></tr>
+<tr><td><code>:</code></td><td>行に移動する</td></tr>
+<tr><td><code>~</code></td><td>最近使ったフォルダーを開く</td></tr>
+<tr><td><code>?</code></td><td>すべて表示</td></tr>
+</tbody>
+</table>
+
+<h2>最近使ったフォルダー</h2>
+<p>NotepadEX は、ワークスペースとして開いた直近 15 個のフォルダーを記憶します。<b>ファイル &gt; 最近使用したフォルダー</b> で、現在のものと置き換えて再び開きます。</p>
+
+<h2>Ctrl+P で印刷する</h2>
+<p>Notepad++ では <kbd>Ctrl+P</kbd> は印刷です。<b>環境設定 &gt; タイトルバー &gt; コマンドパレット &gt; 無効</b> でパレットをオフにすると、ここでも印刷になります。<a href="/docs/customize/keyboard-shortcuts/">ショートカット管理</a>で印刷に別のキーを割り当てることもできます。</p>

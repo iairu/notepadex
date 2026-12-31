@@ -1,0 +1,49 @@
+<!--
+title: Trình phân tích hiệu năng
+seo: Tìm mã chậm bằng flame graph
+description: Ghi lại chương trình hoặc bài kiểm thử trong NotepadEX và xem dòng chậm cùng flame graph, cho Python, JavaScript, Ruby, Java, Go, Rust, C, C++.
+-->
+<p><b>Chạy &gt; Trình phân tích hiệu năng &gt; Phân tích chương trình tại con trỏ</b> chạy chương trình trong tệp đang mở và ghi lại thời gian đi đâu. Khi kết thúc, mỗi dòng chậm trong trình soạn thảo cho biết nó chiếm bao nhiêu thời gian, và bảng Profiler hiển thị flame graph. Không cần thay đổi gì trong mã.</p>
+<figure><img src="/docs-img/profiler.webp" alt="Một chương trình Python có các dòng chậm được tô cam và ghi tỷ lệ thời gian, bên dưới là bảng Profiler với flame graph"><figcaption>Các dòng chậm bên cạnh mã, và flame graph.</figcaption></figure>
+<table>
+<thead><tr><th>Ngôn ngữ</th><th>Được ghi bởi</th><th>Cần có</th></tr></thead>
+<tbody>
+<tr><td>Python 3</td><td>Chính nó, khoảng 2 ms một lần</td><td>Không cần gì</td></tr>
+<tr><td>JavaScript và TypeScript (Node.js)</td><td>Chính nó (V8), 1 ms một lần</td><td>Không cần gì</td></tr>
+<tr><td>Ruby</td><td>Chính nó, 10 ms một lần (100 ms trước Ruby 3.4)</td><td>Không cần gì</td></tr>
+<tr><td>Java và các ngôn ngữ khác của JVM</td><td>Chính nó (Flight Recorder), 10 ms một lần</td><td>JDK 11 trở lên</td></tr>
+<tr><td>Kiểm thử của Go</td><td><code>go test -cpuprofile</code></td><td>Không cần gì</td></tr>
+<tr><td>Rust, C, C++, Go và các chương trình biên dịch khác</td><td>Linux: <code>perf</code>. Windows: chính NotepadEX. macOS: <code>sample</code></td><td>Linux: <code>perf</code>, và quyền dùng nó</td></tr>
+</tbody>
+</table>
+<p>Khi thiếu thứ gì trên Linux, bảng cho biết và có nút chạy lệnh trong terminal.</p>
+
+<h2>Ghi cái gì</h2>
+<ul>
+<li><b>Phân tích chương trình tại con trỏ</b> chạy thứ mà ▶ tại con trỏ sẽ chạy, hoặc cả tệp.</li>
+<li><b>Phân tích tác vụ…</b> ghi bất kỳ tác vụ nào trong danh sách, kể cả của <a href="/docs/code/tasks/"><code>tasks.json</code></a>. Các tác vụ nó phụ thuộc chạy trước và không được ghi.</li>
+<li><b>Phân tích lại chương trình gần nhất</b> dùng sau khi bạn thay đổi. Mười bản ghi gần nhất vẫn ở trong bảng, để so sánh.</li>
+<li><b>Chạy &gt; Kiểm thử &gt; Phân tích hiệu năng kiểm thử tại con trỏ</b>, hoặc Profile Test trong menu ngữ cảnh của <a href="/docs/code/test-explorer/">Test Explorer</a>, ghi các bài kiểm thử.</li>
+<li><b>Mở hồ sơ hiệu năng…</b> đọc những gì công cụ khác đã ghi: <code>.cpuprofile</code> của Node.js hay Chrome, tệp <code>pprof</code>, văn bản của <code>perf script</code>, hoặc ngăn xếp đã gộp.</li>
+</ul>
+<p><b>Dừng</b> kết thúc một chương trình cứ chạy mãi, chẳng hạn máy chủ, giống Ctrl+C, và hiển thị những gì đã ghi đến lúc đó. Nhấp lần hai kết thúc ngay; khi đó Python và Ruby có thể chưa ghi được gì.</p>
+
+<h2>Đọc kết quả</h2>
+<ul>
+<li><b>Trong trình soạn thảo:</b> <code>38% · 1.2 s</code> là tỷ lệ thời gian dành cho dòng đó, kể cả thư viện nó gọi. <code>100% · 3.1 s in calls</code> là dòng chủ yếu chờ các hàm khác của dự án. Màu càng đậm, bản thân dòng càng chậm. Các dấu đi theo chỉnh sửa của bạn, dòng bạn đổi sẽ mất dấu, và <b>Hiện các dòng chậm trong trình soạn thảo</b> ẩn chúng.</li>
+<li><b>Biểu đồ ngọn lửa:</b> mỗi thanh là một hàm, nằm dưới hàm gọi nó, rộng theo thời gian của nó. Thanh cam là mã của bạn, càng đậm càng tốn nhiều thời gian trong chính hàm; thanh xám là thư viện. Nhấp một thanh để cho nó chiếm hết chỗ, nhấp đúp để đến mã nguồn, và tìm kiếm để đóng khung những gì khớp. <b>Mã của tôi</b> bỏ qua những gì runtime hoặc trình chạy kiểm thử làm trước khi đến mã của bạn.</li>
+<li><b>Dòng chậm</b> và <b>Hàm chậm</b> liệt kê cùng số thời gian đó. Nhấp đầu cột để sắp xếp theo cột, và nhấp một hàng để đến đó.</li>
+</ul>
+<p>Thời gian là ước tính từ nhiều lần quan sát chương trình, nên những gì chỉ chạy vài mili giây có thể bị bỏ sót. Với Python và Ruby, chúng tính cả thời gian chờ đĩa, mạng hoặc <code>sleep</code>; với các ngôn ngữ khác chỉ tính việc tính toán. Bảng cho biết là kiểu nào.</p>
+<p>Rust, C và C++ chậm hơn nhiều khi không tối ưu, và dòng chậm có thể khác: hãy ghi <code>cargo run --release</code> để thấy đúng những gì người dùng nhận được. NotepadEX yêu cầu Cargo giữ số dòng trong bản release. Với bản build C và C++ của riêng bạn, thêm <code>-g</code>.</p>
+
+<h2>Giới hạn</h2>
+<ul>
+<li>Không ghi được chương trình .NET và PHP.</li>
+<li>Chưa ghi được chương trình và bài kiểm thử trên máy chủ, trong container và WSL.</li>
+<li>Python chỉ cho trình phân tích nhìn ở một số điểm nhất định, nên thời gian của vòng lặp có thể hiện ở một trong các dòng của nó thay vì từng dòng. Thời gian của hàm thì đúng.</li>
+<li>Những gì chạy ở <b>Chế độ hạn chế</b>, như mã trong thư mục bạn chưa tin cậy, không ghi được. Nếu bạn tin cậy dự án, hãy cho phép trong <b>Chạy &gt; Chế độ hạn chế</b>.</li>
+<li>Với JavaScript, một dòng chỉ có thời gian của chính nó, vì V8 không cho biết lời gọi được thực hiện ở dòng nào.</li>
+<li>Gradle chạy không dùng daemon khi đang ghi, nên khởi động lâu hơn.</li>
+<li>Ứng dụng web không có trình phân tích, vì nó không khởi chạy được chương trình.</li>
+</ul>

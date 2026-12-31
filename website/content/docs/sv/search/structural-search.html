@@ -1,0 +1,51 @@
+<!--
+title: Strukturell sökning och ersättning
+seo: Strukturell sök och ersätt för kod
+description: Sök och ersätt kod efter dess syntax i NotepadEX: mönster med metavariabler, förhandsvisning av ändringar och sökning i ett dokument eller en mapp.
+-->
+<p>Strukturell sökning hittar kod efter dess syntax i stället för dess text. Skriv en bit kod, sätt <code>$NAME</code> där vad som helst får stå, så hittar NotepadEX alla ställen byggda så, oavsett blanktecken och radbrytningar, och aldrig i en kommentar eller sträng. Välj <b>Sök &gt; Strukturell sökning och ersättning</b>. <a href="/docs/search/find-and-replace/">Sökdialogen</a> förblir som den är.</p>
+<figure><img src="/docs-img/structural-search.webp" alt="Fönstret Structural Search and Replace med mönstret console.log och tre punkter för argument, en ersättning och en lista med ändringar i tre filer, gamla rader röda och nya gröna, var och en med en kryssruta"><figcaption>Varje ändring visas innan den görs.</figcaption></figure>
+
+<h2>Sök kod</h2>
+<ol class="steps" data-howto="Sök kod efter dess syntax i NotepadEX">
+<li>Välj <b>Sök &gt; Strukturell sökning och ersättning</b>. Markerad kod blir mönstret.</li>
+<li>I <b>Sök kod som</b> skriver du koden att söka, med metavariabler för delarna som varierar: <code>console.log($$$ARGS)</code>.</li>
+<li>I <b>Sök i</b> väljer du det aktuella dokumentet, markeringen, alla öppna dokument eller en mapp.</li>
+<li>Träffarna listas medan du skriver. För en mapp klickar du på <b>Sök alla</b> eller trycker på <kbd>Ctrl+Enter</kbd>.</li>
+<li>Klicka på en träff för att gå till den, eller klicka på <b>Visa i Sökresultat</b> för att gå igenom dem med <kbd>F4</kbd> i panelen <a href="/docs/search/search-results/">Sökresultat</a>.</li>
+</ol>
+
+<h2>Mönster</h2>
+<p>Ett mönster är kod i dokumentets språk, som i <a href="https://ast-grep.github.io/">ast-grep</a>. Namnen på metavariabler är versaler.</p>
+<table>
+<thead><tr><th>Write</th><th>Det står för</th></tr></thead>
+<tbody>
+<tr><td><code>$NAME</code></td><td>Vilket uttryck, namn eller vilken sats som helst</td></tr>
+<tr><td><code>$$$NAME</code></td><td>Hur många som helst, eller inga: argumenten i ett anrop, satserna i ett block</td></tr>
+<tr><td><code>$$NAME</code></td><td>Vilken som helst, även operatorer: <code>$A $$OP $B</code></td></tr>
+<tr><td><code>$_</code></td><td>Vilken som helst, varje gång en annan</td></tr>
+<tr><td><code>\$NAME</code></td><td>Själva texten <code>$NAME</code></td></tr>
+</tbody>
+</table>
+<p>Ett namn som används två gånger måste vara samma kod båda gångerna: <code>$A == $A</code> hittar jämförelser av något med sig självt. Flera satser i rad fungerar också.</p>
+
+<h2>Ersätt kod</h2>
+<ol class="steps" data-howto="Ersätt kod efter dess syntax i NotepadEX">
+<li>Bocka för <b>Ersätt med:</b> och skriv den nya koden med samma metavariabler: <code>log.debug($$$ARGS)</code>. Lämna den tom för att ta bort koden.</li>
+<li>Titta igenom ändringarna. Gamla rader är röda och nya gröna. Avmarkera en ändring, eller en hel fil, för att utelämna den.</li>
+<li>Klicka på <b>Ersätt</b>.</li>
+<li>Ångra genom att klicka på <b>Ångra</b>, eller välj <b>Sök &gt; Ångra strukturell ersättning</b> senare. Det återställer alla filer på en gång.</li>
+</ol>
+<p>Öppna dokument ändras i redigeraren och sparas inte än; <kbd>Ctrl+Z</kbd> backar det i ett av dem. Filer som inte är öppna sparas direkt. Ångra fungerar i 30 dagar, <a href="/docs/search/find-in-files/#undo">även efter en omstart</a>. En fil utelämnas när den har ändrats efter sökningen, är skrivskyddad eller inte rymmer den nya texten i sin kodning, och Ångra utelämnar en fil du har ändrat efter ersättningen.</p>
+
+<h2>Begränsa träffarna</h2>
+<p>Öppna <b>Bara där</b> och skriv ett villkor per rad:</p>
+<ul>
+<li><code>$A ~ ^get</code>: koden matchar ett <a href="/docs/search/regular-expressions/">reguljärt uttryck</a>.</li>
+<li><code>$A !~ ^get</code>: det gör den inte.</li>
+<li><code>$A is identifier</code>: den är den här sortens nod i språkets grammatik.</li>
+</ul>
+
+<h2>Språk och mappar</h2>
+<p>Det fungerar i alla språk som har en <a href="/docs/code/syntax-highlighting/">tree-sitter-grammatik</a>. Mönstret läses på det aktuella dokumentets språk om du inte väljer ett annat. I en mapp söks bara filer på det språket, och ett JavaScript-mönster tittar även i TypeScript- och TSX-filer, ett C-mönster i C++. <b>Filer</b> tar filtren från <a href="/docs/search/find-in-files/">Sök i filer</a>. Dolda mappar och mappar som <code>node_modules</code> och <code>target</code> utelämnas. Mappar på en server söks inte, bara dokument öppnade därifrån. I webbappen kan du söka i de öppna dokumenten.</p>
+<p>Det grammatiken inte läser som kod hittas inte: ett anrop inuti argumenten till ett Rust-makro som <code>assert!</code> är bara en rad tecken för den.</p>

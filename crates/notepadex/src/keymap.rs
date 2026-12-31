@@ -218,7 +218,9 @@ pub fn chord_frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) 
                     app.chords.pending = None;
                     continue;
                 }
-                if modifiers.ctrl || modifiers.command {
+                // (Control with a digit comes as Alt with it on a Mac)
+                let digit = shortcuts::mac::on_control(*modifiers, Some(*key));
+                if modifiers.ctrl || modifiers.command || digit {
                     match ctrl_char(*key) {
                         // Ctrl+G cancels, as in Emacs
                         Some('g') if emacs => {
@@ -617,7 +619,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 _ => Preset::NotepadPlusPlus,
             };
             choose(app, p);
-            app.notify(ctx, format!("{} keys applied", p.name()));
+            app.notify(ctx, crate::said!("{} keys applied", p.name()));
         }
         CMD_DELETE_LINE | CMD_SELECT_LINE => {
             if app.tabs.is_empty() {

@@ -1,0 +1,55 @@
+<!--
+title: Dicteren en audio transcriberen
+seo: Offline dicteren en audio transcriberen
+description: Dicteer tekst bij de cursor en maak van opnames documenten of ondertitels, met een Whisper-spraakmodel dat op je eigen computer draait.
+-->
+<p>NotepadEX schrijft op wat je zegt bij de cursor en maakt van audiobestanden documenten of ondertitels. Een Whisper-spraakmodel doet het werk <b>op je eigen computer</b>: er wordt geen geluid en geen tekst ergens naartoe gestuurd, en het werkt zonder internet zodra het model is gedownload. Dicteren is deel van de desktop-app. De web-app heeft het niet.</p>
+<figure><img src="/docs-img/dictation.webp" alt="Dicteren in een document in NotepadEX, met de dicteerbalk onder in het venster"><figcaption>De balk onderaan toont dat de microfoon aanstaat.</figcaption></figure>
+
+<h2 id="set-up">Dicteren instellen</h2>
+<ol class="steps" data-howto="Dicteren instellen in NotepadEX">
+<li>Kies <b>Bewerken &gt; Dicteren &gt; Instellingen voor dicteren</b>.</li>
+<li>Klik op <b>Downloaden</b> naast een spraakmodel. <b>Base</b> is een goed begin.</li>
+<li>Kies bij <b>Syntaxis</b> de taal die je spreekt. NotepadEX kan die zelf bepalen, maar kiezen is sneller en nauwkeuriger.</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="Het venster Dictation Settings van NotepadEX met vier spraakmodellen"><figcaption>Er wordt niets gedownload totdat je op Download klikt.</figcaption></figure>
+<table>
+<thead><tr><th>Model</th><th>Download</th><th>Goed voor</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>Trage computers, vooral in het Engels.</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>Engels en andere veelgesproken talen.</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>De meeste talen. Ongeveer drie keer trager dan Base.</td></tr>
+<tr><td>Large v3 Turbo</td><td>1,1 GB</td><td>De beste nauwkeurigheid in elke taal, voor audiobestanden. Traag, en vereist 2 GB geheugen.</td></tr>
+</tbody>
+</table>
+<p>De modellen kennen ongeveer 100 talen. Gebruik voor kleinere talen, zoals Slowaaks of Tsjechisch, Small of Large v3 Turbo.</p>
+
+<h2 id="dictate">Dicteren</h2>
+<p>Zet de cursor waar de tekst moet komen en druk op <kbd>Ctrl+F9</kbd>, of kies <b>Bewerken &gt; Dicteren &gt; Dicteren bij de cursor</b>. Spreek en pauzeer kort: de tekst wordt na elke pauze geschreven. Druk nogmaals op <kbd>Ctrl+F9</kbd> om te stoppen. Dicteren stopt ook vanzelf na een minuut stilte, wat je in de instellingen kunt wijzigen.</p>
+<p>Het model schrijft de leestekens zelf. Je kunt ze ook uitspreken, in 19 talen:</p>
+<table>
+<thead><tr><th>Zeg</th><th>Om dit te krijgen</th></tr></thead>
+<tbody>
+<tr><td>comma, period, question mark, colon</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>open quote, close quote, open parenthesis, close parenthesis</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>new line, new paragraph</td><td>Een regeleinde, een lege regel</td></tr>
+<tr><td>literal comma</td><td>Het woord „comma” (in het Engels)</td></tr>
+<tr><td>undo that</td><td>Neemt het laatst geschrevene terug</td></tr>
+<tr><td>stop dictation</td><td>Beëindigt het dicteren</td></tr>
+</tbody>
+</table>
+<p>Zeg <b>undo that</b> en <b>stop dictation</b> los, met een pauze ervoor en erna. <b>What you can say</b> in de instellingen somt de woorden van je taal op. Onder <b>Interpunctie</b> kun je kiezen om alleen de tekens te krijgen die je uitspreekt, of alleen die het model schrijft.</p>
+<p>Voeg namen en zeldzame woorden toe aan <b>Namen en woorden</b> zodat het model ze goed spelt.</p>
+
+<h2 id="audio-files">Een audiobestand in tekst omzetten</h2>
+<ol class="steps" data-howto="Een audiobestand transcriberen in NotepadEX">
+<li>Kies <b>Bewerken &gt; Dicteren &gt; Audiobestand transcriberen</b> en kies een opname of video.</li>
+<li>Kies de taal en wat er moet worden geschreven: tekst, tekst met tijden of ondertitels (SRT of WebVTT).</li>
+<li>Klik op <b>Transcriberen</b>. De tekst verschijnt in een nieuw document terwijl ze wordt geschreven.</li>
+</ol>
+<p>NotepadEX leest MP3-, M4A-, WAV-, FLAC-, Ogg-, Opus-, AIFF- en CAF-bestanden, en het geluid van MP4-, MOV-, MKV- en WebM-video's. <b>Vertalen naar het Engels</b> schrijft Engels, wat er ook wordt gesproken, met elk model behalve Large v3 Turbo.</p>
+
+<p>Wil je een opname in een notitie bewaren, met een transcript waarop je kunt klikken om een stuk opnieuw te horen, zie dan <a href="/docs/notes/handwriting-and-recordings/">Handschrift en opnames</a>.</p>
+
+<h2 id="problems">Als het je niet hoort</h2>
+<p>Sta op Windows desktop-apps toe de microfoon te gebruiken in <b>Instellingen &gt; Privacy &amp; security &gt; Microfoon</b>. Sta op macOS NotepadEX toe in <b>System Settings &gt; Privacy &amp; Security &gt; Microfoon</b>. Op Linux neemt NotepadEX op met <code>parec</code>, <code>pw-record</code> of <code>arecord</code>, en een ervan moet geïnstalleerd zijn. Heb je meer dan één microfoon, kies dan de juiste in de dicteerinstellingen.</p>

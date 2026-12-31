@@ -1,10 +1,10 @@
 <!--
-title: Confrontare file
+title: Confrontare file e cartelle
 nav: Confronto
-seo: Confronta due file affiancati in NotepadEX
-description: Confronta un documento con il file salvato, un altro documento, gli appunti, un file o l'ultimo commit git, affiancati e con modifiche per parola.
+seo: Confronta file e cartelle, unisci a tre vie
+description: Confronta file e intere cartelle affiancati in NotepadEX, copia modifiche nei due sensi e unisci tre versioni: base, entrambi i lati e risultato.
 -->
-<p><b>Visualizza &gt; Compare</b> mostra un documento accanto a un altro testo, con le righe allineate e le differenze colorate, come fanno le viste diff di Zed e VS Code. Non serve alcun plugin.</p>
+<p><b>Visualizza &gt; Confronta</b> mostra un documento accanto a un altro testo, con le righe allineate e le differenze colorate, come fanno le viste diff di Zed e VS Code. Non serve alcun plugin.</p>
 <figure><img src="/docs-img/compare.webp" alt="Due file Rust affiancati: righe rimosse in rosso a sinistra, righe aggiunte in verde a destra, parole modificate evidenziate e un righello delle modifiche sul bordo destro"><figcaption>Un confronto affiancato con le modifiche parola per parola.</figcaption></figure>
 
 <h2>Con cosa confrontare</h2>
@@ -19,37 +19,60 @@ description: Confronta un documento con il file salvato, un altro documento, gli
 <tr><td>Compare with Last Commit</td><td>Il file com'era nell'ultimo commit git (desktop)</td></tr>
 </tbody>
 </table>
-<p>Da un terminale, <code>notepadex --diff old.txt new.txt</code> apre subito un confronto, e così puoi usare NotepadEX anche come strumento diff di git.</p>
+<p>Da un terminale, <code>notepadex --diff old.txt new.txt</code> apre subito un confronto; due cartelle vengono confrontate come cartelle.</p>
 
 <h2>Leggere e usare il confronto</h2>
 <ul>
-<li>L'altro testo è a sinistra e il tuo documento a destra; <b>Swap Sides</b> li inverte.</li>
-<li>Le righe rimosse sono rosse, quelle aggiunte verdi, quelle modificate compaiono su entrambi i lati con le parole cambiate evidenziate, e degli spazi tratteggiati indicano dove un lato non ha la riga.</li>
-<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) e <b>Previous Change</b> (<kbd>Alt+Up</kbd>) scorrono le modifiche; il righello a destra le mostra tutte.</li>
-<li>Fai clic sulla freccia tra le colonne per copiare una modifica dall'altro lato nel tuo documento.</li>
-<li><b>Ignore Whitespace</b> e <b>Ignore Case</b> cambiano ciò che conta come modifica.</li>
-<li>Premi <kbd>Esc</kbd> o scegli <b>Close Compare</b> per terminare il confronto.</li>
+<li>L'altro testo è a sinistra e il tuo documento a destra; <b>Scambia lati</b> li inverte.</li>
+<li>Le righe rimosse sono rosse, quelle aggiunte verdi, quelle modificate compaiono su entrambi i lati con le parole cambiate evidenziate, e dove un lato non ha la riga c'è uno spazio vuoto.</li>
+<li>Un blocco che ha solo cambiato posto è viola su entrambi i lati invece che rosso e verde, con un'etichetta come <b>Moved to line 27</b>. Fai clic sull'etichetta per andare all'altra sua posizione.</li>
+<li><b>Modifica successiva</b> (<kbd>Alt+Down</kbd>) e <b>Modifica precedente</b> (<kbd>Alt+Up</kbd>) scorrono le modifiche; il righello a destra le mostra tutte.</li>
+<li>Fai clic su una freccia tra le colonne per copiare una modifica nel lato verso cui punta. Quando l'altro lato è un file, si apre in una scheda con la modifica, da salvare o annullare.</li>
+<li><b>Ignora spazi</b> e <b>Ignora maiuscole/minuscole</b> cambiano ciò che conta come modifica.</li>
+<li>Premi <kbd>Esc</kbd> o scegli <b>Chiudi confronto</b> per terminare il confronto.</li>
 </ul>
+
+<h2>Classico o moderno</h2>
+<p>In fondo a <b>Visualizza &gt; Confronta</b>, e con i pulsanti in alto a destra di un confronto, scegli il suo aspetto. NotepadEX lo ricorda.</p>
+<ul>
+<li><b>Aspetto moderno</b> ha colori più tenui, una barra lungo le righe modificate e le modifiche collegate tra le colonne. Le parole cambiate sono evidenziate solo dove la maggior parte della riga è rimasta uguale.</li>
+<li><b>Aspetto classico</b> ha colori più forti, spazi vuoti tratteggiati e ogni parola cambiata evidenziata.</li>
+<li><b>Vista unificata</b> (Modern Look) mostra una sola colonna: le righe sparite stanno sopra quelle arrivate, con − e + nel margine. <b>Revert</b> annulla una modifica. Per modificare l'altro testo o copiare da esso, torna alle due colonne.</li>
+<li><b>Nascondi righe invariate</b> (Modern Look) lascia solo le modifiche e tre righe attorno a ciascuna. Fai clic su una striscia come <b>40 unchanged lines</b> per mostrarle.</li>
+</ul>
+<p>Se usi il plugin ComparePlus, <b>Aspetto moderno</b> e <b>Aspetto classico</b> valgono anche per i suoi colori e le icone nel margine.</p>
 
 <h2>Modificare nel confronto</h2>
-<p>Entrambi i lati sono editor: fai clic in uno e scrivi, e le differenze si aggiornano. Annulla, gli appunti e <b>Save</b> agiscono sul lato in cui ti trovi. Un file non aperto si apre in una scheda con la tua prima modifica. Il file salvato, l’ultimo commit, gli appunti e le versioni della cronologia locale non si possono modificare, solo selezionare e copiare.</p>
+<p>Entrambi i lati sono editor: fai clic in uno e scrivi, e le differenze si aggiornano. La selezione, gli appunti, Annulla e Ripeti funzionano come fuori dal confronto e, insieme ai comandi del menu Modifica e a <b>Salva</b>, agiscono sul lato in cui ti trovi. Un asterisco dopo un nome significa che quel lato ha modifiche da salvare.</p>
+<ul>
+<li>Quando l'altro lato è un documento aperto, modifichi quel documento.</li>
+<li>Quando è un file non aperto, si apre in una scheda dietro il confronto alla tua prima modifica.</li>
+<li>Il file salvato, l'ultimo commit e gli appunti non si possono modificare. Lì puoi selezionare e copiare il testo.</li>
+</ul>
 
 <h2>Confrontare cartelle</h2>
-<p><b>Visualizza &gt; Compare &gt; Compare Folders…</b> mostra due cartelle affiancate in un unico albero (desktop). I file diversi sono blu, quelli presenti solo a sinistra rossi e solo a destra verdi; i file identici sono inizialmente nascosti.</p>
+<p><b>Visualizza &gt; Confronta &gt; Confronta cartelle…</b> mostra due cartelle come un unico albero, affiancate (desktop). Nell'Explorer, fai clic destro su una cartella o un file e scegli <b>Seleziona per il confronto</b>, poi fai clic destro su un altro e scegli <b>Confronta con selezionato</b>.</p>
 <ul>
-<li>Fai doppio clic su un file per confrontarne le due versioni.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) e <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copiano i file e le cartelle selezionati dopo una conferma; i file sostituiti restano nella <a href="/docs/files/local-history/">cronologia locale</a>.</li>
+<li>I file diversi sono blu, quelli presenti solo a sinistra rossi e quelli solo a destra verdi. I pulsanti in alto mostrano o nascondono ciascun tipo; all'inizio i file identici sono nascosti.</li>
+<li>Fai doppio clic su un file (o premi <kbd>Enter</kbd>) per confrontarne le due versioni, e lì copia singole modifiche nei due sensi.</li>
+<li><b>Copia a sinistra</b> (<kbd>Ctrl+Left</kbd>) e <b>Copia a destra</b> (<kbd>Ctrl+Right</kbd>) copiano i file e le cartelle selezionati. Prima ti viene chiesto conferma, e i file sostituiti vanno nel Cestino. I file presenti solo dall'altro lato restano.</li>
+<li>Fai clic destro per <b>Elimina a sinistra</b> e <b>Elimina a destra</b>, che spostano i file nel Cestino.</li>
+<li><b>Escludi</b> indica file e cartelle da saltare, con <code>*</code> e <code>?</code>, separati da <code>;</code>. <b>Ignora fine riga</b> considera identici i testi che differiscono solo per le fine riga di Windows e Unix.</li>
 </ul>
 
-<h2>Unione a tre vie</h2>
-<p>L'editor di unione mostra affiancate la versione attuale, la base comune e la versione in arrivo, e sotto il risultato nell'editor normale. Aprilo con <b>Visualizza &gt; Compare &gt; Three-Way Merge…</b> o con <b>Merge</b> nel <a href="/docs/code/git/">pannello Git</a>.</p>
+<h2>Unire a tre vie</h2>
+<p>L'editor di merge mostra affiancate la versione corrente, la base comune e la versione in arrivo, e sotto il risultato nel normale editor. Aprilo con <b>Visualizza &gt; Confronta &gt; Merge a tre vie…</b> o, per un file con conflitti git, con <b>Unione</b> nel <a href="/docs/code/git/">pannello Git</a>.</p>
 <ul>
-<li>Le modifiche fatte da un solo lato sono già nel risultato. In un conflitto spunta <b>Current</b>, <b>Incoming</b> o <b>Base</b>; spuntando entrambi i lati si tengono entrambi.</li>
-<li>Puoi anche scrivere nel risultato. <b>Complete Merge</b> lo salva quando non restano conflitti e segna il file git come risolto.</li>
+<li>Le modifiche fatte da un solo lato sono già nel risultato; togli la spunta a una per escluderla.</li>
+<li>In un conflitto, spunta <b>Corrente</b>, <b>In ingresso</b> o <b>Base</b>. Spuntare entrambi i lati li mantiene entrambi, nell'ordine in cui li hai spuntati. <b>Combina</b> compare quando i due lati hanno modificato parole diverse delle stesse righe.</li>
+<li>Puoi anche scrivere nel risultato, e Annulla funziona per tutto.</li>
+<li><kbd>Alt+Down</kbd> e <kbd>Alt+Up</kbd> vanno al conflitto successivo e precedente. <b>Altro</b> sceglie un lato per tutti i conflitti aperti, nasconde la base o ricomincia da capo.</li>
+<li><b>Completa merge</b> salva il risultato quando non resta alcun conflitto e segna un file git come risolto.</li>
 </ul>
+<p>Da un terminale: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. La base e il risultato si possono omettere.</p>
 
 <h2>Usarlo da git</h2>
-<p><b>Visualizza &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> configura git in modo che <code>git mergetool</code> apra l'editor di unione e <code>git difftool</code> confronti file e cartelle.</p>
+<p><b>Visualizza &gt; Git &gt; Usa NotepadEX come strumento di merge di Git…</b> mostra le impostazioni che aggiunge alla configurazione git globale e le imposta. Poi <code>git mergetool</code> apre ogni file con conflitti nell'editor di merge, <code>git difftool</code> confronta file e <code>git difftool --dir-diff</code> confronta cartelle. Ognuno si apre in una finestra propria; chiuderla senza completare il merge dice a git che il file non è risolto.</p>
 
 <h2>Confrontare con una versione precedente</h2>
-<p>La <a href="/docs/files/local-history/">cronologia locale</a> conserva i salvataggi precedenti di ogni file. <b>File &gt; Local History &gt; Compare with Previous Version</b> confronta il documento con il penultimo salvataggio.</p>
+<p>Per il confronto con versioni precedenti, tieni i tuoi file <a href="/docs/files/local-history/">in git</a>.</p>

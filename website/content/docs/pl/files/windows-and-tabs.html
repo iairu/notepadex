@@ -11,19 +11,28 @@ description: Przeciągnij kartę poza NotepadEX, aby otworzyć ją w nowym oknie
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Komputer">
 <ul>
-<li>Przeciągnij kartę z paska kart i upuść ją poza oknami NotepadEX: otworzy się w nowym oknie w miejscu upuszczenia.</li>
-<li>Upuść ją na inne okno NotepadEX, a zostanie do niego przeniesiona.</li>
+<li>Przeciągnij kartę lewym przyciskiem myszy, bez przytrzymywania klawiszy, i upuść poza oknami NotepadEX: otworzy się w nowym oknie tam, gdzie ją upuszczono.</li>
+<li>Upuść ją na środku edytora, aby też otworzyć nowe okno, co działa również przy zmaksymalizowanym oknie. Obrys z napisem <b>Nowe okno</b> pokazuje to, zanim puścisz. Przy krawędzi edytora otwiera się zamiast tego w <a href="/docs/editing/tabs-and-views/">widoku podzielonym</a>.</li>
+<li>Upuść ją na inne okno NotepadEX, a przejdzie do niego: między dwie karty paska kart, do widoku lub do nowego widoku przy krawędzi. To okno podświetla miejsce, gdzie trafi karta.</li>
+<li>Aby połączyć dwa okna, przeciągnij karty jednego do drugiego. Okno zamyka się, gdy opuszcza je ostatnia karta.</li>
+<li>Naciśnij <kbd>Esc</kbd> podczas przeciągania, aby zostawić kartę na miejscu.</li>
 <li>W obu przypadkach dokument zachowuje niezapisane zmiany: po drodze nic nie jest zapisywane ani tracone.</li>
-<li>Kliknij kartę prawym przyciskiem i wybierz <b><b>Przenieś do nowego okna</b> lub <b>Otwórz w nowym oknie</b></b>, tak jak w Notepad++ (te same polecenia są w <b>Widok &gt; Bieżący dokument</b>).</li>
+<li>Kliknij kartę prawym przyciskiem i wybierz <b>Przenieś dokument &gt; Przenieś do nowego okna</b> lub <b>Otwórz w nowym oknie</b>, jak w Notepad++.</li>
 <li>Uruchom <code>notepadex --new-window</code> (lub <code>-multiInst</code>), aby otworzyć nowe okno z terminala.</li>
 </ul>
 <p>Każde okno ma własne karty i własną sesję, a okna można <a href="/docs/sync/synced-sessions/">synchronizować między urządzeniami</a>.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Aplikacja webowa">
-<p>Aplikacja webowa ma jedno okno, więc przeciągnięcie karty tylko przesuwa ją w inne miejsce paska kart. Aby mieć drugie okno, otwórz aplikację webową na drugiej karcie przeglądarki.</p>
+<p>Aplikacja webowa ma jedno okno, więc przeciągnięcie karty przenosi ją w inne miejsce paska kart lub do widoku podzielonego. Otwórz aplikację webową w drugiej karcie przeglądarki, aby mieć drugie okno.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Aby pokazać dwa dokumenty w tym samym oknie, użyj zamiast tego drugiego widoku: kliknij kartę prawym przyciskiem i wybierz <b><b>Przenieś do drugiego widoku</b> lub <b>Klonuj do drugiego widoku</b></b> (te same polecenia są w <b>Widok &gt; Bieżący dokument</b>). Zobacz <a href="/docs/editing/tabs-and-views/">Karty i widoki</a>.</p>
+<p>Aby pokazać dwa dokumenty w tym samym oknie, użyj drugiego widoku: kliknij kartę prawym przyciskiem i wybierz <b>Przenieś dokument &gt; Przenieś do drugiego widoku</b> lub <b>Klonuj do drugiego widoku</b>. Zobacz <a href="/docs/editing/tabs-and-views/">Karty i widoki</a>.</p>
+
+<h2 id="sleeping-tabs">Uśpione karty</h2>
+<p>W programie na komputer karta niewidoczna od 10 minut zostaje uśpiona: jej tekst jest pakowany w pamięci, więc wiele dużych otwartych plików zajmuje jej mniej. Kliknij kartę, a wróci z kursorem, zakładkami, zwinięciami i krokami cofania. Plik nie jest do tego czytany ponownie.</p>
+<p>Karty są usypiane wcześniej, gdy wszystkie razem zajmują więcej niż około 256 MB: najpierw ta, na którą patrzono najdawniej. Obrazy, PDF, rysunki i logi też zwalniają pamięć i otwierają się ponownie tam, gdzie były.</p>
+<p>Gdy samemu komputerowi brakuje pamięci, karty są usypiane po minucie, a modele wbudowanego AI, dyktowania i rozpoznawania tekstu są zwalniane do następnego użycia. Gdy pamięci prawie brak, wszystkie niewidoczne karty są usypiane od razu.</p>
+<p>Karta z niezapisanymi zmianami trzyma tekst wczytany, chyba że jest długi, a komputerowi prawie brakuje pamięci. Wtedy też jest pakowany i nic z niego nie ginie. Aby zmienić czas lub limit albo je wyłączyć, ustaw <code>sleep_tabs_after</code> i <code>tabs_memory_limit</code> w <a href="/docs/customize/settings-json/">settings.json</a>.</p>
 
 <h2 id="panels">Panele</h2>
 <p>Panele z menu Widok (Obszar roboczy, Lista dokumentów, Mapa dokumentu, Lista funkcji, panele projektów, Historia schowka, Tablica znaków ASCII) oraz te dodane przez NotepadEX (Git, Markdown Preview, terminal, wyniki wyszukiwania) dokują się w ten sam sposób.</p>
@@ -36,9 +45,23 @@ description: Przeciągnij kartę poza NotepadEX, aby otworzyć ją w nowym oknie
 </ol>
 <figure><img src="/docs-img/dock-drag.webp" alt="Panel przeciągany do prawej krawędzi okna, która jest podświetlona na żółto w miejscu, gdzie zostanie zadokowany"><figcaption>Przeciąganie panelu: krawędź, przy której zostanie zadokowany, podświetla się.</figcaption></figure>
 <h3>Dokowanie z menu</h3>
-<p>Przycisk ▾ w nagłówku otwiera menu z poleceniami <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> i <b>Unpin (Float)</b>. Przycisk × zamyka panel.</p>
+<p>Przycisk ▾ w nagłówku otwiera menu z poleceniami <b>Zadokuj po lewej</b>, <b>Zadokuj po prawej</b>, <b>Zadokuj u góry</b>, <b>Zadokuj u dołu</b> i <b>Odepnij (okno pływające)</b>. Przycisk × zamyka panel.</p>
 <figure><img src="/docs-img/dock-menu.webp" alt="Menu dokowania w nagłówku panelu z poleceniami Dock Left, Dock Right, Dock Top, Dock Bottom i Unpin (Float)"><figcaption>Menu dokowania.</figcaption></figure>
 <h3>Panele pływające</h3>
 <p>Odpięty panel unosi się nad edytorem we własnym oknie, które można przesuwać i którego rozmiar można zmieniać. Zadokuj go ponownie z jego menu ▾ lub przeciągając do krawędzi.</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="Panel Git i terminal unoszące się nad edytorem"><figcaption>Panele pływające.</figcaption></figure>
 <p>Panele zadokowane po tej samej stronie dzielą ją, z kartą dla każdego z nich na dole. Położenie każdego panelu jest zapamiętywane do następnego uruchomienia.</p>
+<h3 id="panels-by-keyboard">Panele z klawiatury</h3>
+<p>Panel, który ma klawiaturę, ma nad tytułem pomarańczową linię, jak aktywna karta. Linia karty jest w tym czasie blada.</p>
+<table>
+<thead><tr><th>Klawisze</th><th>Co robią</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>Przejście do następnego lub poprzedniego panelu i do tekstu</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>Przejście do następnej karty paneli po tej samej stronie</td></tr>
+<tr><td><kbd>Tab</kbd>, strzałki</td><td>Przechodzenie po przyciskach, polach i wierszach panelu</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Powrót do tekstu</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>Przesuwanie lub zmiana rozmiaru panelu</td></tr>
+</tbody>
+</table>
+<p>Po <kbd>Ctrl+F6</kbd> strzałki dokują panel po danej stronie, <kbd>Shift</kbd> ze strzałką zmienia jego rozmiar, <kbd data-fixed="">Space</kbd> go odczepia, <kbd>Ctrl</kbd> ze strzałką przesuwa panel pływający, a <kbd>Tab</kbd> ustawia go obok pozostałych po jego stronie. <kbd>Enter</kbd> zachowuje nowe miejsce, a <kbd>Esc</kbd> przywraca wszystko. Klawisze są wtedy pokazywane na ekranie.</p>
+<p>Te same czynności są w menu <b>Widok &gt; Panele</b> i w palecie poleceń, a każdej można przypisać klawisz w oknie <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</p>

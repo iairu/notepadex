@@ -1,0 +1,33 @@
+<!--
+title: Sprawdzanie pisowni
+seo: Sprawdzanie pisowni jak w DSpellCheck
+description: Sprawdzaj w NotepadEX pisownię tekstów, komentarzy i łańcuchów w jednym lub kilku językach oraz gramatykę i styl tekstów angielskich, offline.
+-->
+<p>NotepadEX ma wbudowany moduł sprawdzania pisowni dostarczany z Notepad++, czyli DSpellCheck. Błędnie napisane słowa dostają czerwone faliste podkreślenie. Używa słowników Hunspell, jak LibreOffice i Firefox.</p>
+<figure><img src="/docs-img/spell-check.webp" alt="List z czerwonymi falistymi podkreśleniami pod błędnie napisanymi słowami"><figcaption>Błędnie napisane słowa dostają czerwone faliste podkreślenie.</figcaption></figure>
+
+<h2>Włączanie</h2>
+<p><b>Wtyczki &gt; DSpellCheck &gt; Automatycznie sprawdzaj pisownię dokumentu</b> włącza i wyłącza podkreślenia. Angielski (Stany Zjednoczone) jest dołączony do programu.</p>
+<ul>
+<li>Kliknij prawym przyciskiem podkreślone słowo, aby zobaczyć poprawki, zignorować słowo lub dodać je do słownika.</li>
+<li>W kodzie sprawdzane są tylko komentarze i łańcuchy. W zwykłym tekście, Markdown, LaTeX i HTML sprawdzane jest wszystko poza kodem, odnośnikami i znacznikami. Można to wyłączyć w ustawieniach.</li>
+</ul>
+
+<h2>Języki</h2>
+<p><b>Wtyczki &gt; DSpellCheck &gt; Zmień bieżący język</b> wybiera język, a <b>Więcej języków...</b> otwiera listę słowników do pobrania. Zaznacz kilka, aby sprawdzać naraz we wszystkich: słowo jest poprawne, gdy ma je którykolwiek z nich.</p>
+<p>Program na komputer znajduje też słowniki Hunspell, które są już na komputerze: z Notepad++, LibreOffice lub systemu. Aplikacja webowa pobiera słowniki przy każdej wizycie od nowa, chyba że przeglądarka nadal je ma.</p>
+
+<h2>Własne słowa</h2>
+<p>Okno ustawień DSpellCheck ma stronę <b>Słownik użytkownika</b> z dodanymi przez ciebie słowami, po jednym w linii. <b>Wyczyść ignorowane słowa</b> zapomina słowa, które wybrano do ignorowania.</p>
+
+<h2 id="grammar">Gramatyka i styl</h2>
+<p><b>Wtyczki &gt; DSpellCheck &gt; Sprawdzaj gramatykę i styl</b> sprawdza też zdania w tekstach angielskich. Błędy, takie jak <i>an car</i>, <i>should of</i> lub słowo napisane dwa razy, dostają niebieskie faliste podkreślenie. Kwestie stylu, takie jak <i>in order to</i>, <i>free gift</i> i bardzo długie zdania, dostają fioletowe. Funkcja jest wyłączona, dopóki jej nie włączysz, bo wczytanie reguł trwa około sekundy i zajmuje około 150 MB pamięci.</p>
+<p>Wszystko jest sprawdzane na twoim komputerze. Działa bez internetu, a twój tekst nie jest nigdzie wysyłany. Aplikacja webowa sprawdza w ten sam sposób wewnątrz przeglądarki.</p>
+<figure><img src="/docs-img/grammar.webp" alt="Notatka z niebieskimi i fioletowymi falistymi podkreśleniami oraz podpowiedzią o zbędnym wyrażeniu"><figcaption>Błędy są niebieskie, a kwestie stylu fioletowe.</figcaption></figure>
+<ul>
+<li>Zatrzymaj mysz na podkreśleniu, aby przeczytać, co jest nie tak. Kliknij je prawym przyciskiem, aby wybrać poprawkę, zignorować do zamknięcia NotepadEX lub wyłączyć regułę, która je znalazła.</li>
+<li><b>Następna uwaga gramatyczna lub stylistyczna</b> i <b>Poprzednia uwaga gramatyczna lub stylistyczna</b> w tym samym menu przechodzą przez cały dokument, a pasek stanu przy każdym zatrzymaniu informuje, co jest nie tak.</li>
+<li>W Markdown, HTML i LaTeX akapity są sprawdzane bez znaczników, kodu i wzorów. W kodzie sprawdzane są komentarze.</li>
+<li>Akapity w innych językach są pomijane. Pisownię nadal sprawdzają słowniki opisane powyżej.</li>
+</ul>
+<p><b>Ustawienia gramatyki i stylu...</b> włącza i wyłącza osobno błędy, styl i komentarze w kodzie oraz wybiera angielski amerykański, brytyjski, kanadyjski, australijski lub indyjski. Domyślnie to angielski z twojego słownika pisowni. Lista poniżej zawiera każdą regułę, ponad 900. Niektóre są na początku wyłączone, bo to kwestia gustu, na przykład <b>Oxford Comma</b>. Kolejną jest strona bierna. Większość reguł pochodzi z <a href="https://writewithharper.com">Harper</a>, korektora gramatyki o otwartym kodzie.</p>

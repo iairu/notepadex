@@ -9,15 +9,15 @@ description: Khởi động máy chủ MCP của tiện ích Zed, hoặc của r
 
 <h2 id="use">Dùng một máy chủ ngữ cảnh</h2>
 <ol class="steps" data-howto="Gọi một công cụ của máy chủ ngữ cảnh MCP trong NotepadEX">
-<li>Chọn <b>Zed Extensions &gt; Context Servers...</b>. Cửa sổ liệt kê các máy chủ của những tiện ích đang bật và trong thiết đặt của bạn.</li>
-<li>Nhấp <b>Start</b> bên cạnh một máy chủ. Khi máy chủ chạy, <b>Tools</b>, <b>Prompts</b> và <b>Resources</b> của nó được liệt kê kèm số lượng của mỗi loại.</li>
-<li>Chọn một công cụ, điền <b>Arguments (JSON):</b> của nó và nhấp <b>Call Tool</b>. Với prompt, điền đối số và nhấp <b>Get Prompt</b>; với tài nguyên, nhấp <b>Read Resource</b>.</li>
-<li>Chọn <b>Insert at Caret</b> hoặc <b>Open in New Tab</b> cho kết quả.</li>
+<li>Chọn <b>Tiện ích Zed &gt; Máy chủ ngữ cảnh...</b>. Cửa sổ liệt kê các máy chủ của những tiện ích đang bật và trong thiết đặt của bạn.</li>
+<li>Nhấp <b>Đầu</b> bên cạnh một máy chủ. Khi máy chủ chạy, <b>Tools</b>, <b>Prompts</b> và <b>Tài nguyên</b> của nó được liệt kê kèm số lượng của mỗi loại.</li>
+<li>Chọn một công cụ, điền <b>Arguments (JSON):</b> của nó và nhấp <b>Gọi công cụ</b>. Với prompt, điền đối số và nhấp <b>Lấy prompt</b>; với tài nguyên, nhấp <b>Đọc tài nguyên</b>.</li>
+<li>Chọn <b>Chèn tại con trỏ</b> hoặc <b>Mở trong thẻ mới</b> cho kết quả.</li>
 </ol>
-<p><b>Stop</b> dừng máy chủ. Nếu một máy chủ cần thiết đặt, như khóa API, cửa sổ sẽ hiển thị chúng trong <b>Setting it up</b>.</p>
+<p><b>Dừng</b> dừng máy chủ. Nếu một máy chủ cần thiết đặt, như khóa API, cửa sổ sẽ hiển thị chúng trong <b>Cách thiết lập</b>.</p>
 
 <h2 id="settings">Thiết đặt và máy chủ của riêng bạn</h2>
-<p><b>Zed Extensions &gt; Extension Settings</b> mở <code>extension-settings.json</code>, theo dạng thiết đặt của Zed. Phần <code>context_servers</code> của nó chứa thiết đặt cho máy chủ của tiện ích, và có thể thêm máy chủ của riêng bạn: bất kỳ máy chủ MCP nào chạy dưới dạng chương trình.</p>
+<p><b>Tiện ích Zed &gt; Thiết đặt tiện ích</b> mở <code>extension-settings.json</code>, theo dạng thiết đặt của Zed. Phần <code>context_servers</code> của nó chứa thiết đặt cho máy chủ của tiện ích, và có thể thêm máy chủ của riêng bạn: bất kỳ máy chủ MCP nào chạy dưới dạng chương trình.</p>
 <pre><code>{
   "context_servers": {
     // settings for an extension's server
@@ -30,4 +30,4 @@ description: Khởi động máy chủ MCP của tiện ích Zed, hoặc của r
   }
 }</code></pre>
 <p><code>command</code> cũng có thể là một đối tượng với <code>path</code>, <code>args</code> và <code>env</code>, như trong Zed.</p>
-<div class="callout"><p>Máy chủ ngữ cảnh chạy chương trình trên máy tính của bạn. Trong ứng dụng web, những máy chủ chỉ cần Node.js chạy ngay trong trình duyệt. Chỉ cài tiện ích từ những nguồn bạn tin tưởng.</p></div>
+<div class="callout"><p>Máy chủ ngữ cảnh chạy chương trình trên máy bạn. Trong ứng dụng web, cái nào chỉ cần Node.js chạy trong trình duyệt. NotepadEX <a href="/docs/extensions/zed-extensions/#permissions">hỏi trước khi khởi chạy</a> cái do tiện ích mang đến. Chỉ cài tiện ích từ nguồn bạn tin cậy.</p></div>

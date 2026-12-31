@@ -506,7 +506,7 @@ fn failed(app: &mut App, ctx: &egui::Context, i: usize, why: String) {
     p.failed = Some(why.clone());
     let (id, name) = (p.id().to_string(), p.manifest.name.clone());
     forget_decorations(app, &id);
-    app.notify(ctx, format!("{name} stopped. {why}"));
+    app.notify(ctx, crate::said!("{name} stopped. {why}"));
 }
 
 /// The commands and panels of the plugins, in the command palette.
@@ -524,7 +524,7 @@ fn sync_palette(app: &mut App) {
             add(&def.title, c.cmd);
         }
         for (def, s) in p.manifest.panels.iter().zip(&p.panels) {
-            add(&format!("{} Panel", def.title), s.panel.command());
+            add(&crate::said!("{} Panel", def.title), s.panel.command());
         }
     }
     let ours = CMD_FIRST..=CMD_PANEL_LAST;
@@ -643,7 +643,7 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
                 } else {
                     ""
                 };
-                if ui.button(format!("{on}{} Panel", def.title)).clicked() {
+                if ui.button(crate::said!("{on}{} Panel", def.title)).clicked() {
                     *clicked = Some(s.panel.command());
                 }
             }
@@ -875,6 +875,21 @@ fn pump(app: &mut App, ctx: &egui::Context, i: usize) {
         }
     }
     ctx.request_repaint();
+}
+
+/// A plugin in a worker of the web app made a call: answers it at once when
+/// that changes nothing in the window, else [`pump`] does in the next frame.
+/// A plugin that makes ten calls so does not take ten frames.
+#[cfg(target_arch = "wasm32")]
+fn between_frames(app: &mut App, ctx: &egui::Context, id: &str) {
+    let Some(i) = app.nexplugins.position(id) else {
+        return;
+    };
+    let Some(mut run) = app.nexplugins.list[i].run.take() else {
+        return;
+    };
+    run.answer_now(|json| host::reads_only(json).then(|| host::answer(app, ctx, i, json)));
+    app.nexplugins.list[i].run = Some(run);
 }
 
 /// What the plugins see of document `index`.

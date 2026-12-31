@@ -1,0 +1,60 @@
+<!--
+title: Režimy Vim a Helix
+seo: Režim Vim, režim Helix a predvoľby klávesov
+description: Upravujte s klávesmi Vim či Helix v NotepadEX, pozrite klávesy po predpone alebo použite skratky VS Code, Zed, Sublime Text, JetBrains či Emacs.
+-->
+<p>NotepadEX začína s klávesmi Notepad++. <b>Nastavenia &gt; Predvoľby &gt; Mapa klávesov</b> ponúka ostatné: modálne úpravy ako vo Vim alebo Helix a skratky iných editorov. Fungujú rovnako na Windowse, macOS, Linuxe aj vo webovej aplikácii.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="Režim Vim po klávese g: stavový riadok hlási NORMAL a okienko dole vypisuje klávesy, ktoré môžu nasledovať"><figcaption>Režim Vim. Po klávese ako g okienko vypíše, čo môže nasledovať.</figcaption></figure>
+
+<h2>Režim Vim</h2>
+<p>Zapnite ho v <b>Predvoľby &gt; Mapa klávesov</b> alebo príkazom Vim v <a href="/docs/customize/title-bar-and-palette/">palete príkazov</a>. Stavový riadok ukazuje režim a <kbd>Esc</kbd> alebo <kbd>Ctrl+[</kbd> vracia do režimu Normal. Obsahuje:</p>
+<ul>
+<li>Režimy Normal, Insert, Replace, Visual, Visual Line a Visual Block, s počtami (<code>3dd</code>) a <code>.</code> na zopakovanie poslednej zmeny.</li>
+<li>Operátory s pohybmi a textovými objektmi: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> a <code>&gt;</code>.</li>
+<li>Registre (<code>"a</code> až <code>"z</code>, <code>"0</code>, <code>"+</code> pre schránku, <code>"_</code>), značky (<code>ma</code>, <code>'a</code>) a makrá (<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li><code>/</code> a <code>?</code> na hľadanie, <code>*</code> a <code>#</code> pre slovo pri kurzore a zbaľovanie cez <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> a <code>zM</code>.</li>
+</ul>
+<p>Klávesy, ktoré Vim nepoužíva, napríklad <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> a <kbd>Alt</kbd> s písmenom, robia naďalej to, čo v NotepadEX.</p>
+
+<h3>Príkazový riadok</h3>
+<table>
+<thead><tr><th>Príkaz</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Uloží dokument, všetky dokumenty alebo pod iným názvom</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Zatvorí kartu, uloží a zatvorí ju, alebo ukončí program</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Otvorí súbor alebo nový dokument</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Zobrazí dokument aj v druhom pohľade</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>Ďalšia a predchádzajúca karta</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Nahrádza v riadku alebo v dokumente</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Spustí príkaz na riadkoch, ktoré zodpovedajú alebo nezodpovedajú</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Vykoná klávesy režimu Normal, zoradí, zmaže, presunie, skopíruje a spojí riadky</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Zalamovanie slov, symboly, ignorovanie veľkosti písmen a smart case; s <code>no</code> pred názvom niektorú vypnete</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Odstráni značky hľadania, vypíše registre</td></tr>
+</tbody>
+</table>
+
+<h2>Režim Helix</h2>
+<p>Zaškrtnite <b>Enable Helix mode</b>. V Helix najprv vyberáte a potom konáte: <code>w</code> vyberie ďalšie slovo a <code>x</code> riadok, potom <code>d</code> maže, <code>c</code> mení, <code>y</code> kopíruje a <code>p</code> vkladá. Viac výberov znamená viac kurzorov: <code>C</code> pridá jeden na riadku nižšie a <code>s</code> vyberie vo výberoch to, čo zodpovedá vzoru.</p>
+<p>Štyri klávesy otvárajú ponuku ďalších klávesov:</p>
+<table>
+<thead><tr><th>Kláves</th><th>Ponuka</th><th>Príklady</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Príkazy editora</td><td><code>f</code> prejsť na súbor, <code>b</code> otvorené karty, <code>s</code> symboly, <code>r</code> premenovať, <code>a</code> akcie kódu, <code>/</code> hľadať v súboroch, <code>g</code> Git, <code>t</code> terminál, <code>?</code> paleta príkazov</td></tr>
+<tr><td><kbd>g</kbd></td><td>Ísť na</td><td><code>g</code> prvý riadok, <code>e</code> posledný riadok, <code>d</code> definícia, <code>r</code> referencie, <code>n</code> a <code>p</code> ďalšia a predchádzajúca karta</td></tr>
+<tr><td><kbd>m</kbd></td><td>Zhoda (Match)</td><td><code>m</code> párová zátvorka, <code>i</code> a <code>a</code> vnútri a okolo, <code>s</code>, <code>r</code> a <code>d</code> pridať, nahradiť a zmazať obklopujúcu dvojicu</td></tr>
+<tr><td><kbd>z</kbd></td><td>Zobrazenie</td><td><code>z</code> vycentruje riadok, <code>t</code> a <code>b</code> ho dajú hore alebo dole</td></tr>
+</tbody>
+</table>
+
+<h2>Klávesy, ktoré nasledujú po predpone</h2>
+<p>So zaškrtnutou voľbou <b>Show the keys that can follow a prefix</b> okienko vpravo dole vypisuje, čo môže nasledovať, keď kláves čaká na ďalší: <code>g</code>, <code>z</code> a <code>d</code> vo Vim, ponuky Helix alebo <kbd>Ctrl+X</kbd> v mapovaní Emacs.</p>
+
+<h2>Ďalšie nastavenia</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> im dá <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> a ďalšie. Bez toho si tieto ponechávajú svoj význam v NotepadEX.</li>
+<li><b>Príkazy yank a put používajú systémovú schránku</b> spôsobí, že <code>y</code> a <code>p</code> zdieľajú schránku s inými programami.</li>
+</ul>
+
+<h2>Predvoľby klávesov</h2>
+<p>V časti <b>Predvoľba mapy klávesov</b> zvoľte <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> alebo <b>Emacs</b>, aby príkazy dostali klávesy, ktoré poznáte. <b>Notepad++ (predvolené)</b> vráti jeho klávesy. Vaše makrá a príkazy Spustiť si klávesy ponechajú. Každý kláves sa stále dá meniť jednotlivo v <a href="/docs/customize/keyboard-shortcuts/">nastavení klávesových skratiek</a>.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="Stránka Keymap v Predvoľbách s voľbami režimov Vim a Helix a zoznamom predvolieb klávesov"><figcaption>Nastavenia &gt; Predvoľby &gt; Keymap.</figcaption></figure>

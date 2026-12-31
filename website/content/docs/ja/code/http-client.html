@@ -1,0 +1,134 @@
+<!--
+title: HTTP クライアント
+seo: .http ファイル用の HTTP クライアント
+description: .http ファイルに HTTP リクエストを書き、エディターから送信して横でレスポンスを読めます。WebSocket、gRPC、テストスクリプト、変数、cURL にも対応しています。
+-->
+<p><code>.http</code> または <code>.rest</code> ファイルに HTTP リクエストを書き、エディターから送信して、横でレスポンスを読みます。形式は VS Code の REST Client 拡張機能と JetBrains IDE の HTTP Client と同じなので、そのファイルのほとんどはそのまま使えます。</p>
+<figure><img src="/docs-img/http-client.webp" alt="3 つのリクエストがある .http ファイル。各リクエストの横に緑の矢印があり、HTTP Response パネルにそのうち 1 つの JSON レスポンスが表示されています"><figcaption>.http ファイルのリクエストと、その横のレスポンス。</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>余白部の ▶ をクリックするか、リクエスト内にキャレットを置いて <kbd>Ctrl+Shift+Enter</kbd> を押します。ほかの操作は <b>実行 &gt; HTTPクライアント</b> にあります。<b>新しいHTTPリクエスト</b> は、出発点となる例を開きます。</p>
+
+<h2>リクエスト</h2>
+<ul>
+<li><code>###</code> はリクエストの区切りです。後に続くテキストはタイトルです。</li>
+<li>リクエストは、メソッドとアドレス、ヘッダー、空行、本文の順です。メソッドがない場合は <code>GET</code> です。</li>
+<li><code>#</code> と <code>//</code> は、本文より前ではコメントの開始です。</li>
+<li>本文の行に <code>&lt; ./file.json</code> を書くとそのファイルを送信し、<code>&lt;@ ./file.json</code> は先にその中の変数を埋めます。</li>
+<li><code>Authorization: Basic user:password</code> は自動でエンコードされます。</li>
+<li><code>GRAPHQL address</code> は GraphQL クエリを送ります。クエリ、空行、JSON の変数の順に書きます。</li>
+<li>リクエストの代わりに <code>curl</code> コマンドを書くと、そのまま送信されます。</li>
+</ul>
+<table>
+<thead><tr><th>コメント</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>リクエストに名前を付け、ほかのリクエストがレスポンスを使えるようにする</td></tr>
+<tr><td><code># @no-redirect</code></td><td>リダイレクトを追わずに表示する</td></tr>
+<tr><td><code># @timeout 5</code></td><td>待機する秒数（指定がなければ 120）</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Cookie を送信も保存もしない</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>gRPC サービスを記述する</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>そのファイルの import を探す場所</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>HTTP/2 に対応した <code>https</code> サーバーとは HTTP/2 で、それ以外は HTTP/1.1 で通信します。指定するには、<code>GET https://example.com/ HTTP/2</code> のようにアドレスの後に <code>HTTP/1.1</code> か <code>HTTP/2</code> を書きます。パネルには使われた方が表示されます。</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p><code>===</code> だけの行はメッセージの区切りで、<code>=== wait-for-server</code> は次を送る前に応答を待ちます。双方のメッセージは届き次第パネルに表示されます。接続は開いたままなので、下の欄にさらにメッセージを入力して <kbd>Ctrl+Enter</kbd> で送り、終わったら <b>切断</b> を押します。<b>ファイル内のすべてのリクエストを送信</b> は最後のメッセージの後に接続を閉じます。</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>アドレスの末尾はサービスとメソッドで、ヘッダーはメタデータ、メッセージは JSON です。<code># @proto</code> がない場合は、サーバーに自己記述を問い合わせます（サーバーリフレクション）。暗号化接続にはアドレスの前に <code>grpcs://</code> を付けます。ストリームを使うメソッドも使えます。複数のメッセージは <code>===</code> で区切り、応答は届き次第表示されます。</p>
+
+<h2 id="scripts">応答を確認するスクリプト</h2>
+<p>リクエストの後の <code>&gt; {% ... %}</code> の JavaScript は、レスポンスを受け取ります。リクエスト前の <code>&lt; {% ... %}</code> は、送信前に実行されます。<code>&gt; ./check.js</code> はファイルを実行します。</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>パネルの <b>テスト</b> ページには、合格したテスト、スクリプトのログ出力、設定した変数が表示されます。合格数はリクエストの行の後にも表示されます。</p>
+<table>
+<thead><tr><th>スクリプト内</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>テスト。関数が例外を投げると失敗する</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>条件が false の場合は例外を投げる</td></tr>
+<tr><td><code>client.log(...)</code></td><td><b>テスト</b> ページに書き出す</td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>以後のすべてのリクエストで使う変数を、NotepadEX を閉じるまで設定する</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>このリクエストだけの変数を設定する</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>応答。本文が JSON の場合はオブジェクトになる</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>応答のヘッダーの 1 つ</td></tr>
+<tr><td><code>response.messages</code></td><td>WebSocket のメッセージ</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>gRPC 呼び出しの終了状態（<code>NOT_FOUND</code> など）</td></tr>
+</tbody>
+</table>
+<p>スクリプトはファイルやネットワークにアクセスできず、10 秒で停止されます。</p>
+
+<h2>変数</h2>
+<p>二重波かっこの名前は、まずファイル（<code>@name = value</code>）、次に選択した環境で探します。値のない変数は空文字ではなくエラーになります。</p>
+<table>
+<thead><tr><th>変数</th><th>値</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>ランダムな UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>1 から 99 の数値</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Unix 時刻（必要に応じてずらせます）</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>UTC の日付。<code>$localDatetime</code> はローカル時刻</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>システムの環境変数、または最も近い <code>.env</code> ファイルの値</td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td><code>login</code> という名前のリクエストのレスポンスから取得</td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>応答のヘッダーの 1 つ</td></tr>
+</tbody>
+</table>
+
+<h2>環境</h2>
+<p>文書のフォルダーまたはその上位にある <code>http-client.env.json</code> が、各環境の変数を保持します。<code>$shared</code> はすべての環境に共通です。環境はレスポンスパネルの上部で選びます。</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>秘密情報は、同じ形式の <code>http-client.private.env.json</code> に書きます。その値がほかより優先されます。このファイルは git に含めないでください。</p></div>
+
+<h2>レスポンス</h2>
+<p>パネルには、ステータス、時間、サイズと、色分けされた本文または画像が表示されます。JSON と XML はインデントされ、<b>未加工</b> は受信したまま表示します。<b>ヘッダー</b> にはリダイレクトも含まれ、<b>リクエスト</b> は送信内容を表示し、<b>保存…</b> は本文をファイルに書き出します。</p>
+<p><b>履歴</b> には直近 200 件のリクエストがあります。再起動をまたいで残るのは、時刻、アドレス、ファイル、結果だけで、ヘッダー、本文、秘密情報は保存されません。</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>リクエストをcURLとしてコピー</b> は、キャレット位置のリクエストを、変数の値（秘密情報を含む）を入れてシェル用にコピーします。</li>
+<li><b>cURLをHTTPリクエストとして貼り付け</b> は、ブラウザーの <b>Copy as cURL</b> などで取得した、クリップボード内のコマンドをリクエストに変換します。</li>
+</ul>
+
+<h2>制限</h2>
+<ul>
+<li>証明書は有効である必要があり、HTTP/3 には対応していません。</li>
+<li>本文は最大 50 MB まで保持されます。</li>
+<li>レスポンスをファイルに書き出す JetBrains クライアントの行（<code>&gt;&gt; file</code>）は無視され、パネルがその旨を知らせます。</li>
+<li>Web アプリではブラウザーがリクエストを送るため、許可しているサーバー（CORS）にしか到達できません。ブラウザーは gRPC や、ヘッダー付きの WebSocket を送信できません。</li>
+</ul>

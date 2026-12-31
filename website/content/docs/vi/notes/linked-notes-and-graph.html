@@ -1,0 +1,54 @@
+<!--
+title: Liên kết, thẻ và đồ thị
+seo: Liên kết wiki, thẻ và đồ thị
+description: Liên kết ghi chú Markdown bằng [[liên kết wiki]], xem cái gì trỏ đến ghi chú, tìm theo thẻ, khám phá tất cả dạng đồ thị có nhóm, bộ lọc.
+-->
+<p>Ghi chú liên kết được với nhau, như trong Obsidian. NotepadEX liệt kê liên kết đến và đi của một ghi chú, và vẽ mọi ghi chú cùng liên kết thành <b>đồ thị</b>. Tệp vẫn là Markdown thuần.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="Graph View phóng to, với ghi chú là chấm, mũi tên là liên kết, hai nhóm màu và các tùy chọn mở bên phải"><figcaption>Graph View, phóng to, với hai nhóm và mũi tên.</figcaption></figure>
+
+<h2 id="links">Liên kết ghi chú</h2>
+<ul>
+<li><code>[[Name]]</code> liên kết đến ghi chú <code>Name.md</code>, ở bất kỳ đâu trong các thư mục đang mở trong <a href="/docs/files/workspace-and-projects/">Explorer</a>. <code>[[folder/Name]]</code> chọn một trong nhiều cái, <code>[[Name#Heading]]</code> đến một tiêu đề, và <code>[[Name|text]]</code> hiện văn bản khác.</li>
+<li>Liên kết Markdown đến tệp, như <code>[text](folder/Name.md)</code>, cũng được tính là liên kết giữa ghi chú. Liên kết trong mã thì không.</li>
+<li>Nhấp đúp <code>[[link]]</code> để mở ghi chú của nó. Ghi chú chưa tồn tại được tạo. <b>Ghi chú: Theo liên kết tại con trỏ</b> trong bảng lệnh làm tương tự bằng bàn phím.</li>
+<li><code>[[diagram.png]]</code> liên kết đến tệp không phải ghi chú.</li>
+<li><b>Xem &gt; Liên kết ngược</b> liệt kê các ghi chú liên kết đến ghi chú hiện tại, kèm dòng của từng liên kết, và các liên kết đi ra.</li>
+</ul>
+
+<h2 id="rename">Đổi tên hoặc di chuyển ghi chú</h2>
+<p>Khi bạn đổi tên hoặc di chuyển tệp hay thư mục trong Explorer, hoặc bằng <b>Tệp &gt; Đổi tên</b>, NotepadEX tìm trong ghi chú của các thư mục đang mở những liên kết sẽ không còn dẫn đến nó. Nếu có, <b>Cập nhật liên kết</b> liệt kê từng cái, với dòng trước và sau. Chưa có gì thay đổi.</p>
+<ul>
+<li>Bỏ đánh dấu ô của liên kết để giữ nguyên, rồi nhấp <b>Cập nhật</b>. <b>Giữ nguyên liên kết</b> không đổi cái nào.</li>
+<li><code>[[links]]</code>, liên kết Markdown, hình và ghi chú trên <a href="/docs/notes/canvas/">canvas</a> được cập nhật, cả liên kết tương đối của ghi chú bạn đã di chuyển. Tiêu đề và văn bản hiển thị giữ nguyên.</li>
+<li>Ghi chú đang mở trong thẻ được sửa tại đó và không lưu. Ghi chú khác được lưu ngay.</li>
+<li><b>Hoàn tác</b> hoàn tác cả liên kết và đổi tên. Sau này, chọn <b>Tìm &gt; Hoàn tác đổi tên và các liên kết của nó</b>.</li>
+</ul>
+<p>Liên kết trong thư mục từ xa không được cập nhật.</p>
+
+<h2 id="tags">Gắn thẻ ghi chú</h2>
+<p>Viết <code>#tag</code> trong nội dung ghi chú, hoặc <code>tags: [a, b]</code> trong front matter. Thẻ có dấu gạch chéo, như <code>#work/ideas</code>, được lồng nhau. <b>Xem &gt; Tag</b> liệt kê mọi thẻ và thuộc tính cùng số ghi chú có chúng. Nhấp một cái để xem ghi chú, hoặc gõ tìm kiếm như <code>#work status:open</code>.</p>
+
+<h2 id="graph">Mở đồ thị</h2>
+<p>Chọn <b>Xem &gt; Khung nhìn đồ thị</b>, hoặc chạy <b>Xem: Khung nhìn đồ thị</b> từ <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>. Mỗi ghi chú là một chấm, càng nhiều liên kết càng to, và ghi chú hiện tại có vòng. Nút hai mũi tên, hoặc <b>Xem &gt; Tùy chọn đồ thị &gt; Đồ thị lớn</b>, phóng bảng ra cả cửa sổ rồi trả lại.</p>
+<table>
+<tr><th>Để</th><th>Làm thế này</th></tr>
+<tr><td>Mở một ghi chú</td><td>Nhấp vào chấm của nó. Chấm rỗng là ghi chú chưa tồn tại: nhấp để tạo.</td></tr>
+<tr><td>Xem ghi chú liên kết với gì</td><td>Trỏ vào chấm của nó.</td></tr>
+<tr><td>Di chuyển xung quanh</td><td>Kéo nền và lăn con lăn. Sau khi nhấp nền, phím mũi tên di chuyển đồ thị, <kbd>+</kbd> và <kbd>-</kbd> thu phóng.</td></tr>
+<tr><td>Di chuyển một chấm</td><td>Kéo nó.</td></tr>
+<tr><td>Sao chép liên kết, mở thư mục và hơn nữa</td><td>Nhấp chuột phải vào chấm hoặc nền.</td></tr>
+</table>
+<p><b>Xem &gt; Đồ thị cục bộ</b> chỉ hiện ghi chú gần ghi chú hiện tại, và theo bạn từ ghi chú này sang ghi chú khác. Trong <b>Tùy chọn</b>, đặt đi xa bao nhiêu liên kết và theo liên kết vào, ra hay cả hai.</p>
+
+<h2 id="options">Lọc, tô màu và sắp xếp</h2>
+<p>Ô trên cùng nhận cùng kiểu tìm kiếm như bảng Tags, như <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> hoặc <code>-#done</code>. <b>Tùy chọn</b> mở phần còn lại:</p>
+<ul>
+<li><b>Bộ lọc</b> hiện hoặc ẩn thẻ dạng chấm riêng, tệp đính kèm, ghi chú chưa tạo, và ghi chú không có liên kết.</li>
+<li><b>Nhóm</b> tô màu cho ghi chú mà một tìm kiếm tìm được. Nhóm khớp đầu tiên thắng; còn lại được tô theo thẻ đầu tiên.</li>
+<li><b>Hiển thị</b> có mũi tên, khi nào hiện tên, cỡ chấm và liên kết, và <b>Phát tua nhanh thời gian</b>, hiện ghi chú theo thứ tự được tạo.</li>
+<li><b>Lực</b> đặt lực kéo ghi chú về giữa, đẩy ra xa và giữ với nhau bằng liên kết.</li>
+</ul>
+<p>Tùy chọn được giữ cho lần sau. Những cái dùng nhiều nhất cũng ở <b>Xem &gt; Tùy chọn đồ thị</b> và trong bảng lệnh dưới dạng <b>Graph: ...</b>, cùng <b>Lưu đồ thị dưới dạng SVG</b>.</p>
+
+<h2 id="limits">Điều nên biết</h2>
+<p>Đồ thị bao gồm thư mục và tài liệu đang mở, và nhận thay đổi trên đĩa trong khoảng mười giây. Nó vẽ tối đa 3.000 ghi chú và bỏ những ghi chú ít liên kết nhất. Timelapse không phát khi hiệu ứng động bị tắt trong <b>Sở thích &gt; KHÁC</b>. Trong ứng dụng web, mở một thư mục để liên kết ghi chú; không có thì liên kết hoạt động giữa các tài liệu đang mở.</p>

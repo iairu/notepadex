@@ -9,17 +9,17 @@ description: Ejecuta compilaciones, pruebas y scripts como tareas en NotepadEX, 
 
 <h2>Ejecutar una tarea</h2>
 <ul>
-<li><b>Ejecutar &gt; Run Task</b>, o <code>!</code> en la paleta de comandos, muestra las tareas, con la última que ejecutaste en primer lugar. Elige una y pulsa <kbd>Enter</kbd>.</li>
-<li><b>Ejecutar &gt; Rerun Last Task</b> vuelve a ejecutar la última.</li>
-<li><b>Ejecutar &gt; Stop Task</b> detiene la que está en marcha.</li>
+<li><b>Ejecutar &gt; Ejecutar tarea</b>, o <code>!</code> en la paleta de comandos, muestra las tareas, con la última que ejecutaste en primer lugar. Elige una y pulsa <kbd>Enter</kbd>.</li>
+<li><b>Ejecutar &gt; Volver a ejecutar la última tarea</b> vuelve a ejecutar la última.</li>
+<li><b>Ejecutar &gt; Detener tarea</b> detiene la que está en marcha.</li>
 </ul>
-<p>La salida de la tarea aparece en el panel del <a href="/docs/code/terminal/">terminal</a>, marcada con ▶ mientras se ejecuta, ✓ si ha terminado bien y ✗ si ha fallado.</p>
+<p>La salida de la tarea aparece en el panel del <a href="/docs/code/terminal/">terminal</a>, marcada con ▶ mientras se ejecuta, ✓ cuando ha terminado bien y ✗ cuando ha fallado. <b>(restricted)</b> junto a su nombre indica que se ejecuta en <a href="/docs/files/workspace-and-projects/#restricted-mode">modo restringido</a>, como ocurre en una carpeta en la que no has confiado.</p>
 
 <h2>Errores en el editor</h2>
-<p>Cuando una tarea escribe un error con un archivo y una línea, NotepadEX lo subraya en ese archivo: en rojo los errores, en amarillo las advertencias. Deje el puntero encima para ver el mensaje. <b>Complementos &gt; Language Server &gt; Show Problems</b> los muestra para todos los archivos junto con lo que notifican los servidores de lenguaje, y la barra de estado los cuenta.</p>
+<p>Cuando una tarea escribe un error con un archivo y una línea, NotepadEX lo subraya en ese archivo: en rojo los errores, en amarillo las advertencias. Deje el puntero encima para ver el mensaje. <b>Complementos &gt; Servidor de lenguaje &gt; Mostrar problemas</b> los muestra para todos los archivos junto con lo que notifican los servidores de lenguaje, y la barra de estado los cuenta.</p>
 <ul>
 <li>Se conocen los formatos de las herramientas habituales: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP y más.</li>
-<li>El subrayado se mueve con el texto. Desaparece al editar lo que marca, cuando la tarea se ejecuta de nuevo o con <b>Ejecutar &gt; Clear Build Errors</b>.</li>
+<li>El subrayado se mueve con el texto. Desaparece al editar lo que marca, cuando la tarea se ejecuta de nuevo o con <b>Ejecutar &gt; Borrar errores de compilación</b>.</li>
 <li>Si un servidor de lenguaje notifica el mismo tipo de problema en una línea, se muestra el mensaje del servidor.</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: Ejecuta compilaciones, pruebas y scripts como tareas en NotepadEX, 
 </ul>
 
 <h2>Ejecutables: el ▶ del margen</h2>
-<p>NotepadEX encuentra en el código las pruebas, las funciones <code>main</code> y los scripts de <code>package.json</code>, y pone un ▶ en el margen junto a ellos. Haz clic en él, o usa <b>Ejecutar &gt; Run Runnable at Caret</b>, para ejecutar esa prueba o ese programa concretos.</p>
+<p>NotepadEX encuentra en el código las pruebas, las funciones <code>main</code> y los scripts de <code>package.json</code>, y pone un ▶ en el margen junto a ellos. Haz clic en él, o usa <b>Ejecutar &gt; Ejecutar lo que hay en el cursor</b>, para ejecutar esa prueba o ese programa concretos.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Un archivo Rust con marcas de reproducción en el margen junto a main y dos pruebas, y el terminal debajo con la salida de cargo test para una prueba"><figcaption>Ejecutar una prueba de Rust desde el ▶ que tiene al lado.</figcaption></figure>
 
 <h2>Tareas integradas</h2>
@@ -78,7 +78,7 @@ description: Ejecuta compilaciones, pruebas y scripts como tareas en NotepadEX, 
 <p>Una extensión que añade un lenguaje puede incluir tareas para él en <code>languages/&lt;name&gt;/tasks.json</code>, en el formato de Zed. Se muestran para los documentos en ese lenguaje mientras la extensión está activada.</p>
 
 <h2>Tareas en la aplicación web</h2>
-<p>La aplicación web ejecuta JavaScript en el navegador, en un worker en segundo plano. Un comando puntual se ejecuta como JavaScript, y una tarea que ejecuta <code>node</code>, <code>deno</code>, <code>bun</code> con un documento abierto ejecuta ese documento. La salida aparece en una pestaña propia y <b>Ejecutar &gt; Stop Task</b> la detiene. El navegador no tiene carpetas de proyecto, así que las tareas salen de los documentos abiertos llamados <code>tasks.json</code>; <b>Ejecutar &gt; Edit Project Tasks</b> crea uno.</p>
+<p>La aplicación web ejecuta JavaScript en el navegador, en un worker en segundo plano. Un comando puntual se ejecuta como JavaScript, y una tarea que ejecuta <code>node</code>, <code>deno</code> o <code>bun</code> sobre un documento abierto ejecuta ese documento. La salida aparece en una pestaña propia, y <b>Ejecutar &gt; Detener tarea</b> la detiene. Las tareas salen de documentos abiertos llamados <code>tasks.json</code>; <b>Ejecutar &gt; Edit Project Tasks</b> crea uno.</p>
 
 <h2>El menú Ejecutar clásico</h2>
 <p><b>Ejecutar &gt; Ejecutar</b> (<kbd>F5</kbd>) es el de Notepad++: escribe un comando con variables como <code>$(FULL_CURRENT_PATH)</code> y ejecútalo, o <b>Guárdalo</b> con un nombre y un atajo al final del menú Ejecutar. Estos comandos inician un programa y no muestran su salida; las tareas sí.</p>

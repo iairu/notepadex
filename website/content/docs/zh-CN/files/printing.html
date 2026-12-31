@@ -2,16 +2,58 @@
 title: 打印和另存为 PDF
 nav: 打印
 seo: 打印文档或另存为 PDF
-description: 在 Windows、macOS、Linux 和网页版上，从 NotepadEX 打印带语法颜色、行号、页边距、页眉和页脚的文档，或者将其另存为 PDF。
+description: 在 Windows、macOS、Linux 和网页版上，带预览打印代码、Markdown 预览、表格、图片和 PDF，或将任意文件保存为 PDF。纸张、颜色和版式均可选择。
 -->
-<p><b>文件 &gt; 打印...</b>（<kbd>Ctrl+P</kbd>）会打印当前文档，保留语法颜色，并按照<b>设置 &gt; 首选项 &gt; 打印</b>中的设置排版。</p>
+<p><b>文件 &gt; 打印...</b>（<kbd>Ctrl+P</kbd>）打开打印窗口，旁边是页面预览和所有可选项。<b>文件 &gt; 打印到文件 (PDF)...</b> 将相同页面保存为 PDF。</p>
+
+<h2 id="print">打印</h2>
+<figure><img src="/docs-img/print-window.webp" alt="打印窗口：已勾选 Markdown 预览复选框，有页面、纸张和颜色选项以及打印页预览"><figcaption>处理 Markdown 文档的打印窗口。</figcaption></figure>
+<ul>
+<li><b>Pages</b>：全部、选中内容，或 <code>1-3, 5</code> 之类的页码；仅奇数页或偶数页；从最后一页开始。</li>
+<li><b>纸张</b>：尺寸或自定义尺寸、纵向或横向、每张纸最多 16 页，或用于折叠的 <b>小册子</b>。</li>
+<li><b>外观</b>：颜色、行号、灰度、页眉和页脚、页码、缩放、边距，以及如 "Draft" 之类的水印。</li>
+</ul>
+<p>预览随你的选择更新，选项保留到下次。<b>文件 &gt; 立即打印</b> 用相同选项在默认打印机上打印，不再询问。</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>在打印窗口中按 <b>打印...</b> 后，Windows 的打印对话框会询问打印机、其属性和份数。</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS 和 Linux"><p>打印窗口列出系统的打印机，以及份数和双面打印。</p></div><!-- /panel -->
+<div data-os="web" data-label="网页版"><p>页面在浏览器的打印对话框中打开，其中列出设备的打印机。如果什么都没打开，请允许该网站弹窗后再打印。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">纸张上的颜色</h2>
+<p>使用深色主题时，文本按浅色主题的颜色打印，对白纸仍过浅的颜色会加深，使全部内容可读。在 <b>颜色：</b> 下选择 <b>与屏幕显示一致</b> 或 <b>反色</b> 可使用你主题的颜色。</p>
+
+<h2 id="kinds">Markdown 预览、表格和其他文件</h2>
+<p>对于 Markdown，<b>打印 Markdown 预览</b> 按预览显示的样式打印标题、列表、表格、图片、带颜色的标注块、<code>==highlighted==</code> 文本、数学公式和 Mermaid 图。取消勾选则打印源文本。它可以以目录开头、在每个主标题处另起一页，并显示链接地址。</p>
+<table>
+<thead><tr><th>文件</th><th>打印内容</th></tr></thead>
+<tbody>
+<tr><td>CSV 和 Excel</td><td>表格，或文件文本</td></tr>
+<tr><td>笔记本</td><td>文本、代码和结果，或仅代码</td></tr>
+<tr><td>网页</td><td>源代码，或格式化后的页面文本</td></tr>
+<tr><td>Word 和 EPUB</td><td>格式化后的文档文本</td></tr>
+<tr><td>图片、draw.io、Excalidraw、UMLet 和画布文件</td><td>图片或绘图</td></tr>
+<tr><td>PDF</td><td>其页面：缩小、填满纸张或按实际大小，可带或不带评论和表单字段</td></tr>
+<tr><td>非文本文件</td><td>其字节，与十六进制视图一致</td></tr>
+</tbody>
+</table>
+<p>超出常规编辑器大小的文件无法打印。</p>
+
+<h2 id="pdf-file">打印到 PDF 文件</h2>
+<p><b>文件 &gt; 打印到文件 (PDF)...</b> 适用于上表中的每种文件。除纸张选项外，它还有：</p>
+<ul>
+<li>格式化文本中由标题生成的书签和可点击的链接。</li>
+<li>版本：PDF 1.4、1.7 或 2.0，或用于存档的 PDF/A-2b 和 PDF/A-3b。</li>
+<li>作者、压缩，以及保存后打开 PDF。</li>
+</ul>
+<p>除非你选择纸张，否则图片、绘图和 PDF 保持其自身页面大小。</p>
 
 <h2>打印设置</h2>
-<p><b>设置 &gt; 首选项 &gt; 打印</b>中的选项与 Notepad++ 相同：</p>
+<p><b>设置 &gt; 首选项 &gt; 打印</b> 提供与 Notepad++ 相同的选项。行号、颜色和边距也可在打印窗口中更改：</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="首选项的打印页面，包含行号、色彩选项、页边距以及页眉和页脚的各个部分"><figcaption>首选项 &gt; 打印。</figcaption></figure>
 <ul>
 <li><b>打印行号</b>：在每行左侧打印行号。</li>
-<li><b>Print formfeed as page break</b>：换页符（<code>\f</code>）会开始新的一页。</li>
+<li><b>将换页符打印为分页</b>：换页符（<code>\f</code>）会开始新的一页。</li>
 <li><b>色彩模式</b>：<b>所见即所得</b>（与屏幕上一致，包括背景色）、<b>反色输出</b>、<b>白底黑字</b>或<b>无背景色</b>（在白纸上保留颜色）。</li>
 <li><b>页边距</b>，以毫米为单位。设为 0 时由打印机决定页边距。</li>
 <li><b>页眉与页脚</b>：分为左、中、右三部分，每部分都可以设置为粗体或斜体。</li>

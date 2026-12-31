@@ -1,0 +1,50 @@
+<!--
+title: 即時 Markdown 編輯
+seo: NotepadEX 中的視覺化 Markdown 編輯
+description: 在 NotepadEX 中以原地算繪方式編輯 Markdown。提供格式工具列、快速鍵、表格、數學公式、Mermaid 圖表、提示框，以及按 Enter 會自動延續的清單。
+-->
+<p><b>檢視 &gt; 即時 Markdown 編輯</b>（<kbd>Ctrl+Shift+M</kbd>）像 Obsidian 和 Typora 一樣，在編輯器中直接呈現算繪後的 Markdown 文件。游標所在行顯示 Markdown 原文，其他行顯示其意義。檔案仍是純 Markdown。</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="NotepadEX 中的筆記，在編輯器中呈現標題、工作清單、提示框、表格和公式，上方有格式工具列"><figcaption>筆記所見即所編。</figcaption></figure>
+<p>它仍是編輯器：每行保留行號，搜尋、多游標和所有其他命令照常運作。再次選該命令可看純原始碼。每份文件記住此功能是否開啟，重新啟動後亦然；之後開啟的文件沿用你上次的選擇。</p>
+
+<h2>顯示內容</h2>
+<ul>
+<li>依大小呈現標題（編輯中亦然），以及粗體、斜體、刪除線、<code>==highlighted==</code>、程式碼、連結、<code>[[note links]]</code> 和 <code>#tags</code>。</li>
+<li>欄位對齊的表格。超出欄寬的文字在儲存格內換行。</li>
+<li><code>$</code> 或 <code>$$</code> 之間的公式、<code>mermaid</code> 圖表和圖片。<a href="/docs/notes/handwriting-and-recordings/">手寫</a>繪圖和錄音亦同。游標在公式或圖表中時，原始碼顯示在圖形上方，圖形隨輸入更新。繪製超過 20 秒的圖表會停止；網頁版最多繪製 100 個箭頭的圖表（循序圖不限大小）。</li>
+<li><code>&gt; [!tip]</code>、<code>&gt; [!warning]</code> 和 <code>&gt; [!question]</code> 之類的提示框以各自色彩呈現。</li>
+<li>有色彩的程式碼區塊，游標指向時出現 <b>複製</b> 按鈕。</li>
+</ul>
+<p>按一下工作的方塊打勾。<kbd>Ctrl</kbd>+按一下開啟連結或筆記。</p>
+<p>行依你看到的文字在視窗邊緣換行。<b>檢視 &gt; 在即時 Markdown 中自動換行</b> 可關閉此功能。</p>
+
+<h2>格式化文字</h2>
+<p>文件上方的列有標題層級、粗體、斜體、清單、連結、表格和區塊。游標位於按鈕所產生的內容中時按鈕亮起，再按一次移除格式。<b>檢視 &gt; Markdown 格式列</b> 隱藏此列。</p>
+
+<h2 id="font">文件字型</h2>
+<p>格式工具列中標題層級旁的字型清單，可為整份文件指定專屬字型，例如長文用襯線字型。它是<a href="/docs/customize/fonts/">偏好設定 &gt; 字型</a>的清單，含搜尋、篩選和預覽，最近選過的字型排在最上。程式碼保持等寬字型：若編輯器字型為等寬則用它。</p>
+<p>NotepadEX 記住每個檔案的字型。檔案本身不變，其他文件保有自己的。選 <b>(editor font)</b> 可改回。網頁版沒有此清單，因為瀏覽器不讓它讀取你的字型。</p>
+
+<p>每個命令也在 <b>編輯 &gt; Markdown</b>、內容功能表和<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>中：輸入 <code>Markdown:</code>。在那裡還可以建立註腳、提示框或目錄，以及重新編號清單。</p>
+<p>即時 Markdown 編輯開啟時，下列按鍵在 Markdown 文件中有效。在其他文件中維持 Notepad++ 中的作用；你在快速鍵對映表指定給其他命令的按鍵仍屬於該命令。</p>
+<table>
+<thead><tr><th>按鍵</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>粗體</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>斜體</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>行內程式碼</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>連結</td></tr>
+<tr><td><kbd>Ctrl+1</kbd> 到 <kbd>Ctrl+6</kbd></td><td>標題 1 到 6</td></tr>
+</tbody>
+</table>
+
+<h2>清單、引文與表格</h2>
+<ul>
+<li><kbd>Enter</kbd> 延續清單、工作清單或引文。在空項目上按則結束清單。<kbd>Shift+Enter</kbd> 在同一項目中換行。</li>
+<li><kbd>Tab</kbd> 和 <kbd>Shift+Tab</kbd> 將項目連同其子項目縮排和減少縮排。編號清單自動重新編號。</li>
+<li>在表格中，<kbd>Tab</kbd> 前往下一儲存格，<kbd>Enter</kbd> 前往下方儲存格。最後一列之後會新增一列。</li>
+<li>在選取文字上貼上網址即成為連結。</li>
+<li>選取文字後輸入 <code>*</code>、<code>_</code>、<code>~</code>、<code>=</code>、<code>$</code> 或 <code>`</code>，即可包住文字。</li>
+</ul>
+<p>除最後一項和表格的 <kbd>Enter</kbd> 外，其餘在即時 Markdown 編輯關閉時也有效。</p>
+<p>若要改在文字旁看算繪後的文件，請用 <a href="/docs/files/markdown-preview/">Markdown 預覽</a>。表格命令參見<a href="/docs/files/csv-tables/#markdown-tables">Markdown 表格</a>。</p>

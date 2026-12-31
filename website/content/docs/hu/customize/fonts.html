@@ -1,0 +1,27 @@
+<!--
+title: Betűtípusok
+seo: Betűtípusok, ligatúrák, tartalék betűk
+description: Válassza ki a NotepadEX betűtípusát, kapcsolja be a ligatúrákat és OpenType-funkciókat, adjon meg tartalék betűtípusokat és színes emojikat.
+-->
+<p>A(z) <b>Beállítások &gt; Gépház &gt; Betűtípusok</b> állítja be a szerkesztő betűtípusát, mellette világos és sötét előnézettel. A webalkalmazásban a böngésző választja a betűtípusokat.</p>
+<figure><img src="/docs-img/prefs-fonts.webp" alt="A Gépház Fonts oldala: a szerkesztő betűtípusa, ligatúrák és OpenType-funkciók, tartalék betűtípusok és a szöveg rajzolásának módja"><figcaption>Beállítások &gt; Gépház &gt; Fonts.</figcaption></figure>
+
+<h2>A szerkesztő betűtípusa</h2>
+<p>A témának saját betűtípusa van, amely a(z) <b>Beállítások &gt; Stílusbeállítások</b> pontban állítható be, mint a Notepad++-ban; lásd: <a href="/docs/customize/dark-mode-and-styles/">sötét téma és stílusok</a>. Az oldal azt mutatja, amíg itt nem módosítja a betűtípust, a méretet, a félkövért, a dőltet vagy az aláhúzást: ekkor bejelöli a(z) <b>Ennek a betűtípusnak a használata minden témával</b> lehetőséget. Vegye ki a jelölést a téma betűtípusához való visszatéréshez. A vastagság, a sormagasság és a betűköz mindig számít.</p>
+
+<h2>Betűtípus kiválasztása</h2>
+<p>A lista minden telepített betűtípust a saját betűivel mutat. Gépeljen a név szerinti kereséshez, vagy kattintson a(z) <b>Talpatlan</b>, <b>Talpas</b>, <b>Rögzített szélességű</b> vagy más fajtára, hogy csak azok látsszanak. A mutató vagy a nyílbillentyűk alatti betűtípus előnézete a lista alatt jelenik meg, egy módosítható szöveggel; az Enter vagy kattintás kiválasztja. A NotepadEX futása közben telepített betűtípusok a lista következő megnyitásakor jelennek meg. A többi betűtípuslista, például a(z) <b>Általános &gt; Dialog Font</b> és a stílusbeállításoké, ugyanígy működik.</p>
+
+<h2>Ligatúrák és OpenType-funkciók</h2>
+<ul>
+<li>A <b>Draw ligatures</b> egyesíti az olyan karaktereket, mint a(z) <code>=&gt;</code> és a(z) <code>!=</code>, ha a betűtípusban megvannak, ahogy a Fira Code-ban és a Cascadia Code-ban. A(z) <b>A különálló karakterek megjelenítése, amíg a kurzor ligatúrán áll</b> szerkesztés közben szétbontja.</li>
+<li>A(z) <b>Funkciók</b> mezőbe OpenType-funkciók neveit lehet írni, például <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> vagy <code>-calt</code>. A betűtípus dönti el, melyek léteznek.</li>
+</ul>
+
+<h2>Tartalék betűtípusok</h2>
+<p>A szerkesztő betűtípusából hiányzó karakterek az ebben a listában szereplő első olyan betűtípusból jönnek, amelyben megvannak. A neveket vesszővel válassza el, például <code>Noto Sans JP, Noto Sans Arabic</code>. A(z) <b>Telepítettek</b> a gépen lévő betűtípusokat sorolja fel.</p>
+
+<h2>Megjelenítés</h2>
+<p>Az emoji színesen jelenhet meg, a szöveg pedig élesebben rajzolható: a betűk és oszlopok ekkor a képernyő egész képpontjaira kerülnek.</p>
+<p>A(z) <b>Gépház &gt; Szerkesztés &gt; Betűsimítás</b> mondja meg, hogyan rajzolódjanak a szerkesztő betűinek élei. A(z) <b>Engedélyezve</b> a szöveg és a háttér közötti árnyalatokat használ (élsimítás). A(z) <b>Letiltva</b> egyet sem: minden képpont vagy be, vagy ki van kapcsolva. A(z) <b>Alapértelmezett (rendszer)</b> a Windows beállítását követi, más rendszereken azonos ezzel: <b>Engedélyezve</b>. A(z) <code>settings.json</code> fájlban <code>smooth_font</code>: <code>system</code>, <code>disabled</code> vagy <code>enabled</code>.</p>
+<p>Ugyanezek a beállítások a(z) <code>buffer_font_features</code> és a(z) <code>buffer_font_fallbacks</code> a <a href="/docs/customize/settings-json/">settings.json</a> fájlban.</p>

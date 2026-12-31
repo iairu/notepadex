@@ -6,11 +6,17 @@
 //!
 //! * end the program at a certain step ([`arm`], for [`super::kill`]);
 //! * write down each step ([`record`]), so that [`super::power`] can tell
-//!   what a disk may have after a power cut.
+//!   what a disk may have after a power cut;
+//! * fail as those of a broken drive do ([`super::faults`]).
 //!
 //! What other programs do (git) is not seen, nor is what is written into
 //! memory that is mapped to a file.
+//!
+//! Miri and the ThreadSanitizer have such functions themselves, and with ours
+//! they would not see what goes from thread to thread through a pipe. There
+//! these are not called, and the robot is not tested.
 
+use super::faults::{self, Step};
 use super::power::Op;
 use libc::{
     c_char, c_int, c_long, c_uint, c_void, iovec, mode_t, off_t, size_t, ssize_t, AT_FDCWD,
@@ -193,11 +199,11 @@ fn keep_errno(f: impl FnOnce()) {
     unsafe { *libc::__errno_location() = errno };
 }
 
-unsafe fn name(path: *const c_char) -> String {
+pub unsafe fn name(path: *const c_char) -> String {
     CStr::from_ptr(path).to_string_lossy().into_owned()
 }
 
-fn name_of(fd: c_int) -> String {
+pub fn name_of(fd: c_int) -> String {
     std::fs::read_link(format!("/proc/self/fd/{fd}"))
         .map(|p| p.display().to_string())
         .unwrap_or_default()
@@ -212,9 +218,14 @@ unsafe fn opened(dir: c_int, path: *const c_char, flags: c_int, mode: mode_t) ->
     if super::touch::refused("open", dir, path) {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("open", path);
     let open =
         || libc::syscall(libc::SYS_openat, dir, path, flags | libc::O_LARGEFILE, mode) as c_int;
     let writes = flags & libc::O_ACCMODE != libc::O_RDONLY || flags & libc::O_CREAT != 0;
+    let kind = if writes { Step::Make } else { Step::Open };
+    if faults::name(kind, dir, path) {
+        return -1;
+    }
     if !writes {
         return open();
     }
@@ -246,22 +257,22 @@ unsafe fn opened(dir: c_int, path: *const c_char, flags: c_int, mode: mode_t) ->
 
 // (`mode` is one of C's variable arguments, which arrive like others here)
 #[allow(unknown_lints, invalid_runtime_symbol_definitions)]
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn open(path: *const c_char, flags: c_int, mode: mode_t) -> c_int {
     opened(AT_FDCWD, path, flags, mode)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn open64(path: *const c_char, flags: c_int, mode: mode_t) -> c_int {
     opened(AT_FDCWD, path, flags, mode)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn openat(dir: c_int, path: *const c_char, flags: c_int, mode: mode_t) -> c_int {
     opened(dir, path, flags, mode)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn openat64(
     dir: c_int,
     path: *const c_char,
@@ -271,8 +282,14 @@ unsafe extern "C" fn openat64(
     opened(dir, path, flags, mode)
 }
 
+/// The window's thread may wait for a file that is open.
+fn waiting_for(what: &'static str, fd: c_int) -> crate::uitest::waits::Waiting {
+    crate::uitest::waits::waiting(what, || stat(fd).map(|_| name_of(fd)))
+}
+
 /// Writes at the file's own place in it, or at `at`.
 unsafe fn written(fd: c_int, bytes: *const c_void, n: size_t, at: Option<off_t>) -> ssize_t {
+    let _wait = waiting_for("write", fd);
     let write = |n: size_t| match at {
         Some(at) => libc::syscall(libc::SYS_pwrite64, fd, bytes, n, at) as ssize_t,
         None => libc::syscall(libc::SYS_write, fd, bytes, n) as ssize_t,
@@ -290,6 +307,14 @@ unsafe fn written(fd: c_int, bytes: *const c_void, n: size_t, at: Option<off_t>)
             |done| *done > 0,
         )
     };
+    if faults::file(Step::Write, fd) {
+        if faults::first() {
+            keep_errno(|| {
+                step(n / 2);
+            });
+        }
+        return -1;
+    }
     if let Some(at) = count("the second half of writing", || name_of(fd)) {
         step(n / 2);
         super::kill::now(&at);
@@ -297,24 +322,24 @@ unsafe fn written(fd: c_int, bytes: *const c_void, n: size_t, at: Option<off_t>)
     step(n)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn write(fd: c_int, bytes: *const c_void, n: size_t) -> ssize_t {
     written(fd, bytes, n, None)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn pwrite(fd: c_int, bytes: *const c_void, n: size_t, at: off_t) -> ssize_t {
     written(fd, bytes, n, Some(at))
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn pwrite64(fd: c_int, bytes: *const c_void, n: size_t, at: off_t) -> ssize_t {
     written(fd, bytes, n, Some(at))
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn writev(fd: c_int, parts: *const iovec, n: c_int) -> ssize_t {
-    if !RECORDING.load(Ordering::Relaxed) || stat(fd).is_none() {
+    if !(RECORDING.load(Ordering::Relaxed) || faults::on()) || stat(fd).is_none() {
         return libc::syscall(libc::SYS_writev, fd, parts, n) as ssize_t;
     }
     // (it may write less than it was asked to)
@@ -326,7 +351,7 @@ unsafe extern "C" fn writev(fd: c_int, parts: *const iovec, n: c_int) -> ssize_t
 }
 
 /// Copies through memory, so that the bytes are seen.
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn copy_file_range(
     from: c_int,
     from_at: *mut off_t,
@@ -335,7 +360,8 @@ unsafe extern "C" fn copy_file_range(
     n: size_t,
     flags: c_uint,
 ) -> ssize_t {
-    if !RECORDING.load(Ordering::Relaxed) || !from_at.is_null() || !to_at.is_null() {
+    let seen = RECORDING.load(Ordering::Relaxed) || faults::on();
+    if !seen || !from_at.is_null() || !to_at.is_null() {
         return libc::syscall(
             libc::SYS_copy_file_range,
             from,
@@ -363,6 +389,9 @@ unsafe extern "C" fn copy_file_range(
 }
 
 unsafe fn cut(fd: c_int, len: off_t) -> c_int {
+    if faults::file(Step::Remove, fd) {
+        return -1;
+    }
     let cut = || libc::syscall(libc::SYS_ftruncate, fd, len) as c_int;
     let op = |_: &c_int, inode, time| Op::Cut {
         inode,
@@ -372,12 +401,12 @@ unsafe fn cut(fd: c_int, len: off_t) -> c_int {
     on_file(fd, cut, op, |_| Vec::new(), |done| *done == 0)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn ftruncate(fd: c_int, len: off_t) -> c_int {
     cut(fd, len)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn ftruncate64(fd: c_int, len: off_t) -> c_int {
     cut(fd, len)
 }
@@ -387,6 +416,10 @@ unsafe fn flushed(call: c_long, fd: c_int) -> c_int {
     if let Some(at) = count("flushing", || name_of(fd)) {
         super::kill::now(&at);
     }
+    if faults::file(Step::Flush, fd) {
+        return -1;
+    }
+    let _wait = waiting_for("flush", fd);
     let upto = recording().and_then(|r| Some(r.as_ref()?.steps));
     let done = libc::syscall(call, fd) as c_int;
     if let (Some(upto), 0) = (upto, done) {
@@ -411,26 +444,28 @@ unsafe fn flushed(call: c_long, fd: c_int) -> c_int {
     done
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn fsync(fd: c_int) -> c_int {
     flushed(libc::SYS_fsync, fd)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn fdatasync(fd: c_int) -> c_int {
     flushed(libc::SYS_fdatasync, fd)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn rename(from: *const c_char, to: *const c_char) -> c_int {
     if let Some(at) = count("rename to", || name(to)) {
         super::kill::now(&at);
     }
     if super::touch::refused("rename", AT_FDCWD, from)
         || super::touch::refused("rename to", AT_FDCWD, to)
+        || faults::name(Step::Name, AT_FDCWD, to)
     {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("rename", from);
     let call = || libc::syscall(libc::SYS_renameat2, AT_FDCWD, from, AT_FDCWD, to, 0);
     on_name(AT_FDCWD, from, call, |r, from| {
         let to = r.name(AT_FDCWD, to)?;
@@ -442,43 +477,45 @@ unsafe fn removed(dir: c_int, path: *const c_char, flags: c_int) -> c_int {
     if let Some(at) = count("removing", || name(path)) {
         super::kill::now(&at);
     }
-    if super::touch::refused("remove", dir, path) {
+    if super::touch::refused("remove", dir, path) || faults::name(Step::Remove, dir, path) {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("remove", path);
     let call = || libc::syscall(libc::SYS_unlinkat, dir, path, flags);
     on_name(dir, path, call, |_, path| Some(Op::Remove { path }))
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn unlink(path: *const c_char) -> c_int {
     removed(AT_FDCWD, path, 0)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn unlinkat(dir: c_int, path: *const c_char, flags: c_int) -> c_int {
     removed(dir, path, flags)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn rmdir(path: *const c_char) -> c_int {
     removed(AT_FDCWD, path, libc::AT_REMOVEDIR)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn mkdir(path: *const c_char, mode: mode_t) -> c_int {
-    if super::touch::refused("mkdir", AT_FDCWD, path) {
+    if super::touch::refused("mkdir", AT_FDCWD, path) || faults::name(Step::Name, AT_FDCWD, path) {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("mkdir", path);
     let call = || libc::syscall(libc::SYS_mkdirat, AT_FDCWD, path, mode);
     on_name(AT_FDCWD, path, call, |_, path| Some(Op::Folder { path }))
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn link(from: *const c_char, to: *const c_char) -> c_int {
     linkat(AT_FDCWD, from, AT_FDCWD, to, 0)
 }
 
-#[no_mangle]
+#[cfg_attr(not(any(miri, thread_sanitizer)), no_mangle)]
 unsafe extern "C" fn linkat(
     from_dir: c_int,
     from: *const c_char,

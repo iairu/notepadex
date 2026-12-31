@@ -1,5 +1,5 @@
 <!--
-title: Sitzungen, Snapshots und Sicherheitskopien
+title: Sitzungen, Snapshots und Sicherungen
 nav: Sitzungen und Sicherung
 seo: Sitzungen, Snapshots und Sicherheitskopien
 description: Wie NotepadEX Dateien und ungespeicherte Änderungen zwischen Starts behält, Sitzungsdateien speichert und .bak-Kopien vor dem Überschreiben anlegt.
@@ -13,6 +13,14 @@ description: Wie NotepadEX Dateien und ungespeicherte Änderungen zwischen Start
 <p><b>Nicht zugängliche Dateien aus der letzten Sitzung merken</b> behält einen Tab für eine Datei, die beim Start fehlt, etwa auf einem nicht angeschlossenen Laufwerk, statt ihn zu verwerfen.</p>
 <p>Um einmalig ohne die letzte Sitzung zu starten, führen Sie <code>notepadex -nosession</code> aus.</p>
 
+<h2 id="layout-and-views">Geteiltes Layout und Dokumentansichten</h2>
+<p>Geteilte Ansichten kommen dort wieder, wo sie waren, nebeneinander oder übereinander und so groß, wie Sie sie verlassen haben, jede mit eigenen Tabs. Sind alle Dateien einer Ansicht weg, übernimmt ihr Nachbar den Platz.</p>
+<p>Jedes Dokument kommt auch so wieder, wie Sie es zuletzt gesehen haben: ein Log in der <a href="/docs/files/log-viewer/">Log-Anzeige</a> oder als Text, eine Notiz mit oder ohne <a href="/docs/notes/live-markdown/">Live-Markdown-Bearbeitung</a>, eine Datei in Hex und eine Zeichnung, ein Board, Bild oder PDF als sie selbst oder als Text.</p>
+
+<h2 id="panels">Fenster jedes Arbeitsbereichs</h2>
+<p>NotepadEX merkt sich, welche Fenster für jeden <a href="/docs/files/workspace-and-projects/">Arbeitsbereich</a> geöffnet sind, einschließlich Terminal, Agenten-Fenster, Skriptkonsole, Debugger und Suchergebnisse, mit Platz und Größe. Sie kommen wieder, wenn Sie NotepadEX starten und den Ordner erneut öffnen. Arbeiten ohne Ordner zählt als eigener Arbeitsbereich. Ein zum ersten Mal geöffneter Ordner behält die gerade offenen Fenster. Um mehr als eine Anordnung zu behalten, auch ohne Ordner, <a href="/docs/files/workspace-and-projects/#saved-workspaces">speichern Sie einen Arbeitsbereich</a>.</p>
+<p>Das wird nur auf Ihrem Computer gespeichert und nicht synchronisiert. Im Mehrfachinstanz-Modus und mit <code>-nosession</code> kommen beim Start nur die unter <b>Optionen &gt; Instanzen &amp; Datum &gt; Panel State</b> angehakten Fenster wieder. Fenster von Notepad++-Plugins sind in jedem Arbeitsbereich gleich.</p>
+
 <h2 id="snapshot">Sitzungs-Snapshot und regelmäßige Sicherung</h2>
 <p>Ist <b>Sitzungen zeitgesteuert speichern</b> eingeschaltet (Standard), sichert NotepadEX alle paar Sekunden (standardmäßig 7, einstellbar neben dem Kontrollkästchen) auch Ihre ungespeicherten Änderungen und Dokumente, die nie gespeichert wurden. Beim Beenden wird dann nicht gefragt, ob gespeichert werden soll: Alles kommt so zurück, wie es war, weiterhin ungespeichert, selbst nach einem Absturz oder Stromausfall.</p>
 <div class="os">
@@ -22,6 +30,108 @@ description: Wie NotepadEX Dateien und ungespeicherte Änderungen zwischen Start
 <div data-os="web" data-label="Web-App"><p>Die Web-App arbeitet immer so: Ihre Tabs und ungespeicherter Text werden im Speicher des Browsers für diese Website aufbewahrt. Wenn Sie die Daten der Website im Browser löschen, sind sie weg.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Schalten Sie den Snapshot ab, verhält sich NotepadEX wieder wie ein klassischer Editor: Es fragt beim Schließen nach jedem ungespeicherten Dokument.</p>
+
+<h2 id="automatic-saving">Automatisches Speichern</h2>
+<p>Der Snapshot behält Ihre Änderungen, aber Ihre Dateien bleiben unverändert, bis Sie sie speichern. Soll NotepadEX die Dateien auch speichern, öffnen Sie auf dem Desktop <b>Datei &gt; Automatisches Speichern...</b>. Es ist aus, bis Sie es dort einschalten.</p>
+<ul>
+<li><b>Dateien in allen Ordnern automatisch speichern</b> schaltet es für jede Datei ein, außer in Ordnern mit eigener Einstellung.</li>
+<li><b>Nach einer Pause von</b> speichert, sobald Sie so lange nicht getippt haben (standardmäßig 1 Sekunde).</li>
+<li><b>Wenn ich zu einem anderen Tab oder Programm wechsle</b> speichert das verlassene Dokument oder alle, wenn Sie zu einem anderen Programm wechseln. Bei beiden Optionen speichert das Schließen eines Tabs ohne Nachfrage.</li>
+<li><b>Ordner</b> können eine eigene Einstellung haben: <b>Automatisch gespeichert</b> oder <b>Von Hand gespeichert</b>. Sie gilt für alles im Ordner, und der nächstgelegene Ordner gewinnt.</li>
+</ul>
+<p>Was Sie darüber wissen sollten:</p>
+<ul>
+<li>Hat ein anderes Programm die Datei geändert, fragt NotepadEX, bevor es diese Änderung überschreibt. Wählen Sie <b>Abbrechen</b>, speichert sich die Datei nicht mehr selbst, bis Sie sie speichern. Eine gelöschte Datei wird nicht neu erstellt.</li>
+<li>Lässt sich eine Datei nicht speichern oder gingen Zeichen in ihrer Codierung verloren, sagt es die Statusleiste. Speichern Sie die Datei selbst, um fortzufahren.</li>
+<li>Dateien werden beim automatischen Speichern nicht formatiert, und nach einer Pause behält die Zeile, in der Sie tippen, ihre Leerzeichen am Ende.</li>
+<li><b>Sicherheitskopie beim Speichern von Dateien</b> kopiert die Version von vor dem ersten automatischen Speichern, nicht jede.</li>
+<li>Dateien auf einem Server werden beim Wegwechseln gesendet, nicht nach jeder Pause, außer wenn die Pause die einzige angehakte Option ist.</li>
+<li>Dokumente ohne Datei, Arbeitsmappen, PDF-Dateien und zu große Dateien zum Laden werden von Hand gespeichert.</li>
+</ul>
+
+<h2 id="undo-after-restart">Rückgängig nach einem Neustart</h2>
+<p>Auf dem Desktop nimmt <kbd>Ctrl+Z</kbd> auch zurück, was Sie vor dem Schließen von NotepadEX oder vor einem Absturz getan haben. Das funktioniert bei nicht gespeicherten Dokumenten und bei gespeicherten Dateien, die offen waren.</p>
+<ul>
+<li>Rückgängig-Schritte enthalten von Ihnen gelöschten Text, daher werden sie nur verschlüsselt behalten. Ohne Schlüsselbund oder in einem mit <code>-settingsDir</code> gewählten Einstellungsordner legen Sie ein <a href="#master-password">Master-Passwort</a> fest, um sie nach einem Neustart zu haben.</li>
+<li>Hat ein anderes Programm eine Datei geändert, während NotepadEX geschlossen war, öffnet sie sich ohne ihre Rückgängig-Schritte.</li>
+<li>Ein <a href="/docs/files/password-protected-files/">passwortgeschütztes Dokument</a> hat seine Rückgängig-Schritte zurück, wenn Sie seine ungespeicherten Änderungen entsperren. Ohne ungespeicherte Änderungen beginnt es ohne sie.</li>
+<li>Dokumente, die andere mit Ihnen bearbeitet haben, beginnen ohne Rückgängig-Schritte.</li>
+<li>Das Schließen eines Tabs vergisst seine Rückgängig-Schritte.</li>
+</ul>
+<p>Zum Abschalten entfernen Sie den Haken bei <b>Optionen &gt; Sicherheitskopien &gt; Rückgängig-Verlauf offener Dokumente nach einem Neustart behalten, verschlüsselt</b>. Das Behaltene wird gelöscht.</p>
+
+<h2 id="closed-without-saving">Ohne Speichern geschlossene Dokumente</h2>
+<p>Schließen Sie ein Dokument und antworten auf die Speicherfrage mit <b>Nein</b>, können Sie den Text noch 7 Tage lang zurückholen:</p>
+<ul>
+<li><b>Datei &gt; Zuletzt geschlossene Datei wieder öffnen</b> (<kbd>Ctrl+Shift+T</kbd>) holt zurück, was Sie zuletzt geschlossen haben, mit den nicht gespeicherten Änderungen.</li>
+<li><b>Datei &gt; Ohne Speichern geschlossen</b> listet all diese Dokumente mit dem Zeitpunkt des Schließens auf. <b>Alle löschen</b> am Ende löscht sie endgültig.</li>
+</ul>
+<p>Text und Namen werden verschlüsselt auf diesem Computer behalten. Wo NotepadEX sie nicht verschlüsseln kann, etwa ohne Schlüsselbund unter Linux und ohne <a href="#master-password">Master-Passwort</a>, wird nichts auf die Festplatte geschrieben, und die Dokumente können nur zurückkommen, bis Sie das Fenster schließen. In der Web-App können sie zurückkommen, bis Sie die Seite verlassen. <a href="/docs/files/password-protected-files/">Passwortgeschützte Dokumente</a> und zu große Dateien werden nicht behalten.</p>
+<p>Zum Abschalten entfernen Sie den Haken bei <b>Optionen &gt; Sicherheitskopien &gt; Ohne Speichern geschlossene Dokumente 7 Tage verschlüsselt aufbewahren</b>. Vorher behaltene Dokumente bleiben, bis ihre Zeit um ist oder Sie sie löschen.</p>
+
+<h2 id="encryption">Ungespeicherter Text wird verschlüsselt</h2>
+<p>Auf dem Desktop wird der Text im Snapshot verschlüsselt. Der Schlüssel liegt in der Windows-Anmeldeinformationsverwaltung, im macOS-Schlüsselbund oder im Linux-Schlüsselbund. Andere Benutzer des Computers, Sicherungen und Programme, die Ihre Dateien durchsuchen, sehen nichts Lesbares. Ein Programm unter Ihrem eigenen Konto kann den Schlüssel trotzdem abfragen, wie NotepadEX.</p>
+<ul>
+<li>Was NotepadEX behält, um <a href="/docs/search/find-in-files/#undo">Ersetzen in Dateien nach einem Neustart rückgängig zu machen</a>, wird ebenso verschlüsselt.</li>
+<li>Von einer früheren Version gespeicherter Text öffnet sich wie bisher und wird verschlüsselt, wenn NotepadEX ihn erneut speichert.</li>
+<li>Lässt sich der Schlüssel beim Start von NotepadEX nicht lesen, etwa weil der Schlüsselbund gesperrt ist, sagt NotepadEX es und lässt den Text, wo er ist. Er öffnet sich beim nächsten Start, bei dem der Schlüssel lesbar ist.</li>
+<li>Die Namen Ihrer Dateien und das, was Sie selbst in Dateien speichern, werden nicht verschlüsselt. Dafür gibt es <a href="/docs/files/password-protected-files/">passwortgeschützte Dateien</a>.</li>
+<li>Ohne Schlüsselbund (unter Linux: <code>secret-tool</code> und ein laufender Schlüsselbund) und in einem mit <code>-settingsDir</code> gewählten Einstellungsordner, der zwischen Computern wandern kann, wird der Text nicht verschlüsselt, außer Sie legen ein <a href="#master-password">Master-Passwort</a> fest.</li>
+</ul>
+<p>Der verschlüsselte Text öffnet sich nur auf dem Computer, der ihn gespeichert hat. Um ihn auf einen neuen Computer mitzunehmen oder bei einer Neuinstallation des Systems zu behalten, <a href="#move">machen Sie eine Sicherung</a>.</p>
+
+<h2 id="move">Auf einen neuen Computer umziehen</h2>
+<p><b>Einstellungen &gt; NotepadEX sichern...</b> schreibt alles, was NotepadEX für Sie behält, in eine Datei, verschlüsselt mit einem Passwort Ihrer Wahl. Sie wählen, was hineinkommt:</p>
+<ul>
+<li><b>Einstellungen:</b> Optionen, Kürzel, Makros, Designs, Sprachen, Profile, Skripte, Agenten-Chats und Kanäle.</li>
+<li><b>Sitzungen, nicht gespeicherter Text und Notizen:</b> Ihre Fenster und Tabs, nie gespeicherter Text und die Notizen im Einstellungsordner.</li>
+<li><b>Plugins und Erweiterungen</b>, mit ihren Einstellungen.</li>
+<li><b>Kennwörter und API-Schlüssel</b> von KI-Modellen, Datenbanken, GitHub, GitLab, Jupyter und MCP-Servern.</li>
+</ul>
+<p>Installieren Sie auf dem neuen Computer NotepadEX, wählen Sie <b>Einstellungen &gt; Sicherung wiederherstellen...</b> und starten Sie neu. Sitzungen werden zu den vorhandenen hinzugefügt. Einstellungen werden ersetzt, die alten bleiben in <code>before-restore</code> im Einstellungsordner.</p>
+<ul>
+<li>Ihre eigenen Dateien sind nicht in der Sicherung, nur welche geöffnet sind. Kopieren Sie sie vor dem Neustart selbst an dieselbe Stelle in Ihrem persönlichen Ordner.</li>
+<li>Ohne Passwort kann niemand die Sicherung öffnen.</li>
+<li>Melden Sie sich auf dem neuen Computer erneut bei <a href="/docs/sync/dropbox-sync/">Cloud Sync</a> an. Language Server und Sprachmodelle werden neu heruntergeladen, ebenso die Modelle der eingebauten KI, sobald Sie Download wählen.</li>
+<li>Stellen Sie nur selbst erstellte Sicherungen wieder her: Sie bringen Skripte und Plugins mit, die laufen.</li>
+</ul>
+<p>Die Web-App hat keine Sicherung.</p>
+
+<h2 id="automatic-backups">Automatisch sichern</h2>
+<p><b>Einstellungen &gt; Automatische Sicherungen...</b> erstellt täglich oder wöchentlich im Hintergrund eine solche Sicherung:</p>
+<ol>
+<li>Wählen Sie <b>Täglich</b> oder <b>Wöchentlich</b> und einen Ordner. Am besten einen auf einem anderen Laufwerk oder einen, der mit der Cloud synchronisiert wird.</li>
+<li>Wählen Sie, wie viele Sicherungen behalten werden. Ältere werden gelöscht, aber nur die auf diese Weise erstellten.</li>
+<li>Tippen Sie zweimal ein Passwort und klicken Sie auf <b>Speichern</b>. Die erste Sicherung wird sofort erstellt.</li>
+</ol>
+<p>Läuft NotepadEX nicht, wenn eine Sicherung fällig ist, erstellt es sie nach dem nächsten Start. Ist das Laufwerk nicht angeschlossen, versucht es es stündlich erneut und sagt es Ihnen. Zum Wiederherstellen brauchen Sie das Passwort: NotepadEX speichert es nicht, und niemand kann es wiederherstellen.</p>
+
+<h2 id="master-password">Master-Passwort</h2>
+<p>Mit einem Master-Passwort verschlüsselt NotepadEX auf jedem Computer, was es für Sie behält, auch unter Linux ohne Schlüsselbund und in einem portablen Einstellungsordner (<code>-settingsDir</code>), den Sie auf einem USB-Stick mitnehmen. Es erfasst ungespeicherten Text, ohne Speichern geschlossene Dokumente, API-Schlüssel und die anderen in den Einstellungen gespeicherten Passwörter.</p>
+<ol>
+<li>Öffnen Sie <b>Optionen &gt; Sicherheitskopien</b> und klicken Sie auf <b>Master-Kennwort...</b></li>
+<li>Tippen Sie zweimal ein Passwort und klicken Sie auf <b>Kennwort festlegen</b>. Unverschlüsselt Gespeichertes wird jetzt verschlüsselt.</li>
+</ol>
+<p>Von da an fragt NotepadEX beim Start nach dem Passwort. <b>Ohne es fortfahren</b> öffnet NotepadEX ohne Ihre letzte Sitzung, und ungespeicherter Text wird erst gespeichert, wenn Sie das Passwort bei einem späteren Start eingeben. Dieselbe Schaltfläche in den Optionen ändert oder entfernt das Passwort.</p>
+<p><b>Ein vergessenes Passwort kann niemand wiederherstellen.</b> <b>Forgot the password?</b> lässt Sie neu beginnen: Ihre Dateien sind nicht betroffen, aber damit verschlüsselter ungespeicherter Text und Passwörter lassen sich nicht mehr öffnen.</p>
+<p>Die Web-App hat kein Master-Passwort.</p>
+
+<h2 id="lock">NotepadEX sperren, wenn Sie weg sind</h2>
+<p>Mit einem Master-Passwort sperrt sich NotepadEX nach 10 Minuten ohne Tastendruck oder Maus, oder sofort mit <b>Datei &gt; NotepadEX sperren</b> (<kbd>Ctrl+Shift+F12</kbd>). Es verbirgt Ihre Dateien, ihre Namen und alle Fenster, bis Sie das Passwort eingeben. Alle NotepadEX-Fenster werden gemeinsam gesperrt und entsperrt.</p>
+<p>Um die Zeit zu ändern oder abzuschalten, öffnen Sie <b>Optionen &gt; Sicherheitskopien &gt; Master-Kennwort...</b>. Haben Sie noch kein Master-Passwort, bittet Sie <b>NotepadEX sperren</b>, eines festzulegen.</p>
+<p>Nichts von dem, was Sie getippt haben, geht verloren, und hinter der Sperre läuft die Arbeit weiter: KI-Agenten, Tasks, Synchronisation und geteilte Dokumente. Solange gesperrt ist:</p>
+<ul>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a> öffnet sich nicht. Was Sie darin getippt haben, ist nach dem Entsperren da.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Erinnerungen</a> kommen weiterhin, sagen aber nur, wie viele Aufgaben fällig sind.</li>
+<li><a href="/docs/files/live-preview/">Live-Vorschau</a> pausiert und läuft von selbst weiter. Eine im Browser geöffnete Seite bleibt auf dem Bildschirm, und Handys müssen erneut zugelassen werden.</li>
+<li>Dateien mit <a href="#automatic-saving">automatischem Speichern</a> werden beim Sperren gespeichert.</li>
+<li>Über den <a href="/docs/integrations/claude-mcp/">MCP-Server</a> verbundene KI-Assistenten können Ihre Dokumente nicht lesen.</li>
+<li>Sie können beenden. Gibt es ungespeicherte Änderungen, die nicht für den nächsten Start behalten werden können, bleibt NotepadEX offen und sagt es.</li>
+</ul>
+<p>Die Sperre gilt Leuten, die an Ihrem Computer vorbeikommen. Sie schützt Ihre Dateien nicht vor anderen Programmen, sperren Sie also beim Weggehen auch Windows, macOS oder Linux.</p>
+
+<h2 id="background-save">Speichern im Hintergrund</h2>
+<p>Beim Speichern nimmt NotepadEX den Text, wie er in diesem Moment ist, und schreibt ihn, während Sie weitertippen; eine große Datei oder ein langsames Netzlaufwerk hält Sie also nicht auf. Der Tab bleibt als geändert markiert, bis die Datei geschrieben ist. Schließen Sie inzwischen den Tab oder das Fenster, schließt es sich, sobald die Datei gespeichert ist; scheitert das Speichern, bleibt es offen und nennt den Grund.</p>
 
 <h2 id="session-files">Sitzungsdateien speichern und laden</h2>
 <p>Eine Sitzungsdatei listet eine Reihe geöffneter Dateien auf, sodass Sie zwischen ganzen Projekten wechseln können. <b>Datei &gt; Sitzung speichern …</b> schreibt die geöffneten Tabs in eine Datei, und <b>Datei &gt; Sitzung öffnen …</b> öffnet deren Dateien. Das Format ist das von Notepad++, daher lassen sich auch Sitzungen aus Notepad++ laden.</p>
@@ -37,9 +147,9 @@ description: Wie NotepadEX Dateien und ungespeicherte Änderungen zwischen Start
 <tr><td>Erweiterte</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> neben der Datei, bei jedem Speichern eine neue</td></tr>
 </tbody>
 </table>
-<p>Setzen Sie ein Häkchen bei <b>Verzeichnisangabe für die Sicherheitskopien</b> und wählen Sie einen Ordner, um die Kopien stattdessen dort abzulegen. Für eine Historie der Speicherstände, die Sie durchsehen und vergleichen können, ist die <a href="/docs/files/local-history/">lokale Historie</a> meist bequemer.</p>
+<p>Haken Sie <b>Verzeichnisangabe für die Sicherheitskopien</b> an und wählen Sie einen Ordner, um die Kopien stattdessen dort abzulegen. Für eine Historie, die Sie durchsehen und vergleichen können, halten Sie Ihre Dateien <a href="/docs/files/local-history/">in Git</a>.</p>
 
 <h2 id="network-paths">Netzwerkpfade</h2>
-<p>Unter Windows meldet sich Windows beim Öffnen einer Datei auf einer Netzwerkfreigabe (<code>\\server\share\...</code>) mit Ihrem Konto an diesem Server an, was Ihre Zugangsdaten an einen Server weitergeben könnte, dem Sie nicht vertrauen. Deshalb fragt NotepadEX wie Notepad++ mit einer <b>Netzwerkpfad-Warnung</b> nach, bevor es eine solche Datei von sich aus öffnet: beim Start aus der letzten Sitzung, über <b>Datei &gt; Sitzung öffnen</b>, aus einem Arbeitsbereich eines Projektfensters oder über einen <code>file://</code>-Link. Dateien, die Sie selbst mit <b>Datei &gt; Öffnen</b> oder in der Befehlszeile öffnen, werden ohne Nachfrage geöffnet.</p>
+<p>Unter Windows meldet sich Windows beim Öffnen einer Datei auf einer Netzwerkfreigabe (<code>\\server\share\...</code>) mit Ihrem Konto bei diesem Server an, was Ihre Anmeldedaten an einen Server preisgeben könnte, dem Sie nicht vertrauen. Deshalb fragt NotepadEX wie Notepad++ mit einer <b>Network Path Warning</b>, bevor es eine solche Datei von selbst öffnet: aus der letzten Sitzung beim Start, über <b>Datei &gt; Sitzung öffnen</b>, aus einem Arbeitsbereich des Projektfensters oder über einen <code>file://</code>-Link. Selbst über <b>Datei &gt; Öffnen</b> oder die Befehlszeile geöffnete Dateien öffnen sich ohne Frage. Bilder, die ein Dokument auf einem solchen Server nennt, <a href="/docs/files/markdown-preview/#web-pictures">werden ausgelassen, bis Sie sie anfordern</a>.</p>
 <figure><img src="/docs-img/network-path-warning.webp" alt="Der Dialog Netzwerkpfad-Warnung mit der Frage, ob eine Datei von einer Netzwerkfreigabe geladen werden soll"><figcaption>Die Netzwerkpfad-Warnung.</figcaption></figure>
 <p>Ihre Antworten, einschließlich der Server, die Sie immer zulassen, werden in <code>serverWhiteList.xml</code> im Einstellungsordner gespeichert.</p>

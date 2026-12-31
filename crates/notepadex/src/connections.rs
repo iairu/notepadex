@@ -341,13 +341,13 @@ fn table(ui: &mut egui::Ui, rows: &[Row], permit: &mut Option<Connection>) {
                         n => format!(", {n} times"),
                     };
                     match &c.outcome {
-                        Outcome::Connected => next(ui, format!("Connected{times}").into()),
+                        Outcome::Connected => next(ui, crate::said!("Connected{times}").into()),
                         Outcome::Refused => next(
                             ui,
-                            egui::RichText::new(format!("Blocked{times}")).color(red),
+                            egui::RichText::new(crate::said!("Blocked{times}")).color(red),
                         ),
                         Outcome::Failed(why) => {
-                            next(ui, format!("No answer{times}").into()).on_hover_text(why)
+                            next(ui, crate::said!("No answer{times}").into()).on_hover_text(why)
                         }
                     };
                     next(ui, crate::cloud::ago(c.time * 1000).into());

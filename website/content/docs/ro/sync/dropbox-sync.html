@@ -9,24 +9,24 @@ description: Conectează NotepadEX la Dropbox ca să ai documentele deschise pe 
 
 <h2 id="turn-on">Pornește sincronizarea Dropbox</h2>
 <ol class="steps" data-howto="Pornește sincronizarea Dropbox în NotepadEX">
-<li>Alege <b>Setări &gt; Dropbox Sync...</b> (sau tastează <code>Dropbox</code> în <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a>).</li>
-<li>Dă clic pe <b>Link Dropbox...</b>. Dropbox se deschide în browser și îți cere să permiți accesul NotepadEX.</li>
+<li>Alege <b>Setări &gt; Sincronizare în cloud...</b> (sau scrie <code>Cloud</code> în <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a>).</li>
+<li>Lasă <b>Serviciu</b> pe <b>Dropbox</b> (pentru Google Drive sau OneDrive, vezi <a href="/docs/sync/google-drive-onedrive/">Google Drive și OneDrive</a>) și dă clic pe <b>Link Dropbox...</b>. Dropbox se deschide în browser și îți cere să permiți NotepadEX.</li>
 <li>Permite-l. Fereastra îți spune apoi câte documente deschise sunt sincronizate.</li>
 <li>Fă la fel pe celelalte dispozitive, cu același cont Dropbox.</li>
 </ol>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Desktop"><p>Pagina Dropbox se deschide în browserul implicit, iar NotepadEX continuă singur după ce permiți accesul. Dacă nu se deschide nicio pagină, folosește <b>Copy address</b> și lipește adresa în browser; dacă Dropbox afișează apoi un cod, lipește-l în NotepadEX și dă clic pe <b>Finish</b>. Conexiunea este păstrată în <code>sync.json</code> din folderul de setări, care poate fi citit doar de tine.</p></div><!-- /panel -->
-<div data-os="web" data-label="Aplicația web"><p>Aplicația web merge la pagina Dropbox și revine la <code>notepadex.com/app/</code> după ce permiți accesul. Conexiunea este păstrată în spațiul de stocare al browserului pentru site.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Pagina Dropbox se deschide în browserul implicit, iar NotepadEX continuă singur după ce permiți. Dacă nu se deschide nicio pagină, <b>Copiază adresa</b> și lipește adresa în browser; dacă Dropbox arată atunci un cod, lipește-l în NotepadEX și dă clic pe <b>Finalizează</b>. Legătura este păstrată în depozitul de acreditări al sistemului: Windows Credential Manager, macOS Keychain sau Linux Secret Service. Un sistem Linux fără unul o păstrează în <code>sync.json</code> din folderul de setări, citibil doar de tine.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web"><p>Aplicația web merge la pagina Dropbox și revine la <code>notepadex.com/app/</code> după ce permiți. Legătura este păstrată criptată în browser.</p></div><!-- /panel -->
 </div><!-- /os -->
 
 <h2 id="what-syncs">Ce se sincronizează</h2>
 <ul>
 <li>Deschiderea unui document îl încarcă. Editarea lui încarcă textul nou la aproximativ o secundă după ultima tastă.</li>
 <li><b>Închiderea unui document îl șterge din Dropbox</b> și îl închide pe celelalte dispozitive.</li>
-<li>Ieșirea din NotepadEX, închiderea browserului sau reîncărcarea paginii nu înseamnă închidere: documentele rămân în Dropbox și sunt deschise din nou data viitoare, aici sau în altă parte.</li>
+<li>Închiderea NotepadEX, închiderea browserului sau reîncărcarea paginii nu înseamnă închidere: documentele rămân în Dropbox și sunt deschise din nou data viitoare, aici sau în altă parte. Când închizi programul, fereastra se închide imediat, iar NotepadEX trimite ultimele modificări în fundal.</li>
 <li>Sunt încărcate doar documentele deschise. NotepadEX poate vedea doar propriul folder, <code>Dropbox/Apps/NotepadEX</code>, și nimic altceva din contul tău.</li>
-<li>Un <b>new 1</b> gol și neatins nu este sincronizat. Un document mai mare decât <b>Largest file to sync</b> (în aceeași fereastră, în MB) rămâne pe dispozitivul pe care se află.</li>
-<li>Modificările de pe alte dispozitive sunt aduse la fiecare câteva secunde. <b>Sync now</b> le aduce imediat.</li>
+<li>Un <b>new 1</b> gol și neatins nu este sincronizat. Un document mai mare decât <b>Cel mai mare fișier de sincronizat</b> (în aceeași fereastră, în MB) rămâne pe dispozitivul pe care se află.</li>
+<li>Modificările de pe alte dispozitive sunt aduse la fiecare câteva secunde. <b>Sincronizează acum</b> le aduce imediat.</li>
 </ul>
 
 <h2 id="conflicts">Editări pe două dispozitive</h2>
@@ -35,16 +35,20 @@ description: Conectează NotepadEX la Dropbox ca să ai documentele deschise pe 
 <tbody>
 <tr><td>Alt dispozitiv deschide, editează sau redenumește un document</td><td>Se deschide o filă, textul ei se schimbă (ca un singur pas pe care îl poți anula) sau i se schimbă numele</td></tr>
 <tr><td>Alt dispozitiv închide un document</td><td>Fila se închide. Dacă are modificări nesalvate într-un fișier pe acest dispozitiv, rămâne deschisă și nu se mai sincronizează până nu o editezi</td></tr>
-<tr><td>Același document este editat pe două dispozitive înainte ca ele să se sincronizeze</td><td>Nu se pierde nimic: dispozitivul care se sincronizează al doilea își păstrează textul și îl primește pe celălalt ca filă numită <b>nume (conflicted copy)</b></td></tr>
+<tr><td>Același document este editat pe două dispozitive, în linii diferite</td><td>Editările sunt îmbinate: ambele dispozitive le primesc pe amândouă</td></tr>
+<tr><td>Aceleași linii ale unui document sunt editate pe două dispozitive înainte să se sincronizeze</td><td>Nu se pierde nimic: dispozitivul care se sincronizează al doilea își păstrează textul și îl primește pe celălalt ca filă numită <b>nume (conflicted copy)</b></td></tr>
 <tr><td>Un dispozitiv închide un document în care altul are editări nesincronizate</td><td>Editările câștigă, iar documentul revine</td></tr>
 <tr><td>Ești offline</td><td>Continui să lucrezi; totul este trimis la următoarea sincronizare reușită</td></tr>
 <tr><td>Un document este un fișier pe acest calculator</td><td>Celelalte dispozitive îl primesc ca document fără fișier. Editările lor ajung aici și sunt scrise în fișier când îl salvezi</td></tr>
 </tbody>
 </table>
-<div class="callout"><p>Dacă pe două dispozitive se scrie în același document exact în același moment, rezultatul este o copie în conflict: NotepadEX nu combină cele două texte. Compară-le cu <a href="/docs/code/compare/">Afișare &gt; Compare &gt; Compare with Document</a>.</p></div>
+<div class="callout"><p>NotepadEX îmbină linie cu linie. Când ambele dispozitive schimbă aceeași linie sau adaugă linii în același loc, primești o copie în conflict. Compară-le cu <a href="/docs/code/compare/">Afișare &gt; Compare &gt; Compare with Document</a>.</p></div>
+
+<h2 id="pause">Întreruperea sincronizării</h2>
+<p>Ca să oprești sincronizarea o vreme și să rămâi conectat la cont, alege <b>Setări &gt; Sincronizare în cloud...</b> și dă clic pe <b>Întrerupe</b> sau dă clic dreapta pe norul din bara de stare și alege <b>Întrerupe sincronizarea în cloud</b>. Pe acest dispozitiv nu se trimite și nu se descarcă nimic, nici după o repornire, până dai clic pe <b>Reia</b>. Celelalte dispozitive continuă să se sincronizeze. La reluare, modificările din ambele părți sunt reunite ca și cum ai fi fost offline. La fel funcționează cu Google Drive și OneDrive.</p>
 
 <h2 id="unlink">Deconectează Dropbox</h2>
-<p>Alege <b>Setări &gt; Dropbox Sync...</b> și dă clic pe <b>Unlink</b>. Documentele rămân deschise pe acest dispozitiv și rămân în Dropbox; doar nu se mai sincronizează. Ca să revoci complet accesul NotepadEX, elimină-l din <b>Connected apps</b> în setările contului tău Dropbox.</p>
+<p>Alege <b>Setări &gt; Sincronizare în cloud...</b> și dă clic pe <b>Anulează asocierea</b>. Documentele rămân deschise pe acest dispozitiv și rămân în Dropbox; doar nu se mai sincronizează. Ca să revoci complet accesul NotepadEX, elimină-l la <b>Connected apps</b> în setările contului Dropbox.</p>
 
 <h2 id="sessions">Ferestre și sesiuni</h2>
 <p>Cu sincronizarea pornită, fiecare fereastră NotepadEX este o sesiune în Dropbox, așa că alt dispozitiv poate deschide același set de file. Vezi <a href="/docs/sync/synced-sessions/">Sesiuni sincronizate</a>. Dacă aplicația Dropbox inclusă nu mai poate conecta alte conturi, <a href="/docs/sync/own-dropbox-app/">folosește propria aplicație Dropbox</a>.</p>

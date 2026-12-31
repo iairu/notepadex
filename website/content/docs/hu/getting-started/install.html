@@ -2,7 +2,7 @@
 title: A NotepadEX telepítése
 nav: Telepítés
 seo: A NotepadEX telepítése Windowsra, macOS-re, Linuxra
-description: A NotepadEX letöltése és telepítése: Windows-telepítő vagy hordozható zip, macOS-lemezkép, Linuxos .deb vagy .tar.gz, és a webalkalmazás.
+description: A NotepadEX letöltése és telepítése: windowsos telepítő vagy hordozható zip, macOS lemezkép, linuxos .deb, AppImage vagy .tar.gz, és a webapp.
 -->
 <p>A NotepadEX ingyenes és nyílt forráskódú, GPL-3.0 licenc alatt. Minden kiadáshoz készül Windows-, macOS- és Linux-változat, valamint a webalkalmazás. A legújabbat a <a href="/downloads/">letöltési oldalon</a> vagy a <a href="{{repo}}/releases/latest">GitHub-kiadások</a> között találja. Minden fájl mellett ott van egy <code>.sha256</code> fájl a letöltés ellenőrzéséhez.</p>
 
@@ -11,16 +11,16 @@ description: A NotepadEX letöltése és telepítése: Windows-telepítő vagy h
 <div data-os="windows">
 <p>A Windows 10 és a Windows 11 támogatott, x64 rendszeren. Két változat létezik:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Telepítő (.msi)</b></a>: a <code>C:\Program Files\NotepadEX</code> mappába telepít, bejegyzést ad a Start menühöz, és a <b>Szerkesztés a NotepadEX-szel</b> elemet hozzáadja az Intéző jobb gombos menüjéhez.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Telepítő (.msi)</b></a>: a(z) <code>C:\Program Files\NotepadEX</code> mappába telepít, Start menüs bejegyzést ad hozzá, és a(z) <b>Szerkesztés a NotepadEX-szel</b> elemet az Intéző jobb gombos menüjéhez.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Hordozható (.zip)</b></a>: csomagolja ki bárhová, például egy USB-meghajtóra, és futtassa a <code>notepadex.exe</code> fájlt. A beállításjegyzékbe semmi sem kerül.</li>
 </ul>
 <ol class="steps" data-howto="A NotepadEX telepítése Windowsra">
 <li>Töltse le a <b>NotepadEX-windows-x64.msi</b> fájlt a letöltési oldalról.</li>
 <li>Futtassa. A telepítő még nincs digitálisan aláírva, ezért a Microsoft Defender SmartScreen első alkalommal figyelmeztethet: válassza a <b>További információ</b>, majd a <b>Futtatás mindenképp</b> lehetőséget.</li>
 <li>Kövesse a varázslót: üdvözlés, licenc, telepítési mappa, telepítésre kész.</li>
-<li>Az utolsó oldalon jelölje be, amit szeretne: <b>A NotepadEX indítása</b>, a <b>.md</b> fájlok megnyitása a NotepadEX-szel és a <b>.txt</b> fájlok megnyitása a NotepadEX-szel. Kattintson a <b>Befejezés</b> gombra. A <code>notepadex</code> és a <code>nex</code> parancs választható: jelölje be a telepítő utolsó oldalán az <b>Install the notepadex and nex commands</b> lehetőséget, vagy kapcsolja be és ki később a Beállítások <b>MISC.</b> oldalán.</li>
+<li>Az utolsó oldalon jelölje be, amit szeretne: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, a <b>.md</b> fájlok és a <b>.txt</b> fájlok megnyitása NotepadEX-szel. Kattintson a(z) <b>Befejezés</b> gombra. A(z) <code>notepadex</code> és <code>nex</code> parancs választható: jelölje be a(z) <b>A notepadex és a nex parancs telepítése</b> lehetőséget a telepítő utolsó oldalán, vagy később a Gépház <b>Egyéb</b> oldalán kapcsolja be vagy ki.</li>
 </ol>
-<figure><img src="/docs-img/installer-wizard.webp" alt="A NotepadEX Windows-telepítőjének hat oldala: üdvözlés, licenc, célmappa, telepítésre kész, frissítési értesítés és a befejező oldal három jelölőnégyzettel"><figcaption>A telepítő oldalai. Egy meglévő verziót ugyanebben a lépésben lecserél, a beállításai megmaradnak.</figcaption></figure>
+<figure><img src="/docs-img/installer-wizard.webp" alt="A NotepadEX windowsos telepítőjének hat oldala: üdvözlés, licenc, célmappa, telepítésre kész, frissítési értesítés és befejező oldal jelölőnégyzetekkel"><figcaption>A telepítő oldalai. Egy meglévő verziót ugyanebben a lépésben lecserél, a beállításai megmaradnak.</figcaption></figure>
 <p>A Windows védi a már kiválasztott alapértelmezett alkalmazásokat. Ha a .txt vagy .md fájlok már egy másik programban nyílnak meg, a telepítő megnyitja a <b>Gépház &gt; Alapértelmezett alkalmazások</b> oldalt a NotepadEX-nél, ahol egy kattintással megerősítheti a változtatást.</p>
 <p>A NotepadEX eltávolításához használja a <b>Gépház &gt; Alkalmazások &gt; Telepített alkalmazások</b> oldalt. A beállításai a <code>%APPDATA%\NotepadEX</code> mappában maradnak; a teljes eltávolításhoz törölje ezt a mappát is.</p>
 </div><!-- /panel -->
@@ -39,11 +39,14 @@ description: A NotepadEX letöltése és telepítése: Windows-telepítő vagy h
 <ul>
 <li><a href="/downloads/latest/linux-deb/"><b>Csomag (.deb)</b></a> Debianhoz, Ubuntuhoz, Linux Minthez, Pop!_OS-hez és más Debian-alapú rendszerekhez. A NotepadEX-et felveszi az alkalmazások menüjébe, a <code>notepadex</code> parancsot pedig a <code>PATH</code> változóba.</li>
 <li><a href="/downloads/latest/linux-tar/"><b>Hordozható (.tar.gz)</b></a> bármely disztribúcióhoz.</li>
+<li><a href="/downloads/latest/linux-appimage/"><b>AppImage</b></a> bármely disztribúcióhoz: egyetlen fájl, nem kell kicsomagolni vagy telepíteni.</li>
 </ul>
 <ol class="steps" data-howto="A NotepadEX telepítése Linuxra">
-<li>Töltse le a .deb vagy a .tar.gz fájlt a letöltési oldalról.</li>
+<li>Töltse le a .deb, a .tar.gz vagy az AppImage fájlt a letöltési oldalról.</li>
 <li>A .deb esetén futtassa a <code>sudo apt install ./notepadex_*_amd64.deb</code> parancsot abban a mappában, ahová letöltötte.</li>
-<li>A .tar.gz esetén csomagolja ki, és futtassa a <code>./notepadex</code> parancsot. Ha ikonnal együtt fel szeretné venni az alkalmazások menüjébe, futtassa a <code>packaging/linux/install.sh</code> szkriptet a kicsomagolt mappából.</li>
+<li>A .tar.gz esetén csomagolja ki, és futtassa: <code>./notepadex</code>.</li>
+<li>AppImage esetén futtassa: <code>chmod +x NotepadEX-*.AppImage</code> (vagy engedélyezze a futtatást a fájl tulajdonságaiban), majd nyissa meg. Ha azt írja, hogy hiányzik a FUSE, telepítse a disztribúciója <code>fuse3</code> csomagját, vagy indítsa a(z) <code>--appimage-extract-and-run</code> kapcsolóval.</li>
+<li>Ha azt szeretné, hogy az AppImage vagy a kicsomagolt program ikonnal szerepeljen az alkalmazásmenüben, helyezze a fájlt a végleges helyére, indítsa el, és válassza a(z) <b>Beállítások &gt; Hozzáadás az alkalmazásmenühöz...</b> parancsot. A(z) <b>Minden felhasználónak</b> a(z) <code>/usr/share/applications/notepadex.desktop</code> fájlt írja, és rendszergazdai jelszót kér; a(z) <b>Csak nekem</b> a(z) <code>~/.local/share/applications</code> mappába ír, és semmit nem kér. Ugyanez az ablak el is távolítja a bejegyzést.</li>
 </ol>
 <p>A beállításai a <code>~/.config/notepadex</code> (vagy <code>$XDG_CONFIG_HOME/notepadex</code>) mappában vannak.</p>
 </div><!-- /panel -->
@@ -54,7 +57,7 @@ description: A NotepadEX letöltése és telepítése: Windows-telepítő vagy h
 </div><!-- /os -->
 
 <h2>Hol tárolja a NotepadEX a beállításait</h2>
-<p>A beállítások, a billentyűparancsok, a témák, a munkamenetek, a makrók és a helyi előzmények fájlokként egyetlen beállításmappában vannak, a Notepad++-éval azonos felépítésben (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> és így tovább):</p>
+<p>A beállítások, billentyűparancsok, témák, munkamenetek és makrók egyetlen beállításmappa fájljai, a Notepad++-éval azonos formában (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> és így tovább):</p>
 <table>
 <thead><tr><th>Platform</th><th>Beállításmappa</th></tr></thead>
 <tbody>
@@ -76,5 +79,5 @@ cargo build --release</code></pre>
 <h2>Gyakori kérdések</h2>
 <details class="faq"><summary>Ingyenes a NotepadEX?</summary><p>Igen. A NotepadEX szabad szoftver a GNU General Public License 3-as verziója alatt. Nincs fizetős kiadás, nincs fiók és nincs telemetria.</p></details>
 <details class="faq"><summary>Miért figyelmeztet a Windows a telepítőre?</summary><p>A telepítő még nincs digitálisan aláírva, ezért a SmartScreen nem ismeri. Válassza a További információ, majd a Futtatás mindenképp lehetőséget. A letöltést ellenőrizheti a mellette közzétett .sha256 fájllal.</p></details>
-<details class="faq"><summary>Futtatható a NotepadEX telepítés nélkül?</summary><p>Igen. Windowson használja a hordozható .zip változatot, Linuxon a .tar.gz-t, vagy nyissa meg a webalkalmazást egy böngészőben.</p></details>
+<details class="faq"><summary>Futtatható a NotepadEX telepítés nélkül?</summary><p>Igen. Windowson használja a hordozható .zip fájlt, Linuxon az AppImage vagy a .tar.gz fájlt, vagy nyissa meg a webalkalmazást böngészőben.</p></details>
 <details class="faq"><summary>Telepíthető egymás mellé a NotepadEX és a Notepad++?</summary><p>Igen. Különböző mappákat és beállításokat használnak, és a NotepadEX soha nem módosítja a Notepad++ fájljait.</p></details>

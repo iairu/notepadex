@@ -1,0 +1,41 @@
+<!--
+title: NotepadEX eklentileri
+seo: Her platformda çalışan NotepadEX eklentileri
+description: Windows, macOS, Linux ve web'de korumalı alanda çalışan NotepadEX eklentilerini yükleyin, her birinin izinlerine karar verin ya da Rust ile yazın.
+-->
+<p>NotepadEX eklentisi, Windows, macOS, Linux ve web uygulamasında çalışan tek bir <code>.wasm</code> dosyasıdır. Komut, menü girdisi, panel, düzenleyicide işaret ve ayar ekleyebilir. Korumalı alanda çalışır ve yalnızca izin verdiğiniz şeyleri yapabilir.</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="Install Plugin, Install the Sample, Reload ve Write a Plugin düğmeleriyle NotepadEX Plugins penceresi"><figcaption>İlk eklentiden önce NotepadEX Plugins penceresi.</figcaption></figure>
+
+<h2>Eklenti yükleme</h2>
+<ol class="steps">
+<li><b>Eklentiler &gt; NotepadEX Eklentileri...</b> seçip <b>Eklenti Yükle...</b> düğmesine tıklayın.</li>
+<li><code>.wasm</code> dosyasını seçin. NotepadEX eklentinin ne istediğini gösterir.</li>
+<li>Vermek istemediklerinizin işaretini kaldırıp <b>İzin Ver ve Aç</b> düğmesine tıklayın. Bundan önce eklentinin hiçbir bölümü çalışmaz.</li>
+</ol>
+<p><b>Örneği Yükle</b>, TODO ve FIXME sözcüklerini vurgulayıp bir panelde listeleyen TODO Lens'i yükler.</p>
+
+<h2>İzinler</h2>
+<table>
+<thead><tr><th>İzin</th><th>Eklentinin yapabileceği</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>Açık belgeleri okuma, ancak parola korumalı olanları asla</td></tr>
+<tr><td><code>documents:write</code></td><td>Açık belgeleri değiştirme ve yeni belge oluşturma</td></tr>
+<tr><td><code>workspace:read</code></td><td>Explorer klasörlerindeki dosyaları listeleme ve okuma</td></tr>
+<tr><td><code>workspace:write</code></td><td>Orada dosya oluşturma ve üzerine yazma</td></tr>
+</tbody>
+</table>
+<p>Bunları sonradan aynı pencerede değiştirebilirsiniz. Daha fazlasını isteyen bir güncelleme yanıtınızı yeniden bekler. Pencerede her eklentinin ayarları ve günlüğü de vardır; eklenti oradan kapatılır ya da kaldırılır.</p>
+
+<h2>Eklenti yazma</h2>
+<p>Eklentiler Rust ile <code>nex-plugin</code> kitaplığı kullanılarak yazılır. Seçimi büyük harfe çeviren bir komut bu kadar kısadır:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">Eklenti kılavuzu</a> ilk eklentiyi adım adım anlatır ve eklentinin kullanabileceği her şeyi listeler.</p>
+
+<h2>Diğer eklenti türleri</h2>
+<p>NotepadEX ayrıca Windows'ta <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ eklentilerini</a>, masaüstünde <a href="/docs/extensions/zed-extensions/">Zed uzantılarını</a> alır.</p>

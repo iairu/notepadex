@@ -794,11 +794,10 @@ fn relative(at: i64, time: bool, now: i64) -> String {
         d if d.abs() < 730 => (d.abs() / 30, "month"),
         d => (d.abs() / 365, "year"),
     };
-    let s = if n == 1 { "" } else { "s" };
     if at > now {
-        format!("in {n} {unit}{s}")
+        crate::native_lang::ahead(n, unit)
     } else {
-        format!("{n} {unit}{s} ago")
+        crate::native_lang::ago(n, unit)
     }
 }
 

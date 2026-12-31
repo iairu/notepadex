@@ -1,0 +1,51 @@
+name: Report a failed nightly test
+
+# Nobody sees a run that GitHub started by itself, so an issue says that it
+# failed, with the seed to repeat it. The nightly tests call this: robot.yml,
+# damaged-files.yml, fuzz.yml, unsafe-code.yml and speed.yml. What the issue says and when it
+# says it again is in .github/scripts/report-failure.py.
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        description: The test
+        type: string
+        required: true
+      seed:
+        type: string
+        required: false
+        default: ''
+      repeat:
+        description: How to repeat what failed, in Markdown
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  issue:
+    name: Open an issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # (none when a job ended before its tests)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: log-*
+          path: logs
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ inputs.name }}
+          SEED: ${{ inputs.seed }}
+          REPEAT: ${{ inputs.repeat }}
+        run: python3 .github/scripts/report-failure.py --name "$NAME" --seed "$SEED" --logs logs --repeat "$REPEAT"

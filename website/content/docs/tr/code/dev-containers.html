@@ -1,0 +1,76 @@
+<!--
+title: Geliştirme kapsayıcıları (Docker ve Podman)
+nav: Geliştirme kapsayıcıları
+seo: Projeyi geliştirme kapsayıcısında açma
+description: devcontainer.json'ın tarif ettiği Docker ya da Podman kapsayıcısında klasör açın: dosyalar, terminal, görevler, git ve dil sunucuları içinde çalışır.
+-->
+<p>Geliştirme kapsayıcısı, bir proje üzerinde çalışmak için gereken her şeyi (derleyicisi, araçları, sürümleri) içeren bir Docker ya da Podman kapsayıcısıdır. Proje onu, VS Code ve GitHub Codespaces'in kullandığı biçim olan bir <code>devcontainer.json</code> dosyasında tanımlar. NotepadEX bilgisayarınızda çalışır ve klasörü kapsayıcının <i>içinde</i> açar: terminal, görevler, git ve dil sunucuları orada çalışır.</p>
+
+<figure><img src="/docs-img/dev-container.webp" alt="Geliştirme kapsayıcısından açılmış bir Python dosyası: Explorer kapsayıcının adını gösteriyor, bir tür hatasının altı çizili ve alttaki terminal dosyayı kapsayıcının içinde çalıştırıyor"><figcaption>Geliştirme kapsayıcısında açılmış bir klasör. Dil sunucusu ve terminal onun içinde çalışır.</figcaption></figure>
+
+<h2>Başlamadan önce</h2>
+<p>Docker (Windows ve macOS'ta Docker Desktop) ya da Podman yükleyip başlatın. İkisi de yüklü ve çalışıyorsa NotepadEX Docker'ı kullanır. Başka bir programa gerek yoktur: ne VS Code ne de <code>devcontainer</code> komutu.</p>
+
+<h2>Klasörü kapsayıcısında açma</h2>
+<ol>
+<li><b>Dosya &gt; Geliştirme Kapsayıcıları &gt; Klasörü Geliştirme Kapsayıcısında Aç</b> seçin. Çalışma alanınızın klasörü doldurulmuş gelir; <b>Gözat</b> ile başka bir klasör seçin.</li>
+<li>Pencere bulduğu yapılandırmayı gösterir: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> ya da <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. Birkaç tane varsa birini seçin. Hiç olmayan bir klasöre Python, Node.js, Rust, Go ve diğerleri için hazır imajlar listesinden bir tane ekleyebilirsiniz.</li>
+<li>Ne istediğini okuyun: kendi bilgisayarınızda çalıştırdığı komutlar, bağladığı klasörler ve özel haklar listelenir. Yalnızca güvendiğiniz projeleri açın.</li>
+<li><b>Kapsayıcıda Aç</b> düğmesine tıklayın. İlk seferde imaj indirilir ya da derlenir; bu dakikalar sürebilir ve günlük ne kadar ilerlediğini gösterir. Sonrasında yalnızca kapsayıcının başlaması yeterlidir.</li>
+</ol>
+<p>Explorer'daki klasör artık <b>[Dev Container: name]</b> yazar ve klasörün açık dosyaları da oraya taşınır. VS Code'un ya da <code>devcontainer</code> komutunun klasör için oluşturduğu bir kapsayıcı olduğu gibi kullanılır.</p>
+
+<h2>İçinde çalışma</h2>
+<ul>
+<li><b>Dosyalar:</b> Explorer, Go to File ve Find in Files klasörü kapsayıcıdaki hâliyle gösterir. Kapsayıcıdaki bir komut projenin açık bir dosyasını değiştirdiğinde NotepadEX, bilgisayarınızdaki dosyalarda olduğu gibi bunu fark eder.</li>
+<li><b>Terminal:</b> yeni terminal, projenin klasöründeki kapsayıcı kabuğudur.</li>
+<li><code>.zed/tasks.json</code> ve <code>.vscode/tasks.json</code> içindeki <b>Görevler</b> kapsayıcıda çalışır.</li>
+<li><b>Git</b> kapsayıcının <code>git</code> programıdır. İmajda git yoksa değişiklik işaretleri ve Git paneli boş kalır.</li>
+<li><b>Dil sunucuları</b> kapsayıcıda yüklü olanlardır. Biri eksikse durum çubuğu hangisi olduğunu söyler; yeniden derlemeden sonra da orada olması için onu <code>postCreateCommand</code> komutuna ya da özelliklere ekleyin.</li>
+<li><code>forwardPorts</code> içindeki <b>bağlantı noktalarına</b> bilgisayarınızda <code>localhost</code> adresinden erişilir. <b>Günlüğü ve Bağlantı Noktalarını Göster</b> bunları bağlantı olarak listeler. Bir numara burada kullanımdaysa sonraki boş olan kullanılır.</li>
+</ul>
+
+<h2>İçinde hata ayıklama ve test</h2>
+<p><a href="/docs/code/debugger/#elsewhere">Hata ayıklayıcı</a> ve <a href="/docs/code/test-explorer/">Test Explorer</a>, programınızı ve testlerini kapsayıcıda çalıştırır. Python testleri için <code>debugpy</code> gibi ihtiyaç duydukları şeyleri <code>postCreateCommand</code> komutuna ekleyin.</p>
+
+<h2 id="ssh">Sunucudaki bir klasörü kapsayıcısında açma</h2>
+<p>Proje bir SSH sunucusundaysa kapsayıcısı da orada çalışabilir. Sunucuda kullanıcınızın kullanabileceği Docker ya da Podman gerekir; kendi bilgisayarınızda ikisi de gerekmez.</p>
+<ol>
+<li>Klasörü <b>Dosya &gt; Uzak Klasör Aç (SSH)</b> ile açın. Klasörde geliştirme kapsayıcısı varsa durum çubuğu bunu belirtir.</li>
+<li><b>Dosya &gt; Geliştirme Kapsayıcıları &gt; Klasörü Geliştirme Kapsayıcısında Aç</b> seçin. Klasör <code>sftp://user@server/folder</code> olarak doldurulmuş gelir; böyle bir adresi kendiniz de yazıp <kbd>Enter</kbd> tuşuna basabilirsiniz.</li>
+<li><b>Kapsayıcıda Aç</b> düğmesine tıklayın. İmaj derlenir ve kapsayıcı sunucuda çalışır.</li>
+</ol>
+<p>Explorer artık <b>[Dev Container: name on user@server]</b> yazar ve bu sayfadaki her şey, bilgisayarınızın yerini sunucu alacak şekilde aynı biçimde çalışır:</p>
+<ul>
+<li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> ve <code>${localEnv:NAME}</code> sunucuyla ilgilidir.</li>
+<li><code>forwardPorts</code> içindeki bağlantı noktalarına yine bilgisayarınızda <code>localhost</code> adresinden erişilir. <code>appPort</code> içindekiler sunucuda açılır.</li>
+<li><b>Klasörü Yerel Olarak Yeniden Aç</b> sunucudaki klasörü kapsayıcı dışında yeniden açar.</li>
+<li>Her komut sunucuya yeniden bağlanır; bu yüzden anahtar ya da SSH aracı kullanın. Parola, <b>Uzak Klasör Aç (SSH)</b> penceresinde bir kez yazdıktan sonra NotepadEX kapanana kadar çalışır.</li>
+<li>Kapsayıcıdaki bir komut açık bir dosyayı değiştirdiğinde değişikliği görmek için dosyayı kapatıp yeniden açın.</li>
+</ul>
+<p>Sunucu Linux ya da macOS çalıştırmalıdır; Windows çalıştıran bir sunucu desteklenmez.</p>
+
+<h2>Durdurma, başlatma ve yeniden derleme</h2>
+<ul>
+<li><b>Klasörü Yerel Olarak Yeniden Aç</b> bilgisayarınızdaki klasörü yeniden açar ve kapsayıcıyı durdurur.</li>
+<li><b>Geliştirme Kapsayıcısını Yeniden Derle</b> kapsayıcıyı baştan oluşturur. <code>devcontainer.json</code> dosyasını değiştirdikten sonra bunu yapın; artık eşleşmediğinde NotepadEX size söyler. Eski kapsayıcıya elle yüklenenler kaybolur; proje klasörüne dokunulmaz.</li>
+<li><b>Durdur</b> ve <b>Geliştirme Kapsayıcısını Başlat</b> adlarının söylediğini yapar.</li>
+<li>NotepadEX'in başlattığı kapsayıcılar, <code>"shutdownAction": "none"</code> ayarlanmadıkça program kapanınca durdurulur. Sonraki açılışta hâlâ açık olan klasörün kapsayıcısı başlatılır.</li>
+</ul>
+
+<h2>devcontainer.json'ın kullanılan bölümleri</h2>
+<ul>
+<li><b>Kaynağı:</b> <code>image</code>, <code>build</code> (argümanları, hedefi ve seçenekleriyle bir Dockerfile) ve <code>service</code> ile <code>runServices</code> içeren <code>dockerComposeFile</code>.</li>
+<li><b>Özellikler:</b> <code>ghcr.io</code> gibi genel kayıt depolarından, bir web adresinden ya da projenin bir klasöründen.</li>
+<li><b>Komutlar:</b> bilgisayarınızda <code>initializeCommand</code>; kapsayıcıda <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> ve <code>postAttachCommand</code>.</li>
+<li><b>Ayarlar:</b> kullanıcılar, ortam değişkenleri, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> ve <code>${localWorkspaceFolder}</code> gibi değişkenler.</li>
+</ul>
+<p>Diğer düzenleyicilerin <code>customizations</code> ayarlarına (örneğin VS Code uzantıları) dokunulmaz.</p>
+
+<h2>Çalışmayanlar</h2>
+<ul>
+<li>Git kimlik bilgileriniz ve SSH anahtarlarınız kapsayıcıya verilmez. Bunlarla pull ve push yapmak için kapsayıcının içinde oturum açın ya da klasör yerelde açıkken yapın.</li>
+<li>İmajda bir kabuk (<code>/bin/sh</code>) olmalıdır; yalnızca bir program içeren imajlar açılamaz.</li>
+<li>Özel kayıt depolarının özellikleri ve imajları: imajlar <code>docker login</code> sonrasında çalışır, özellikler çalışmaz.</li>
+<li>Web uygulaması kapsayıcı çalıştıramaz.</li>
+</ul>

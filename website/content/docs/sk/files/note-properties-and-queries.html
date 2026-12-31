@@ -1,0 +1,64 @@
+<!--
+title: Vlastnosti poznámok a dotazy
+seo: Vlastnosti poznámok, dotazy Dataview, Bases
+description: Upravujte front matter poznámok Markdown ako polia v NotepadEX a zobrazujte živé tabuľky, zoznamy a karty cez Dataview či Obsidian Bases.
+-->
+<p>Poznámky môžu niesť <b>vlastnosti</b>: stav, termín, značky, hodnotenie. NotepadEX ich upravuje ako polia a <b>dotaz</b> v poznámke zobrazuje živú tabuľku, zoznam či karty poznámok, ktorých vlastnosti, značky, odkazy alebo priečinok zodpovedajú. Súbory ostávajú obyčajným Markdownom a dotazy napísané pre Dataview a Bases z Obsidianu väčšinou fungujú tak, ako sú.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="Poznámka so zoznamom na čítanie v editore a jej náhľad s tabuľkou kníh zoskupených podľa stavu"><figcaption>Dotaz v poznámke a tabuľka, ktorú zobrazuje v náhľade Markdownu.</figcaption></figure>
+
+<h2 id="properties">Vlastnosti ako polia</h2>
+<p>Zvoľte <b>Zobraziť &gt; Vlastnosti</b>. Panel zobrazuje front matter aktuálnej poznámky, blok medzi dvoma riadkami <code>---</code> na jej začiatku:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Napíšte názov pod <b>Pridať vlastnosť</b> alebo vyberte taký, aký používajú iné poznámky. Poznámka bez front matter ho dostane.</li>
+<li>Tlačidlo pred vlastnosťou mení jej druh (text, zoznam, číslo, zaškrtávacie políčko, dátum, dátum a čas), presúva ju alebo ju odstraňuje.</li>
+<li>Šípka vedľa poľa ponúka hodnoty z iných poznámok alebo pri dátume kalendár.</li>
+<li>Každá zmena je jeden krok, ktorý možno vrátiť, a menia sa len riadky danej vlastnosti. Vnorený YAML sa zobrazí, ale upravuje sa len v texte.</li>
+</ul>
+
+<h2 id="queries">Zobrazenie poznámok dotazom</h2>
+<p>Vložte do poznámky Markdown blok <code>dataview</code>, alebo spustite <b>Poznámky: Vložiť dopyt</b> z <a href="/docs/customize/title-bar-and-palette/">palety príkazov</a>, a otvorte <b>Zobraziť &gt; Ukážka Markdownu</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li>Na začiatku je <code>TABLE</code>, <code>LIST</code> alebo <code>CARDS</code> s vlastnosťami, ktoré sa majú zobraziť. <code>WITHOUT ID</code> vynechá stĺpec s poznámkou.</li>
+<li><code>FROM</code> prijíma <code>#tag</code>, <code>"folder"</code> alebo <code>[[note]]</code> pre poznámky, ktoré na ňu odkazujú, spojené cez <code>AND</code> a <code>OR</code>; <code>-</code> vpredu poznámky vynechá.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> a <code>LIMIT</code> fungujú ako v Dataview. Pri zoskupení podľa zoznamu, napríklad <code>file.tags</code>, sa poznámka zobrazí pod každou položkou.</li>
+<li>Každá poznámka má aj <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> a <code>file.inlinks</code>.</li>
+</ul>
+<p>Blok <code>query</code> prijíma aj vyhľadávanie ako panel Tags, napríklad <code>#book status:reading</code>, a zobrazí zoznam.</p>
+<p>Sú to poznámky z priečinkov otvorených v paneli <a href="/docs/files/workspace-and-projects/">Explorer</a> a otvorené dokumenty. Výsledok sa mení pri písaní a zmeny na disku zachytí asi do desiatich sekúnd. Webová aplikácia číta priečinky otvorené v nej tiež.</p>
+
+<h2 id="edit">Práca s výsledkom</h2>
+<ul>
+<li>Kliknutím na poznámku ju otvoríte a kliknutím na značku ju vyhľadáte.</li>
+<li>Kliknutím na názov stĺpca podľa neho zoradíte; ďalším kliknutím otočíte poradie a ešte raz sa vrátite k poradiu z dotazu.</li>
+<li>Dvojitým kliknutím na vlastnosť ju upravíte alebo zaškrtnete jej políčko. Poznámka sa zmení vo svojej karte, keď je otvorená; inak sa <b>jej súbor uloží hneď</b>.</li>
+<li>Tlačidlo <b>…</b> skopíruje výsledok ako tabuľku Markdown alebo CSV.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>Súbor <code>.base</code> alebo blok <code>base</code> v poznámke zobrazuje v náhľade Markdownu svoje pohľady: tabuľky, zoznamy a karty s obrázkami, s ich filtrami, vzorcami, zoradením a skupinami.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Čo tam ešte nie je</h2>
+<p>Dotazy <code>TASK</code> a <code>CALENDAR</code> z Dataview, vložené polia <code>key:: value</code>, dotazy v JavaScripte a funkcie, ktoré prijímajú funkciu, napríklad <code>filter</code> a <code>map</code>, nie sú podporované. Súhrny z Bases sa vynechávajú a mapové pohľady sa zobrazujú ako tabuľky.</p>

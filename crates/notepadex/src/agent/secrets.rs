@@ -9,9 +9,13 @@
 //! the user first, or never answer (a keyring that is locked), so the
 //! window's thread does not read it: it calls [`look`], and takes what is
 //! known so far ([`known_key`], [`file_only_known`]).
+//!
+//! While NotepadEX is locked only the keys that agents at work use stay in
+//! memory ([`lock_changed`]).
 
 use super::providers::Provider;
 use super::unsafe_options;
+use nex_core::secret::Secret;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Mutex;
@@ -19,7 +23,7 @@ use std::sync::Mutex;
 /// The service name the keys are saved under.
 const SERVICE: &str = "NotepadEX";
 
-static CACHE: Mutex<Option<HashMap<Provider, Option<String>>>> = Mutex::new(None);
+static CACHE: Mutex<Option<HashMap<Provider, Option<Secret>>>> = Mutex::new(None);
 
 /// Where a key comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,7 +88,7 @@ pub fn apart(f: impl FnOnce() + Send + 'static) {
 /// The key to use as far as it is known: never waits for the store.
 pub fn known_key(p: Provider) -> (Option<String>, Source) {
     let cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
-    let kept = cache.as_ref().and_then(|m| m.get(&p).cloned()).flatten();
+    let kept = cache.as_ref().and_then(|m| m.get(&p)?.as_ref().map(text));
     drop(cache);
     let plain = file_only_known() || unsafe_options::allowed(unsafe_options::Risk::PlainKeys);
     with_source(p, kept, || plain)
@@ -145,11 +149,15 @@ fn with_source(
     }
 }
 
+fn text(key: &Secret) -> String {
+    key.as_str().to_owned()
+}
+
 /// The saved key (not the environment's).
 fn saved(p: Provider) -> Option<String> {
     let cache = || CACHE.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(known) = cache().as_ref().and_then(|m| m.get(&p)) {
-        return known.clone();
+        return known.as_ref().map(text);
     }
     // (not locked meanwhile: the window looks into it)
     let kept = || imp::read(&account(p));
@@ -157,11 +165,16 @@ fn saved(p: Provider) -> Option<String> {
         true => file::read(&account(p)).or_else(kept),
         false => kept(),
     };
-    let key = key.filter(|k| !k.is_empty());
+    let key = key.filter(|k| !k.is_empty()).map(Secret::from);
+    #[cfg(not(target_arch = "wasm32"))]
+    if key.is_none() && crate::vault::is_away() {
+        // there may be one when NotepadEX is unlocked
+        return None;
+    }
     // one that was saved meanwhile stays
     let mut cache = cache();
     let map = cache.get_or_insert_with(HashMap::new);
-    map.entry(p).or_insert(key).clone()
+    map.entry(p).or_insert(key).as_ref().map(text)
 }
 
 /// Saves a key; an empty one removes the saved key.
@@ -182,7 +195,7 @@ pub fn set(p: Provider, key: &str) -> Result<(), String> {
     let map = cache.get_or_insert_with(HashMap::new);
     match &result {
         Ok(()) => {
-            map.insert(p, (!key.is_empty()).then(|| key.to_string()));
+            map.insert(p, (!key.is_empty()).then(|| Secret::from(key)));
         }
         Err(_) => {
             map.remove(&p);
@@ -249,6 +262,17 @@ pub fn master_opened() {
     file::seal_all();
     *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = None;
     LOOKED.store(NOT_YET, Ordering::Release);
+}
+
+/// NotepadEX was locked: only the keys of `used` stay. Or it was unlocked
+/// (None): the others are read again when somebody wants them.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn lock_changed(used: Option<&[Provider]>) {
+    match (used, &mut *CACHE.lock().unwrap_or_else(|e| e.into_inner())) {
+        (Some(used), Some(cache)) => cache.retain(|p, key| key.is_none() || used.contains(p)),
+        (Some(_), None) => {}
+        (None, _) => LOOKED.store(NOT_YET, Ordering::Release),
+    }
 }
 
 // ----- other secrets (the passwords of crate::database) -------------------------

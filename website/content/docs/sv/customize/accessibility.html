@@ -15,18 +15,57 @@ description: NotepadEX fungerar med skärmläsare (Skärmläsaren, NVDA, JAWS, V
 </div><!-- /os -->
 <p>Knappar, kryssrutor, redigeringsfält och menyer beskriver sig själva. NotepadEX beskriver också det som programmet ritar självt: redigerarens text och markör, flikarna, fönsterknapparna och texterna i dialogrutorna. Beskrivningen byggs först när en skärmläsare ber om den, så den kostar ingenting när ingen skärmläsare körs.</p>
 
+<h2 id="reading">Läsa ett dokument</h2>
+<p>En skärmläsare får hela dokumentet, inte bara det som syns på skärmen: den läser vidare genom filen och tecken, ord, rad eller stycke för stycke med sina egna tangenter.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> går till nästa rubrik eller funktion och <kbd>Alt+Page Up</kbd> till föregående, och namnet och raden läses upp. Det fungerar i alla dokument som har en <a href="/docs/code/outline-and-breadcrumbs/">disposition</a>, med eller utan skärmläsare.</li>
+<li>När markören stannar på en rad läses dess fel, stavfel, brytpunkt och bokmärke upp, och att den har ändrats. Se <a href="#line">Fel och ändringar</a>.</li>
+<li>I webbappen är rubriker och funktioner även rubriker på sidan, för skärmläsarens egna rubriktangenter. Aktiverar du en rad hamnar markören där.</li>
+<li>Av ett mycket långt dokument (200 000 rader; 50 000 i webbappen) får skärmläsaren delen runt markören, som flyttar med den.</li>
+</ul>
+
+<h2 id="tables-pdfs-boards">Tabeller, PDF-filer och tavlor</h2>
+<ul>
+<li>En <a href="/docs/files/csv-tables/">tabell</a> är ett rutnät. Cellen du går till läses med kolumnens rubrik och sin plats: ”12.50, Price, B3”.</li>
+<li>En <a href="/docs/files/image-and-pdf-viewers/#pdf">PDF</a> är en enda text att läsa, sida för sida och spalt för spalt, med en rubrik för varje sida. <kbd>Ctrl+F7</kbd> slår på och av textmarkören: piltangenterna går då genom sidornas text och markerar den med <kbd>Shift</kbd>. En sida som bara är en bild säger att den inte har någon text.</li>
+<li>En <a href="/docs/notes/canvas/">tavla</a>, liksom ett diagram från UMLet, draw.io eller Excalidraw, är en lista över sina former, var och en med vad den leder till och kommer från, och sedan över sina kopplingar. <kbd>Alt+Page Down</kbd> och <kbd>Alt+Page Up</kbd> väljer nästa och föregående objekt och visar det, med eller utan skärmläsare.</li>
+</ul>
+
+<h2 id="line">Fel och ändringar på en rad</h2>
+<p>Vissa saker är bara ritade på en rad: den röda linjen under ett fel eller ett felstavat ord och märkena i marginalen. Skärmläsaren säger dem en stund efter att markören kommit till raden. En ändring över flera rader sägs en gång, där du går in i den. Om ett fel dyker upp på raden du skriver sägs det när du gör en paus.</p>
+<p>Under <b>Inställningar &gt; Övrigt &gt; Raden under markören</b> väljer du vad som sägs: <b>Fel och varningar</b>, <b>Stavning och grammatik</b>, <b>Ändrade rader</b>, <b>Brytpunkter och bokmärken</b>.</p>
+<p><b>Play a sound for them</b> lägger till ett kort ljud för varje slag och fungerar även utan skärmläsare: ett fel faller, en brytpunkt stiger, ett stavfel är två snabba tick och en ändring är ett. Det är av tills du slår på det, och tyst så länge <b>Stäng av alla ljud</b> är markerat.</p>
+
 <h2 id="keyboard">Tangentbord</h2>
 <ul>
 <li>Varje menykommando, varje inställning i Inställningar och varje öppet dokument kan nås från <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
-<li><kbd>Alt</kbd> eller <kbd>F10</kbd> öppnar menyraden, och de understrukna bokstäverna fungerar som i Notepad++.</li>
+<li><kbd>F10</kbd>, eller <kbd>Alt</kbd> med bokstaven för en meny, flyttar tangentbordet till menyraden. Alla menyer fungerar med piltangenterna och de understrukna bokstäverna; se <a href="/docs/customize/preferences/#menu-bar">Menyraden och tangentbordet</a>.</li>
+<li><kbd>Tab</kbd> och <kbd>Shift</kbd>+<kbd>Tab</kbd> går genom kontrollerna i en dialogruta i läsordning, och en linje visar vilken som har tangentbordet. En lista är ett enda stopp: piltangenterna går genom raderna.</li>
+<li><kbd>F6</kbd> går från texten till panelerna en efter en, och en orange linje visar vilken som har tangentbordet. Paneler kan dockas, ändras i storlek och stängas utan mus; se <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Paneler med tangentbordet</a>.</li>
 <li>Alla kortkommandon kan ändras i <a href="/docs/customize/keyboard-shortcuts/">Kortkommandon</a>.</li>
 </ul>
 
 <h2 id="seeing">Se texten</h2>
 <ul>
 <li>Zooma texten med <kbd>Ctrl</kbd> och mushjulet, eller med <b>Visa &gt; Zooma</b>; <b>Återställ zoom</b> går tillbaka.</li>
+<li>Gör menyer, flikar, paneler och dialogrutor större med <b>Visa &gt; Gränssnittszoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), upp till 300 %.</li>
+<li>NotepadEX följer hög kontrast, textstorleken och inställningen för minskad rörelse i ditt system, se <a href="#system">nedan</a>.</li>
 <li>Välj ett större teckensnitt i <b>Inställningar &gt; Stilkonfigurering</b> (Global Styles, Global override), och ett större teckensnitt för dialogrutor på sidan <b>Allmänt</b> i Inställningar.</li>
 <li>Gör markören bredare och ändra hur snabbt den blinkar i <b>Inställningar &gt; Redigering 1</b>, och framhäv den aktuella raden med en bakgrund eller en ram.</li>
-<li>Välj ljust eller mörkt läge, eller egna färger med hög kontrast, i <a href="/docs/customize/dark-mode-and-styles/">Mörkt läge</a>.</li>
+<li>Välj ljust eller mörkt läge, eller dina egna färger, i <a href="/docs/customize/dark-mode-and-styles/">Mörkt läge</a>, och <a href="/docs/customize/dark-mode-and-styles/#high-contrast">Hög kontrast</a> på samma sida.</li>
 </ul>
+
+<h2 id="system">Vad ditt system är inställt på</h2>
+<p>NotepadEX tar över tre inställningar från ditt system, även när du ändrar dem medan det körs. Vill du ställa in dem bara för NotepadEX slår du på eller av <b>Hög kontrast</b> på sidan <b>Mörkt läge</b> i Inställningar och avmarkerar de två andra på sidan <b>Övrigt</b>.</p>
+<ul>
+<li><b>Hög kontrast</b>: när systemet ber om mer kontrast får hela fönstret och koden <a href="/docs/customize/dark-mode-and-styles/#high-contrast">färgerna med hög kontrast</a>.</li>
+<li><b>Följ systemets textstorlek</b>: menyer, paneler, dialogrutor och texten i dina dokument blir så mycket större som systemet anger. <b>Visa &gt; Zooma</b> och <b>Visa &gt; Gränssnittszoom</b> räknas utöver det. Hade du zoomat in innan NotepadEX följde systemet är detta avmarkerat, så att inget blir större två gånger.</li>
+<li><b>Följ systemets inställning för minskad rörelse</b>: när systemet ber om mindre rörelse rör sig inget i NotepadEX av sig självt, även om <a href="/docs/customize/preferences/#animations">Disable all animations</a> är avmarkerat. Power Mode Effects och Pixel Cats rör sig fortfarande om du slår på dem.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Kontrast finns under <b>Inställningar &gt; Accessibility &gt; Contrast themes</b>, textstorlek under <b>Inställningar &gt; Accessibility &gt; Textstorlek</b>, och rörelse är <b>Animation effects</b> under <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Kontrast är <b>Increase contrast</b> och rörelse <b>Reduce motion</b> i inställningarna för Hjälpmedel. macOS talar inte om sin textstorlek för andra program, så använd <b>Visa &gt; Gränssnittszoom</b> och <b>Visa &gt; Zooma</b> i stället.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Kontrast är <b>Hög kontrast</b> i GNOME, eller i en annan skrivbordsmiljö vars inställningsportal har den. Rörelse följs i GNOME, i KDE Plasma och i andra skrivbordsmiljöer vars inställningsportal har den. Textstorleken är GNOMEs textskalning (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Webbapp"><p>Kontrast och rörelse är det som webbläsaren skickar vidare från systemet. Textstorleken är teckenstorleken i webbläsarens inställningar, och på iPhone och iPad systemets textstorlek.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Är det något du inte kan nå eller höra? <a href="{{newissue}}">Öppna ett ärende</a>: tillgänglighetsproblem är buggar.</p>

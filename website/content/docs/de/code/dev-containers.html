@@ -1,0 +1,76 @@
+<!--
+title: Dev-Container (Docker und Podman)
+nav: Dev-Container
+seo: Ein Projekt im Dev-Container öffnen
+description: Ordner im Docker- oder Podman-Container aus devcontainer.json öffnen; Dateien, Terminal, Tasks, Git und Language Server laufen darin.
+-->
+<p>Ein Dev-Container ist ein Docker- oder Podman-Container mit allem, was man für die Arbeit an einem Projekt braucht: Compiler, Werkzeuge, Versionen. Ein Projekt beschreibt ihn in einer Datei <code>devcontainer.json</code>, dem Format von VS Code und GitHub Codespaces. NotepadEX läuft auf Ihrem Computer und öffnet den Ordner <i>im</i> Container: Terminal, Tasks, Git und Language Server laufen alle dort.</p>
+
+<figure><img src="/docs-img/dev-container.webp" alt="Eine Python-Datei, aus einem Dev-Container geöffnet: Der Explorer nennt den Container, ein Typfehler ist unterstrichen, und das Terminal darunter führt die Datei im Container aus"><figcaption>Ein Ordner, in seinem Dev-Container geöffnet. Language Server und Terminal laufen darin.</figcaption></figure>
+
+<h2>Bevor Sie beginnen</h2>
+<p>Installieren Sie Docker (Docker Desktop unter Windows und macOS) oder Podman und starten Sie es. NotepadEX nimmt Docker, wenn beide vorhanden sind und laufen. Ein anderes Programm braucht es nicht: weder VS Code noch den Befehl <code>devcontainer</code>.</p>
+
+<h2>Einen Ordner in seinem Container öffnen</h2>
+<ol>
+<li>Wählen Sie <b>Datei &gt; Dev-Container &gt; Ordner im Dev-Container öffnen</b>. Der Ordner Ihres Arbeitsbereichs ist vorausgefüllt; <b>Durchsuchen</b> wählt einen anderen.</li>
+<li>Das Fenster zeigt die gefundene Konfiguration: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> oder <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. Bei mehreren wählen Sie eine aus. Ein Ordner ohne eine kann eine aus einer Liste fertiger Images bekommen, für Python, Node.js, Rust, Go und andere.</li>
+<li>Lesen Sie, was sie verlangt: Befehle, die sie auf Ihrem eigenen Computer ausführt, Ordner, die sie einbindet, und besondere Rechte sind aufgelistet. Öffnen Sie nur Projekte, denen Sie vertrauen.</li>
+<li>Klicken Sie auf <b>Im Container öffnen</b>. Beim ersten Mal wird das Image heruntergeladen oder gebaut, was Minuten dauern kann; das Protokoll zeigt den Fortschritt. Danach muss der Container nur noch starten.</li>
+</ol>
+<p>Der Ordner im Explorer heißt dann <b>[Dev Container: name]</b>, und die geöffneten Dateien des Ordners ziehen mit um. Ein Container, den VS Code oder der Befehl <code>devcontainer</code> für den Ordner angelegt hat, wird unverändert verwendet.</p>
+
+<h2>Darin arbeiten</h2>
+<ul>
+<li><b>Dateien:</b> Explorer, Gehe zu Datei und In Dateien suchen zeigen den Ordner so, wie der Container ihn hat. Ändert ein Befehl im Container eine geöffnete Datei des Projekts, bemerkt NotepadEX das, wie bei Dateien Ihres Computers.</li>
+<li><b>Terminal:</b> Ein neues Terminal ist die Shell des Containers, im Projektordner.</li>
+<li><b>Aufgaben</b> aus <code>.zed/tasks.json</code> und <code>.vscode/tasks.json</code> laufen im Container.</li>
+<li><b>Git</b> ist das <code>git</code> des Containers. Hat das Image keines, bleiben die Änderungsmarken und das Git-Fenster leer.</li>
+<li><b>Language Server</b> sind die im Container installierten. Fehlt einer, sagt die Statusleiste, welcher; fügen Sie ihn zu <code>postCreateCommand</code> oder zu den Features hinzu, damit er auch nach einem Neubau da ist.</li>
+<li><b>Ports</b> aus <code>forwardPorts</code> sind auf Ihrem Computer unter <code>localhost</code> erreichbar. <b>Protokoll und Ports anzeigen</b> listet sie als Links auf. Ist eine Nummer hier belegt, wird die nächste freie verwendet.</li>
+</ul>
+
+<h2>Darin debuggen und testen</h2>
+<p>Der <a href="/docs/code/debugger/#elsewhere">Debugger</a> und der <a href="/docs/code/test-explorer/">Test-Explorer</a> führen Ihr Programm und seine Tests im Container aus. Ergänzen Sie in <code>postCreateCommand</code>, was sie brauchen, etwa <code>debugpy</code> für die Python-Tests.</p>
+
+<h2 id="ssh">Einen Ordner auf einem Server in seinem Container öffnen</h2>
+<p>Liegt das Projekt auf einem SSH-Server, kann sein Container auch dort laufen. Der Server braucht Docker oder Podman, die Ihr Benutzer dort verwenden darf; Ihr eigener Computer braucht keines von beiden.</p>
+<ol>
+<li>Öffnen Sie den Ordner mit <b>Datei &gt; Remote-Ordner öffnen (SSH)</b>. Hat er einen Dev-Container, sagt es die Statusleiste.</li>
+<li>Wählen Sie <b>Datei &gt; Dev-Container &gt; Ordner im Dev-Container öffnen</b>. Der Ordner ist als <code>sftp://user@server/folder</code> vorausgefüllt; Sie können eine solche Adresse auch selbst tippen und <kbd>Enter</kbd> drücken.</li>
+<li>Klicken Sie auf <b>Im Container öffnen</b>. Das Image wird auf dem Server gebaut, und der Container läuft dort.</li>
+</ol>
+<p>Der Explorer zeigt dann <b>[Dev Container: name on user@server]</b>, und alles auf dieser Seite funktioniert genauso, mit dem Server anstelle Ihres Computers:</p>
+<ul>
+<li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> und <code>${localEnv:NAME}</code> beziehen sich auf den Server.</li>
+<li>Ports aus <code>forwardPorts</code> erreichen Sie weiterhin unter <code>localhost</code> auf Ihrem Computer. Die aus <code>appPort</code> werden auf dem Server geöffnet.</li>
+<li><b>Ordner lokal wieder öffnen</b> öffnet den Ordner wieder auf dem Server, außerhalb des Containers.</li>
+<li>Jeder Befehl verbindet sich neu mit dem Server, verwenden Sie also einen Schlüssel oder den SSH-Agenten. Ein Passwort funktioniert, sobald Sie es in <b>Remote-Ordner öffnen (SSH)</b> eingegeben haben, bis NotepadEX beendet wird.</li>
+<li>Ändert ein Befehl im Container eine geöffnete Datei, schließen Sie die Datei und öffnen Sie sie erneut, um die Änderung zu sehen.</li>
+</ul>
+<p>Der Server muss unter Linux oder macOS laufen; einer mit Windows funktioniert nicht.</p>
+
+<h2>Stoppen, starten und neu bauen</h2>
+<ul>
+<li><b>Ordner lokal wieder öffnen</b> öffnet den Ordner wieder auf Ihrem Computer und stoppt den Container.</li>
+<li><b>Dev-Container neu erstellen</b> baut den Container neu. Tun Sie das nach Änderungen an <code>devcontainer.json</code>; NotepadEX sagt Ihnen, wenn er nicht mehr passt. Was von Hand im alten Container installiert wurde, geht verloren, der Projektordner bleibt unangetastet.</li>
+<li><b>Stopp</b> und <b>Dev-Container starten</b> tun genau das.</li>
+<li>Von NotepadEX gestartete Container werden beim Beenden gestoppt, außer wenn <code>"shutdownAction": "none"</code> gesetzt ist. Der nächste Start startet den Container eines noch geöffneten Ordners.</li>
+</ul>
+
+<h2>Was von devcontainer.json verwendet wird</h2>
+<ul>
+<li><b>Woher er stammt:</b> <code>image</code>, <code>build</code> (ein Dockerfile mit seinen Argumenten, Target und Optionen) und <code>dockerComposeFile</code> mit <code>service</code> und <code>runServices</code>.</li>
+<li><b>Funktionen:</b> aus öffentlichen Registries wie <code>ghcr.io</code>, von einer Webadresse oder aus einem Ordner des Projekts.</li>
+<li><b>Befehle:</b> <code>initializeCommand</code> auf Ihrem Computer; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> und <code>postAttachCommand</code> im Container.</li>
+<li><b>Einstellungen:</b> Benutzer, Umgebungsvariablen, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> und Variablen wie <code>${localWorkspaceFolder}</code>.</li>
+</ul>
+<p>Die <code>customizations</code> anderer Editoren, etwa die Extensions von VS Code, bleiben unberührt.</p>
+
+<h2>Was nicht funktioniert</h2>
+<ul>
+<li>Ihre Git-Anmeldedaten und SSH-Schlüssel werden nicht an den Container übergeben. Um darüber zu pullen und zu pushen, melden Sie sich im Container an oder tun Sie es mit dem lokal geöffneten Ordner.</li>
+<li>Das Image braucht eine Shell (<code>/bin/sh</code>); Images, die nur ein Programm enthalten, lassen sich nicht öffnen.</li>
+<li>Features und Images privater Registries: Images funktionieren nach <code>docker login</code>, Features nicht.</li>
+<li>Die Web-App kann keine Container ausführen.</li>
+</ul>

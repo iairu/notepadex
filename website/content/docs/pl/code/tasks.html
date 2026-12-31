@@ -9,17 +9,17 @@ description: Uruchamiaj kompilację, testy i skrypty jako zadania w NotepadEX, z
 
 <h2>Uruchamianie zadania</h2>
 <ul>
-<li><b>Uruchom &gt; Run Task</b> lub <code>!</code> w palecie poleceń wyświetla zadania, z ostatnio uruchomionym na początku. Wybierz jedno i naciśnij <kbd>Enter</kbd>.</li>
-<li><b>Uruchom &gt; Rerun Last Task</b> ponownie uruchamia ostatnie zadanie.</li>
-<li><b>Uruchom &gt; Stop Task</b> zatrzymuje działające zadanie.</li>
+<li><b>Uruchom &gt; Uruchom zadanie</b> lub <code>!</code> w palecie poleceń wyświetla zadania, z ostatnio uruchomionym na początku. Wybierz jedno i naciśnij <kbd>Enter</kbd>.</li>
+<li><b>Uruchom &gt; Uruchom ponownie ostatnie zadanie</b> ponownie uruchamia ostatnie zadanie.</li>
+<li><b>Uruchom &gt; Zatrzymaj zadanie</b> zatrzymuje działające zadanie.</li>
 </ul>
-<p>Wynik zadania pojawia się w panelu <a href="/docs/code/terminal/">terminala</a>, oznaczony ▶ w trakcie działania, ✓ po powodzeniu i ✗ po niepowodzeniu.</p>
+<p>Wynik zadania pojawia się w panelu <a href="/docs/code/terminal/">terminala</a>, z oznaczeniem ▶ w trakcie działania, ✓ po powodzeniu i ✗ po błędzie. <b>(restricted)</b> obok nazwy oznacza, że działa w <a href="/docs/files/workspace-and-projects/#restricted-mode">trybie ograniczonym</a>, tak jak w folderze, któremu nie ufasz.</p>
 
 <h2>Błędy w edytorze</h2>
-<p>Gdy zadanie wypisze błąd z plikiem i wierszem, NotepadEX podkreśla go w tym pliku: błędy na czerwono, ostrzeżenia na żółto. Zatrzymaj na nim wskaźnik, aby zobaczyć komunikat. <b>Wtyczki &gt; Language Server &gt; Show Problems</b> pokazuje je dla wszystkich plików razem ze zgłoszeniami serwerów językowych, a pasek stanu podaje ich liczbę.</p>
+<p>Gdy zadanie wypisze błąd z plikiem i wierszem, NotepadEX podkreśla go w tym pliku: błędy na czerwono, ostrzeżenia na żółto. Zatrzymaj na nim wskaźnik, aby zobaczyć komunikat. <b>Wtyczki &gt; Serwer językowy &gt; Pokaż problemy</b> pokazuje je dla wszystkich plików razem ze zgłoszeniami serwerów językowych, a pasek stanu podaje ich liczbę.</p>
 <ul>
 <li>Formaty popularnych narzędzi są znane: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP i inne.</li>
-<li>Podkreślenie przesuwa się z tekstem. Znika po edycji zaznaczonego miejsca, po ponownym uruchomieniu zadania lub po wybraniu <b>Uruchom &gt; Clear Build Errors</b>.</li>
+<li>Podkreślenie przesuwa się z tekstem. Znika po edycji zaznaczonego miejsca, po ponownym uruchomieniu zadania lub po wybraniu <b>Uruchom &gt; Wyczyść błędy kompilacji</b>.</li>
 <li>Jeśli serwer językowy zgłasza w wierszu ten sam rodzaj problemu, widać komunikat serwera.</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: Uruchamiaj kompilację, testy i skrypty jako zadania w NotepadEX, z
 </ul>
 
 <h2>Elementy uruchamialne: ▶ na marginesie</h2>
-<p>NotepadEX znajduje w kodzie testy, funkcje <code>main</code> i skrypty z <code>package.json</code> i umieszcza obok nich ▶ na marginesie. Kliknij go lub użyj <b>Uruchom &gt; Run Runnable at Caret</b>, aby uruchomić ten jeden test lub program.</p>
+<p>NotepadEX znajduje w kodzie testy, funkcje <code>main</code> i skrypty z <code>package.json</code> i umieszcza obok nich ▶ na marginesie. Kliknij go lub użyj <b>Uruchom &gt; Uruchom element w miejscu kursora</b>, aby uruchomić ten jeden test lub program.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Plik Rust ze znacznikami odtwarzania na marginesie obok main i dwóch testów oraz terminal poniżej z wynikiem cargo test dla jednego testu"><figcaption>Uruchamianie jednego testu Rust przyciskiem ▶ obok niego.</figcaption></figure>
 
 <h2>Zadania wbudowane</h2>
@@ -78,7 +78,7 @@ description: Uruchamiaj kompilację, testy i skrypty jako zadania w NotepadEX, z
 <p>Rozszerzenie dodające język może dostarczać zadania dla tego języka w <code>languages/&lt;name&gt;/tasks.json</code>, w formacie Zed. Są one wyświetlane dla dokumentów w tym języku, dopóki rozszerzenie jest włączone.</p>
 
 <h2>Zadania w aplikacji internetowej</h2>
-<p>Aplikacja internetowa uruchamia JavaScript w przeglądarce, w workerze działającym w tle. Jednorazowe polecenie jest wykonywane jako JavaScript, a zadanie uruchamiające <code>node</code>, <code>deno</code>, <code>bun</code> na otwartym dokumencie uruchamia ten dokument. Wynik pojawia się na osobnej karcie, a <b>Uruchom &gt; Stop Task</b> go zatrzymuje. Przeglądarka nie ma folderów projektu, więc zadania pochodzą z otwartych dokumentów o nazwie <code>tasks.json</code>; <b>Uruchom &gt; Edit Project Tasks</b> tworzy taki dokument.</p>
+<p>Aplikacja webowa uruchamia JavaScript w przeglądarce, w workerze w tle. Jednorazowe polecenie działa jako JavaScript, a zadanie uruchamiające <code>node</code>, <code>deno</code> lub <code>bun</code> na otwartym dokumencie uruchamia ten dokument. Wynik pojawia się w osobnej karcie, a <b>Uruchom &gt; Zatrzymaj zadanie</b> je zatrzymuje. Zadania pochodzą z otwartych dokumentów o nazwie <code>tasks.json</code>; <b>Uruchom &gt; Edit Project Tasks</b> tworzy taki dokument.</p>
 
 <h2>Klasyczne menu Uruchom</h2>
 <p><b>Uruchom &gt; Uruchom</b> (<kbd>F5</kbd>) pochodzi z Notepad++: wpisz polecenie ze zmiennymi, takimi jak <code>$(FULL_CURRENT_PATH)</code>, i uruchom je albo <b>Zapisz</b> je pod nazwą i skrótem na dole menu Uruchom. Te polecenia uruchamiają program, ale nie pokazują jego wyniku; zadania go pokazują.</p>

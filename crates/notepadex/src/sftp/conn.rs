@@ -110,10 +110,23 @@ pub enum Done {
         local: PathBuf,
         stamp: Option<Stamp>,
     },
+    /// The file is there, made now or before: it can be opened.
+    Made {
+        remote: String,
+    },
+    NotMade {
+        remote: String,
+        text: String,
+    },
     /// The user stopped a download.
-    Cancelled { local: PathBuf },
+    Cancelled {
+        local: PathBuf,
+    },
     /// The file changed on the server since it was opened.
-    Conflict { remote: String, local: PathBuf },
+    Conflict {
+        remote: String,
+        local: PathBuf,
+    },
     Failed {
         /// The local copy, for an upload or download.
         local: Option<PathBuf>,
@@ -232,7 +245,7 @@ pub fn download(app: &mut App, server: Server, remote: String, open: bool) {
     }
     app.sftp
         .ui
-        .set_status(format!("Opening {}...", server.url(&remote)), false);
+        .set_status(crate::said!("Opening {}...", server.url(&remote)), false);
     app.sftp.conns.send(
         &server,
         Job::Download {
@@ -241,6 +254,33 @@ pub fn download(app: &mut App, server: Server, remote: String, open: bool) {
             open,
         },
     );
+}
+
+/// Opens `remote` of `server`, made there with `text` when there is none.
+pub fn open_or_make(app: &mut App, server: Server, remote: String, text: String) {
+    let local = super::local_path(&super::cache_root(), &server, &remote);
+    // (one that is not on the server yet would find another one there)
+    if tab_of(app, &local).is_some() || app.sftp.kept.is_unsent(&local) {
+        return download(app, server, remote, true);
+    }
+    let pool = &mut app.sftp.conns;
+    pool.busy += 1;
+    let (tx, ctx) = (pool.tx.clone(), pool.ctx.clone());
+    std::thread::spawn(move || {
+        let script = format!(
+            "f={}; [ -e \"$f\" ] || {{ mkdir -p -- \"${{f%/*}}\" && cat > \"$f\"; }}",
+            nex_core::ssh::quote(&remote)
+        );
+        let script = crate::remote::sh(&script);
+        let done = match nex_core::ssh::run_input(&server, &script, Some(text.as_bytes())) {
+            Ok(_) => Done::Made { remote },
+            Err(text) => Done::NotMade { remote, text },
+        };
+        let _ = tx.send(Reply { server, done });
+        if let Some(ctx) = ctx {
+            ctx.request_repaint();
+        }
+    });
 }
 
 /// Sends the local copy `local` to `remote` on `server`.
@@ -255,7 +295,7 @@ pub fn upload(app: &mut App, server: Server, remote: String, local: PathBuf, for
     let expect = app.sftp.kept.stamp(&local);
     app.sftp.kept.begin(&local);
     if let Some(ctx) = app.sftp.conns.ctx.clone() {
-        app.notify(&ctx, format!("Saving to {}...", server.url(&remote)));
+        app.notify(&ctx, crate::said!("Saving to {}...", server.url(&remote)));
     }
     app.sftp.conns.send(
         &server,
@@ -361,7 +401,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                         }
                     });
                     app.sftp.fresh.remove(&local);
-                    app.notify(ctx, format!("Opened {}", server.url(&remote)));
+                    app.notify(ctx, crate::said!("Opened {}", server.url(&remote)));
                 }
             }
             Done::Uploaded {
@@ -370,7 +410,11 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 stamp,
             } => {
                 app.sftp.kept.arrived(&local, stamp);
-                app.notify(ctx, format!("Saved to {}", server.url(&remote)));
+                app.notify(ctx, crate::said!("Saved to {}", server.url(&remote)));
+            }
+            Done::Made { remote } => download(app, server, remote, true),
+            Done::NotMade { remote, text } => {
+                app.notify(ctx, format!("{}: {text}", server.url(&remote)));
             }
             Done::Cancelled { local } => {
                 app.sftp.opening.remove(&local);
@@ -433,7 +477,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     app.sftp.ui.failed(&server, &text, auth);
                 } else {
                     app.dialogs
-                        .message("SFTP", format!("Cannot reach {server}.\n{text}{hint}"));
+                        .message("SFTP", crate::said!("Cannot reach {server}.\n{text}{hint}"));
                 }
             }
         }
@@ -743,7 +787,7 @@ fn do_job(
         } => {
             let attrs = c.stat(remote)?;
             if attrs.is_dir() {
-                return Err(std::io::Error::other(format!("{remote} is a folder")));
+                return Err(std::io::Error::other(crate::said!("{remote} is a folder")));
             }
             if !unchanged(local, &attrs) {
                 let listed = Listed::new(transfers, server, remote, false, attrs.size.unwrap_or(0));

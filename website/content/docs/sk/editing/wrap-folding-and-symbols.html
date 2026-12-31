@@ -2,7 +2,7 @@
 title: Zalamovanie, zbaľovanie a zobrazenie
 nav: Zalamovanie, zbaľovanie a symboly
 seo: Zalamovanie, zbaľovanie kódu a symboly
-description: Zalamujte dlhé riadky, zbaľujte bloky kódu, zobrazte medzery, tabulátory a konce riadkov, približujte a používajte celú obrazovku či režim bez vyrušovania.
+description: Zalamujte dlhé riadky v NotepadEX, zbaľujte bloky, zobrazte medzery, tabulátory a konce riadkov, približujte a použite zen či Post-It.
 -->
 <p>Tieto nastavenia menia, ako sa dokument zobrazuje, nie jeho text: zalamovanie dlhých riadkov, zbalenie blokov z dohľadu, zobrazenie neviditeľných znakov a prispôsobenie okna práci.</p>
 
@@ -11,7 +11,8 @@ description: Zalamujte dlhé riadky, zbaľujte bloky kódu, zobrazte medzery, ta
 <ul>
 <li><b>Predvoľby &gt; Úprava 1 &gt; Zalomenie riadku</b> určuje, kde začínajú zalomené riadky: pri ľavom okraji (<b>Predvolené</b>), pod začiatkom textu (<b>Zarovnané</b>) alebo o jedno odsadenie ďalej (<b>Odsadené</b>).</li>
 <li><b>Zobraziť &gt; Zobraziť znak &gt; Zobraziť symboly zalomenia</b> označí riadky, ktoré pokračujú v riadku.</li>
-<li><b>Predvoľby &gt; Úprava 1 &gt; Enable word wrap by default for each document</b> ho zapne pre každú novú kartu.</li>
+<li><b>Predvoľby &gt; Úprava 1 &gt; Predvolene zapnúť zalamovanie riadkov v každom dokumente</b> ho zapne pre každú novú kartu.</li>
+<li><b>Zobraziť &gt; Stĺpec zalomenia riadkov</b> zalamuje riadky na stĺpci, ktorý zvolíte, namiesto okraja okna. <b>Centrovať zalomený text</b> v nej umiestni text do stredu okna: riadky si zachovajú dĺžku a čísla riadkov zostanú vľavo.</li>
 </ul>
 <p>Ak chcete zalomiť riadky priamo v súbore, vyberte ich a použite <b>Úpravy &gt; Operácie s riadkom &gt; Rozdeliť riadky</b> (<kbd>Ctrl+I</kbd>).</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Dokument, ktorého dlhý odsek a dlhé volanie funkcie sú zalomené na okraji okna, so zalomenými riadkami odsadenými"><figcaption>Zalamovanie s nastavením Odsadené.</figcaption></figure>
@@ -39,22 +40,29 @@ description: Zalamujte dlhé riadky, zbaľujte bloky kódu, zobrazte medzery, ta
 <tr><td>Rozbaliť úroveň 1 až 8</td><td><kbd>Alt+Shift+1</kbd> až <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>Zbaliteľné bloky vychádzajú zo zátvoriek v jazykoch podobných C, zo značiek v HTML a XML, z kľúčových slov na zbaľovanie v <a href="/docs/code/user-defined-languages/">používateľom definovanom jazyku</a>, z odsadenia v Pythone a YAML a z jazykového servera, keď nejaký beží. <b>Predvoľby &gt; Okraje a ohraničenia &gt; Štýl rozbaľovania</b> vyberá vzhľad políčok: jednoduchý, šípky, strom s krúžkami alebo strom so štvorčekmi.</p>
+<p>Každý jazyk sa zbaľuje podľa vlastných blokov: zložené zátvorky v jazykoch typu C a v JSON; <code>begin</code>/<code>end</code> a podobné v Pascale, Ruby, Lua, SQL, Ade, VHDL, Verilogu, MATLABe, shellových skriptoch a CMake; <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> a podobné vo Visual Basicu, AutoIt a ostatných BASICoch a vo Fortrane; značky v HTML a XML (so zloženými zátvorkami ich skriptov a štýlov); sekcie v INI, TOML, súboroch registra a diffoch; odsadenie v Pythone, YAML a Nim; a zbaľovacie kľúčové slová <a href="/docs/code/user-defined-languages/">používateľom definovaného jazyka</a>. Kým beží jazykový server, platia jeho rozsahy zbaľovania.</p>
+<p>V každom jazyku sa zbaľujú viacriadkové komentáre, tiež série dvoch a viac riadkov komentárov, bloky preprocesora (<code>#if</code> ... <code>#endif</code>) a oblasti vyznačené v komentároch: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> alebo <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
+<p><b>Predvoľby &gt; Okraje a ohraničenia &gt; Štýl rozbaľovania</b> vyberá vzhľad okraja: jednoduchý, šípka, strom s krúžkami alebo so štvorčekmi. Stromové štýly kreslia čiaru dole pozdĺž každého rozbaleného bloku s rohom na konci. Značky bloku, v ktorom je kurzor, majú farbu <b>Aktívne zbalenie</b> z Nastavenia štýlov, ostatné farby <b>Zbaliť</b>.</p>
 
 <h2>Priblíženie</h2>
-<p><kbd>Ctrl</kbd> s kolieskom myši, <kbd>Ctrl+Plus</kbd> a <kbd>Ctrl+Minus</kbd> text približujú a odďaľujú; <kbd>Ctrl+0</kbd> (<b>Zobraziť &gt; Lupa &gt; Obnoviť predvolené priblíženie</b>) ho vráti späť. <b>Synchronizovať medzi zobrazeniami</b> približuje obe zobrazenia spolu. Základná veľkosť textu je veľkosť písma <b>Default Style</b> v <a href="/docs/customize/dark-mode-and-styles/">Nastavení štýlov</a>.</p>
+<p><kbd>Ctrl</kbd> s kolieskom myši, <kbd>Ctrl+Plus</kbd> a <kbd>Ctrl+Minus</kbd> približujú a oddiaľujú text; <kbd>Ctrl+0</kbd> (<b>Zobraziť &gt; Lupa &gt; Obnoviť predvolené priblíženie</b>) vráti pôvodnú veľkosť. Na macOS je to <kbd>Cmd</kbd> s každým z nich. <b>Synchronizovať medzi zobrazeniami</b> približuje oba pohľady spolu. Základná veľkosť textu je veľkosť písma štýlu <b>Predvolený štýl</b> v <a href="/docs/customize/dark-mode-and-styles/">Nastavení štýlov</a>.</p>
+<p><b>Zobraziť &gt; Priblíženie rozhrania</b> zväčšuje alebo zmenšuje všetko ostatné: ponuky, panel nástrojov, karty, panely, dialógy a stavový riadok, od 50 % do 300 %. Text si veľkosť ponecháva. Klávesy sú <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> a pre návrat na 100 % <kbd>Ctrl+Alt+Home</kbd>. Obe priblíženia sa pamätajú.</p>
 
-<h2>Režimy okna</h2>
+<h2 id="window-modes">Režimy okna</h2>
 <table>
 <thead><tr><th>Režim</th><th>Klávesy</th><th>Čo robí</th></tr></thead>
 <tbody>
 <tr><td>Prepnúť zobrazenie na celú obrazovku</td><td><kbd>F11</kbd></td><td>Vyplní obrazovku a skryje záhlavie</td></tr>
 <tr><td>Pripnúť (Post-It)</td><td><kbd>F12</kbd></td><td>Skryje záhlavie, ponuku, panel nástrojov, panel kariet a stavový riadok: zostane iba text ako na lepiacom papieriku</td></tr>
 <tr><td>Režim bez vyrušovania</td><td></td><td>Celá obrazovka s textom v stĺpci uprostred; šírku nastavíte v <b>Predvoľby &gt; Okraje a ohraničenia &gt; Odsadenie</b></td></tr>
+<tr><td>Zen Mode</td><td><kbd>Shift+F11</kbd></td><td>Celá obrazovka iba s textom v tom istom stĺpci: bez líšt, panelov, čísel riadkov, ostatných okrajov a posuvníka</td></tr>
+<tr><td>Typewriter Mode</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>Drží riadok, ktorý píšete, v strede okna a namiesto neho posúva text</td></tr>
 <tr><td>Vždy navrchu</td><td></td><td>Drží NotepadEX nad ostatnými oknami</td></tr>
 </tbody>
 </table>
-<p>Späť sa vrátite tým istým klávesom, v režime bez vyrušovania aj klávesom <kbd>Esc</kbd>.</p>
+<p>Vrátite sa stlačením toho istého klávesu. Dvojité stlačenie <kbd>Esc</kbd> tiež opustí Zen Mode, okrem klávesov Vim a Helix, ktoré ho používajú samy.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="Poviedka v stĺpci v strede inak prázdneho okna bez líšt, čísel riadkov a panelov"><figcaption>Zen Mode a Typewriter Mode spolu.</figcaption></figure>
+<p>Zen Mode a Typewriter Mode fungujú samostatne aj spolu. Panely, ktoré boli otvorené, sa po opustení Zen Mode vrátia a <a href="/docs/customize/title-bar-and-palette/">paleta príkazov</a> (<kbd>Ctrl+Shift+P</kbd>) spustí každý príkaz, kým sú ponuky skryté. V Typewriter Mode sa riadok, na ktorý kliknete, hneď presunie do stredu. Koliesko od neho posunie a ďalší kláves alebo kliknutie ho vráti.</p>
 
 <h2>Mapa dokumentu a súhrn</h2>
 <p><b>Zobraziť &gt; Mapa dokumentu</b> zobrazí celý dokument v zmenšenine vedľa textu s orámovanou viditeľnou časťou; kliknutím alebo ťahaním v nej posúvate. <b>Zobraziť &gt; Súhrnné informácie</b> spočíta znaky, slová, riadky a bajty dokumentu aj výberu.</p>

@@ -258,6 +258,12 @@ impl RustLoad {
         }
     }
 
+    /// The user's own settings.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn base(&self) -> &Value {
+        &self.base
+    }
+
     /// Adds `project`; whether that changed anything. `to` spells a path
     /// for the server; `local` when its files are on this machine's disk.
     pub fn add(
@@ -623,6 +629,7 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    #[cfg_attr(miri, ignore = "the search ends after a time that is too short there")]
     fn links_in_circles() {
         use std::os::unix::fs::symlink;
         let dir = temp("links");
@@ -656,6 +663,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore = "the search ends after a time that is too short there")]
     fn many_folders_take_no_time() {
         let dir = temp("many");
         for i in 0..3000 {

@@ -1,0 +1,55 @@
+<!--
+title: Snippet
+seo: Snippet: छोटे शब्द से टेक्स्ट के ब्लॉक
+description: छोटा शब्द टाइप कर Tab दबाएँ और भरने की जगहों वाला पूरा ब्लॉक पाएँ। सभी फ़ाइलों या एक भाषा के snippet बनाएँ, या Zed एक्सटेंशन के लें।
+-->
+<p>Snippet एक छोटे शब्द के पीछे टेक्स्ट का ब्लॉक है: कोई function, ईमेल का जवाब, टेबल। शब्द टाइप करें, <kbd>Tab</kbd> दबाएँ, और ब्लॉक उसकी जगह ले लेता है। फिर <kbd>Tab</kbd> भरने की एक जगह से अगली पर जाता है।</p>
+<figure><img src="/docs-img/snippets.webp" alt="Snippets विंडो, बाईं ओर snippet की सूची और दाईं ओर एक का छोटा शब्द, नाम, भाषा और टेक्स्ट"><figcaption>Settings &gt; Snippets।</figcaption></figure>
+
+<h2>Snippet बनाएँ</h2>
+<ol>
+<li><b>सेटिंग &gt; स्निपेट...</b> खोलें और <b>नया</b> दबाएँ। दस्तावेज़ में टेक्स्ट चुना हो तो snippet उसी से शुरू होता है।</li>
+<li>एक <b>छोटा शब्द</b> टाइप करें, या कॉमा से अलग कई।</li>
+<li>कोई <b>भाषा</b>, या <b>सभी भाषाएँ</b> चुनें। नया snippet दस्तावेज़ की भाषा के लिए होता है।</li>
+<li><b>टेक्स्ट</b> लिखें। उसके किसी हिस्से को भरने की जगह बनाने के लिए चुनकर <b>जगह जोड़ें</b> दबाएँ, और जहाँ कर्सर अंत में रहे वहाँ <b>अंत जोड़ें</b> दबाएँ।</li>
+</ol>
+<p>बदलाव करते ही सेव हो जाते हैं। <b>आयात...</b> किसी VS Code या Zed snippet फ़ाइल के snippet जोड़ता है; यह वेब ऐप में नहीं है।</p>
+
+<h2>डालें</h2>
+<table>
+<thead><tr><th>की</th><th>यह क्या करता है</th></tr></thead>
+<tbody>
+<tr><td>छोटे शब्द के बाद <kbd>Tab</kbd></td><td>snippet डालता है, उस पंक्ति जितना इंडेंट जिस पर वह है</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>अगली जगह पर जाता है, और आखिर में अंत पर</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>पिछली जगह पर लौटता है</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>snippet छोड़ता है; कर्सर को उसकी जगहों से बाहर ले जाना भी</td></tr>
+</tbody>
+</table>
+<p>एक <b>पूर्ववत करें (Undo)</b> पूरा ब्लॉक वापस ले लेता है। Snippet <a href="/docs/editing/auto-completion/">कम्प्लीशन सूची</a> में और कमांड पैलेट में <b>Snippet: name</b> के रूप में भी होते हैं, जो किसी एक को चुने टेक्स्ट के चारों ओर लगा सकता है।</p>
+<p>बाकी हर जगह <kbd>Tab</kbd> पहले जैसा ही करता है। कम्प्लीशन सूची खुली हो तो <kbd>Tab</kbd> वह प्रविष्टि लेता है जिस पर आप तीर की से गए हों। न गए हों, तो पूरा छोटा शब्द उसका snippet बन जाता है। कर्सर पर दिखा AI कम्प्लीशन पहले आता है।</p>
+<p>कई snippet का एक ही शब्द हो, तो आपका एक्सटेंशन वाले से पहले आता है, और किसी एक भाषा वाला सब वालों से पहले।</p>
+
+<h2 id="text">टेक्स्ट में क्या रख सकते हैं</h2>
+<table>
+<thead><tr><th>Write</th><th>मिलता है</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>भरने की जगहें, इसी क्रम में</td></tr>
+<tr><td><code>${1:name}</code></td><td>रखने या ऊपर टाइप करने लायक टेक्स्ट वाली जगह</td></tr>
+<tr><td>फिर से <code>$1</code></td><td>पहली में टाइप किया हुआ, आपके टाइप करने के साथ दोहराया जाता है</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>चुनने की सूची वाली जगह</td></tr>
+<tr><td><code>$0</code></td><td>जहाँ कर्सर आखिर में रहता है; इसके बिना अंत में</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>दस्तावेज़ की फ़ाइल का नाम, एक्सटेंशन के साथ और बिना, उसका फ़ोल्डर और पाथ</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>चुना गया टेक्स्ट, या जो क्लिपबोर्ड पर है</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>पंक्ति, कर्सर वाला शब्द, और 1 से या 0 से पंक्ति की संख्या</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>अंकों में तारीख और समय; <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, उनके <code>_SHORT</code> रूप, <code>$CURRENT_YEAR_SHORT</code> और <code>$CURRENT_SECONDS_UNIX</code> भी</td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>एक नया पहचानकर्ता, छह रैंडम अंक, छह रैंडम hexadecimal अंक</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>डॉलर चिह्न, ब्रेस या backslash, जैसा है वैसा</td></tr>
+</tbody>
+</table>
+<p>डॉलर चिह्न के बाद दूसरे नाम, जैसे <code>$this</code>, वैसे ही रहते हैं। VS Code के <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> जैसे मान के बदलाव छोड़ दिए जाते हैं: सिर्फ़ मान डाला जाता है।</p>
+
+<h2>एक्सटेंशन के snippet</h2>
+<p><a href="/docs/extensions/zed-extensions/">Zed एक्सटेंशन</a> snippet ला सकते हैं, जो एक्सटेंशन इंस्टॉल होते ही उसी तरह काम करते हैं। विंडो उन्हें एक्सटेंशन के नाम के नीचे दिखाती है। <b>मेरे स्निपेट में कॉपी करें</b> आपका अपना बनाता है जिसे आप बदल सकते हैं।</p>
+
+<h2>वे कहाँ रखे जाते हैं</h2>
+<p>सेटिंग फ़ोल्डर की <code>snippets.json</code> में, VS Code की <code>.code-snippets</code> फ़ाइलों के प्रारूप में। <a href="/docs/sync/settings-sync/">Settings Sync</a> उन्हें कीबोर्ड शॉर्टकट के साथ ले जाता है, और बैकअप में भी वे होते हैं। सभी प्रोफ़ाइल उन्हें साझा करती हैं।</p>

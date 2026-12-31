@@ -4,13 +4,13 @@ nav: Formatieren
 seo: Code mit Prettier und Formatierern formatieren
 description: Formatieren Sie Dokumente mit Prettier, dem Language Server oder Werkzeugen wie rustfmt, gofmt, black und clang-format, auf Wunsch oder beim Speichern.
 -->
-<p><b>Bearbeiten &gt; Format &gt; Format Document</b> formatiert die ganze Datei, <b>Format Selection</b> nur die Auswahl. <b>Format on Save</b> formatiert bei jedem Speichern. NotepadEX sucht den passenden Formatierer selbst, so wie Zed.</p>
+<p><b>Bearbeiten &gt; Format &gt; Dokument formatieren</b> formatiert die ganze Datei, <b>Auswahl formatieren</b> nur die Auswahl. <b>Beim Speichern formatieren</b> formatiert bei jedem Speichern. NotepadEX sucht den passenden Formatierer selbst, so wie Zed.</p>
 <figure><img src="/docs-img/format-prettier.webp" alt="Eine JavaScript-Datei mit einem Objekt und einer Funktion in einer Zeile, kurz bevor Prettier sie formatiert"><figcaption>Eine JavaScript-Datei, bevor Prettier sie formatiert.</figcaption></figure>
 
 <h2>Welcher Formatierer läuft</h2>
 <p>Standardmäßig (<code>"formatter": "auto"</code>) probiert NotepadEX der Reihe nach:</p>
 <ol>
-<li><b>Prettier</b> für die Sprachen, die es formatiert: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL und weitere. Verwendet wird das Prettier des Projekts (<code>node_modules/.bin/prettier</code>), das auf Ihrem <code>PATH</code>, oder es wird beim ersten Mal mit npm installiert. Eine Prettier-Konfigurationsdatei im Projekt wird berücksichtigt.</li>
+<li><b>Prettier</b> für die Sprachen, die es formatiert: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL und mehr. Es verwendet das Prettier des Projekts (<code>node_modules/.bin/prettier</code>), das aus Ihrem <code>PATH</code> oder bietet an, es mit npm zu installieren: Klicken Sie in der Statusleiste auf <b>Install Prettier?</b>. Die Frage öffnet sich von selbst, wenn Sie ein Dokument von Hand formatieren. Eine Prettier-Konfigurationsdatei im Projekt wird berücksichtigt.</li>
 <li>Der <b>Language Server</b> der Datei, sofern er formatieren kann.</li>
 <li>Ein <b>Formatierprogramm</b> auf Ihrem Computer, etwa rustfmt, gofmt, ruff oder black, clang-format, shfmt, stylua oder taplo.</li>
 </ol>
@@ -27,5 +27,6 @@ description: Formatieren Sie Dokumente mit Prettier, dem Language Server oder We
   }
 }</code></pre>
 <p><code>"formatter"</code> ist <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, ein externer Befehl (er erhält den Text über seine Standardeingabe, und <code>{buffer_path}</code> in seinen Argumenten ist der Pfad der Datei) oder eine Liste davon, die nacheinander ausgeführt wird.</p>
+<p>In einem Ordner, dem Sie nicht <a href="/docs/files/workspace-and-projects/#trust">vertraut</a> haben, läuft kein Formatierprogramm, egal was die Projekteinstellungen sagen.</p>
 <p>Das Formatieren ist ein einziger Rückgängig-Schritt: <kbd>Ctrl+Z</kbd> macht es rückgängig.</p>
-<div class="callout"><p>Die Web-App formatiert mit ihren eingebauten <a href="/docs/code/language-servers/">Language Servern</a>: JSON, CSS, HTML, JavaScript, TypeScript und YAML. Prettier und die anderen Formatierprogramme benötigen das Desktop-Programm.</p></div>
+<div class="callout"><p>Die Web-App formatiert mit ihren eingebauten <a href="/docs/code/language-servers/">Language Servern</a>: JSON, CSS, HTML, JavaScript, TypeScript, YAML, Python, Go und Dockerfile. Prettier und die anderen Formatierprogramme brauchen das Desktop-Programm.</p></div>

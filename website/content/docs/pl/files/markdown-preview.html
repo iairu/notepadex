@@ -3,16 +3,26 @@ title: Podgląd Markdown
 seo: Podgląd Markdown na żywo w NotepadEX
 description: Włącz Widok > Markdown Preview w NotepadEX, aby widzieć Markdown wyrenderowany obok edytora podczas pisania, z tabelami, kodem i listami zadań do odhaczania.
 -->
-<p><b>Widok &gt; Markdown Preview</b> pokazuje edytowany dokument Markdown wyrenderowany w panelu obok niego, aktualizowany podczas pisania, tak jak w Zed i VS Code.</p>
+<p><b>Widok &gt; Podgląd Markdown</b> pokazuje edytowany dokument Markdown wyrenderowany w panelu obok niego, aktualizowany podczas pisania, tak jak w Zed i VS Code.</p>
 <figure><img src="/docs-img/markdown-preview.webp" alt="Dokument Markdown z listą zadań i tabelą w edytorze oraz jego wyrenderowany podgląd w panelu po prawej"><figcaption>Dokument Markdown i jego podgląd na żywo.</figcaption></figure>
 
 <h2>Wyświetlanie podglądu</h2>
 <ol class="steps" data-howto="Podgląd dokumentu Markdown w NotepadEX">
 <li>Otwórz plik Markdown (<code>.md</code>).</li>
-<li>Wybierz <b>Widok &gt; Markdown Preview</b> lub uruchom <b>View: Markdown Preview</b> z <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Wybierz <b>Widok &gt; Podgląd Markdown</b> lub uruchom <b>Widok: Podgląd Markdown</b> z <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Podgląd podąża za aktywnym dokumentem Markdown. Wybierz polecenie ponownie, aby go zamknąć.</li>
 </ol>
-<p>Podgląd renderuje nagłówki, listy, tabele, listy zadań, bloki kodu, cytaty i odnośniki. Plik jest uznawany za Markdown na podstawie rozszerzenia lub gdy ustawisz jego język na Markdown.</p>
+<p>Podgląd renderuje nagłówki, listy, tabele, listy zadań, bloki kodu, cytaty i odnośniki. Pokazuje też to, co <a href="/docs/notes/live-markdown/">edycja Markdown na żywo</a>: objaśnienia takie jak <code>&gt; [!warning] Title</code> w ich kolorze, <code>==highlighted==</code>, <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> i <code>&lt;kbd&gt;</code>, <code>#tags</code> oraz <code>[[note links]]</code>, które po kliknięciu otwierają notatkę. Plik uznawany jest za Markdown po rozszerzeniu lub po ustawieniu jego języka na Markdown.</p>
+
+<h2 id="web-pictures">Obrazy z internetu i serwerów sieciowych</h2>
+<p>Obraz z internetu informuje swoją witrynę, że otwarto dokument. Obraz z serwera sieciowego (<code>\\server\share</code>) może sprawić, że Windows wyśle temu serwerowi twoje dane logowania. Dlatego żaden nie wczytuje się sam. Zamiast tego pasek u dołu okna wymienia witryny i serwery:</p>
+<ul>
+<li><b>Pokaż</b> wczytuje obrazy z tych witryn do zamknięcia NotepadEX.</li>
+<li><b>Zawsze pokazuj</b> od tej pory wczytuje wszystkie obrazy z internetu. Aby to cofnąć, wyłącz <b>Pokazuj obrazy z sieci bez pytania</b> w <b>Ustawienia &gt; Chmura i hiperłącza</b>.</li>
+<li><b>Pokaż...</b> dla serwera sieciowego najpierw pyta, z <a href="/docs/files/sessions-and-backup/#network-paths">ostrzeżeniem o ścieżce sieciowej</a>.</li>
+<li><b>Nie teraz</b> ukrywa pasek dla tych witryn lub serwerów do zamknięcia NotepadEX.</li>
+</ul>
+<p>Obrazy z plików na twoim komputerze są pokazywane jak dotąd, podobnie jak obrazy z serwera, z którego otwarto dokument. To samo dotyczy <a href="/docs/notes/live-markdown/">edycji Markdown na żywo</a>, nagrań w notatkach, canvasów, diagramów, pull requestów i zgłoszeń oraz odpowiedzi AI. Eksport pomija to, na co nie zezwolono, i to wymienia.</p>
 
 <h2>Odhaczanie zadań w podglądzie</h2>
 <p>Pola listy zadań (<code>- [ ] item</code>) można zaznaczać w podglądzie, a dokument się do tego dostosowuje: <code>[ ]</code> zmienia się w tekście na <code>[x]</code>, jako jeden krok, który można cofnąć.</p>

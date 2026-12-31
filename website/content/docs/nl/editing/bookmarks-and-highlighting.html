@@ -31,7 +31,7 @@ description: Bladwijzers in NotepadEX, alle zoekresultaten markeren, woorden kle
 <li><b>Zoeken &gt; Tekst met stijl kopiëren</b> kopieert de tekst van één stijl of van alle stijlen.</li>
 <li><b>Zoeken &gt; Stijl wissen</b> verwijdert één stijl of alle stijlen.</li>
 </ul>
-<p>Het rechtsklikmenu van de editor heeft dezelfde opdrachten. De kleuren staan in <b>Instellingen &gt; Stijlconfigurator &gt; Global Styles</b>.</p>
+<p>Het rechtsklikmenu van de editor heeft dezelfde opdrachten. De kleuren staan in <b>Instellingen &gt; Stijlconfigurator &gt; Algemene stijlen</b>.</p>
 
 <h2>Slimme markering</h2>
 <p>Als je een woord selecteert of erop dubbelklikt, wordt elk ander voorkomen op het scherm groen gemarkeerd. <b>Voorkeuren &gt; Markeren</b> bepaalt of dit aan staat, of het hoofdlettergevoelig is en alleen hele woorden vindt of de opties van het zoekvenster volgt, en of het ook in de andere weergave markeert. Draait er een language server, dan worden de plekken van het symbool onder de cursor op dezelfde manier gemarkeerd.</p>
@@ -39,6 +39,16 @@ description: Bladwijzers in NotepadEX, alle zoekresultaten markeren, woorden kle
 
 <h2>Geschiedenis van wijzigingen</h2>
 <p>De marge toont welke regels je hebt gewijzigd sinds het bestand is geopend: oranje voor wijzigingen die nog niet zijn opgeslagen, groen voor opgeslagen wijzigingen. <b>Zoeken &gt; Geschiedenis van wijzigingen</b> springt naar de volgende of vorige wijziging, of wist de geschiedenis. Het soort markering stel je in via <b>Voorkeuren &gt; Marges/grens/rand &gt; Geschiedenis van wijzigingen</b>. Voor wijzigingen ten opzichte van git, zie <a href="/docs/code/git/">Git</a>.</p>
+
+<h2 id="partial-opacity">Gecommitte of opgeslagen tekst vervagen</h2>
+<p><b>Voorkeuren &gt; Bewerken 1 &gt; Opgeslagen of gecommitte tekst gedeeltelijk doorzichtig tonen</b> maakt oude tekst vager, zodat opvalt wat je sindsdien hebt geschreven:</p>
+<ul>
+<li><b>Nee (standaard)</b>: alle tekst ziet er hetzelfde uit.</li>
+<li><b>Gecommit</b>: tekst zoals in de laatste Git-commit is vaag. Wat je sindsdien hebt toegevoegd niet, opgeslagen of niet.</li>
+<li><b>Opgeslagen</b>: opgeslagen tekst is vaag. Wat je sinds de laatste opslag hebt getypt niet.</li>
+<li><b>Gecommit (alleen Markdown)</b> en <b>Opgeslagen (alleen Markdown)</b>: hetzelfde, maar alleen in Markdown-documenten.</li>
+</ul>
+<p>Het werkt ook binnen een regel: zet een woord in een oude zin, en alleen dat woord valt op. De tekst blijft gewoon waar NotepadEX het niet kan bepalen: buiten een Git-repository, in een document dat nog geen bestand heeft, en met <b>Opgeslagen</b> in een document dat met niet-opgeslagen wijzigingen uit de laatste sessie terugkwam, totdat je het opslaat. In <code>settings.json</code> heet het <code>partial_opacity_text</code> in <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> of <code>saved_markdown</code>.</p>
 
 <h2>Regels verbergen</h2>
 <p><b>Beeld &gt; Regels verbergen</b> (<kbd>Alt+H</kbd>) verbergt de geselecteerde regels. Twee pijlen in de marge markeren de plek; klik erop om de regels weer te tonen.</p>

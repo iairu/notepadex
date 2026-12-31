@@ -24,6 +24,20 @@ description: NotepadEX'in başka programların değiştirdiği dosyaları nasıl
 <figure><img src="/docs-img/prefs-misc.webp" alt="Diğer ayarlar arasında Dosya Durumunu Otomatik Algıla ve seçenekleri bulunan Tercihler'in Çeşitli sayfası"><figcaption>Tercihler &gt; Çeşitli.</figcaption></figure>
 <p>Kaydedilmemiş değişiklikleri olan bir belge asla sormadan yeniden yüklenmez; çünkü yeniden yükleme değişikliklerinizi silerdi.</p>
 
+<h2>Değişen bir dosyanın üzerine kaydederken</h2>
+<p>Masaüstü uygulaması kaydetmeden hemen önce, Dosya Durumu Otomatik Algılama kapalı olsa bile dosyaya bir kez daha bakar. Siz açtıktan ya da son kaydettiğinizden beri başka bir program dosyayı değiştirmişse, siz seçene kadar hiçbir şey yazılmaz:</p>
+<table>
+<thead><tr><th>Düğme</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td>Karşılaştırma</td><td>Henüz kaydetmez, metninizi diskteki dosyanın yanında gösterir</td></tr>
+<tr><td>Merge...</td><td>İki değişiklik kümesiyle birleştirme düzenleyicisini açar. Yalnızca ikinizin de değiştirdiği satırlar karar vermeniz için kalır. <b>Birleştirmeyi Tamamla</b> sonucu kaydeder</td></tr>
+<tr><td>Overwrite</td><td>Metninizi kaydeder. Diğer programın değişiklikleri kaybolur</td></tr>
+<tr><td>Save As...</td><td>Metninizi başka bir dosyaya kaydeder</td></tr>
+<tr><td>Cancel</td><td>Kaydetmez</td></tr>
+</tbody>
+</table>
+<p>Metni eskisiyle aynı olup yalnızca dokunulmuş bir dosya sorulmadan kaydedilir. Excel çalışma kitapları, parola korumalı dosyalar ve 16 MB üzerindeki dosyalar için Compare ve Merge sunulmaz.</p>
+
 <h2>Bir günlük dosyasını izleme</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="İzleme kipinde bir günlük dosyası; sekmesinde izleme simgesi ve en yeni satırlar altta"><figcaption>Görünüm &gt; Monitörleme ile izlenen bir günlük dosyası.</figcaption></figure>
 <ol class="steps" data-howto="NotepadEX'te bir günlük dosyasını izleyin">
@@ -32,5 +46,6 @@ description: NotepadEX'in başka programların değiştirdiği dosyaları nasıl
 <li>Belge salt okunur olur ve dosya her büyüdüğünde kendiliğinden yeniden yüklenerek son satırda kalır.</li>
 <li>Durdurmak için komutu yeniden seçin.</li>
 </ol>
+<p>Düzeylerini renkli görmek, satırlarını süzmek ya da başka günlüklerle birleştirmek için <a href="/docs/files/log-viewer/">günlük görüntüleyiciyi</a> kullanın.</p>
 <p>İzleme, bir dosyaya kaydedilmiş bir belge gerektirir. Bir dosyayı baştan izlenir şekilde başlatmak için <code>notepadex -monitor app.log</code> çalıştırın.</p>
-<div class="callout"><p>Web uygulaması diskteki dosyayı değil yalnızca açtığınız kopyasını görür; bu yüzden ne değişiklikleri fark eder ne de dosyaları izler.</p></div>
+<div class="callout"><p>Chrome, Edge ve diğer Chromium tarayıcılarında web uygulaması, açtığınız dosya diskte değiştiğinde bunu birkaç saniye içinde fark eder. Diğer tarayıcılarda yalnızca açtığınız kopya vardır.</p></div>

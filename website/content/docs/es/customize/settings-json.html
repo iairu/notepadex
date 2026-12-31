@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json y ajustes para un solo lenguaje
+description: Configura NotepadEX como texto, y tabulación, ajuste de línea y formato por lenguaje o proyecto, con un settings.json como el que usa Zed.
+-->
+<p><b>Configuración &gt; Preferencias</b> tiene los ajustes de Notepad++. Además, NotepadEX lee un <code>settings.json</code> con el formato de Zed. Puede definir todo lo que permiten las Preferencias y el menú Vista, ajustes que no tienen sitio en ellos y ajustes de un solo lenguaje.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="Un settings.json nuevo: comentarios que dicen para qué sirve el archivo y ajustes para activar, para todos los archivos y para lenguajes concretos"><figcaption>El settings.json que NotepadEX crea para empezar enumera ajustes que puedes activar.</figcaption></figure>
+<p>Ábrelo con <b>Editar settings.json...</b> en la parte inferior de la ventana Preferencias. La primera vez se crea a partir de una plantilla con comentarios. Un proyecto puede tener su propio <code>.zed/settings.json</code> en su carpeta raíz.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Los cambios se aplican en cuanto se guarda el archivo. Si tiene un error, la barra de estado indica dónde, y lo que decía antes se mantiene hasta que se guarde sin errores. Se permiten comentarios y comas finales.</p>
+
+<h2>Teclas</h2>
+<table>
+<thead><tr><th>Tecla</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Ancho de tabulación y tamaño de sangría, de 1 a 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> sangra con tabulaciones, <code>false</code> con espacios</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> hace que <kbd>Backspace</kbd> en la sangría quite un nivel entero</td></tr>
+<tr><td><code>auto_indent</code></td><td>Activa o desactiva la sangría automática</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> o <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>La columna en la que se ajustan las líneas; 80 si no se indica</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> muestra espacios y tabulaciones, <code>"none"</code> los oculta</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Recorta los finales de línea al guardar</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Termina el archivo con un salto de línea al guardar</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> deja de insertar paréntesis y comillas de cierre</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> deja de subrayar la sintaxis incorrecta</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> deja de marcar caracteres invisibles, invertidos y parecidos</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> oculta los números de línea</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Consulta <a href="/docs/code/formatting/">Formato</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Consulta <a href="/docs/customize/fonts/">Fuentes</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Los minutos tras los que una pestaña sin usar <a href="/docs/files/windows-and-tabs/#sleeping-tabs">se pone a dormir</a> (10; <code>0</code> para nunca)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Los megabytes que pueden ocupar juntas todas las pestañas abiertas, aproximadamente, antes de que las que no se ven <a href="/docs/files/windows-and-tabs/#sleeping-tabs">se pongan a dormir</a> antes (256; <code>0</code> para sin límite)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> desactiva las marcas en los comandos, o la recuperación de los terminales de la última sesión</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> cierra los shells con NotepadEX, en lugar de dejar que <a href="/docs/code/terminal/#programs-that-keep-running">sigan en marcha</a> mientras se actualiza o se vuelve a iniciar</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> pega en el terminal sin <a href="/docs/code/terminal/#paste">preguntar antes</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Todos los ajustes</h2>
+<p>Tu propio <code>settings.json</code> tiene una sección por cada página de Preferencias, para el menú Vista y para ventanas como Spell Check, el Agent Panel y el HEX-Editor:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Haz clic en <b>Todos los ajustes</b> en la parte inferior de la ventana Preferencias para listarlos todos en una pestaña nueva, con lo que hace cada uno, los valores que admite y su valor actual. Copia lo que quieras en tu <code>settings.json</code>.</p>
+<ul>
+<li>Lo que está en el archivo tiene prioridad sobre las Preferencias. Cuando cambias uno de esos ajustes en Preferencias o en un menú, NotepadEX escribe el nuevo valor en el archivo y deja tus comentarios como están.</li>
+<li>Quita un ajuste del archivo y vuelve a aplicarse el valor de antes.</li>
+<li>El <code>.zed/settings.json</code> de un proyecto no puede definir estos, así que una carpeta que abras no puede cambiar el programa.</li>
+<li>Las contraseñas, los tokens y las claves de API nunca están en el archivo.</li>
+<li>La aplicación web no lee <code>settings.json</code>.</li>
+</ul>
+
+<h2>Qué ajuste gana</h2>
+<p>Del más débil al más fuerte:</p>
+<ol>
+<li>Preferencias</li>
+<li>Tu <code>settings.json</code></li>
+<li>El <code>.zed/settings.json</code> del proyecto</li>
+<li>El bloque del lenguaje del documento en tu archivo</li>
+<li>El bloque del lenguaje en el archivo del proyecto</li>
+<li>El <code>.editorconfig</code> del archivo</li>
+</ol>
+<p>Un bloque de lenguaje se encuentra por el nombre del lenguaje en el menú Lenguaje o en Zed, como <code>"C++"</code> o <code>"Shell Script"</code>.</p>

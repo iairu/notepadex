@@ -1,0 +1,55 @@
+<!--
+title: Attività e bacheche Kanban
+seo: Liste di attività e Kanban in Markdown
+description: Attività in Markdown in NotepadEX: bacheche Kanban con schede trascinabili e pannello To-Do con scadenze, promemoria, priorità e calendario.
+-->
+<p>Le attività in NotepadEX sono righe di Markdown semplice. Una <b>bacheca Kanban</b> mostra un file Markdown come colonne di schede, e il pannello <b>Cose da fare</b> raccoglie le attività di tutte le tue note e i commenti <code>TODO</code> del progetto in un unico elenco o calendario. I file restano leggibili in qualsiasi altro editor e usano gli stessi segni dei plugin Kanban e Tasks di Obsidian.</p>
+<figure><img src="/docs-img/kanban-board.webp" alt="Una bacheca Kanban in NotepadEX con le colonne Backlog, In progress, Review e Done"><figcaption>Un file Markdown mostrato come bacheca Kanban.</figcaption></figure>
+
+<h2 id="kanban">Creare una bacheca Kanban</h2>
+<ol class="steps" data-howto="Creare una bacheca Kanban in NotepadEX">
+<li>Scegli <b>File &gt; Nuova lavagna Kanban</b>.</li>
+<li>Fai clic su <b>Add a card</b> sotto una colonna e scrivi. <kbd>Enter</kbd> aggiunge la scheda e ne inizia una nuova.</li>
+<li>Trascina le schede tra le colonne, e trascina una colonna per il titolo per spostarla.</li>
+<li>Salva la bacheca come file <code>.md</code>. Da allora si apre come bacheca.</li>
+</ol>
+<p>Il menu <b>⋮</b> di una colonna la rinomina, imposta un limite di schede, le ordina e segna la colonna come completata, così una scheda rilasciata lì viene spuntata. Fai clic destro su una scheda per cambiarne priorità, scadenza o stato, o per archiviarla. <b>Archivia completate</b> sposta tutte le schede completate nell'archivio in fondo al file.</p>
+<p>Ogni modifica è una modifica del documento, quindi puoi annullarla. <b>Apri come testo</b> mostra il Markdown dietro la bacheca: ogni colonna è un titolo <code>##</code> e ogni scheda una riga <code>- [ ]</code>.</p>
+
+<h2 id="to-do">Vedere tutte le tue attività</h2>
+<p><b>Visualizza &gt; Cose da fare</b> apre un pannello con le attività della cartella delle note, dell'area di lavoro aperta e dei file aperti. Trova anche commenti come <code>TODO</code> e <code>FIXME</code> nel codice sorgente. Spunta un'attività nel pannello e il suo file viene modificato, aperto o no. Fai clic su un'attività per andare alla sua riga.</p>
+<figure><img src="/docs-img/todo-calendar.webp" alt="Il pannello To-Do di NotepadEX che mostra le attività su un calendario mensile"><figcaption>Il calendario del pannello To-Do.</figcaption></figure>
+<p><b>Calendario</b> mostra le attività in base alla scadenza. Trascina un'attività su un giorno per spostarla lì. I cerchi vuoti sono le date future delle attività ricorrenti.</p>
+<p>Digita nella casella in alto per aggiungere un'attività. NotepadEX ricava dalle parole (in inglese) la data, la priorità e la ripetizione: <code>Send invoices friday !high every month #money</code>, o <code>Call Mia tomorrow 15:00</code>. Le nuove attività vanno in <code>Documents/NotepadEX/Tasks.md</code>, a meno che tu non scelga un altro file nelle impostazioni del pannello (menu <b>☰</b>).</p>
+
+<h2 id="reminders">Ricevere promemoria</h2>
+<p>Un'attività con un'ora oltre alla data riceve una notifica dal sistema quando scade. <b>Fatto</b> sulla notifica spunta l'attività, <b>Posticipa</b> la ripropone 10 minuti dopo, e un clic sulla notifica va all'attività. Se perdi la notifica, o il sistema non ne mostra, il promemoria aspetta in una piccola finestra dentro NotepadEX.</p>
+<p>Quando NotepadEX si avvia, e quando inizia un nuovo giorno, elenca ciò che scade oggi e, raggruppato, ciò che è in ritardo. Spunta lì un'attività, fai clic per andarci o rimandala. <b>Nascondi fino a domani</b> tiene l'elenco lontano per il resto della giornata. <b>In scadenza oggi</b> nella <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a> lo mostra in qualsiasi momento.</p>
+<p>NotepadEX deve essere in esecuzione per ricordartelo. Per tenerlo in esecuzione quando chiudi la finestra, scegli <b>Configurazione &gt; Preferenze &gt; Varie &gt; Area di notifica</b>. Un promemoria scaduto mentre NotepadEX era chiuso arriva all'avvio successivo. Il menu <b>☰</b> del pannello To-Do, sotto <b>Configurazione</b>, disattiva l'elenco e le notifiche e cambia quanto aspetta Snooze.</p>
+
+<h2 id="marks">Date, priorità e ripetizioni</h2>
+<p>Fai clic destro su un'attività, o metti il cursore su di essa ed esegui <b>Edit Task at Caret</b> dalla <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>, per impostarle in una finestra. <kbd>Ctrl+Alt+X</kbd> spunta l'attività al cursore, o trasforma la riga in un'attività.</p>
+<table>
+<thead><tr><th>Segno</th><th>Significato</th></tr></thead>
+<tbody>
+<tr><td><code>📅 2026-12-24</code></td><td>Scadenza. Vengono letti anche <code>due:2026-12-24</code>, <code>[due:: 2026-12-24]</code> e <code>@{2026-12-24}</code>.</td></tr>
+<tr><td><code>⏰ 15:00</code></td><td>L'ora del giorno di scadenza, quando ricevi il promemoria. Vengono letti anche <code>time:15:00</code>, <code>[time:: 15:00]</code>, <code>@@{15:00}</code> e un'ora subito dopo la scadenza. <code>⏰ 2026-12-23 15:00</code> ti avvisa in un giorno diverso dalla scadenza.</td></tr>
+<tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>Data pianificata e data di inizio.</td></tr>
+<tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>Priorità, dalla più alta alla più bassa.</td></tr>
+<tr><td><code>🔁 every week on Friday</code></td><td>Ripetizione. Spuntando l'attività si aggiunge la successiva con la nuova data.</td></tr>
+<tr><td><code>✅ 2026-12-24</code></td><td>Il giorno in cui è stata completata, aggiunto quando la spunti.</td></tr>
+</tbody>
+</table>
+
+<h2 id="filter">Filtrare l'elenco</h2>
+<p>Il filtro accetta parole e questi termini. Metti <code>-</code> prima di un termine per escludere ciò che trova, e <code>OR</code> tra i termini per trovare l'uno o l'altro.</p>
+<table>
+<thead><tr><th>Termine</th><th>Trova</th></tr></thead>
+<tbody>
+<tr><td><code>#home</code></td><td>Attività con il tag, o uno annidato in esso.</td></tr>
+<tr><td><code>due:today</code>, <code>due:week</code>, <code>due:month</code>, <code>due:overdue</code>, <code>due:none</code></td><td>Attività per scadenza.</td></tr>
+<tr><td><code>p:high</code></td><td>Attività di una priorità.</td></tr>
+<tr><td><code>is:task</code>, <code>is:repeating</code>, <code>is:todo</code>, <code>is:fixme</code></td><td>Attività o commenti di un tipo.</td></tr>
+<tr><td><code>path:src</code>, <code>in:heading</code></td><td>Attività in un file, o sotto un titolo.</td></tr>
+</tbody>
+</table>

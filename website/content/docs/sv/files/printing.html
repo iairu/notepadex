@@ -2,12 +2,54 @@
 title: Skriv ut och spara som PDF
 nav: Utskrift
 seo: Skriv ut ett dokument eller spara det som PDF
-description: Skriv ut ett dokument från NotepadEX med syntaxfärger, radnummer, marginaler, sidhuvud och sidfot, eller spara det som PDF, på alla system och webben.
+description: Skriv ut kod, Markdown-förhandsvisningen, tabeller, bilder och PDF:er med förhandsvisning, eller spara en fil som PDF, i Windows, macOS, Linux och webben.
 -->
-<p><b>Arkiv &gt; Skriv ut...</b> (<kbd>Ctrl+P</kbd>) skriver ut det aktiva dokumentet med dess syntaxfärger, upplagt enligt inställningarna i <b>Inställningar &gt; Inställningar &gt; Utskrift</b>.</p>
+<p><b>Arkiv &gt; Skriv ut...</b> (<kbd>Ctrl+P</kbd>) öppnar fönstret Print, med en förhandsvisning av sidorna bredvid allt du kan välja för dem. <b>Arkiv &gt; Skriv ut till fil (PDF)...</b> sparar samma sidor som PDF.</p>
+
+<h2 id="print">Utskrift</h2>
+<figure><img src="/docs-img/print-window.webp" alt="Fönstret Print med en förbockad ruta för Markdown-förhandsvisningen, val för sidor, papper och färger och en förhandsvisning av den utskrivna sidan"><figcaption>Fönstret Print med ett Markdown-dokument.</figcaption></figure>
+<ul>
+<li><b>Sidor</b>: alla, markeringen eller sidor som <code>1-3, 5</code>; bara udda eller jämna sidor; sista sidan först.</li>
+<li><b>Papper</b>: en storlek eller en egen, stående eller liggande, upp till 16 sidor per ark, eller en <b>Häfte</b> att vika.</li>
+<li><b>Utseende</b>: färger, radnummer, gråskala, sidhuvud och sidfot, sidnummer, skala, marginaler och en vattenstämpel som ”Draft”.</li>
+</ul>
+<p>Förhandsvisningen följer med medan du väljer, och valen sparas till nästa gång. <b>Arkiv &gt; Snabbutskrift</b> skriver ut på standardskrivaren med samma val, utan att fråga.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Efter <b>Skriv ut...</b> i fönstret Print frågar Windows utskriftsdialog efter skrivare, dess egenskaper och antal exemplar.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS och Linux"><p>Fönstret Print listar systemets skrivare, med antal exemplar och dubbelsidig utskrift.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webbapp"><p>Sidorna öppnas i webbläsarens utskriftsdialog, som listar enhetens skrivare. Om ingenting öppnas tillåter du popupfönster för webbplatsen och skriver ut igen.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">Färger för papper</h2>
+<p>Med ett mörkt tema skrivs text ut i det ljusa temats färger, och en färg som ändå är för blek för vitt papper görs mörkare, så att allt går att läsa. Välj <b>Som på skärmen</b> eller <b>Inverterat</b> under <b>Färger</b> för ditt temas färger.</p>
+
+<h2 id="kinds">Markdown-förhandsvisning, tabeller och andra filer</h2>
+<p>För Markdown skriver <b>Skriv ut förhandsgranskningen av Markdown</b> ut rubriker, listor, tabeller, bilder, informationsrutor i sin färg, <code>==highlighted==</code>-text, matematik och Mermaid-diagram som förhandsvisningen visar dem. Avmarkera det för att skriva ut källan. Utskriften kan börja med en innehållsförteckning, börja en sida vid varje huvudrubrik och visa länkarnas adresser.</p>
+<table>
+<thead><tr><th>Fil</th><th>Vad som skrivs ut</th></tr></thead>
+<tbody>
+<tr><td>CSV och Excel</td><td>En tabell, eller filens text</td></tr>
+<tr><td>Anteckningsböcker</td><td>Text, kod och resultat, eller bara koden</td></tr>
+<tr><td>Webbsidor</td><td>Källan, eller sidan som formaterad text</td></tr>
+<tr><td>Word och EPUB</td><td>Dokumentet som formaterad text</td></tr>
+<tr><td>Bilder, draw.io-, Excalidraw-, UMLet- och canvasfiler</td><td>Bilden eller teckningen</td></tr>
+<tr><td>PDF</td><td>Dess sidor: förminskade, fyllande pappret eller i verklig storlek, med eller utan kommentarer och formulärfält</td></tr>
+<tr><td>Filer som inte är text</td><td>Deras bytes, som i hexvyn</td></tr>
+</tbody>
+</table>
+<p>Filer som är för stora för den vanliga redigeraren kan inte skrivas ut.</p>
+
+<h2 id="pdf-file">Skriv ut till en PDF-fil</h2>
+<p><b>Arkiv &gt; Skriv ut till fil (PDF)...</b> fungerar för alla filer i tabellen ovan. Utöver valen för papper har det:</p>
+<ul>
+<li>Bokmärken från rubrikerna och klickbara länkar, för formaterad text.</li>
+<li>Version: PDF 1.4, 1.7 eller 2.0, eller PDF/A-2b och PDF/A-3b för arkiv.</li>
+<li>Författare, komprimering och att öppna PDF:en när den har sparats.</li>
+</ul>
+<p>Bilder, teckningar och PDF:er behåller storleken på sina egna sidor om du inte väljer ett papper.</p>
 
 <h2>Utskriftsinställningar</h2>
-<p><b>Inställningar &gt; Inställningar &gt; Utskrift</b> har samma alternativ som i Notepad++:</p>
+<p><b>Inställningar &gt; Inställningar &gt; Skriv ut</b> har samma alternativ som i Notepad++. Radnummer, färger och marginaler kan ändras även i fönstret Print:</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="Sidan Utskrift i Inställningar med radnummer, färginställningar, marginaler och delarna i sidhuvud och sidfot"><figcaption>Inställningar &gt; Utskrift.</figcaption></figure>
 <ul>
 <li><b>Skriv ut radnummer</b>: radnumren till vänster om varje rad.</li>

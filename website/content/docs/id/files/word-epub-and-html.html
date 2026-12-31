@@ -1,0 +1,41 @@
+<!--
+title: Konversi Markdown ke dan dari Word, EPUB, dan HTML
+nav: Word, EPUB, dan HTML
+seo: Konversi Markdown ke dan dari Word dan EPUB
+description: Ekspor Markdown dari NotepadEX ke Word, EPUB, atau halaman web, dengan gambar, tabel, dan matematika, lalu impor sebagai Markdown. Tanpa Pandoc.
+-->
+<p>NotepadEX mengekspor dokumen Markdown sebagai dokumen Word, buku EPUB, atau halaman web, dan mengubah dokumen Word, buku EPUB, serta halaman web menjadi Markdown. Konverter adalah bagian dari program: tidak ada yang perlu dipasang, dan berfungsi offline di desktop dan di aplikasi web.</p>
+
+<h2>Mengekspor Markdown</h2>
+<p>Dengan dokumen Markdown di depan, pilih <b>Berkas &gt; Ekspor Markdown</b> lalu salah satu:</p>
+<ul>
+<li><b>Dokumen Word (.docx)</b>: dengan judul, daftar, tabel, catatan kaki, dan kotak centang milik Word sendiri. Rumus menjadi persamaan yang bisa Anda sunting di Word.</li>
+<li><b>Buku EPUB (.epub)</b>: buku EPUB 3 dengan bab dan daftar isi, untuk pembaca e-book.</li>
+<li><b>Halaman Web (.html)</b>: satu berkas dengan gambar di dalamnya. Terbuka di browser mana pun tanpa koneksi, dalam warna terang atau gelap.</li>
+</ul>
+<figure><img src="/docs-img/export-markdown.webp" alt="Menu Export Markdown NotepadEX terbuka di atas dokumen Markdown, dengan Word Document, EPUB Book, dan Web Page"><figcaption>Berkas &gt; Export Markdown.</figcaption></figure>
+<p>Untuk PDF, pakai <a href="/docs/files/printing/#pdf-file">Print to File (PDF)</a>.</p>
+<h3>Apa yang diekspor</h3>
+<p>Judul, daftar dan daftar tugas, tabel, kutipan dan peringatan, kode, tautan, catatan kaki, daftar definisi, <code>$math$</code>, diagram Mermaid, serta gambar dari berkas, alamat web, dan alamat <code>data:</code>. Bila gambar tidak ditemukan atau diagram tidak bisa digambar, berkas tetap ditulis, dan sebuah pesan mendaftar yang hilang.</p>
+<p>Judul, penulis, tanggal, dan bahasa diambil dari YAML di bagian atas dokumen. Buku EPUB juga mengambil sampulnya dari sana:</p>
+<pre><code>---
+title: Field report
+author: [Ada Lovelace, Grace Hopper]
+date: 2026-12-22
+lang: en
+cover: cover.jpg
+---</code></pre>
+
+<h2>Mengimpor sebagai Markdown</h2>
+<p>Pilih <b>Berkas &gt; Impor sebagai Markdown...</b> dan ambil dokumen Word (<code>.docx</code>), buku EPUB, atau halaman web. NotepadEX menanyakan tempat menyimpan Markdown, menaruh gambar di folder di sampingnya (<code>report-media</code> untuk <code>report.md</code>), lalu membukanya. Di aplikasi web, Markdown terbuka di tab baru dengan gambar di dalamnya.</p>
+<ul>
+<li>Persamaan Word dan MathML menjadi <code>$math$</code>.</li>
+<li>Catatan kaki, tabel, daftar bersarang, dan kotak centang tetap apa adanya.</li>
+<li>Perubahan terlacak dibaca sebagai diterima. Komentar, header, footer, dan daftar isi tidak disertakan.</li>
+</ul>
+
+<p>Aplikasi desktop membaca berkas ini dalam <a href="/docs/files/image-and-pdf-viewers/#protection">proses yang dikunci ketat</a>, sehingga berkas berbahaya tidak bisa menjangkau berkas lain Anda.</p>
+
+<h2>Yang tidak bertahan</h2>
+<p>Markdown tidak punya font, warna, tata letak halaman, atau sel gabungan, jadi itu dibuang saat impor. Berkas <code>.doc</code> lama harus disimpan dulu sebagai <code>.docx</code>, dan e-book dengan proteksi salin tidak bisa dibaca.</p>
+<p>Untuk membuat situs web dari seluruh folder catatan, lihat <a href="/docs/notes/publish-as-website/">Menerbitkan catatan sebagai situs web</a>.</p>

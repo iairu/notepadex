@@ -12,7 +12,7 @@ description: Comment NotepadEX repère les fichiers modifiés par d’autres pro
 <p>Si le fichier a été supprimé, il demande plutôt s’il faut garder le document dans l’éditeur. Gardez-le, et l’enregistrement réécrira le fichier.</p>
 <p>La façon dont NotepadEX surveille les fichiers se règle sous <b>Surveillance de l’état des fichiers</b> dans <b>Paramètres &gt; Préférences &gt; Divers</b> :</p>
 <table>
-<thead><tr><th>Réglage</th><th>Ce qu’il fait</th></tr></thead>
+<thead><tr><th>Réglage</th><th>Ce qu’elle fait</th></tr></thead>
 <tbody>
 <tr><td>Activer pour onglet(s) courant(s)</td><td>Vérifie seulement le document que vous regardez</td></tr>
 <tr><td>Activer avec tous les onglets</td><td>Vérifie tous les documents ouverts, y compris ceux des onglets en arrière-plan</td></tr>
@@ -24,6 +24,20 @@ description: Comment NotepadEX repère les fichiers modifiés par d’autres pro
 <figure><img src="/docs-img/prefs-misc.webp" alt="La page Divers des Préférences avec la surveillance de l’état des fichiers et ses options parmi d’autres réglages"><figcaption>Préférences &gt; Divers.</figcaption></figure>
 <p>Un document qui a des modifications non enregistrées n’est jamais rechargé sans demander, car le rechargement effacerait vos modifications.</p>
 
+<h2>Quand vous enregistrez par-dessus un fichier modifié</h2>
+<p>Juste avant que l’application de bureau enregistre, elle regarde une dernière fois le fichier, même avec File Status Auto-Detection désactivé. Si un autre programme l’a modifié depuis que vous l’avez ouvert ou enregistré, rien n’est écrit avant votre choix :</p>
+<table>
+<thead><tr><th>Bouton</th><th>Ce qu’elle fait</th></tr></thead>
+<tbody>
+<tr><td>Comparer</td><td>N’enregistre pas encore, et montre votre texte à côté du fichier sur le disque</td></tr>
+<tr><td>Merge...</td><td>Ouvre l’éditeur de fusion avec les deux séries de changements. Seules les lignes que vous avez tous deux modifiées restent à trancher. <b>Terminer la fusion</b> enregistre le résultat</td></tr>
+<tr><td>Overwrite</td><td>Enregistre votre texte. Les changements de l’autre programme sont perdus</td></tr>
+<tr><td>Save As...</td><td>Enregistre votre texte dans un autre fichier</td></tr>
+<tr><td>Cancel</td><td>N’enregistre pas</td></tr>
+</tbody>
+</table>
+<p>Un fichier seulement touché, avec le même texte qu’avant, est enregistré sans question. Compare et Merge ne sont pas proposés pour les classeurs Excel, les fichiers protégés par mot de passe et les fichiers de plus de 16 Mo.</p>
+
 <h2>Suivre un journal</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="Un fichier journal en mode surveillance, son onglet affichant l’icône de surveillance et les lignes les plus récentes en bas"><figcaption>Un journal suivi avec Affichage &gt; Surveillance de Log.</figcaption></figure>
 <ol class="steps" data-howto="Suivre un fichier journal dans NotepadEX">
@@ -32,5 +46,6 @@ description: Comment NotepadEX repère les fichiers modifiés par d’autres pro
 <li>Le document passe en lecture seule et se recharge de lui-même chaque fois que le fichier grossit, en restant sur la dernière ligne.</li>
 <li>Choisissez à nouveau la commande pour arrêter.</li>
 </ol>
+<p>Pour voir ses niveaux en couleur, filtrer ses lignes ou le fusionner avec d’autres journaux, utilisez la <a href="/docs/files/log-viewer/">visionneuse de journaux</a>.</p>
 <p>La surveillance nécessite un document enregistré dans un fichier. Pour démarrer avec un fichier déjà suivi, lancez <code>notepadex -monitor app.log</code>.</p>
-<div class="callout"><p>L’application web ne voit que la copie d’un fichier que vous avez ouvert, pas le fichier sur le disque : elle ne repère donc pas les modifications et ne surveille pas les fichiers.</p></div>
+<div class="callout"><p>Dans Chrome, Edge et les autres navigateurs Chromium, l’application web remarque en quelques secondes qu’un fichier ouvert a changé sur le disque. Dans les autres navigateurs, elle n’a que la copie que vous avez ouverte.</p></div>

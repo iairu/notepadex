@@ -15,11 +15,40 @@ description: Zoek en vervang in een map en de submappen ervan met Zoeken in best
 <li>Vink <b>In submappen</b> aan om ook daaronder te zoeken, en <b>In verborgen mappen</b> om mappen zoals <code>.git</code> mee te nemen.</li>
 <li>Klik op <b>Alles zoeken</b>.</li>
 </ol>
+<p>Overeenkomsten verschijnen in het paneel zodra ze worden gevonden, terwijl het zoeken doorgaat. Een regel erboven telt de doorzochte bestanden. Om een zoekopdracht eerder te beëindigen klik je daar of in het venster op <b>Stoppen</b>, dat de plaats van <b>Alles zoeken</b> inneemt: de tot dan gevonden overeenkomsten blijven.</p>
 <p>Hoofdlettergevoelig, hele woorden en de zoekmodus, inclusief <a href="/docs/search/regular-expressions/">reguliere expressies</a>, werken zoals in één document.</p>
 
 <h2>Vervangen in bestanden</h2>
-<p>Vul <b>Vervangen door</b> in en klik op <b>Vervangen in bestanden</b>. NotepadEX vraagt om bevestiging en wijzigt en bewaart daarna elk overeenkomend bestand, ook bestanden die niet open zijn.</p>
-<div class="callout warn"><p><b>Vervangen in bestanden kan niet ongedaan worden gemaakt</b> voor bestanden die niet open waren, omdat ze meteen worden opgeslagen. Gebruik eerst <b>Alles zoeken</b> om de overeenkomsten te controleren, en werk in een map onder git, waar <a href="/docs/code/git/">Git</a> wijzigingen toont en terugdraait.</p></div>
+<p>Vul <b>Vervangen door</b> in en klik op <b>Vervangen in bestanden</b>. NotepadEX zoekt op de achtergrond en toont eerst elke wijziging, met de regel ervoor en erna. Er is nog niets gewijzigd.</p>
+<ol class="steps">
+<li>Vink de wijzigingen die je niet wilt uit, of een heel bestand. Klik op een regel om haar in de editor te zien.</li>
+<li>Klik op <b>Replace … matches in … files</b>. <b>Stoppen</b> beëindigt het eerder, en wat tot dan is gewijzigd, kan ongedaan worden gemaakt.</li>
+<li>Om het terug te draaien klik je op <b>Ongedaan maken</b>, of kies je later <b>Zoeken &gt; Vervangen in bestanden ongedaan maken</b>. Het herstelt alle bestanden tegelijk. Kies het opnieuw voor de vervanging daarvóór.</li>
+</ol>
+<p>Geopende documenten worden in de editor gewijzigd en niet opgeslagen. Andere bestanden worden meteen opgeslagen.</p>
+<p>Een bestand wordt weggelaten, en het venster zegt waarom, als het na de zoekopdracht is gewijzigd, als het schrijfbeveiligd is of als zijn tekenset de nieuwe tekst niet kan bevatten.</p>
+
+<p>In een <a href="/docs/files/sftp/">externe map</a> worden de bestanden op de server gewijzigd, volgens dezelfde regels. Alle nieuwe tekst wordt verstuurd voordat het eerste bestand wordt gewijzigd, dus een verbroken verbinding laat geen half geschreven bestand achter.</p>
+
+<h2 id="undo">Een vervanging ongedaan maken na een herstart</h2>
+<p>Je kunt een vervanging 30 dagen lang ongedaan maken, ook nadat je NotepadEX hebt gesloten of het is gecrasht. Bij een vervanging van vóór een herstart zegt NotepadEX eerst wat is vervangen, in hoeveel bestanden en wanneer, en maakt ze ongedaan als je op <b>Ongedaan maken</b> klikt. Is NotepadEX midden in een vervanging gesloten, dan meldt het dat bij de volgende start.</p>
+<ul>
+<li>De laatste 20 vervangingen worden bewaard. Bestanden die je na de vervanging hebt gewijzigd, worden weggelaten.</li>
+<li>Wat voor het ongedaan maken nodig is, bevat de vervangen tekst. Die is <a href="/docs/files/sessions-and-backup/#encryption">versleuteld zoals niet-opgeslagen tekst</a>.</li>
+<li>Wijzigingen in geopende <a href="/docs/files/password-protected-files/">met een wachtwoord beveiligde documenten</a> kunnen alleen ongedaan worden gemaakt totdat je NotepadEX sluit.</li>
+<li>In de web-app werkt Ongedaan maken totdat je de pagina sluit.</li>
+</ul>
+
+<h2 id="big-projects">Grote projecten</h2>
+<p>NotepadEX houdt een index bij van de mappen in de <a href="/docs/files/workspace-and-projects/">Verkenner</a>, zodat een zoekopdracht alleen de bestanden opent die een overeenkomst kunnen bevatten. Er valt niets in te stellen: de index wordt op de achtergrond gemaakt als je een map opent, en elke andere map krijgt er een zodra je haar twee keer in dezelfde sessie hebt doorzocht.</p>
+<ul>
+<li>De resultaten zijn dezelfde als zonder de index. Elke zoekopdracht controleert de grootte en tijden van elk bestand en leest de gewijzigde.</li>
+<li>Zeldzame woorden winnen het meest. Zoeken naar een of twee tekens, of naar iets wat in de meeste bestanden staat, leest de bestanden nog steeds.</li>
+<li>Een zoekopdracht die miljoenen overeenkomsten vindt, toont ze allemaal, en het paneel scrolt nog soepel, ook met <b>Lange regels laten teruglopen</b>. Van een heel lange regel, zoals in een geminificeerd bestand, toont het paneel de eerste 2.048 tekens, net als Notepad++. Kopiëren geeft de hele regel.</li>
+<li>De index staat in <code>search-index</code> in de instellingenmap van deze computer en wordt niet gesynchroniseerd. Hij bevat de namen van de bestanden en welke groepen van drie tekens erin voorkomen, niet de tekst. Je kunt hem altijd verwijderen.</li>
+<li>Bestanden die OneDrive of iCloud Drive alleen online bewaart, worden niet voor de index gedownload.</li>
+<li>Externe mappen worden op hun server doorzocht, zonder index. De web-app heeft er ook geen.</li>
+</ul>
 
 <h2>Zoeken in projecten</h2>
 <p>Het tabblad <b>Zoeken in projecten</b> doorzoekt de bestanden van de <a href="/docs/files/workspace-and-projects/">projectpanelen</a> in plaats van een map. Vink Projectpaneel 1, 2 of 3 aan en kies dan <b>Alles zoeken</b> of <b>Vervangen in projecten</b>.</p>

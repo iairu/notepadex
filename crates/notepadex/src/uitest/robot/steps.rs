@@ -336,9 +336,14 @@ pub const TASKS: &str = r#"[
 ]"#;
 const TASK_LABELS: &[&str] = &["Say", "Fail", "Many", "Sleep", "After", "Never"];
 
-/// What a task writes comes from here.
-const STAGED: &str = ".task-writes";
-const HALF: &str = ".task-writes-half";
+/// What a task writes comes from here: a file for each, as one that is late
+/// must not find what the next one is to write.
+fn staged(name: &str, text: &str) -> String {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut h = DefaultHasher::new();
+    (name, text).hash(&mut h);
+    format!(".task-writes-{:x}", h.finish())
+}
 
 /// There is a server to open files from.
 fn has_server() -> bool {
@@ -687,15 +692,16 @@ pub fn perform(ui: &mut Ui, step: &Step) {
         }
         Step::Task(label) => run_task(ui, label),
         Step::TaskWrites(name, text) => {
+            let staged = staged(name, text);
             kill::not_counted(|| {
-                let _ = std::fs::write(work_dir().join(STAGED), text);
+                let _ = std::fs::write(work_dir().join(&staged), text);
             });
             // whole at once: the task may be stopped in the middle
             let file = |name: &str| {
                 let path = work_dir().join(name).display().to_string();
                 crate::tasks::quote_posix(&path)
             };
-            let (from, half, to) = (file(STAGED), file(HALF), file(name));
+            let (from, half, to) = (file(&staged), file(&format!("{staged}-half")), file(name));
             let command = format!("cp {from} {half} && mv -f {half} {to}");
             let ctx = ui.h.ctx.clone();
             crate::tasks::run_one_off(ui.app(), &ctx, &command, false);

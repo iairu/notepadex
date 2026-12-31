@@ -1,0 +1,55 @@
+<!--
+title: Kodsnuttar
+seo: Kodavsnitt: textblock från ett kort ord
+description: Skriv ett kort ord, tryck på Tab och få ett helt textblock med fält att fylla i. Gör egna för alla filer eller ett språk, eller använd ett Zed-tilläggs.
+-->
+<p>Ett kodavsnitt är ett textblock bakom ett kort ord: en funktion, ett e-postsvar, en tabell. Skriv ordet, tryck på <kbd>Tab</kbd>, så tar blocket dess plats. <kbd>Tab</kbd> går sedan från ett fält att fylla i till nästa.</p>
+<figure><img src="/docs-img/snippets.webp" alt="Fönstret Snippets med listan över kodavsnitt till vänster och det korta ordet, namnet, språket och texten för ett till höger"><figcaption>Inställningar &gt; Snippets.</figcaption></figure>
+
+<h2>Skapa ett kodavsnitt</h2>
+<ol>
+<li>Öppna <b>Inställningar &gt; Kodavsnitt...</b> och tryck på <b>Nytt</b>. Om text är markerad i dokumentet börjar kodavsnittet med den.</li>
+<li>Skriv ett <b>Kort ord</b>, eller flera avgränsade med kommatecken.</li>
+<li>Välj ett <b>Språk</b>, eller <b>Alla språk</b>. Ett nytt kodavsnitt gäller dokumentets språk.</li>
+<li>Skriv <b>Primär text</b>. Markera en del av den och tryck på <b>Lägg till ställe</b> för att göra den till ett fält att fylla i, och tryck på <b>Lägg till slut</b> där markören ska hamna.</li>
+</ol>
+<p>Ändringar sparas medan du gör dem. <b>Importera...</b> lägger till kodavsnitten från en snippet-fil för VS Code eller Zed; det finns inte i webbappen.</p>
+
+<h2>Infoga det</h2>
+<table>
+<thead><tr><th>Tangent</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> efter ett kort ord</td><td>Infogar kodavsnittet, indraget som raden det står på</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>Går till nästa fält, och till sist till slutet</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Går tillbaka till föregående fält</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Lämnar kodavsnittet; det gör även en markör som flyttas ut ur dess fält</td></tr>
+</tbody>
+</table>
+<p>Ett enda <b>Ångra</b> tar tillbaka hela blocket. Kodavsnitt finns också i <a href="/docs/editing/auto-completion/">kompletteringslistan</a> och, som <b>Snippet: name</b>, i kommandopaletten, som kan sätta ett runt den markerade texten.</p>
+<p>Överallt annars gör <kbd>Tab</kbd> det den gjorde förut. När kompletteringslistan är öppen tar <kbd>Tab</kbd> en post som du har gått till med piltangenterna. Har du inte gjort det blir ett komplett kort ord sitt kodavsnitt. En AI-komplettering som visas vid markören går först.</p>
+<p>Om flera kodavsnitt har samma ord går ditt före ett tilläggs, och ett för språket före ett för alla.</p>
+
+<h2 id="text">Vad texten kan innehålla</h2>
+<table>
+<thead><tr><th>Write</th><th>Du får</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Fält att fylla i, i den här ordningen</td></tr>
+<tr><td><code>${1:name}</code></td><td>Ett fält med en text att behålla eller skriva över</td></tr>
+<tr><td><code>$1</code> igen</td><td>Det som skrivs i det första, upprepat medan du skriver</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>Ett fält med en lista att välja ur</td></tr>
+<tr><td><code>$0</code></td><td>Var markören hamnar; utan det, i slutet</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>Dokumentets filnamn, med och utan filändelse, dess mapp och sökväg</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>Texten som var markerad, eller finns i urklipp</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>Raden, ordet vid markören och radens nummer från 1 eller från 0</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>Datum och tid i siffror; även <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, deras <code>_SHORT</code>-former, <code>$CURRENT_YEAR_SHORT</code> och <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>En ny identifierare, sex slumpmässiga siffror, sex slumpmässiga hexadecimala siffror</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>Ett dollartecken, en klammerparentes eller ett omvänt snedstreck som det är</td></tr>
+</tbody>
+</table>
+<p>Andra namn efter ett dollartecken, till exempel <code>$this</code>, lämnas som de är. Omvandlingar av ett värde, som <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> i VS Code, utelämnas: själva värdet infogas.</p>
+
+<h2>Kodavsnitt från tillägg</h2>
+<p><a href="/docs/extensions/zed-extensions/">Zed-tillägg</a> kan ha med sig kodavsnitt, som fungerar på samma sätt så fort tillägget är installerat. Fönstret listar dem under tilläggets namn. <b>Kopiera till mina kodavsnitt</b> gör ett eget som du kan ändra.</p>
+
+<h2>Var de sparas</h2>
+<p>I <code>snippets.json</code> i inställningsmappen, i formatet för VS Codes <code>.code-snippets</code>-filer. <a href="/docs/sync/settings-sync/">Inställningssynkroniseringen</a> tar med dem tillsammans med kortkommandona, och en säkerhetskopia har dem också. Alla profiler delar dem.</p>

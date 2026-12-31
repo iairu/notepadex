@@ -1,0 +1,55 @@
+<!--
+title: Ditado e transcrição de áudio
+seo: Ditado por voz e transcrição de áudio offline
+description: Dite texto no cursor e transforme gravações em documentos ou legendas no NotepadEX, com um modelo de fala Whisper que roda no seu computador.
+-->
+<p>O NotepadEX escreve o que você diz no cursor e transforma arquivos de áudio em documentos ou legendas. Um modelo de fala Whisper faz o trabalho <b>no seu próprio computador</b>: nenhum som e nenhum texto é enviado a lugar algum, e funciona sem internet depois que o modelo é baixado. O ditado faz parte do aplicativo para desktop. O aplicativo web não o tem.</p>
+<figure><img src="/docs-img/dictation.webp" alt="Ditando em um documento no NotepadEX, com a barra de ditado na parte de baixo da janela"><figcaption>A barra na parte de baixo mostra que o microfone está ligado.</figcaption></figure>
+
+<h2 id="set-up">Configurar o ditado</h2>
+<ol class="steps" data-howto="Configurar o ditado no NotepadEX">
+<li>Escolha <b>Editar &gt; Ditado &gt; Configurações de ditado</b>.</li>
+<li>Clique em <b>Baixar</b> ao lado de um modelo de fala. <b>Base</b> é um bom começo.</li>
+<li>Escolha o <b>Linguagem</b> que você fala. O NotepadEX consegue descobrir sozinho, mas escolher é mais rápido e preciso.</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="A janela Dictation Settings do NotepadEX com quatro modelos de fala"><figcaption>Nada é baixado até você clicar em Download.</figcaption></figure>
+<table>
+<thead><tr><th>Modelo</th><th>Download</th><th>Bom para</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>Computadores lentos, principalmente em inglês.</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>Inglês e outros idiomas muito falados.</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>A maioria dos idiomas. Cerca de três vezes mais lento que o Base.</td></tr>
+<tr><td>Large v3 Turbo</td><td>1,1 GB</td><td>A melhor precisão em todos os idiomas, para arquivos de áudio. Lento e precisa de 2 GB de memória.</td></tr>
+</tbody>
+</table>
+<p>Os modelos conhecem cerca de 100 idiomas. Para idiomas menores, como eslovaco ou tcheco, use o Small ou o Large v3 Turbo.</p>
+
+<h2 id="dictate">Ditar</h2>
+<p>Coloque o cursor onde o texto deve entrar e pressione <kbd>Ctrl+F9</kbd> ou escolha <b>Editar &gt; Ditado &gt; Ditar no cursor</b>. Fale e faça uma pausa curta: o texto é escrito depois de cada pausa. Pressione <kbd>Ctrl+F9</kbd> de novo para parar. O ditado também para sozinho depois de um minuto de silêncio, o que você pode mudar nas configurações.</p>
+<p>O modelo escreve a pontuação sozinho. Você também pode ditá-la, em 19 idiomas:</p>
+<table>
+<thead><tr><th>Diga</th><th>Para obter</th></tr></thead>
+<tbody>
+<tr><td>comma, period, question mark, colon</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>open quote, close quote, open parenthesis, close parenthesis</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>new line, new paragraph</td><td>Uma quebra de linha, uma linha em branco</td></tr>
+<tr><td>literal comma</td><td>A palavra “comma” (em inglês)</td></tr>
+<tr><td>undo that</td><td>Desfaz o que foi escrito por último</td></tr>
+<tr><td>stop dictation</td><td>Encerra o ditado</td></tr>
+</tbody>
+</table>
+<p>Diga <b>undo that</b> e <b>stop dictation</b> isoladamente, com uma pausa antes e depois. <b>What you can say</b> nas configurações lista as palavras do seu idioma. Em <b>Pontuação</b>, você pode escolher receber só os sinais que disser, ou só os que o modelo escreve.</p>
+<p>Adicione nomes e palavras raras em <b>Nomes e palavras</b> para o modelo escrevê-los corretamente.</p>
+
+<h2 id="audio-files">Transformar um arquivo de áudio em texto</h2>
+<ol class="steps" data-howto="Transcrever um arquivo de áudio no NotepadEX">
+<li>Escolha <b>Editar &gt; Ditado &gt; Transcrever arquivo de áudio</b> e selecione uma gravação ou um vídeo.</li>
+<li>Escolha o idioma e o que escrever: texto, texto com tempos ou legendas (SRT ou WebVTT).</li>
+<li>Clique em <b>Transcrever</b>. O texto aparece em um novo documento conforme é escrito.</li>
+</ol>
+<p>O NotepadEX lê arquivos MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF e CAF, e o som de vídeos MP4, MOV, MKV e WebM. <b>Traduzir para o inglês</b> escreve em inglês seja qual for o idioma falado, com todos os modelos, exceto o Large v3 Turbo.</p>
+
+<p>Para guardar uma gravação em uma nota, com uma transcrição em que você clica para ouvir um trecho de novo, veja <a href="/docs/notes/handwriting-and-recordings/">Escrita à mão e gravações</a>.</p>
+
+<h2 id="problems">Se ele não ouve você</h2>
+<p>No Windows, permita que aplicativos da área de trabalho usem o microfone em <b>Configurações &gt; Privacy &amp; security &gt; Microfone</b>. No macOS, permita o NotepadEX em <b>System Settings &gt; Privacy &amp; Security &gt; Microfone</b>. No Linux, o NotepadEX grava com <code>parec</code>, <code>pw-record</code> ou <code>arecord</code>, e um deles precisa estar instalado. Se você tem mais de um microfone, escolha o certo nas configurações de ditado.</p>

@@ -8,11 +8,22 @@ description: Zed Extensions Manager ile NotepadEX'te Zed eklentilerine göz atı
 
 <h2 id="install">Bir eklenti kurma</h2>
 <ol class="steps" data-howto="NotepadEX'e bir Zed eklentisi kurun">
-<li><b>Zed Extensions &gt; Zed Extensions Manager...</b> öğesini seçin.</li>
-<li><b>Browse</b> sekmesini açın, <b>Search Zed extensions</b> alanına bir ad yazın ve <kbd>Enter</kbd> tuşuna basın. Yanındaki açılır liste (<b>Everything</b>), listeyi bir eklentinin sağladığı şeye, örneğin temalara ya da dil sunucularına göre daraltır.</li>
+<li><b>Zed Uzantıları &gt; Zed Uzantı Yöneticisi...</b> öğesini seçin.</li>
+<li><b>Gözat</b> sekmesini açın, <b>Zed uzantılarında ara</b> alanına bir ad yazın ve <kbd>Enter</kbd> tuşuna basın. Yanındaki açılır liste (<b>Her şey</b>), listeyi bir eklentinin sağladığı şeye, örneğin temalara ya da dil sunucularına göre daraltır.</li>
 <li><b>Install</b> düğmesine tıklayın. Kurulduğunda durum satırı bunu bildirir.</li>
 </ol>
-<p><b>Installed</b> sekmesi eklentilerinizi, her birinin getirdikleriyle birlikte listeler. Daha yeni bir sürüm çıktığında <b>Update</b> görünür; <b>Disable</b>, <b>Enable</b> ve <b>Uninstall</b> adlarının söylediğini yapar. Eklentiler menüsündeki Eklentiler Yöneticisi aynı eklentileri Notepad++'ın iletişim kutusunda yönetir.</p>
+<p><b>Yüklü</b> sekmesi uzantılarınızı ve her birinin getirdiklerini listeler. Daha yeni bir sürüm çıktığında Browse altında <b>Güncelle</b> görünür; <b>Etkisizleştir</b>, <b>Etkinleştir</b> ve <b>Kaldır</b> adlarının söylediğini yapar. Plugins menüsündeki Plugins Admin, aynı uzantıları Notepad++ iletişim kutusunda, <b>Tür</b> sütununda <b>Zed Uzantısı</b> işaretiyle yönetir.</p>
+
+<h2 id="updates">Güncellemeye bakma ve geri dönme</h2>
+<p><b>Güncelle</b> yeni sürümü indirir ve önce neyin değiştiğini gösterir. O pencerede yeniden <b>Güncelle</b> düğmesine tıklayana kadar hiçbir şey değiştirilmez. Şunları listeler:</p>
+<ul>
+<li>ikinci kez bakılması gerekenler: farklı bir yazar ya da depo, daha önce olmayan yerde program kodu, çalıştıracağını bildirdiği daha fazla program ve sonradan değiştirilmiş yüklü dosyalar;</li>
+<li>gelen ya da giden dil sunucuları, komutlar, diller ve temalar;</li>
+<li>değişen her dosya. Satırlarını görmek için bir metin dosyasına tıklayın.</li>
+</ul>
+<p>Önceki sürümünüz saklanır. <b>Yüklü</b> sekmesindeki <b>Geri Dön...</b>, neyin değişeceğini gösterdikten sonra ona döner; yeni olanı da onun yerine saklanır. Her uzantı için kaldırana kadar bir eski sürüm tutulur.</p>
+<p><b>Ayrıntılar</b> bir uzantının ne zaman ve nereden yüklendiğini söyler, indirmesinin SHA-256 sağlama toplamını verir ve dosyalarının hâlâ yüklenenler olup olmadığını denetler.</p>
+<p>Zed'in kayıt deposu sağlama toplamı yayımlamaz; bu yüzden bilgisayarınız için yeni olan bir sürüm toplamla denetlenemez. NotepadEX yüklediği her sürümün toplamını hatırlar. Kayıt deposu sonradan aynı sürüm numarasıyla başka bir dosya gönderirse yüklemeden önce sizi uyarır.</p>
 
 <h2 id="provides">Bir eklenti neler getirebilir</h2>
 <table>
@@ -26,22 +37,36 @@ description: Zed Extensions Manager ile NotepadEX'te Zed eklentilerine göz atı
 <tr><td>Eğik çizgi komutları</td><td>Komut paletinden çalıştırılır; bkz. <a href="/docs/extensions/slash-commands/">Eğik çizgi komutları</a></td></tr>
 <tr><td>Bağlam sunucuları</td><td><a href="/docs/integrations/context-servers/">Zed Extensions &gt; Context Servers</a> içinden başlatılan MCP sunucuları</td></tr>
 <tr><td>Hata ayıklama bağdaştırıcıları</td><td><a href="/docs/code/debugger/">Hata ayıklayıcı</a> tarafından kullanılır</td></tr>
-<tr><td>Kod parçacıkları</td><td>Okunur ve Zed Extensions Manager'da listelenir, henüz kullanılmaz</td></tr>
+<tr><td>Kod parçacıkları</td><td>Kısa bir sözcük ve <kbd>Tab</kbd> ile eklenir; bkz. <a href="/docs/editing/snippets/">Parçalar</a></td></tr>
 </tbody>
 </table>
 
 <h2 id="menu">Zed Extensions menüsü</h2>
 <ul>
-<li><b>Zed Extensions Manager...</b>: eklentilere göz atın, kurun ve yönetin.</li>
-<li><b>Install Dev Extension...</b>: yazmakta olduğunuz bir eklentiyi denemek için <code>extension.toml</code> içeren bir klasörden eklenti kurun.</li>
-<li><b>Open Extensions Folder</b> ve <b>Reload Extensions</b>.</li>
-<li><b>Extension Settings</b>: eklentilerin dil sunucularının ve bağlam sunucularının ayarlarını Zed'in biçiminde aldığı <code>extension-settings.json</code> dosyasını açar.</li>
-<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> ve <b>Debug</b> alt menüsü.</li>
+<li><b>Zed Uzantı Yöneticisi...</b>: eklentilere göz atın, kurun ve yönetin.</li>
+<li><b>Geliştirme Uzantısı Yükle...</b>: yazmakta olduğunuz bir eklentiyi denemek için <code>extension.toml</code> içeren bir klasörden eklenti kurun.</li>
+<li><b>Uzantılar Klasörünü Aç</b> ve <b>Uzantıları Yeniden Yükle</b>.</li>
+<li><b>Uzantı Ayarları</b>: eklentilerin dil sunucularının ve bağlam sunucularının ayarlarını Zed'in biçiminde aldığı <code>extension-settings.json</code> dosyasını açar.</li>
+<li><b>Uzantı İzinleri...</b> uzantıların neleri <a href="#permissions">indirebileceği, gönderebileceği ve çalıştırabileceği</a>.</li>
+<li><b>Eğik Çizgi Komutları...</b>, <b>Bağlam Sunucuları...</b>, <b>Tema</b>, <b>Simge Teması</b> ve <b>Hata ayıklama</b> alt menüsü.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>Eklentiler <code>%APPDATA%\NotepadEX\extensions</code> içine kurulur.</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>Eklentiler <code>~/Library/Application Support/NotepadEX/extensions</code> içine kurulur.</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>Eklentiler <code>~/.config/notepadex/extensions</code> içine kurulur.</p></div><!-- /panel -->
-<div data-os="web" data-label="Web uygulaması"><p>Eklentilerin temaları, simge temaları ve dilleri tarayıcıda çalışır; tarayıcı bunları bir sonraki ziyaretiniz için saklar. Eğik çizgi komutları da çalışır; yalnızca Node.js gerektiren dil sunucuları ve bağlam sunucuları da öyle. Node.js'i yüklemeniz gerekmez, çünkü bunlar tarayıcının içinde çalışır. Diğer sunucular ve hata ayıklayıcılar masaüstü programını gerektirir.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması"><p>Uzantıların temaları, simge temaları ve dilleri tarayıcıda çalışır; tarayıcı bunları sonraki ziyaretiniz için saklar. Slash komutları da, yalnızca Node.js gerektiren dil sunucuları ve bağlam sunucuları da çalışır; Node.js yüklemeniz gerekmez: tarayıcının içinde çalışırlar. Diğer sunucular, hata ayıklayıcılar ve bir uzantının dillerini renklendiren dilbilgileri masaüstü programını gerektirir.</p></div><!-- /panel -->
 </div><!-- /os -->
+
+<h2 id="permissions">Bir uzantının yapabilecekleri</h2>
+<p>Web uygulaması dahil NotepadEX, bir uzantı şunları yapmadan önce pencerenin köşesinde <b>Bu Zed uzantısına izin verilsin mi?</b> diye sorar:</p>
+<ul>
+<li>bir şey <b>indirmeden</b> önce. Soru siteyi, GitHub, GitLab ya da Codeberg'deki depoyu veya npm paketini adlandırır;</li>
+<li>bir siteye <b>veri göndermeden</b> önce;</li>
+<li>dil sunucuları, bağlam sunucuları ve hata ayıklayıcılar dahil bir <b>program çalıştırmadan</b> önce. Soru tüm komut satırını gösterir.</li>
+</ul>
+<p><b>İzin Ver</b> ve <b>İzin Verme</b> sorunun adlandırdığı site, paket ya da program için hatırlanır. Bir kabuk için yanıt yalnızca o komutu kapsar. <b>Her Şeye İzin Ver</b> o uzantının sorularını durdurur. Soruyu kapatırsanız NotepadEX yeniden başlayana kadar yanıt hayırdır.</p>
+<p><b>Zed Uzantıları &gt; Uzantı İzinleri...</b> yanıtlarınızı listeler ve değiştirir. Bu bilgisayarda (web uygulamasında bu tarayıcıda) kalırlar, eşitlenmezler ve uzantıyı kaldırınca silinirler.</p>
+<p>NotepadEX bir uzantı için GitHub ve npm'deki yayın ve sürüm numaralarını sormadan arar. <code>extension-settings.json</code> dosyasına kendiniz eklediğiniz bağlam sunucuları soru sorulmadan başlar.</p>
+<p>Bir seferde 10 saniyeden uzun hesaplayan ya da 512 MB'tan fazla bellek isteyen uzantı durdurulur. Üç kez sonra <b>Zed Uzantıları &gt; Uzantıları Yeniden Yükle</b> seçene kadar kapalı kalır. Başlattığı programların böyle sınırları yoktur. Web uygulamasında 30 saniye yanıt vermeyen uzantı durdurulur ve sonraki ihtiyaçta yeniden başlar.</p>
 <div class="callout warn"><p>Bir eklentinin kodu bir WebAssembly korumalı alanında çalışır, ancak başlattığı dil sunucuları, bağlam sunucuları ve hata ayıklayıcılar bilgisayarınızdaki sıradan programlardır. Zed'de yapacağınız gibi, eklentileri güvendiğiniz yazarlardan kurun.</p></div>
+<p>Web uygulamasında ikisi de tarayıcının korumalı alanında çalışır. Bu sorular dışında uygulamanın geri kalanına, tarayıcının sakladıklarına ya da ağa erişemezler. Açtığınız klasörün metin dosyalarını okuyabilir ama değiştiremezler.</p>

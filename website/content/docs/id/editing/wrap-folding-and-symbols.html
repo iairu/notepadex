@@ -2,7 +2,7 @@
 title: Kemas kata, pelipatan, dan tampilan
 nav: Kemas kata, lipatan, dan simbol
 seo: Kemas kata, lipatan kode, dan tampilkan simbol
-description: Kemas baris panjang di NotepadEX, lipat blok kode, tampilkan spasi, tab, dan akhir baris, perbesar teks, dan pakai mode layar penuh, Post-It, bebas distraksi.
+description: Bungkus baris panjang di NotepadEX, lipat blok kode, tampilkan spasi, tab, dan akhir baris, perbesar, dan pakai layar penuh, Post-It, atau zen.
 -->
 <p>Pengaturan ini mengubah cara dokumen ditampilkan, bukan teksnya: mengemas baris panjang, melipat blok agar tak terlihat, menampilkan karakter tak kasatmata, dan menyesuaikan jendela dengan pekerjaan.</p>
 
@@ -11,7 +11,8 @@ description: Kemas baris panjang di NotepadEX, lipat blok kode, tampilkan spasi,
 <ul>
 <li><b>Preferensi &gt; Pengeditan &gt; Penggal Baris</b> menentukan di mana baris lanjutan dimulai: di tepi kiri (<b>Baku</b>), di bawah awal teks (<b>Diratakan</b>), atau satu indentasi lebih jauh (<b>Indentasi</b>).</li>
 <li><b>Tampilan &gt; Tampilkan Simbol &gt; Tampilkan Simbol Kemas</b> menandai baris yang merupakan lanjutan sebuah baris.</li>
-<li><b>Preferensi &gt; Pengeditan &gt; Enable word wrap by default for each document</b> mengaktifkannya untuk setiap tab baru.</li>
+<li><b>Preferensi &gt; Pengeditan &gt; Aktifkan kemas kata secara baku untuk setiap dokumen</b> mengaktifkannya untuk setiap tab baru.</li>
+<li><b>Tampilan &gt; Kolom Kemas Kata</b> memecah baris di kolom pilihan Anda, bukan di tepi jendela. <b>Pusatkan Teks yang Dikemas</b> di sana menaruh teks di tengah jendela: baris tetap panjangnya, dan nomor baris tetap di kiri.</li>
 </ul>
 <p>Untuk memecah baris di dalam berkas itu sendiri, pilih barisnya lalu gunakan <b>Edit &gt; Operasi Baris &gt; Pisahkan Baris</b> (<kbd>Ctrl+I</kbd>).</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Dokumen yang paragraf panjang dan pemanggilan fungsi panjangnya dikemas di tepi jendela, dengan baris lanjutan menjorok"><figcaption>Kemas kata dengan pengaturan Indentasi.</figcaption></figure>
@@ -26,7 +27,7 @@ description: Kemas baris panjang di NotepadEX, lipat blok kode, tampilkan spasi,
 <li><b>Tampilkan Panduan Indentasi</b>: garis vertikal tipis di setiap level indentasi.</li>
 <li><b>Tampilkan Simbol Kemas</b>: tanda di ujung baris yang dikemas.</li>
 </ul>
-<p><b>Preferensi &gt; Editing 2</b> mengatur tampilan spasi dan karakter noncetak mana yang ditampilkan, sebagai label atau sebagai kodenya.</p>
+<p><b>Preferensi &gt; Penyuntingan 2</b> mengatur tampilan spasi dan karakter noncetak mana yang ditampilkan, sebagai label atau sebagai kodenya.</p>
 
 <h2>Pelipatan kode</h2>
 <p>Margin lipat di kiri teks punya kotak di awal setiap blok: fungsi, pasangan kurung kurawal, elemen HTML, atau bagian yang menjorok. Klik kotak itu untuk melipat blok menjadi satu baris, dan klik lagi untuk membukanya.</p>
@@ -39,22 +40,29 @@ description: Kemas baris panjang di NotepadEX, lipat blok kode, tampilkan spasi,
 <tr><td>Buka Level 1 sampai 8</td><td><kbd>Alt+Shift+1</kbd> sampai <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>Lipatan berasal dari kurung kurawal di bahasa mirip C, dari tag di HTML dan XML, dari kata kunci pelipatan sebuah <a href="/docs/code/user-defined-languages/">User Defined Language</a>, dari indentasi di Python dan YAML, dan dari server bahasa bila ada yang berjalan. <b>Preferensi &gt; Margin/Bingkai/Tepi &gt; Gaya Margin Lipat</b> memilih bentuk kotaknya: sederhana, panah, pohon lingkaran, atau pohon kotak.</p>
+<p>Setiap bahasa dilipat menurut bloknya sendiri: kurung kurawal di bahasa mirip C dan JSON; <code>begin</code>/<code>end</code> dan sejenisnya di Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, skrip shell, dan CMake; <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code>, dan sejenisnya di Visual Basic, AutoIt, BASIC lain, dan Fortran; tag di HTML dan XML (beserta kurung kurawal skrip dan gayanya); seksi di berkas INI, TOML, dan registry serta di diff; indentasi di Python, YAML, dan Nim; dan kata kunci pelipat <a href="/docs/code/user-defined-languages/">User Defined Language</a>. Rentang lipat server bahasa mengambil alih saat ia berjalan.</p>
+<p>Di semua bahasa, komentar lintas baris bisa dilipat, begitu pula deretan dua baris komentar atau lebih, blok preprocessor (<code>#if</code> ... <code>#endif</code>), dan wilayah yang ditandai di komentar: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code>, atau <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
+<p><b>Preferensi &gt; Margin/Bingkai/Tepi &gt; Gaya Margin Lipat</b> memilih tampilan margin: sederhana, panah, pohon lingkaran, atau pohon kotak. Gaya pohon menggambar garis sepanjang tiap blok terbuka, dengan sudut di akhirnya. Penanda blok tempat karet berada memakai warna <b>Lipatan aktif</b> dari Konfigurator Gaya, yang lain warna <b>Lipat</b>.</p>
 
 <h2>Pembesaran</h2>
-<p><kbd>Ctrl</kbd> dengan roda mouse, <kbd>Ctrl+Plus</kbd>, dan <kbd>Ctrl+Minus</kbd> memperbesar dan memperkecil teks; <kbd>Ctrl+0</kbd> (<b>Tampilan &gt; Pembesaran &gt; Pulihkan Pembesaran Baku</b>) mengembalikannya. <b>Synchronize Across Views</b> memperbesar kedua tampilan bersamaan. Ukuran dasar teks adalah ukuran fon <b>Default Style</b> di <a href="/docs/customize/dark-mode-and-styles/">Konfigurator Gaya</a>.</p>
+<p><kbd>Ctrl</kbd> dengan roda tetikus, <kbd>Ctrl+Plus</kbd>, dan <kbd>Ctrl+Minus</kbd> memperbesar dan memperkecil teks; <kbd>Ctrl+0</kbd> (<b>Tampilan &gt; Pembesaran &gt; Pulihkan Pembesaran Baku</b>) mengembalikan. Di macOS memakai <kbd>Cmd</kbd> dengan masing-masing. <b>Sinkronkan di Semua Tampilan</b> memperbesar kedua tampilan bersamaan. Ukuran dasar teks adalah ukuran font <b>Gaya Baku</b> di <a href="/docs/customize/dark-mode-and-styles/">Konfigurator Gaya</a>.</p>
+<p><b>Tampilan &gt; Pembesaran Antarmuka</b> memperbesar atau memperkecil semua yang lain: menu, bilah alat, tab, panel, dialog, dan bilah status, dari 50% sampai 300%. Ukuran teks tetap. Tombolnya <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd>, dan, untuk kembali ke 100%, <kbd>Ctrl+Alt+Home</kbd>. Kedua perbesaran diingat.</p>
 
-<h2>Mode jendela</h2>
+<h2 id="window-modes">Mode jendela</h2>
 <table>
 <thead><tr><th>Mode</th><th>Tombol</th><th>Fungsinya</th></tr></thead>
 <tbody>
 <tr><td>Sakelar Mode Layar Penuh</td><td><kbd>F11</kbd></td><td>Memenuhi layar dan menyembunyikan bilah judul</td></tr>
 <tr><td>Bersih</td><td><kbd>F12</kbd></td><td>Menyembunyikan bilah judul, menu, bilah alat, bilah tab, dan bilah status: hanya teks yang tersisa, seperti kertas catatan tempel</td></tr>
 <tr><td>Mode Bebas Distraksi</td><td></td><td>Layar penuh dengan teks dalam satu kolom di tengah; lebarnya diatur di <b>Preferensi &gt; Margin/Bingkai/Tepi &gt; Pengisi</b></td></tr>
+<tr><td>Zen Mode</td><td><kbd>Shift+F11</kbd></td><td>Layar penuh hanya berisi teks, dalam kolom yang sama: tanpa bilah, panel, nomor baris, margin lain, atau bilah gulir</td></tr>
+<tr><td>Typewriter Mode</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>Menjaga baris yang Anda ketik di tengah jendela, dan menggerakkan teksnya</td></tr>
 <tr><td>Selalu di Atas</td><td></td><td>Menjaga NotepadEX di atas jendela lain</td></tr>
 </tbody>
 </table>
-<p>Tekan tombol yang sama, atau <kbd>Esc</kbd> dalam mode bebas distraksi, untuk kembali.</p>
+<p>Tekan tombol yang sama untuk kembali. <kbd>Esc</kbd> ditekan dua kali juga keluar dari Zen Mode, kecuali dengan tombol Vim atau Helix, yang memakainya sendiri.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="Cerita pendek dalam satu kolom di tengah jendela yang kosong, tanpa bilah, nomor baris, atau panel"><figcaption>Zen Mode dan Typewriter Mode bersamaan.</figcaption></figure>
+<p>Zen Mode dan Typewriter Mode bisa dipakai sendiri atau bersama. Panel yang tadinya terbuka kembali saat Anda keluar dari Zen Mode, dan <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> (<kbd>Ctrl+Shift+P</kbd>) menjalankan semua perintah selagi menu tersembunyi. Di Typewriter Mode, baris yang Anda klik langsung pindah ke tengah. Roda menggulir menjauhinya, dan tombol atau klik berikutnya mengembalikannya.</p>
 
 <h2>Peta Dokumen dan Ringkasan</h2>
 <p><b>Tampilan &gt; Peta Dokumen</b> menampilkan seluruh dokumen dalam bentuk mini di samping teks, dengan bagian yang terlihat diberi bingkai; klik atau seret di dalamnya untuk menggulir. <b>Tampilan &gt; Ringkasan</b> menghitung karakter, kata, baris, dan byte dari dokumen dan dari pilihan.</p>

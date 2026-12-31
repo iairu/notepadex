@@ -1,0 +1,51 @@
+<!--
+title: 结构化搜索和替换
+seo: 代码的结构化搜索和替换
+description: 在 NotepadEX 中按语法查找和替换代码：带元变量的模式、每处更改的预览，以及在文档或整个文件夹中搜索。适用于所有带 tree-sitter 语法的语言。
+-->
+<p>结构化搜索按语法而非文本查找代码。写一段代码，在可以是任意内容的地方放 <code>$NAME</code>，NotepadEX 就会找出所有结构相同的位置，无论空格和换行如何，且绝不在注释或字符串中。选择 <b>搜索 &gt; 结构化搜索和替换</b>。<a href="/docs/search/find-and-replace/">查找对话框</a>保持不变。</p>
+<figure><img src="/docs-img/structural-search.webp" alt="结构化搜索和替换窗口：模式为 console.log 带三个点的参数、一个替换内容，以及三个文件中的更改列表，旧行为红色，新行为绿色，每项带复选框"><figcaption>每处更改在执行前都会显示。</figcaption></figure>
+
+<h2>查找代码</h2>
+<ol class="steps" data-howto="在 NotepadEX 中按语法查找代码">
+<li>选择 <b>搜索 &gt; 结构化搜索和替换</b>。选中的代码会成为模式。</li>
+<li>在 <b>查找类似代码</b> 中写要查找的代码，用元变量表示可变部分：<code>console.log($$$ARGS)</code>。</li>
+<li>在 <b>搜索范围</b> 中选择当前文档、选中内容、所有打开的文档或某个文件夹。</li>
+<li>匹配项随输入列出。对于文件夹，点击 <b>全部查找</b> 或按 <kbd>Ctrl+Enter</kbd>。</li>
+<li>点击匹配项跳到该处，或点击 <b>在搜索结果中显示</b>，在<a href="/docs/search/search-results/">搜索结果</a>面板中用 <kbd>F4</kbd> 逐个查看。</li>
+</ol>
+
+<h2>模式</h2>
+<p>模式是文档语言的代码，与 <a href="https://ast-grep.github.io/">ast-grep</a> 相同。元变量名用大写字母。</p>
+<table>
+<thead><tr><th>Write</th><th>代表</th></tr></thead>
+<tbody>
+<tr><td><code>$NAME</code></td><td>任意一个表达式、名称或语句</td></tr>
+<tr><td><code>$$$NAME</code></td><td>任意数量（或没有）：调用的参数、代码块中的语句</td></tr>
+<tr><td><code>$$NAME</code></td><td>任意一个，包括运算符：<code>$A $$OP $B</code></td></tr>
+<tr><td><code>$_</code></td><td>任意一个，每次可不同</td></tr>
+<tr><td><code>\$NAME</code></td><td>文本 <code>$NAME</code> 本身</td></tr>
+</tbody>
+</table>
+<p>使用两次的名称两次必须是相同的代码：<code>$A == $A</code> 查找与自身比较的表达式。连续多条语句也可以。</p>
+
+<h2>替换代码</h2>
+<ol class="steps" data-howto="在 NotepadEX 中按语法替换代码">
+<li>勾选 <b>替换为</b> 并用相同的元变量写新代码：<code>log.debug($$$ARGS)</code>。留空则删除代码。</li>
+<li>查看各处更改。旧行为红色，新行为绿色。取消勾选某处更改或整个文件即可略过。</li>
+<li>点击 <b>替换</b>。</li>
+<li>要撤回，点击 <b>撤消</b>，或以后选择 <b>搜索 &gt; 撤消结构化替换</b>。它一次恢复所有文件。</li>
+</ol>
+<p>打开的文档在编辑器中更改但尚未保存；在其中一个里按 <kbd>Ctrl+Z</kbd> 即可撤回。未打开的文件立即保存。撤消在 30 天内有效，<a href="/docs/search/find-in-files/#undo">重启后也一样</a>。当文件在搜索后发生变化、处于写保护状态或其编码无法容纳新文本时，会被略过；撤消会略过你在替换后改过的文件。</p>
+
+<h2>缩小匹配范围</h2>
+<p>打开 <b>仅当满足条件时</b>，每行写一个条件：</p>
+<ul>
+<li><code>$A ~ ^get</code>：代码匹配<a href="/docs/search/regular-expressions/">正则表达式</a>。</li>
+<li><code>$A !~ ^get</code>：代码不匹配。</li>
+<li><code>$A is identifier</code>：代码在该语言语法中是此种节点。</li>
+</ul>
+
+<h2>语言和文件夹</h2>
+<p>适用于所有带 <a href="/docs/code/syntax-highlighting/">tree-sitter 语法</a>的语言。除非另选语言，模式按当前文档的语言解读。在文件夹中只搜索该语言的文件，JavaScript 模式还会查找 TypeScript 和 TSX 文件，C 模式还会查找 C++。<b>文件</b> 接受<a href="/docs/search/find-in-files/">在文件中查找</a>的过滤器。隐藏文件夹以及 <code>node_modules</code> 和 <code>target</code> 等文件夹会略去。服务器上的文件夹不搜索，只搜索从中打开的文档。在网页版中可以搜索打开的文档。</p>
+<p>语法分析不视为代码的内容找不到：例如 <code>assert!</code> 这类 Rust 宏参数中的调用，对它而言只是一串记号。</p>

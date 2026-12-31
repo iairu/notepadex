@@ -49,7 +49,7 @@ impl OutlineConfig {
 }
 
 /// One item of the outline.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct OutlineItem {
     /// How many items contain it.
     pub depth: usize,
@@ -248,7 +248,7 @@ mod tests {
         let (config, dropped) =
             OutlineConfig::new(&language, grammars::outline_query(g.name).unwrap()).unwrap();
         assert!(dropped.is_empty(), "{grammar}: {dropped:?}");
-        let mut parser = tree_sitter::Parser::new();
+        let mut parser = crate::Parser::new();
         parser.set_language(&language).unwrap();
         let tree = parser.parse(text, None).unwrap();
         outline(&config, &tree, text, false)

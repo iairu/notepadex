@@ -4,19 +4,19 @@ nav: Formátovanie
 seo: Formátovanie kódu cez Prettier a formátovače
 description: Formátujte dokumenty v NotepadEX cez Prettier, jazykový server alebo formátovač ako rustfmt, gofmt, black či clang-format, na požiadanie či pri uložení.
 -->
-<p><b>Úpravy &gt; Format &gt; Format Document</b> naformátuje celý súbor a <b>Format Selection</b> iba výber. <b>Format on Save</b> formátuje pri každom uložení. NotepadEX nájde formátovač za vás, podobne ako Zed.</p>
+<p><b>Úpravy &gt; Formát &gt; Formátovať dokument</b> naformátuje celý súbor a <b>Formátovať výber</b> iba výber. <b>Formátovať pri uložení</b> formátuje pri každom uložení. NotepadEX nájde formátovač za vás, podobne ako Zed.</p>
 <figure><img src="/docs-img/format-prettier.webp" alt="Súbor v JavaScripte s objektom a funkciou na jednom riadku, pripravený na formátovanie cez Prettier"><figcaption>Súbor v JavaScripte predtým, ako ho Prettier naformátuje.</figcaption></figure>
 
 <h2>Ktorý formátovač sa spustí</h2>
 <p>Predvolene (<code>"formatter": "auto"</code>) NotepadEX skúša v tomto poradí:</p>
 <ol>
-<li><b>Prettier</b> pre jazyky, ktoré formátuje: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL a ďalšie. Použije vlastný Prettier projektu (<code>node_modules/.bin/prettier</code>), ten vo vašej <code>PATH</code>, alebo ho pri prvom použití nainštaluje cez npm. Konfiguračný súbor Prettier v projekte sa rešpektuje.</li>
+<li><b>Prettier</b> pre jazyky, ktoré formátuje: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL a ďalšie. Používa Prettier samotného projektu (<code>node_modules/.bin/prettier</code>), ten z vášho <code>PATH</code>, alebo ponúkne jeho inštaláciu cez npm: v stavovom riadku kliknite na <b>Install Prettier?</b>. Otázka sa otvorí sama, keď dokument formátujete ručne. Konfiguračný súbor Prettier v projekte sa rešpektuje.</li>
 <li><b>Jazykový server</b> súboru, ak vie formátovať.</li>
 <li><b>Formátovací program</b> nájdený vo vašom počítači, napríklad rustfmt, gofmt, ruff alebo black, clang-format, shfmt, stylua či taplo.</li>
 </ol>
 
 <h2>Výber formátovača: settings.json</h2>
-<p>Formátovanie používa formát <code>settings.json</code> zo Zedu, takže projekt nastavený pre Zed funguje bez zmien. <b>Úpravy &gt; Format &gt; Edit Project Settings</b> otvorí <code>.zed/settings.json</code> projektu a <b>Edit Global Settings</b> otvorí <code>settings.json</code> v priečinku nastavení. Súbor projektu má prednosť.</p>
+<p>Formátovanie používa formát <code>settings.json</code> zo Zedu, takže projekt nastavený pre Zed funguje bez zmien. <b>Úpravy &gt; Formát &gt; Edit Project Settings</b> otvorí <code>.zed/settings.json</code> projektu a <b>Edit Global Settings</b> otvorí <code>settings.json</code> v priečinku nastavení. Súbor projektu má prednosť.</p>
 <pre><code>{
   "format_on_save": "on",
   "formatter": "auto",
@@ -27,5 +27,6 @@ description: Formátujte dokumenty v NotepadEX cez Prettier, jazykový server al
   }
 }</code></pre>
 <p><code>"formatter"</code> je <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, externý príkaz (dostane text na štandardný vstup a <code>{buffer_path}</code> v jeho argumentoch je cesta k súboru), alebo zoznam týchto možností, ktoré sa spustia jedna po druhej.</p>
+<p>V priečinku, ktorému ste <a href="/docs/files/workspace-and-projects/#trust">nedôverovali</a>, sa žiadny formátovací program nespustí, nech nastavenia projektu hovoria čokoľvek.</p>
 <p>Formátovanie je jeden krok späť: <kbd>Ctrl+Z</kbd> ho vráti.</p>
-<div class="callout"><p>Webová aplikácia formátuje pomocou vstavaných <a href="/docs/code/language-servers/">jazykových serverov</a>: JSON, CSS, HTML, JavaScript, TypeScript a YAML. Prettier a ostatné formátovacie programy vyžadujú desktopový program.</p></div>
+<div class="callout"><p>Webová aplikácia formátuje vstavanými <a href="/docs/code/language-servers/">jazykovými servermi</a>: JSON, CSS, HTML, JavaScript, TypeScript, YAML, Python, Go a Dockerfile. Prettier a ostatné formátovače potrebujú desktopový program.</p></div>

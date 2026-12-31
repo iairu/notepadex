@@ -5,23 +5,19 @@ use super::date::{self, Day};
 use super::item::{Meta, Priority};
 use super::scan::Entry;
 use super::Action;
+use crate::roles::roles_on;
 use crate::scroll_menu::UiExt as _;
 use crate::theme::Theme;
 use egui::text::{LayoutJob, TextFormat};
 use egui::{pos2, vec2, Color32, FontId, Rect, Stroke, Ui};
 
-fn pick(t: &Theme, light: u32, dark: u32) -> Color32 {
-    let v = if t.is_dark() { dark } else { light };
-    Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
-}
-
 pub fn priority_colour(p: Priority, t: &Theme) -> Option<Color32> {
     Some(match p {
-        Priority::Highest => pick(t, 0xC4_1E3A, 0xFF_6B7F),
-        Priority::High => pick(t, 0xC2_5700, 0xFF_A366),
-        Priority::Medium => pick(t, 0x8F_6B00, 0xF0_CC5B),
+        Priority::Highest => roles_on(t.is_dark()).bad,
+        Priority::High => roles_on(t.is_dark()).unsaved,
+        Priority::Medium => roles_on(t.is_dark()).warn,
         Priority::None => return None,
-        Priority::Low => pick(t, 0x1F_6FB5, 0x7F_BDF5),
+        Priority::Low => roles_on(t.is_dark()).changed,
         Priority::Lowest => t.dim_text,
     })
 }
@@ -31,20 +27,20 @@ pub fn due_colour(day: Day, today: Day, closed: bool, t: &Theme) -> Color32 {
     if closed || day > today + 1 {
         t.dim_text
     } else if day < today {
-        pick(t, 0xC4_1E3A, 0xFF_6B7F)
+        roles_on(t.is_dark()).bad
     } else if day == today {
-        pick(t, 0x1E_7B34, 0x7D_D68F)
+        roles_on(t.is_dark()).good
     } else {
-        pick(t, 0x1F_6FB5, 0x7F_BDF5)
+        roles_on(t.is_dark()).changed
     }
 }
 
 /// The colour of a `TODO`, `FIXME`... mark.
 pub fn mark_colour(mark: &str, t: &Theme) -> Color32 {
     match mark {
-        "FIXME" | "BUG" => pick(t, 0xC4_1E3A, 0xFF_6B7F),
-        "HACK" | "XXX" => pick(t, 0xC2_5700, 0xFF_A366),
-        _ => pick(t, 0x1F_6FB5, 0x7F_BDF5),
+        "FIXME" | "BUG" => roles_on(t.is_dark()).bad,
+        "HACK" | "XXX" => roles_on(t.is_dark()).unsaved,
+        _ => roles_on(t.is_dark()).changed,
     }
 }
 
@@ -155,7 +151,7 @@ pub fn chips_job(
         );
     }
     if let Some(d) = meta.start.filter(|d| *d > today) {
-        put(format!("from {}", date::label(d, today)), t.dim_text);
+        put(crate::said!("from {}", date::label(d, today)), t.dim_text);
     }
     if let Some(r) = meta.repeat {
         put(format!("🔁 {r}"), t.dim_text);
@@ -164,7 +160,7 @@ pub fn chips_job(
         put(format!("☑ {done}/{all}"), t.dim_text);
     }
     if let Some(d) = meta.done {
-        put(format!("done {}", date::label(d, today)), t.dim_text);
+        put(crate::said!("done {}", date::label(d, today)), t.dim_text);
     }
     job
 }

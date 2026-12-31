@@ -2,7 +2,7 @@
 title: Zawijanie wierszy, zwijanie i wyświetlanie
 nav: Zawijanie, zwijanie i symbole
 seo: Zawijanie wierszy, zwijanie kodu i symbole
-description: Zawijaj długie linie, zwijaj bloki kodu, pokazuj spacje, tabulatory i końce linii, powiększaj tekst i używaj trybów pełnoekranowego, Post-It i skupienia.
+description: Zawijaj długie linie w NotepadEX, zwijaj bloki kodu, pokazuj spacje i tabulatory, powiększaj i używaj trybów pełnego ekranu, Post-It i Zen.
 -->
 <p>Te ustawienia zmieniają sposób wyświetlania dokumentu, a nie jego tekst: zawijanie długich linii, ukrywanie bloków przez zwijanie, pokazywanie niewidocznych znaków i dopasowanie okna do pracy.</p>
 
@@ -11,7 +11,8 @@ description: Zawijaj długie linie, zwijaj bloki kodu, pokazuj spacje, tabulator
 <ul>
 <li><b>Ustawienia &gt; Edycja 1 &gt; Zawijanie tekstu</b> określa, gdzie zaczynają się zawinięte wiersze: przy lewej krawędzi (<b>Domyślne</b>), pod początkiem tekstu (<b>Wyrównane</b>) lub o jedno wcięcie dalej (<b>Wcięte</b>).</li>
 <li><b>Widok &gt; Pokaż znaki i symbole &gt; Pokaż symbol zawijania</b> oznacza wiersze będące kontynuacją linii.</li>
-<li><b>Ustawienia &gt; Edycja 1 &gt; Enable word wrap by default for each document</b> włącza zawijanie dla każdej nowej karty.</li>
+<li><b>Ustawienia &gt; Edycja 1 &gt; Domyślnie włączaj zawijanie wierszy w każdym dokumencie</b> włącza zawijanie dla każdej nowej karty.</li>
+<li><b>Widok &gt; Kolumna zawijania wierszy</b> łamie linie w wybranej kolumnie zamiast na krawędzi okna. <b>Wyśrodkuj zawinięty tekst</b> w tym miejscu umieszcza tekst na środku okna: linie zachowują długość, a numery linii zostają po lewej.</li>
 </ul>
 <p>Aby złamać linie w samym pliku, zaznacz je i użyj <b>Edycja &gt; Działania na liniach &gt; Podziel linie</b> (<kbd>Ctrl+I</kbd>).</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Dokument, w którym długi akapit i długie wywołanie funkcji są zawinięte na krawędzi okna, a zawinięte wiersze mają wcięcie"><figcaption>Zawijanie wierszy z ustawieniem Wcięte.</figcaption></figure>
@@ -39,22 +40,29 @@ description: Zawijaj długie linie, zwijaj bloki kodu, pokazuj spacje, tabulator
 <tr><td>Rozwiń poziom od 1 do 8</td><td><kbd>Alt+Shift+1</kbd> do <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>Zwinięcia wynikają z nawiasów klamrowych w językach podobnych do C, ze znaczników w HTML i XML, ze słów kluczowych zwijania <a href="/docs/code/user-defined-languages/">języka zdefiniowanego przez użytkownika</a>, z wcięć w Pythonie i YAML oraz z serwera języka, gdy działa. <b>Ustawienia &gt; Marginesy i krawędzie &gt; Styl zwijania/rozwijania</b> wybiera wygląd pól: prosty, strzałki, drzewo z kółkami lub drzewo z kwadratami.</p>
+<p>Każdy język zwija się według własnych bloków: klamry w językach z rodziny C i JSON; <code>begin</code>/<code>end</code> i pokrewne w Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, skryptach powłoki i CMake; <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> i podobne w Visual Basic, AutoIt i innych odmianach BASIC oraz w Fortran; znaczniki w HTML i XML (z klamrami w ich skryptach i stylach); sekcje w plikach INI, TOML, rejestru i w diffach; wcięcia w Python, YAML i Nim; oraz słowa kluczowe zwijania w <a href="/docs/code/user-defined-languages/">języku zdefiniowanym przez użytkownika</a>. Gdy działa serwer języka, obowiązują jego zakresy zwijania.</p>
+<p>W każdym języku zwijają się komentarze obejmujące wiele linii, ciągi co najmniej dwóch linii komentarzy, bloki preprocesora (<code>#if</code> ... <code>#endif</code>) i obszary oznaczone w komentarzach: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> lub <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
+<p><b>Ustawienia &gt; Marginesy i krawędzie &gt; Styl zwijania/rozwijania</b> wybiera wygląd marginesu: prosty, strzałka, drzewo z kółkami lub z kwadratami. Style drzewa rysują linię wzdłuż każdego rozwiniętego bloku, z narożnikiem na końcu. Znaczniki bloku, w którym jest kursor, mają kolor <b>Aktywne zwijanie</b> z Konfiguratora stylów, pozostałe kolory <b>Zwiń</b>.</p>
 
 <h2>Powiększenie</h2>
-<p><kbd>Ctrl</kbd> z kółkiem myszy, <kbd>Ctrl+Plus</kbd> i <kbd>Ctrl+Minus</kbd> powiększają i pomniejszają tekst; <kbd>Ctrl+0</kbd> (<b>Widok &gt; Powiększenie &gt; Przywróć domyślne</b>) przywraca rozmiar. <b>Synchronize Across Views</b> powiększa oba widoki razem. Podstawowy rozmiar tekstu to rozmiar czcionki stylu <b>Domyślny styl</b> w <a href="/docs/customize/dark-mode-and-styles/">Konfiguratorze stylów</a>.</p>
+<p><kbd>Ctrl</kbd> z kółkiem myszy, <kbd>Ctrl+Plus</kbd> i <kbd>Ctrl+Minus</kbd> powiększają i pomniejszają tekst; <kbd>Ctrl+0</kbd> (<b>Widok &gt; Powiększenie &gt; Przywróć domyślne</b>) przywraca rozmiar. W macOS to <kbd>Cmd</kbd> z każdym z nich. <b>Synchronizuj między widokami</b> powiększa oba widoki razem. Bazowy rozmiar tekstu to rozmiar czcionki <b>Styl domyślny</b> w <a href="/docs/customize/dark-mode-and-styles/">Konfiguratorze stylów</a>.</p>
+<p><b>Widok &gt; Powiększenie interfejsu</b> powiększa lub pomniejsza wszystko inne: menu, pasek narzędzi, karty, panele, okna dialogowe i pasek stanu, od 50% do 300%. Tekst zachowuje rozmiar. Klawisze to <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd>, a powrót do 100% to <kbd>Ctrl+Alt+Home</kbd>. Oba powiększenia są zapamiętywane.</p>
 
-<h2>Tryby okna</h2>
+<h2 id="window-modes">Tryby okna</h2>
 <table>
 <thead><tr><th>Tryb</th><th>Klawisze</th><th>Co robi</th></tr></thead>
 <tbody>
 <tr><td>Przełącz tryb pełnoekranowy</td><td><kbd>F11</kbd></td><td>Wypełnia ekran i ukrywa pasek tytułu</td></tr>
 <tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Ukrywa pasek tytułu, menu, pasek narzędzi, pasek kart i pasek stanu: zostaje tylko tekst, jak na karteczce samoprzylepnej</td></tr>
 <tr><td>Tryb skupienia</td><td></td><td>Pełny ekran z tekstem w kolumnie pośrodku; szerokość ustawisz w <b>Ustawienia &gt; Marginesy i krawędzie &gt; Odstęp wewnętrzny</b></td></tr>
+<tr><td>Tryb Zen</td><td><kbd>Shift+F11</kbd></td><td>Pełny ekran z samym tekstem, w tej samej kolumnie: bez pasków, paneli, numerów linii, innych marginesów i paska przewijania</td></tr>
+<tr><td>Tryb maszyny do pisania</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>Trzyma linię, w której piszesz, na środku okna i przesuwa tekst</td></tr>
 <tr><td>Zawsze na wierzchu</td><td></td><td>Utrzymuje NotepadEX nad innymi oknami</td></tr>
 </tbody>
 </table>
-<p>Naciśnij ten sam klawisz lub <kbd>Esc</kbd> w trybie skupienia, aby wrócić.</p>
+<p>Naciśnij ten sam klawisz, aby wrócić. Dwukrotne naciśnięcie <kbd>Esc</kbd> też wychodzi z trybu Zen, z wyjątkiem klawiszy Vim lub Helix, które same go używają.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="Krótkie opowiadanie w kolumnie na środku pustego okna, bez pasków, numerów linii i paneli"><figcaption>Tryb Zen i tryb maszyny do pisania razem.</figcaption></figure>
+<p>Tryb Zen i tryb maszyny do pisania działają osobno lub razem. Panele, które były otwarte, wracają po wyjściu z trybu Zen, a <a href="/docs/customize/title-bar-and-palette/">paleta poleceń</a> (<kbd>Ctrl+Shift+P</kbd>) uruchamia każde polecenie, gdy menu są ukryte. W trybie maszyny do pisania kliknięta linia od razu trafia na środek. Kółko przewija dalej od niej, a następny klawisz lub kliknięcie ją przywraca.</p>
 
 <h2>Mapa dokumentu i informacje o pliku</h2>
 <p><b>Widok &gt; Mapa dokumentu</b> pokazuje cały dokument w miniaturze obok tekstu, z obramowaną widoczną częścią; kliknij lub przeciągnij w niej, aby przewinąć. <b>Widok &gt; Informacje o pliku</b> zlicza znaki, słowa, linie i bajty dokumentu oraz zaznaczenia.</p>

@@ -1,0 +1,46 @@
+<!--
+title: Publicar notas como site
+nav: Publicar como site
+seo: Transforme uma pasta de notas em um site
+description: Faça um site das suas notas Markdown no NotepadEX, com links, pesquisa, grafo e diagramas, como arquivos simples para qualquer hospedagem.
+-->
+<p>O NotepadEX transforma uma pasta de notas em um site: cada nota vira uma página, com links, imagens, fórmulas, código e diagramas. O site tem pesquisa, uma árvore de notas e um grafo. É uma pasta de arquivos simples, então qualquer hospedagem pode tê-la, e também funciona do seu disco.</p>
+<figure><img src="/docs-img/published-notes.webp" alt="Um site feito de notas: a árvore de notas à esquerda, a nota Garden e resultados de pesquisa por compost"><figcaption>Uma nota publicada, com uma pesquisa por “compost”.</figcaption></figure>
+
+<h2>Criar o site</h2>
+<ol>
+<li>Escolha <b>Arquivo &gt; Publicar notas como site...</b></li>
+<li>Confira a pasta de notas e a pasta do site. Sem mudança, o site de <code>Field notes</code> vai para <code>Field notes website</code> ao lado dela.</li>
+<li>Clique em <b>Publicar</b> e depois em <b>Abrir site</b> para vê-lo.</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="A janela Publish Notes as Website com a pasta de notas, a pasta do site, o título, a página inicial e o botão Publish"><figcaption>Arquivo &gt; Publish Notes as Website.</figcaption></figure>
+<p>Nada é enviado a lugar nenhum. Para colocar o site na internet, envie a pasta a uma hospedagem, por exemplo GitHub Pages, Netlify ou seu próprio servidor.</p>
+<p>Depois de mudar notas, publique de novo na mesma pasta. O NotepadEX atualiza as páginas e remove aquelas cujas notas sumiram. Ele nunca altera nem remove arquivos que não criou.</p>
+<p>No aplicativo web, <b>Baixar</b> salva o site como um arquivo zip.</p>
+
+<h2 id="choose">Escolher o que é publicado</h2>
+<p>Todas as notas da pasta são publicadas, exceto as com esta <a href="/docs/files/note-properties-and-queries/">propriedade</a>:</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>Para publicar só algumas notas, ative <b>Só notas com a propriedade publish: true</b> e adicione essa propriedade a elas.</p>
+<p>Isto fica com você:</p>
+<ul>
+<li>imagens e outros arquivos, a menos que uma nota publicada aponte para eles</li>
+<li>texto entre <code>%%</code> e <code>%%</code></li>
+<li>as propriedades das notas, exceto título, data, descrição, autores e tags</li>
+<li>arquivos e pastas ocultos.</li>
+</ul>
+<p>Um link para uma nota não publicada vira texto simples, então o nome dela ou as palavras do link ainda podem ser lidos.</p>
+
+<h2 id="contents">O que o site tem</h2>
+<ul>
+<li><b>Links</b>: <code>[[wiki links]]</code>, links para títulos e notas incorporadas funcionam, e cada página lista as notas que apontam para ela.</li>
+<li><b>Localizar</b> no texto de todas as notas, enquanto você digita.</li>
+<li><b>Grafo</b>: todas as notas e seus links. Clique em uma nota para abri-la.</li>
+<li><b>Tags</b> e uma lista de todas as notas.</li>
+<li><b>Diagramas</b>: Mermaid em notas, e arquivos <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a> e <a href="/docs/files/umlet-diagrams/">UMLet</a>. Os <a href="/docs/notes/canvas/">quadros canvas</a> viram páginas cujos links funcionam.</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="A página Graph do site: pontos coloridos para as notas, unidos por linhas para os links"><figcaption>O grafo do site.</figcaption></figure>
+<p>As páginas são claras ou escuras conforme o sistema de quem lê, e se ajustam a celulares. O site não carrega nada de outros lugares, além das imagens da web que as próprias notas mostram.</p>
+<p>A página inicial é a nota que você escolher em <b>Página inicial</b>. <b>Automático</b> pega uma nota chamada <code>index</code>, <code>Home</code> ou <code>README</code>, ou então mostra a lista de todas as notas.</p>

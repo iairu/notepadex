@@ -1,0 +1,89 @@
+<!--
+title: Notebook và REPL
+seo: Jupyter notebook và chạy mã theo ô
+description: Mở Jupyter notebook trong NotepadEX và chạy mã từng ô trong kernel Jupyter, Python hoặc Node.js, kết quả và biểu đồ hiện dưới mã.
+-->
+<p>Chạy một đoạn mã và xem kết quả ngay bên dưới, trong trình soạn thảo. Mã chạy trong một kernel vẫn sống giữa các lần chạy, nên các ô sau thấy biến của các ô trước.</p>
+<figure><img src="/docs-img/notebook.webp" alt="Một notebook với một ô văn bản và ba ô mã, kết quả in ra của một ô và một biểu đồ cột dưới ô khác"><figcaption>Một Jupyter notebook, với kết quả dưới từng ô.</figcaption></figure>
+
+<h2>Chạy mã</h2>
+<p><b>Chạy &gt; Chạy ô hoặc phần được chọn</b> (<kbd>Ctrl+Shift+Enter</kbd>) chạy:</p>
+<ul>
+<li>vùng chọn, nếu có,</li>
+<li>nếu không thì ô tại con trỏ, khi script được chia thành ô bằng các dòng bắt đầu bằng <code># %%</code>,</li>
+<li>nếu không nữa thì dòng có con trỏ.</li>
+</ul>
+<p>Sau đó con trỏ chuyển đến ô hoặc dòng tiếp theo, nên bạn có thể nhấn phím lần nữa để tiếp tục. <b>Chạy tất cả các ô</b> chạy cả tài liệu.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>Các ô của notebook</h2>
+<p>Trong notebook (<code>.ipynb</code>), mỗi ô là một trường có nút chạy riêng. Nó vẫn là một tài liệu: gõ ở bất cứ đâu, và tìm kiếm, hoàn tác, chọn xuyên qua các ô.</p>
+<ul>
+<li>Nhấp <b>&#9654;</b> bên cạnh một ô để chạy nó. Khi đang chạy, chính nút đó ngắt kernel.</li>
+<li>Nhấn <kbd>Enter</kbd> để thêm dòng: trường dài ra theo văn bản.</li>
+<li>Trỏ vào một ô và nhấp <b>+ Mã</b> hoặc <b>+ Văn bản</b> phía trên trường của nó để thêm ô bên dưới. Ô văn bản là Markdown.</li>
+<li>Để tách một ô, gõ <code># %%</code> trên một dòng riêng. Để gộp hoặc xóa ô, dùng phím mũi tên đi đến dòng phía trên một trường: <code># %%</code> của nó hiện ra ở đó, và bạn có thể sửa hoặc xóa.</li>
+</ul>
+<p>Gạch chân dưới mã trong notebook nghĩa là có vấn đề thật, chẳng hạn tên không tồn tại hoặc <a href="#packages">gói chưa được cài</a>. Những gì bình thường trong ô thì không bị gạch: lệnh như <code>%matplotlib inline</code> và <code>!pip install</code>, giá trị ở dòng cuối, và thứ tự các import. Chính tả được kiểm tra trong ô văn bản và chú thích.</p>
+
+<h2>Kernel</h2>
+<p>NotepadEX dùng kernel Jupyter của ngôn ngữ tài liệu khi đã cài: ipykernel, IJulia, IRkernel, evcxr và các kernel khác. Không có Jupyter, Python và Node.js vẫn chạy được với REPL tích hợp. <b>Chạy &gt; Chọn kernel…</b> chọn kernel khác, và mỗi tài liệu có kernel riêng.</p>
+<p>Kernel của tệp trên máy chủ SSH, trong dev container hoặc trong WSL chạy ở đó; xem <a href="#servers">Máy chủ và container</a>.</p>
+<p><b>Ngắt kernel</b> dừng mã chạy quá lâu, <b>Khởi động lại kernel</b> khởi động lại với biến trống, và <b>Tắt kernel</b> kết thúc kernel.</p>
+<p>Trong thư mục bạn chưa tin cậy, kernel chạy ở <a href="/docs/files/workspace-and-projects/#restricted-mode">chế độ hạn chế</a>: không có các tệp khác của bạn, và không có internet cho đến khi bạn cho phép một trang.</p>
+
+<h2 id="python-environment">Môi trường Python của dự án</h2>
+<p>Notebook và ô Python chạy trong môi trường mà thanh trạng thái hiển thị: thư mục <code>.venv</code> hoặc <code>venv</code> của dự án nếu có, hoặc <a href="/docs/code/language-servers/#python">môi trường khác bạn chọn hay liên kết</a>. Nếu trong đó đã cài ipykernel thì đó là kernel Jupyter. Nếu chưa, đó là REPL tích hợp với các gói của môi trường, cũng hiển thị được đồ thị và bảng. Với widget và các magic như <code>%timeit</code>, hãy cài ipykernel bằng <a href="#packages">Run &gt; Python Packages…</a> rồi khởi động lại kernel.</p>
+<p>Chọn môi trường khác sẽ dừng kernel, và ô tiếp theo bạn chạy khởi động một kernel trong môi trường mới. Notebook nêu tên kernel riêng, khác <code>python3</code>, sẽ dùng kernel đó khi đã cài. <b>Chạy &gt; Chọn kernel…</b> liệt kê tất cả.</p>
+
+<h2 id="packages">Cài các gói notebook cần</h2>
+<p>Lệnh import mà gói chưa cài được gạch chân trong notebook và tệp Python, kể cả khi không có máy chủ ngôn ngữ. Nhấp vào để cài gói:</p>
+<ul>
+<li><b>Install to .venv</b> cài nó vào môi trường của dự án, bằng pip, <code>uv add</code>, <code>uv pip</code> hoặc <code>poetry add</code>, theo cách môi trường được tạo. Hộp hiển thị lệnh trước, và lệnh chạy trong terminal.</li>
+<li><b>Install All</b> cài cả các gói còn thiếu khác của tệp mà NotepadEX biết.</li>
+<li>Khi chưa có môi trường, <b>Install to a New Environment</b> trước hết tạo thư mục <code>.venv</code> trong dự án, bằng uv nếu bạn có, nếu không thì bằng venv của Python.</li>
+<li>Bạn cũng có thể cài vào môi trường khác, và dự án sẽ dùng nó.</li>
+<li><b>Không bao giờ gạch chân mục này</b> dành cho module đến từ nơi NotepadEX không tìm đến.</li>
+</ul>
+<p>Một gói có thể có tên khác với module: <code>cv2</code> đến từ <code>opencv-python</code>. NotepadEX biết tên của vài trăm gói phổ biến. Với gói khác, nó báo tên chỉ là phỏng đoán; hãy mở trang của gói trên PyPI để kiểm tra, vì ai cũng có thể phát hành gói dưới một tên còn trống.</p>
+<h3>Bắt đầu từ mẫu</h3>
+<p><b>Chạy &gt; Gói Python…</b> tạo môi trường với các gói cho một loại công việc: notebook, phân tích dữ liệu, biểu đồ, thống kê và khoa học, học máy, học sâu, hoặc dữ liệu từ web. Nó cũng lấy được những gì tệp đang mở import, hoặc <code>requirements.txt</code> của dự án. Đổi danh sách gói tùy ý, rồi nhấn <b>Tạo</b>. Để thêm gói vào môi trường sẵn có, chọn nó ở <b>Cài vào</b>.</p>
+<p>Không có gì được cài trong thư mục bạn chưa <a href="/docs/files/workspace-and-projects/#trust">tin cậy</a>, hay vào Python của hệ thống. Tính năng này dùng cho tệp trên máy này, không dùng trên máy chủ, trong container hay WSL.</p>
+
+<h2>Kết quả</h2>
+<ul>
+<li>Đồ thị của <a href="https://matplotlib.org/">Matplotlib</a>, seaborn và pandas, cùng các hình ảnh khác, hiện dưới ô, có hoặc không có <code>plt.show()</code>. Chỉ cần thư viện đã <a href="#packages">được cài</a>. <b>Chạy &gt; Mở hình ảnh của ô</b> mở chúng trong trình xem ảnh.</li>
+<li>Bảng, như DataFrame của pandas, hiện dưới dạng bảng. Nhấp tên cột để sắp xếp, và <b>Mở dưới dạng CSV</b> để làm việc với bảng trong một thẻ riêng.</li>
+<li>Markdown, văn bản HTML và công thức LaTeX hiện đã định dạng.</li>
+<li>Trang web tương tác, như biểu đồ Plotly và Bokeh, có nút mở chúng trong trình duyệt. Việc này chạy script trong đó, nên chỉ dùng với notebook bạn tin cậy.</li>
+<li>Kết quả dài hiện các hàng đầu. Nhấp hàng ghi còn bao nhiêu để xem tất cả. Với ô in không ngừng, giữ 20 MB đầu tiên.</li>
+<li><b>Xóa đầu ra</b> xóa các kết quả.</li>
+</ul>
+
+<h2 id="input">Mã yêu cầu nhập liệu</h2>
+<p>Khi mã gọi <code>input()</code> hoặc <code>getpass()</code>, một trường hiện dưới ô. Gõ câu trả lời rồi nhấn <kbd>Enter</kbd>; mã chạy tiếp. Tính năng này dùng được trong kernel Jupyter và REPL Python tích hợp.</p>
+
+<h2 id="widgets">Widget tương tác</h2>
+<p>Widget của <a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> hoạt động dưới ô: thanh trượt, ô nhập văn bản, danh sách, nút, bộ chọn ngày và màu, tải tệp lên, thanh tiến độ (cả tqdm), tab và hộp, cùng <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>Widget cần kernel Jupyter đã cài ipywidgets. Lưu notebook giữ lại hình dáng của chúng; chạy lại ô để dùng. Widget mang JavaScript riêng, như ipympl và anywidget, cần Jupyter trong trình duyệt.</p>
+
+<h2 id="servers">Máy chủ và container</h2>
+<p>Mở tệp hoặc thư mục trên <a href="/docs/files/sftp/">máy chủ SSH</a>, trong <a href="/docs/code/dev-containers/">dev container</a> hoặc trong <a href="/docs/code/wsl/">WSL</a>, và mã của nó chạy ở đó, trong thư mục của tệp. Môi trường ảo của dự án được ưu tiên, rồi đến các kernel Jupyter ở đó có. Máy chủ cần Python 3.</p>
+<p>Để dùng một máy chủ Jupyter đang chạy (JupyterLab, Notebook hoặc JupyterHub):</p>
+<ol>
+<li>Chọn <b>Chạy &gt; Chọn kernel…</b>.</li>
+<li>Trong <b>Dùng một máy chủ Jupyter đang chạy</b>, dán địa chỉ mà Jupyter in ra, kèm token, rồi nhấn <b>Kết nối</b>.</li>
+<li>Chọn một kernel của nó.</li>
+</ol>
+<p>Mã khi đó chạy trên máy chủ ấy, trong thư mục của máy chủ chứ không phải của tài liệu. NotepadEX nhớ địa chỉ, và giữ token trong kho thông tin đăng nhập của hệ thống. Máy chủ yêu cầu mật khẩu và không có token không được hỗ trợ.</p>
+
+<h2>Jupyter notebook</h2>
+<p>Notebook (<code>.ipynb</code>) mở thành một script gồm các ô với kết quả bên dưới. Lưu sẽ ghi lại notebook, kèm kết quả của các ô bạn đã chạy. Ứng dụng web mở notebook cùng kết quả, nhưng không chạy kernel.</p>

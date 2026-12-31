@@ -1,0 +1,31 @@
+<!--
+title: Bestandsgeschiedenis met git
+seo: Bestandsgeschiedenis met git
+description: NotepadEX laat de geschiedenis van je bestanden aan git over. Maak van een map met één opdracht een git-repository en ga terug naar eerdere versies.
+-->
+<p>NotepadEX bewaart zelf geen kopieën van je opslagen: <a href="/docs/code/git/">git</a> doet dat beter. <b>Git-repository initialiseren</b> richt er een map voor in.</p>
+
+<h2>Waarom git</h2>
+<ul>
+<li>Een commit is een versie van de hele map, inclusief verwijderde bestanden, niet van één bestand.</li>
+<li>Je kiest wat een versie is en schrijft op wat er is veranderd.</li>
+<li>Versies verlopen niet en NotepadEX stelt geen limiet aan hun grootte.</li>
+<li>Je kunt de geschiedenis naar een server zoals GitHub kopiëren, en andere programma's lezen haar ook.</li>
+</ul>
+
+<h2>Een geschiedenis beginnen</h2>
+<ol class="steps">
+<li>Installeer <a href="https://git-scm.com/downloads">git</a> als je het niet hebt.</li>
+<li>Open een bestand van de map, of de map zelf met <b>Bestand &gt; Map als werkruimte openen</b>.</li>
+<li>Kies <b>Bestand &gt; Git-repository initialiseren...</b>. De knop staat ook in het Git-paneel en onder <b>Tijdlijn</b> in de Verkenner.</li>
+<li>Controleer de map in het venster en klik op <b>Initialiseren</b>. Dit voegt een verborgen map <code>.git</code> toe en wijzigt geen van je bestanden.</li>
+<li>Typ in het Git-paneel een bericht en klik op <b>Alles committen</b>. Dat is je eerste versie.</li>
+</ol>
+<p>Er wordt niets bewaard totdat je commit, dus commit wanneer je later terug wilt kunnen.</p>
+
+<h2>Eerdere versies bekijken</h2>
+<p><b>Beeld &gt; Git &gt; Geschiedenis van huidig bestand</b> toont de commits die een bestand hebben gewijzigd, en <b>Diff van huidig bestand</b> toont wat je sinds de laatste hebt gewijzigd. <a href="/docs/code/git/">Git</a> beschrijft de rest.</p>
+
+<h2>Versies die oudere NotepadEX heeft bewaard</h2>
+<p>Tot en met 0.6.7 bewaarde NotepadEX een kopie van elke opslag, Local History genaamd. Die kopieën worden niet verwijderd: het zijn gewone bestanden in de map <code>history</code> van de instellingenmap. In elke map daarin noemt <code>entries.json</code> het bestand waarvan de kopieën zijn. Verwijder <code>history</code> als je ze niet nodig hebt.</p>
+<div class="callout"><p>Git is een programma op je computer, dus dit zit in het desktopprogramma en niet in de web-app.</p></div>

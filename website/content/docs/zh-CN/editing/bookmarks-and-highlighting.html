@@ -9,7 +9,7 @@ description: 在 NotepadEX 中为行添加书签，标记搜索的所有匹配�
 <h2>书签</h2>
 <p>书签是边栏中的一个蓝色标记，你可以快速跳转到它。</p>
 <table>
-<thead><tr><th>操作</th><th>方法</th></tr></thead>
+<thead><tr><th>用途</th><th>方法</th></tr></thead>
 <tbody>
 <tr><td>设置或删除书签</td><td><kbd>Ctrl+F2</kbd>，或点击书签边栏</td></tr>
 <tr><td>下一个 / 上一个书签</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
@@ -31,7 +31,7 @@ description: 在 NotepadEX 中为行添加书签，标记搜索的所有匹配�
 <li><b>搜索 &gt; 复制格式标记文本</b>会复制某一种或所有格式的文本。</li>
 <li><b>搜索 &gt; 清除格式标记</b>会清除某一种或所有格式。</li>
 </ul>
-<p>编辑器的右键菜单中也有相同的命令。颜色在<b>设置 &gt; 语言样式配置器 &gt; Global Styles</b>中设置。</p>
+<p>编辑器的右键菜单中也有相同的命令。颜色在<b>设置 &gt; 语言样式配置器 &gt; 全局样式</b>中设置。</p>
 
 <h2>智能高亮</h2>
 <p>选中或双击某个单词时，屏幕上该单词的其他所有出现位置都会以绿色高亮显示。<b>首选项 &gt; 高亮</b>用于设置是否开启、是否只匹配大小写和整个单词或跟随查找对话框的选项，以及是否在另一个视图中也高亮显示。当语言服务器运行时，光标所在符号的所有出现位置也会以同样的方式高亮显示。</p>
@@ -39,6 +39,16 @@ description: 在 NotepadEX 中为行添加书签，标记搜索的所有匹配�
 
 <h2>变更记录</h2>
 <p>边栏会显示文件打开以来你修改过的行：橙色表示尚未保存的修改，绿色表示已保存的修改。<b>搜索 &gt; 变更记录</b>可以跳到下一处或上一处修改，或者清除记录。标记的样式在<b>首选项 &gt; 边距/边框/边缘 &gt; 变更记录</b>中设置。与 git 比较的修改请参见 <a href="/docs/code/git/">Git</a>。</p>
+
+<h2 id="partial-opacity">淡化已提交或已保存的内容</h2>
+<p><b>首选项 &gt; 编辑1 &gt; 以部分透明显示已保存或已提交的文本：</b> 使旧文本变淡，让你此后写的内容突出：</p>
+<ul>
+<li><b>否（默认）</b>：所有文本外观相同。</li>
+<li><b>已提交</b>：与最后一次 Git 提交相同的文本变淡。此后添加的内容（无论已保存与否）不变淡。</li>
+<li><b>已保存</b>：已保存的文本变淡。上次保存后输入的内容不变淡。</li>
+<li><b>已提交（仅 Markdown）</b> 和 <b>已保存（仅 Markdown）</b>：同上，但仅用于 Markdown 文档。</li>
+</ul>
+<p>它在行内也起作用：向旧句子中插入一个词，只有该词突出显示。当 NotepadEX 无法判断时，文本保持正常：在 Git 仓库之外、在尚无文件的文档中，以及在使用 <b>已保存</b> 时带着上次会话未保存更改回来的文档中（直到你保存）。在 <code>settings.json</code> 中，它是 <code>editing</code> 中的 <code>partial_opacity_text</code>：<code>no</code>、<code>committed</code>、<code>saved</code>、<code>committed_markdown</code> 或 <code>saved_markdown</code>。</p>
 
 <h2>隐藏行</h2>
 <p><b>视图 &gt; 隐藏行</b>（<kbd>Alt+H</kbd>）会隐藏选中的行。边栏中的两个箭头标示隐藏的位置，点击它们即可重新显示这些行。</p>

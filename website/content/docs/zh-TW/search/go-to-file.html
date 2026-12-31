@@ -1,0 +1,30 @@
+<!--
+title: 前往檔案
+seo: 用 Ctrl+P 前往檔案與最近資料夾
+description: 只要輸入檔案名稱的一部分，就能開啟工作區中的任何檔案；也能在開啟中的文件之間快速切換、直接跳至指定的行號，以及重新開啟最近使用過的資料夾，全程不必用滑鼠翻找。
+-->
+<p>按 <kbd>Ctrl+P</kbd>，或選 <b>檔案 &gt; 跳至檔案...</b>，輸入檔名的一部分。命令選擇區列出開啟中的文件和<a href="/docs/files/workspace-and-projects/">檔案總管</a>資料夾中的檔案，最相符者排前；相符程度相同時，最近使用的排前。尚未輸入時，你之前所在的文件在最上面，因此 <kbd>Ctrl+P</kbd> <kbd>Enter</kbd> 回到它。<kbd>Enter</kbd> 開啟所選項目。</p>
+<figure><img src="/docs-img/go-to-file.webp" alt="命令選擇區中輸入 geo，找到檔案 geometry.rs"><figcaption>前往檔案以檔名的一部分找到檔案。</figcaption></figure>
+<ul>
+<li>輸入名稱任何位置的字母，或路徑的一部分，例如 <code>src/main</code>。</li>
+<li>資料夾 <code>.git</code>、<code>node_modules</code>、<code>target</code> 及隱藏項目會略去。</li>
+<li>最多列出 500,000 個檔案，網頁版最多 50,000 個。</li>
+</ul>
+
+<h2>第一個字元的作用</h2>
+<table>
+<thead><tr><th>輸入</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td>名稱</td><td>開啟檔案或切換到開啟中的文件</td></tr>
+<tr><td><code>&gt;</code></td><td>執行命令或尋找設定，與 <kbd>Ctrl+Shift+P</kbd> 相同</td></tr>
+<tr><td><code>:</code></td><td>跳至指定行</td></tr>
+<tr><td><code>~</code></td><td>開啟最近使用的資料夾</td></tr>
+<tr><td><code>?</code></td><td>列出全部</td></tr>
+</tbody>
+</table>
+
+<h2>最近使用的資料夾</h2>
+<p>NotepadEX 記住最近 15 個以工作區開啟的資料夾。<b>檔案 &gt; 最近使用的資料夾</b> 重新開啟其中一個，取代目前的資料夾。</p>
+
+<h2>用 Ctrl+P 列印</h2>
+<p>在 Notepad++ 中 <kbd>Ctrl+P</kbd> 是列印。若在 <b>偏好設定 &gt; 標題列 &gt; 命令選擇區 &gt; 停用</b> 中關閉命令選擇區，這裡也一樣。也可在<a href="/docs/customize/keyboard-shortcuts/">快速鍵對映表</a>中為列印指定其他按鍵。</p>

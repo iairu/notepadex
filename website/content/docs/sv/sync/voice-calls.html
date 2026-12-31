@@ -1,0 +1,49 @@
+<!--
+title: Röstsamtal
+seo: Röstsamtal medan ni redigerar tillsammans
+description: Prata med dem du redigerar med i NotepadEX. Så startar, går med i och lämnar du ett röstsamtal, stänger av ljud och väljer mikrofon och högtalare.
+-->
+<p>Du kan prata med dem du <a href="/docs/sync/collaboration/">redigerar tillsammans</a> med, utan något annat program eller konto. Ett samtal hör till en session eller en <a href="/docs/sync/collaboration/#channels">kanal</a>, och alla i den kan gå med. Samtalen har bara ljud, ingen bild. Du kan <a href="/docs/sync/collaboration/#screen">visa din skärm</a> vid sidan av ett samtal. Webbappen har också samtal: webbläsaren frågar om den får använda mikrofonen.</p>
+<figure><img src="/docs-img/voice-call.webp" alt="Fönstret Channels med Bob i samtalet och knapparna Mute, Sound Off och Leave Call bredvid Voice call"><figcaption>Ett samtal i en kanal. Den gröna punkten är fylld medan någon talar.</figcaption></figure>
+
+<h2 id="start">Starta ett samtal</h2>
+<ol class="steps" data-howto="Starta ett röstsamtal i NotepadEX">
+<li><a href="/docs/sync/collaboration/">Dela ett dokument eller gå med i en session</a> under <b>Arkiv &gt; Samarbeta</b>, eller gå in i en <a href="/docs/sync/collaboration/#channels">kanal</a>.</li>
+<li>Tryck på <b>Starta samtal</b> i fönstret Collaborate eller Channels, eller välj <b>Arkiv &gt; Samarbeta &gt; Anslut till eller lämna röstsamtal</b>.</li>
+</ol>
+<p>De andra får en avisering om att du har startat ett samtal. Ingen läggs in i det: de går med när de vill.</p>
+<p>Om menyalternativet är nedtonat är du inte med i någon session eller kanal än.</p>
+
+<h2 id="join">Gå med och lämna</h2>
+<p>När ett samtal pågår heter knappen <b>Anslut till samtal</b> och bredvid står hur många som är med. <b>Lämna samtal</b> tar dig ur det, och du stannar kvar i sessionen eller kanalen. Lämnar du den avslutas samtalet för dig också.</p>
+<p>Ett ljud talar om när någon kommer eller går. Medan du är i ett samtal visar statusfältet <b>☎</b>; klicka där för att öppna fönstret med knapparna. Du kan vara i ett samtal åt gången.</p>
+
+<h2 id="mute">Stäng av ljudet för dig själv eller andra</h2>
+<table>
+<thead><tr><th>Knapp</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><b>Mikrofon av</b></td><td>Stänger av din mikrofon. Du hör fortfarande de andra. <b>Arkiv &gt; Samarbeta &gt; Stäng av eller slå på mikrofonen</b> gör detsamma.</td></tr>
+<tr><td><b>Ljud av</b></td><td>Du hör ingen, och din mikrofon är också avstängd.</td></tr>
+<tr><td><b>Tysta</b></td><td>Du hör inte just den här personen, men de andra gör det fortfarande. Den finns bredvid varje person i samtalet, bara i fönstret Channels.</td></tr>
+</tbody>
+</table>
+<p>De andra ser bredvid ditt namn när din mikrofon eller ditt ljud är avstängt.</p>
+
+<h2 id="devices">Välj mikrofon och högtalare</h2>
+<p>Medan du är i ett samtal öppnar du <b>Mikrofon och högtalare</b> under knapparna. NotepadEX använder de enheter systemet har valt tills du väljer andra, och kommer ihåg ditt val.</p>
+<p>Ditt eko och jämnt brus omkring dig tas bort innan något skickas, och tysta röster görs starkare.</p>
+
+<h2 id="privacy">Vem kan höra ett samtal</h2>
+<ul>
+<li>Rösterna krypteras och går samma väg som ändringarna. Ett <a href="/docs/sync/collaboration/#who-can-connect">relä</a> skickar dem vidare men kan inte lyssna.</li>
+<li>Datorn hos den som delar, eller har kanalen öppen, skickar rösterna vidare till de andra.</li>
+<li>NotepadEX spelar inte in samtal.</li>
+</ul>
+
+<h2 id="problems">När något inte fungerar</h2>
+<ul>
+<li><b>Någon kan inte gå med:</b> de behöver version 0.6.8 eller senare av skrivbordsprogrammet, eller den senaste webbappen.</li>
+<li><b>En röd rad om mikrofonen eller högtalarna:</b> enheten har kopplats ur eller kan inte användas. NotepadEX provar den igen med några sekunders mellanrum. I webbappen trycker du på <b>Mikrofon av</b> två gånger för att försöka igen. Välj en annan under <b>Mikrofon och högtalare</b> och kontrollera att systemet låter NotepadEX använda mikrofonen.</li>
+<li><b>Inget ljud i Linux:</b> samtalen behöver ljudsystemets verktyg. Installera paketet <code>pulseaudio-utils</code>, <code>pipewire-bin</code> eller <code>alsa-utils</code>.</li>
+<li><b>En långsam anslutning:</b> varje person som talar tar omkring 5 KB per sekund, och tystnad tar nästan ingenting.</li>
+</ul>

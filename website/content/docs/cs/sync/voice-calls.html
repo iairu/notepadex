@@ -1,0 +1,49 @@
+<!--
+title: Hlasové hovory
+seo: Hlasové hovory při společných úpravách
+description: Mluvte s lidmi, se kterými upravujete v NotepadEX. Jak zahájit, připojit se a opustit hlasový hovor, ztlumit ho a vybrat mikrofon a reproduktory.
+-->
+<p>S lidmi, se kterými <a href="/docs/sync/collaboration/">upravujete společně</a>, můžete mluvit bez dalšího programu či účtu. Hovor patří k relaci nebo ke <a href="/docs/sync/collaboration/#channels">kanálu</a> a může se k němu připojit každý, kdo tam je. Hovory jsou jen zvukové, bez videa. Vedle hovoru můžete <a href="/docs/sync/collaboration/#screen">ukazovat obrazovku</a>. Hovory má i webová aplikace: váš prohlížeč se zeptá, zda smí používat mikrofon.</p>
+<figure><img src="/docs-img/voice-call.webp" alt="Okno Channels s Bobem v hovoru a tlačítky Mute, Sound Off a Leave Call vedle Voice call"><figcaption>Hovor v kanálu. Zelená tečka je vyplněná, když někdo mluví.</figcaption></figure>
+
+<h2 id="start">Zahájení hovoru</h2>
+<ol class="steps" data-howto="Zahájení hlasového hovoru v NotepadEX">
+<li><a href="/docs/sync/collaboration/">Nasdílejte dokument nebo se připojte k relaci</a> pod <b>Soubor &gt; Spolupráce</b>, nebo vstupte do <a href="/docs/sync/collaboration/#channels">kanálu</a>.</li>
+<li>Stiskněte <b>Zahájit hovor</b> v okně Collaborate nebo Channels, nebo zvolte <b>Soubor &gt; Spolupráce &gt; Připojit se k hlasovému hovoru nebo jej opustit</b>.</li>
+</ol>
+<p>Ostatní dostanou oznámení, že jste zahájili hovor. Nikdo do něj není zařazen: připojí se, kdy chtějí.</p>
+<p>Pokud je položka menu šedá, nejste zatím v žádné relaci ani kanálu.</p>
+
+<h2 id="join">Připojení a odchod</h2>
+<p>Když hovor probíhá, tlačítko se jmenuje <b>Připojit se k hovoru</b> a vedle něj je, kolik lidí v hovoru je. <b>Opustit hovor</b> vás z něj odpojí a v relaci nebo kanálu zůstanete. Jejich opuštěním pro vás skončí i hovor.</p>
+<p>Zvuk vás upozorní, když někdo přijde nebo odejde. Dokud jste v hovoru, stavový řádek ukazuje <b>☎</b>; kliknutím tam otevřete okno s tlačítky. V jednu chvíli můžete být v jednom hovoru.</p>
+
+<h2 id="mute">Ztlumení sebe nebo ostatních</h2>
+<table>
+<thead><tr><th>Tlačítko</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td><b>Ztlumit</b></td><td>Vypne váš mikrofon. Ostatní stále slyšíte. <b>Soubor &gt; Spolupráce &gt; Ztlumit nebo zapnout mikrofon</b> dělá totéž.</td></tr>
+<tr><td><b>Vypnout zvuk</b></td><td>Neslyšíte nikoho a váš mikrofon je také vypnutý.</td></tr>
+<tr><td><b>Umlčet</b></td><td>Tohoto jednoho člověka neslyšíte, ostatní ho ale slyší dál. Je to u každého člověka v hovoru, jen v okně Channels.</td></tr>
+</tbody>
+</table>
+<p>Ostatní vidí vedle vašeho jména, když jste ztlumeni nebo máte vypnutý zvuk.</p>
+
+<h2 id="devices">Výběr mikrofonu a reproduktorů</h2>
+<p>Během hovoru otevřete <b>Mikrofon a reproduktory</b> pod tlačítky. NotepadEX používá zařízení vybraná systémem, dokud nezvolíte jiná, a vaši volbu si pamatuje.</p>
+<p>Vaše ozvěna a stálý hluk kolem vás se před odesláním odstraní a tiché hlasy se zesílí.</p>
+
+<h2 id="privacy">Kdo může hovor slyšet</h2>
+<ul>
+<li>Hlasy jsou šifrované a jdou stejnou cestou jako úpravy. <a href="/docs/sync/collaboration/#who-can-connect">Relay</a> je předává dál, ale nemůže poslouchat.</li>
+<li>Počítač toho, kdo sdílí nebo má kanál otevřený, předává hlasy ostatním.</li>
+<li>NotepadEX hovory nenahrává.</li>
+</ul>
+
+<h2 id="problems">Když něco nefunguje</h2>
+<ul>
+<li><b>Někdo se nemůže připojit:</b> potřebuje desktopový program verze 0.6.8 nebo novější, nebo nejnovější webovou aplikaci.</li>
+<li><b>Červený řádek o mikrofonu nebo reproduktorech:</b> zařízení bylo odpojeno nebo ho nelze použít. NotepadEX to zkouší znovu každých pár sekund. Ve webové aplikaci to zkuste znovu dvojím stisknutím <b>Ztlumit</b>. Vyberte jiné pod <b>Mikrofon a reproduktory</b> a zkontrolujte, že váš systém dovoluje NotepadEX používat mikrofon.</li>
+<li><b>Žádný zvuk v Linuxu:</b> hovory potřebují nástroje vašeho zvukového systému. Nainstalujte balíček <code>pulseaudio-utils</code>, <code>pipewire-bin</code> nebo <code>alsa-utils</code>.</li>
+<li><b>Pomalé připojení:</b> každý, kdo mluví, spotřebuje asi 5 KB za sekundu a ticho téměř nic.</li>
+</ul>

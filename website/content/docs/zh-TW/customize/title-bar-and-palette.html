@@ -7,7 +7,7 @@ description: 使用命令選擇區（Ctrl+Shift+P）執行任何命令、開啟�
 <figure><img src="/docs-img/title-bar.webp" alt="NotepadEX 的標題列，左側是標誌，中間是顯示檔案名稱的搜尋方塊，右側是視窗按鈕"><figcaption>NotepadEX 的標題列。</figcaption></figure>
 
 <h2 id="palette">命令選擇區</h2>
-<p>按 <kbd>Ctrl+Shift+P</kbd>（Mac 上為 <kbd>Cmd+Shift+P</kbd>），或按一下標題列中的搜尋方塊。你輸入的第一個字元決定命令選擇區要做什麼：</p>
+<p>按 <kbd data-fixed="">Ctrl+Shift+P</kbd>（Mac 上為 <kbd>Cmd+Shift+P</kbd>），或按一下標題列中的搜尋框。你輸入的第一個字元決定命令選擇區的功能：</p>
 <table>
 <thead><tr><th>輸入</th><th>用途</th></tr></thead>
 <tbody>
@@ -21,7 +21,8 @@ description: 使用命令選擇區（Ctrl+Shift+P）執行任何命令、開啟�
 <tr><td><code>?</code></td><td>列出這些模式</td></tr>
 </tbody>
 </table>
-<p><kbd>Ctrl+Shift+P</kbd> 開啟時已經輸入了 <code>&gt;</code>。命令會連同其選單路徑一起列出，所以輸入 <code>&gt;view wrap</code> 就能找到 <b>View: Word wrap</b>。</p>
+<p><kbd>Ctrl+Shift+P</kbd> 開啟時已經輸入了 <code>&gt;</code>。命令會連同其選單路徑一起列出，所以輸入 <code>&gt;view wrap</code> 就能找到 <b>檢視: 自動換行</b>。</p>
+<p>命令選擇區的每個清單排序方式相同：與輸入內容的相符程度最重要，其次是你之前用過的（最近和最常用的優先），再其次是重要程度。<b>檔案: 儲存</b> 之類的常用命令排在罕用命令之前，設定和內容功能表項目排最後。未輸入任何內容時，<code>&gt;</code> 列出你最近使用的命令，接著是常用命令。NotepadEX 在各次啟動之間記住它們，但網頁版只記到頁面關閉為止。</p>
 <figure><img src="/docs-img/system-title-bar.webp" alt="輸入了 syn 的命令選擇區，列出 Syntax Highlighting: Toggle、View: Synchronize Vertical Scrolling 和其他相符的命令"><figcaption>符合 <code>syn</code> 的命令。</figcaption></figure>
 <figure><img src="/docs-img/help-about-palette.webp" alt="輸入了 help: about 的命令選擇區，列出 About NotepadEX、About Notepad++ 和 About Zed"><figcaption>每一個選單項目都在這裡，連「關於」對話方塊也不例外。</figcaption></figure>
 <p>設定會以 <b>Preferences: 頁面: 設定</b> 的形式列出；選擇其中一項，就會開啟偏好設定並跳到該控制項。請參閱<a href="/docs/customize/preferences/#find">尋找設定</a>。</p>
@@ -29,7 +30,8 @@ description: 使用命令選擇區（Ctrl+Shift+P）執行任何命令、開啟�
 <h2 id="title-bar-page">偏好設定 &gt; Title Bar</h2>
 <figure><img src="/docs-img/prefs-title-bar.webp" alt="偏好設定的 Title Bar 頁面，包含 Use the system's title bar，以及 Command Palette 下的 Disable"><figcaption>偏好設定 &gt; Title Bar。</figcaption></figure>
 <ul>
-<li><b>Use the system's title bar</b>：改由 Windows、macOS 或你的 Linux 桌面環境繪製標題、外框和按鈕，而不是由 NotepadEX 繪製。此時命令選擇區仍然可以用 <kbd>Ctrl+Shift+P</kbd> 開啟。</li>
+<li><b>使用系統的標題列</b>：改由 Windows、macOS 或你的 Linux 桌面環境繪製標題、外框和按鈕，而不是由 NotepadEX 繪製。此時命令選擇區仍然可以用 <kbd>Ctrl+Shift+P</kbd> 開啟。</li>
 <li><b>Command Palette: Disable</b>：<kbd>Ctrl+Shift+P</kbd> 和標題列的搜尋方塊不再開啟命令選擇區，<kbd>Ctrl+Shift+P</kbd> 會恢復成 Notepad++ 的 <b>巨集 &gt; 播放巨集</b>。「跳至符號」和斜線命令仍會保留各自的清單，所有命令也都仍在選單中。</li>
+<li><b>Command Palette: Move to an icon in the title bar</b>：視窗按鈕左側的放大鏡取代搜尋框開啟命令選擇區，標題列中央只顯示標題。</li>
 </ul>
-<p>拖曳 NotepadEX 的標題列可以移動視窗，按兩下則可最大化；拖曳視窗的邊緣和角落可以調整大小。在網頁版中，瀏覽器的頁籤和網址列取代了標題列，命令選擇區的運作方式則完全相同。</p>
+<p>拖曳 NotepadEX 的標題列可移動視窗，按兩下可最大化；視窗邊緣和角落可調整大小。在 Mac 上，標題列左側是系統自己的視窗按鈕，搜尋框旁是標誌，按兩下的行為依系統設定。在網頁版中，瀏覽器的頁籤和網址列取代標題列，命令選擇區運作相同。</p>

@@ -3,16 +3,26 @@ title: Markdown 預覽
 seo: 在 NotepadEX 中即時預覽 Markdown
 description: 在 NotepadEX 中開啟 檢視 > Markdown Preview，邊打字邊在編輯器旁看到轉譯後的 Markdown，包括表格、程式碼，以及可以勾選的待辦清單。
 -->
-<p><b>檢視 &gt; Markdown Preview</b> 會在旁邊的面板中顯示你正在編輯的 Markdown 文件轉譯後的樣子，並隨著你輸入即時更新，就像 Zed 和 VS Code 一樣。</p>
+<p><b>檢視 &gt; Markdown 預覽</b> 會在旁邊的面板中顯示你正在編輯的 Markdown 文件轉譯後的樣子，並隨著你輸入即時更新，就像 Zed 和 VS Code 一樣。</p>
 <figure><img src="/docs-img/markdown-preview.webp" alt="編輯器中一份含有待辦清單和表格的 Markdown 文件，右側面板顯示其轉譯後的預覽"><figcaption>Markdown 文件及其即時預覽。</figcaption></figure>
 
 <h2>顯示預覽</h2>
 <ol class="steps" data-howto="在 NotepadEX 中預覽 Markdown 文件">
 <li>開啟 Markdown 檔案（<code>.md</code>）。</li>
-<li>選擇 <b>檢視 &gt; Markdown Preview</b>，或從<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>（<kbd>Ctrl+Shift+P</kbd>）執行 <b>View: Markdown Preview</b>。</li>
+<li>選擇 <b>檢視 &gt; Markdown 預覽</b>，或從<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>（<kbd>Ctrl+Shift+P</kbd>）執行 <b>檢視: Markdown 預覽</b>。</li>
 <li>預覽會跟隨目前使用中的 Markdown 文件。再次選擇該命令即可關閉預覽。</li>
 </ol>
-<p>預覽會轉譯標題、清單、表格、待辦清單、程式碼區塊、引文和連結。檔案會依副檔名被視為 Markdown，或者你也可以把它的程式語言設為 Markdown。</p>
+<p>預覽會呈現標題、清單、表格、工作清單、程式碼區塊、引文和連結。也會顯示<a href="/docs/notes/live-markdown/">即時 Markdown 編輯</a>所做的效果：以各自顏色呈現的提示框（例如 <code>&gt; [!warning] Title</code>）、<code>==highlighted==</code> 文字、<code>&lt;u&gt;</code>、<code>&lt;sup&gt;</code>、<code>&lt;sub&gt;</code> 和 <code>&lt;kbd&gt;</code>、<code>#tags</code>，以及按一下即開啟筆記的 <code>[[note links]]</code>。檔案依副檔名判定為 Markdown，或由你將它的程式語言設為 Markdown。</p>
+
+<h2 id="web-pictures">來自網路與網路伺服器的圖片</h2>
+<p>網路上的圖片會讓它所在的網站知道你開啟了文件。網路伺服器（<code>\\server\share</code>）上的圖片可能使 Windows 把你的登入資訊傳給該伺服器。因此兩者都不會自行載入，而是由視窗底部的提示列列出網站和伺服器：</p>
+<ul>
+<li><b>顯示</b> 載入這些網站的網路圖片，直到你關閉 NotepadEX。</li>
+<li><b>一律顯示</b> 從此以後載入所有網路圖片。要改回來，請在 <b>偏好設定 &gt; 雲端與連結</b> 中關閉 <b>不詢問即顯示網路圖片</b>。</li>
+<li>網路伺服器的 <b>顯示...</b> 會先以<a href="/docs/files/sessions-and-backup/#network-paths">網路路徑警告</a>詢問你。</li>
+<li><b>暫時不要</b> 隱藏這些網站或伺服器的提示列，直到你關閉 NotepadEX。</li>
+</ul>
+<p>電腦上檔案中的圖片照常顯示，來自你開啟文件所在伺服器的圖片也一樣。<a href="/docs/notes/live-markdown/">即時 Markdown 編輯</a>、筆記中的錄音、畫布、圖表、拉取要求與議題以及 AI 回答也依此處理。匯出時會略去未獲准的內容並列出它們。</p>
 
 <h2>在預覽中勾選待辦清單</h2>
 <p>待辦清單（<code>- [ ] item</code>）的核取方塊可以直接在預覽中勾選，文件也會跟著改變：文字中的 <code>[ ]</code> 會變成 <code>[x]</code>，而且可以一步復原。</p>

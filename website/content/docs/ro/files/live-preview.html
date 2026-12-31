@@ -1,0 +1,45 @@
+<!--
+title: Previzualizare live pentru pagini web
+nav: Previzualizare live pentru pagini web
+seo: Previzualizare live HTML în browser
+description: Vezi o pagină HTML în browser actualizându-se pe măsură ce scrii în NotepadEX, cu CSS și JavaScript, înainte să salvezi. Poți și pe telefon.
+-->
+<p><b>Afișare &gt; Previzualizare live în browser</b> deschide în browser pagina HTML pe care o editezi și o actualizează pe măsură ce scrii, înainte să salvezi. Apar și modificările foilor de stil, scripturilor și imaginilor, chiar când le face alt program.</p>
+
+<h2 id="start">Afișează o pagină</h2>
+<ol class="steps" data-howto="Previzualizează live o pagină HTML în browser">
+<li>Deschide un fișier HTML salvat (<code>.html</code> sau <code>.htm</code>).</li>
+<li>Alege <b>Afișare &gt; Previzualizare live în browser</b> sau rulează-o din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> (<kbd>Ctrl+Shift+P</kbd>). Pagina se deschide în browserul implicit.</li>
+<li>Editează pagina, o foaie de stil sau un script folosit de ea și urmărește browserul.</li>
+</ol>
+<p>O fereastră mică are adresa, un link de copiat pentru alt browser și <b>Oprește previzualizarea</b>. Previzualizarea continuă când închizi fereastra, până o oprești sau închizi NotepadEX.</p>
+<p>Cum se actualizează pagina depinde de ce modifici:</p>
+<ul>
+<li><b>Foile de stil</b> se înlocuiesc imediat. Pagina își păstrează locul și ce ai tastat în ea.</li>
+<li><b>Paginile fără scripturi</b> se schimbă și ele pe loc.</li>
+<li><b>Scripturile, imaginile și paginile cu scripturi</b> reîncarcă pagina după o scurtă pauză din tastat.</li>
+</ul>
+<p><b>Afișare &gt; Afișează fișierul curent în</b> funcționează ca în Notepad++: deschide fișierul salvat, fără actualizări. Dacă NotepadEX nu găsește Chrome, alege programul în <b>Setări &gt; Preferințe &gt; Integrări</b>.</p>
+
+<h2 id="folder">Fișiere dintr-un folder de deasupra</h2>
+<p>Browserul primește fișierele din folderul paginii și din folderele din el. Când o pagină folosește ceva dintr-un folder de deasupra, cum ar fi <code>../style.css</code>, fereastra îl listează la <b>Not in this folder</b>. Clic pe <b>...</b> lângă <b>Folder</b> și alege folderul care are tot.</p>
+
+<h2 id="phone">Deschide-o pe telefon</h2>
+<ol>
+<li>Conectează telefonul la aceeași rețea ca și calculatorul.</li>
+<li>În fereastra previzualizării, activează <b>Permite telefoanelor și altor dispozitive din rețeaua mea să o deschidă</b>.</li>
+<li>Scanează codul cu camera telefonului. Dacă Windows întreabă despre firewall, permite NotepadEX în rețelele private.</li>
+</ol>
+<p>Dacă telefonul nu găsește nimic și fereastra oferă mai multe adrese, alege alta. Unele rețele pentru oaspeți țin dispozitivele separate; acolo nu funcționează.</p>
+<p>Este dezactivată la început și din nou cu fiecare previzualizare nouă. Cât e activată, oricine are linkul poate deschide fișierele din folder. Conexiunea nu e criptată, deci folosește-o în rețele în care ai încredere.</p>
+
+<h2 id="safety">Ce pot accesa alții</h2>
+<ul>
+<li>Doar browserele de pe acest calculator se pot conecta, dacă nu lași alte dispozitive.</li>
+<li>Pagina se deschide doar cu linkul de la NotepadEX. Alte programe, alți utilizatori ai calculatorului și alte site-uri sunt refuzate.</li>
+<li>Fișierele ascunse, precum <code>.env</code> și <code>.git</code>, nu sunt trimise niciodată, nici fișierele din afara folderului sau liste de fișiere.</li>
+<li>Scripturile paginii pot citi alte fișiere din folder dacă le știu numele. Previzualizează doar pagini în care ai încredere și nu dintr-un folder plin de fișiere private, precum Downloads.</li>
+</ul>
+
+<h2 id="limits">Ce nu face</h2>
+<p>Previzualizarea arată fișiere. Nu rulează PHP sau alte programe de server, iar formularele care trimit ceva nu primesc răspuns. Paginile de pe un server deschis prin SFTP și fișierele protejate cu parolă nu pot fi previzualizate. Aplicația web nu are previzualizare live, pentru că o pagină din browser nu poate fi server.</p>

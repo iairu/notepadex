@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json und Einstellungen je Sprache
+description: Alles in NotepadEX als Text einstellen, dazu Tabbreite, Umbruch und Formatierung je Sprache oder Projekt, mit einer settings.json im Format von Zed.
+-->
+<p><b>Einstellungen &gt; Optionen</b> enthält die Einstellungen von Notepad++. Zusätzlich liest NotepadEX eine <code>settings.json</code> im Format von Zed. Sie kann alles einstellen, was die Optionen und das Menü Ansicht können, außerdem Einstellungen, für die dort kein Platz ist, und Einstellungen nur für eine Sprache.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="Eine neue settings.json: Kommentare, die erklären, wofür die Datei da ist, und Einstellungen zum Einschalten, für alle Dateien und für einzelne Sprachen"><figcaption>Die settings.json, die NotepadEX für Sie anlegt, listet Einstellungen zum Einschalten auf.</figcaption></figure>
+<p>Öffnen Sie sie mit <b>settings.json bearbeiten...</b> unten im Fenster Optionen. Beim ersten Mal wird sie aus einer Vorlage mit Kommentaren erstellt. Ein Projekt kann eine eigene <code>.zed/settings.json</code> in seinem Stammordner haben.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Änderungen gelten, sobald die Datei gespeichert ist. Hat sie einen Fehler, sagt die Statusleiste, wo, und der vorige Stand bleibt, bis sie ohne Fehler gespeichert ist. Kommentare und abschließende Kommas sind erlaubt.</p>
+
+<h2>Tasten</h2>
+<table>
+<thead><tr><th>Taste</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Tabbreite und Einzugsgröße, 1 bis 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> rückt mit Tabs ein, <code>false</code> mit Leerzeichen</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> lässt <kbd>Backspace</kbd> im Einzug eine ganze Ebene entfernen</td></tr>
+<tr><td><code>auto_indent</code></td><td>Schaltet den automatischen Einzug ein oder aus</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> oder <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>Die Spalte, bei der Zeilen umbrechen, ohne Angabe 80</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> zeigt Leerzeichen und Tabs, <code>"none"</code> blendet sie aus</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Entfernt beim Speichern Leerraum am Zeilenende</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Beendet die Datei beim Speichern mit einem Zeilenumbruch</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> fügt keine schließenden Klammern und Anführungszeichen mehr ein</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> unterstreicht keine fehlerhafte Syntax mehr</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> markiert keine unsichtbaren, umkehrenden und verwechselbaren Zeichen mehr</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> blendet die Zeilennummern aus</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Siehe <a href="/docs/code/formatting/">Formatieren</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Siehe <a href="/docs/customize/fonts/">Schriftarten</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Die Minuten, nach denen ein unbenutzter Tab <a href="/docs/files/windows-and-tabs/#sleeping-tabs">schlafen geht</a> (10; <code>0</code> für nie)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Die Megabyte, die alle geöffneten Tabs zusammen ungefähr belegen dürfen, bevor die nicht sichtbaren früher <a href="/docs/files/windows-and-tabs/#sleeping-tabs">schlafen gehen</a> (256; <code>0</code> für keine Grenze)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> schaltet die Marken bei Befehlen oder die Wiederherstellung der Terminals der letzten Sitzung aus</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> beendet die Shells mit NotepadEX, statt sie <a href="/docs/code/terminal/#programs-that-keep-running">weiterlaufen</a> zu lassen, während es aktualisiert oder neu gestartet wird</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> fügt ins Terminal ein, ohne <a href="/docs/code/terminal/#paste">vorher zu fragen</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Alle Einstellungen</h2>
+<p>Ihre eigene <code>settings.json</code> hat einen Abschnitt für jede Seite der Optionen, für das Menü Ansicht und für Fenster wie Rechtschreibprüfung, Agenten-Fenster und HEX-Editor:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Klicken Sie unten im Fenster Optionen auf <b>Alle Einstellungen</b>, um alle in einem neuen Tab aufzulisten, mit Beschreibung, möglichen Werten und aktuellem Wert. Kopieren Sie, was Sie möchten, in Ihre <code>settings.json</code>.</p>
+<ul>
+<li>Was in der Datei steht, hat Vorrang vor den Optionen. Ändern Sie eine solche Einstellung in den Optionen oder in einem Menü, schreibt NotepadEX den neuen Wert in die Datei und lässt Ihre Kommentare, wie sie sind.</li>
+<li>Nehmen Sie eine Einstellung aus der Datei heraus, gilt wieder der vorherige Wert.</li>
+<li>Die <code>.zed/settings.json</code> eines Projekts kann diese nicht setzen, ein geöffneter Ordner kann also das Programm nicht ändern.</li>
+<li>Passwörter, Tokens und API-Schlüssel stehen nie in der Datei.</li>
+<li>Die Web-App liest <code>settings.json</code> nicht.</li>
+</ul>
+
+<h2>Welche Einstellung gewinnt</h2>
+<p>Von der schwächsten zur stärksten:</p>
+<ol>
+<li>Optionen</li>
+<li>Ihre <code>settings.json</code></li>
+<li>Die <code>.zed/settings.json</code> des Projekts</li>
+<li>Der Block für die Sprache des Dokuments in Ihrer Datei</li>
+<li>Der Block für die Sprache in der Datei des Projekts</li>
+<li>Die <code>.editorconfig</code> der Datei</li>
+</ol>
+<p>Ein Sprachblock wird über den Namen der Sprache im Menü Sprache oder in Zed gefunden, etwa <code>"C++"</code> oder <code>"Shell Script"</code>.</p>

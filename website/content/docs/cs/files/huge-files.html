@@ -1,0 +1,25 @@
+<!--
+title: Obrovské soubory
+seo: Otevírání souborů o mnoha gigabajtech
+description: Otevírejte v NotepadEX mnohagigabajtové logy a výpisy hned, hledejte, upravujte a ukládejte je bez načítání do paměti.
+-->
+<p>Soubor od 512 MB se otevře hned a zůstane na disku. NotepadEX čte jen řádky na obrazovce a v paměti drží jen vaše změny. Lišta nad textem říká <b>Huge file</b>.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="Soubor CSV se třemi miliony řádků s lištou Huge file nad ním, která má pole pro přechod na řádek a tlačítka Find a Open in Editor"><figcaption>Obrovský soubor s lištou nad textem.</figcaption></figure>
+
+<h2>Co funguje</h2>
+<ul>
+<li>Posouvání kamkoli, čísla řádků, zalamování slov, zvýrazňování, sbalování po jednom bloku a <a href="/docs/files/monitoring/">sledování</a>.</li>
+<li><b>Najít</b> (<kbd>Ctrl+F</kbd>) s rozlišením velikosti písmen, celými slovy a regulárními výrazy a počtem shod.</li>
+<li><b>Nahradit</b> (<kbd>Ctrl+H</kbd>) a Nahradit vše, psaní, vyjmutí, kopírování, vložení, zpět a znovu.</li>
+<li><b>Přejít na</b> řádek, <code>+n</code> nebo <code>-n</code> řádků odsud, nebo místo jako <code>50%</code>.</li>
+<li>Nahrávání a přehrávání maker.</li>
+</ul>
+<p>Hledání, Nahradit vše a ukládání běží na pozadí a lze je zrušit. Uložení zapisuje nový soubor, takže disk pro něj potřebuje místo.</p>
+
+<h2 id="after-a-crash">Po pádu</h2>
+<p>NotepadEX zaznamenává každou neuloženou změnu hned při jejím provedení, šifrovanou jako ostatní <a href="/docs/files/sessions-and-backup/#encryption">neuložený text</a>. Po pádu nebo výpadku proudu vám příští spuštění vrátí změny, stále neuložené, a můžete je vracet zpět.</p>
+<p>Změny sedí jen na soubor, ve kterém vznikly. Pokud soubor před příštím spuštěním změnil jiný program, NotepadEX vám to řekne a otevře text, který jste vložili, jako nový dokument. Text přidaný na konec souboru neuškodí.</p>
+<p>Zavření NotepadEX se i tak zeptá, zda obrovský soubor uložit.</p>
+
+<h2>Načtení celého souboru</h2>
+<p>To, co potřebuje celý text, například Fold All a pluginy, vyžaduje <b>Otevřít v editoru</b>. Načte soubor do 2 GB do paměti se všemi funkcemi. Příkaz <b>Obrovský soubor: Otevřít podle potřeby / v editoru</b> v paletě příkazů přepíná oběma směry, i u menších souborů.</p>

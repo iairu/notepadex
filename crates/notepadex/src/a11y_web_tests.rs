@@ -81,6 +81,15 @@ impl Page {
     }
 
     fn show(&mut self, doc: &Document, headings: Option<&Headings>) {
+        self.show_marked(doc, headings, None);
+    }
+
+    fn show_marked(
+        &mut self,
+        doc: &Document,
+        headings: Option<&Headings>,
+        marks: Option<&crate::line_notes::Marks>,
+    ) {
         self.frame(|ui| {
             let rect = Rect::from_min_size(Pos2::ZERO, vec2(400.0, 320.0));
             let id = Id::unique("a11y-web");
@@ -94,6 +103,7 @@ impl Page {
                 col_w: 8.0,
                 tab: 4,
                 advances: None,
+                marks,
             };
             let lines = (0, 20.min(doc.len_lines()));
             crate::a11y::editor(ui, &resp, doc, lines, &place, headings, false);
@@ -284,4 +294,85 @@ fn a_partial_update_leaves_the_rest() {
     let mut gone = mirror.update(&update(vec![(1, node(&[], ""))])).gone;
     gone.sort();
     assert_eq!(gone, [NodeId(3), NodeId(4)]);
+}
+
+#[test]
+fn a_table_is_rows_of_cells_and_says_the_one_with_the_keyboard() {
+    let mut page = Page::new();
+    let grid = Id::unique("web-grid");
+    let id = |k: &str| Id::unique(("web-grid", k.to_string())).accesskit_id();
+    let mut draw = |at: usize| {
+        page.frame(|ui| {
+            ui.interact(Rect::EVERYTHING, grid, Sense::click());
+            let mut row = Node::new(Role::Row);
+            let mut nodes = Vec::new();
+            for (c, name) in ["Tea", "3.20"].into_iter().enumerate() {
+                let mut cell = Node::new(Role::GridCell);
+                cell.set_label(name);
+                cell.set_description(["Name, A2", "Price, B2"][c]);
+                cell.set_column_index(c);
+                cell.set_selected(c == at);
+                row.push_child(id(name));
+                nodes.push((id(name), cell));
+            }
+            nodes.push((id("row"), row));
+            ui.ctx().accesskit_node_builder(grid, |node| {
+                node.set_role(Role::Grid);
+                node.set_active_descendant(id(["Tea", "3.20"][at]));
+            });
+            ui.memory_mut(|m| m.request_focus(grid));
+            crate::a11y_items::hang(ui.ctx(), grid, vec![id("row")], nodes);
+        });
+        let of = |role: &str| {
+            let all = page.elements.values();
+            all.filter(|e| e["role"] == role).count()
+        };
+        let counts = (of("grid"), of("row"), of("gridcell"));
+        assert_eq!(counts, (1, 1, 2));
+        let cell = &page.elements[&id("3.20").0.to_string()];
+        assert_eq!(
+            (&cell["column"], &cell["selected"]),
+            (&2.into(), &(at == 1).into())
+        );
+        page.said.clone().unwrap_or_default()
+    };
+    draw(0);
+    assert_eq!(draw(1), "3.20, Price, B2");
+    assert_eq!(draw(0), "Tea, Name, A2");
+}
+
+#[test]
+fn a_line_says_what_is_underlined_on_it() {
+    use crate::line_notes::{Mark, Marks, What};
+    let mut page = Page::new();
+    let d = doc("let teh = ;\nfine");
+    let mark = |what, range, text: &str| {
+        let text = text.to_string();
+        Mark { what, range, text }
+    };
+    let spelling = mark(What::Spelling, 4..7, "Misspelt");
+    let error = mark(What::Error, 8..11, "Error: no value");
+    let mut marks = Marks {
+        lines: [(0, vec![error, spelling.clone()])].into(),
+        split: false,
+    };
+    let told = |page: &Page| -> Vec<(Value, Value)> {
+        let mut lines: Vec<&Value> = page.elements.values().collect();
+        lines.retain(|e| e["line"] == true);
+        lines.sort_by_key(|e| e["text"].as_str() == Some("fine"));
+        let told = |e: &&Value| (e["invalid"].clone(), e["description"].clone());
+        lines.iter().map(told).collect()
+    };
+    page.show_marked(&d, None, Some(&marks));
+    assert_eq!(page.lines()[0].1, "let teh = ;");
+    let nothing = (Value::Null, Value::Null);
+    let both = (json!("true"), json!("Error: no value. Misspelt"));
+    assert_eq!(told(&page), [both, nothing.clone()]);
+    marks.lines.insert(0, vec![spelling]);
+    page.show_marked(&d, None, Some(&marks));
+    let one = (json!("spelling"), json!("Misspelt"));
+    assert_eq!(told(&page), [one, nothing.clone()]);
+    page.show(&d, None);
+    assert_eq!(told(&page), [nothing.clone(), nothing]);
+    assert_eq!(page.said, None);
 }

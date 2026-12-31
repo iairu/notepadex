@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json en instellingen per taal
+description: Stel alles in NotepadEX in als tekst, en tabbreedte, terugloop en opmaak per taal of project, met een settings.json-bestand in de vorm van Zed.
+-->
+<p><b>Instellingen &gt; Voorkeuren</b> bevat de instellingen van Notepad++. Daarbovenop leest NotepadEX een <code>settings.json</code> in de vorm van Zed. Die kan alles instellen wat Preferences en het menu View kunnen, instellingen waarvoor daar geen plek is, en instellingen voor alleen één taal.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="Een nieuwe settings.json: commentaar dat zegt waarvoor het bestand is, en instellingen om aan te zetten, voor alle bestanden en voor afzonderlijke talen"><figcaption>De settings.json die NotepadEX voor je aanmaakt, somt instellingen op om aan te zetten.</figcaption></figure>
+<p>Open het met <b>settings.json bewerken...</b> onder in het venster Preferences. De eerste keer wordt het gemaakt van een sjabloon met commentaar. Een project kan een eigen <code>.zed/settings.json</code> in de hoofdmap hebben.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Wijzigingen gelden zodra het bestand is opgeslagen. Staat er een fout in, dan zegt de statusbalk waar, en blijft wat er eerder stond gelden totdat je het zonder fout opslaat. Commentaar en afsluitende komma's zijn toegestaan.</p>
+
+<h2>Toetsen</h2>
+<table>
+<thead><tr><th>Toets</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Tabbreedte en inspringgrootte, 1 tot 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> springt in met tabs, <code>false</code> met spaties</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> laat <kbd>Backspace</kbd> in de inspringing een heel niveau verwijderen</td></tr>
+<tr><td><code>auto_indent</code></td><td>Zet automatisch inspringen aan of uit</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> of <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>De kolom waarop regels teruglopen, 80 zonder deze instelling</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> toont spaties en tabs, <code>"none"</code> verbergt ze</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Knipt bij het opslaan de einden van regels bij</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Sluit het bestand bij het opslaan af met een regeleinde</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> stopt het invoegen van sluithaakjes en aanhalingstekens</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> stopt het onderstrepen van onjuiste syntaxis</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> stopt het markeren van onzichtbare, omgekeerde en gelijkende tekens</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> verbergt de regelnummers</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Zie <a href="/docs/code/formatting/">Opmaken</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Zie <a href="/docs/customize/fonts/">Lettertypen</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Het aantal minuten waarna een ongebruikt tabblad <a href="/docs/files/windows-and-tabs/#sleeping-tabs">gaat slapen</a> (10; <code>0</code> voor nooit)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Het aantal megabytes dat alle geopende tabbladen samen ongeveer mogen innemen, voordat de niet zichtbare <a href="/docs/files/windows-and-tabs/#sleeping-tabs">eerder gaan slapen</a> (256; <code>0</code> voor geen limiet)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> zet de markeringen bij opdrachten uit, of het terugbrengen van de terminals van de laatste sessie</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> laat de shells met NotepadEX eindigen, in plaats van <a href="/docs/code/terminal/#programs-that-keep-running">door te draaien</a> terwijl het wordt bijgewerkt of opnieuw gestart</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> plakt in de terminal zonder <a href="/docs/code/terminal/#paste">eerst te vragen</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Elke instelling</h2>
+<p>Je eigen <code>settings.json</code> heeft een sectie voor elke pagina van Preferences, voor het menu View, en voor vensters zoals Spell Check, het Agent Panel en de HEX-Editor:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Klik op <b>Alle instellingen</b> onder in het venster Preferences om ze allemaal in een nieuw tabblad te tonen, met wat elk doet, waarop het kan worden ingesteld en de huidige waarde. Kopieer wat je wilt naar je <code>settings.json</code>.</p>
+<ul>
+<li>Wat in het bestand staat, gaat voor op Preferences. Als je zo'n instelling in Preferences of in een menu wijzigt, schrijft NotepadEX de nieuwe waarde in het bestand en laat je commentaar ongemoeid.</li>
+<li>Haal een instelling uit het bestand, en de waarde van daarvoor geldt weer.</li>
+<li>De <code>.zed/settings.json</code> van een project kan deze niet instellen, dus een map die je opent, kan het programma niet veranderen.</li>
+<li>Wachtwoorden, tokens en API-sleutels staan nooit in het bestand.</li>
+<li>De web-app leest <code>settings.json</code> niet.</li>
+</ul>
+
+<h2>Welke instelling wint</h2>
+<p>Van zwakst naar sterkst:</p>
+<ol>
+<li>Voorkeuren</li>
+<li>Je <code>settings.json</code></li>
+<li>De <code>.zed/settings.json</code> van het project</li>
+<li>Het blok voor de taal van het document in jouw bestand</li>
+<li>Het blok voor de taal in het bestand van het project</li>
+<li>De <code>.editorconfig</code> van het bestand</li>
+</ol>
+<p>Een taalblok wordt gevonden via de naam van de taal in het menu Language of in Zed, zoals <code>"C++"</code> of <code>"Shell Script"</code>.</p>

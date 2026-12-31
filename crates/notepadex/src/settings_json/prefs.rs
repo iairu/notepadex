@@ -336,6 +336,15 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 ]),
             ),
             (
+                "high_contrast",
+                crate::contrast::RADIOS,
+                Radio(&[
+                    ("system", crate::contrast::RADIOS),
+                    ("on", crate::contrast::ON),
+                    ("off", crate::contrast::OFF),
+                ]),
+            ),
+            (
                 "tone",
                 "IDC_RADIO_DARKMODE_BLACK",
                 Radio(&[
@@ -1052,6 +1061,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 Choice(&["off", "on_startup", "on_exit"]),
             ),
             ("mute_sounds", "IDC_CHECK_MUTE_SOUNDS", Bool),
+            ("say_errors", "IDC_CHECK_SAYERRORS", Bool),
+            ("say_spelling", "IDC_CHECK_SAYSPELLING", Bool),
+            ("say_changes", "IDC_CHECK_SAYCHANGES", Bool),
+            ("say_breakpoints", "IDC_CHECK_SAYBREAKPOINTS", Bool),
+            ("line_sounds", "IDC_CHECK_LINESOUNDS", Bool),
             ("detect_encoding", "IDC_CHECK_DETECTENCODING", Bool),
             ("short_title", "IDC_CHECK_SHORTTITLE", Bool),
             ("confirm_save_all", "IDC_CHECK_SAVEALLCONFIRM", Bool),
@@ -1060,6 +1074,12 @@ const PREFS: &[(&str, &str, &[Row])] = &[
             ("session_extension", "IDC_EDIT_SESSIONFILEEXT", Text),
             ("disable_animations", "IDC_CHECK_NOANIMATIONS", Bool),
             ("disable_smooth_scrolling", "IDC_CHECK_NOSMOOTHSCROLL", Bool),
+            ("follow_system_reduced_motion", crate::motion::FOLLOW, Bool),
+            (
+                "follow_system_text_size",
+                crate::interface_zoom::FOLLOW,
+                Bool,
+            ),
             (
                 "scroll_rows",
                 crate::scrolling::ROWS,
@@ -1298,6 +1318,13 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "pdf_text_cursor",
+        "NotepadEXView/pdfTextCursor",
+        Bool,
+        "The arrow keys move a cursor through the text of a PDF",
+    ),
+    (
+        "view",
         "pdf_paper",
         "NotepadEXView/pdfPaper",
         Choice(&["original", "sepia", "dark"]),
@@ -1508,6 +1535,8 @@ const NOT_HERE: &[&str] = &[
     "NotepadEXView/setupDone",
     // whether a message was shown (crate::frame_rate)
     "NotepadEXView/powerUseTold",
+    // whether the system's text size counted already (crate::interface_zoom)
+    "NotepadEXView/zoomKnowsSystem",
     // what the Print window was set to the last time (crate::print_setup)
     "NotepadEXView/printing",
     // where the window was, not a setting

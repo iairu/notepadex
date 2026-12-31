@@ -1,0 +1,126 @@
+<!--
+title: Lua-Skripte
+seo: NotepadEX mit Lua-Skripten automatisieren
+description: Lua-Skripte, die Dokumente bearbeiten, Menübefehle ausführen und auf Ereignisse reagieren, in der Skriptkonsole testen und auf Kürzel legen.
+-->
+<p>NotepadEX hat die Skriptsprache Lua 5.4 eingebaut, für Änderungen, die für ein <a href="/docs/editing/macros/">Makro</a> oder Suchen und Ersetzen zu viel sind. Ein Skript liest und ändert Dokumente, führt jeden Menübefehl aus, stellt Ihnen Fragen und kann reagieren, wenn eine Datei geöffnet, geändert oder gespeichert wird. Es leistet, was die Plugins PythonScript und LuaScript für Notepad++ tun, unter Windows, macOS und Linux, ohne etwas zu installieren.</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="Ein im Editor geöffnetes Lua-Skript, das Zeilen nach Länge sortiert, über der Skriptkonsole mit Ausgabe, einer getippten Zeile und einem Fehler"><figcaption>Ein Skript und die Skriptkonsole.</figcaption></figure>
+<div class="callout"><p>Skripte brauchen das Desktop-Programm. Sie laufen mit Ihren Rechten und können Ihre Dateien lesen und ändern, wie jedes Programm: Führen Sie nur Skripte aus, denen Sie vertrauen.</p></div>
+
+<h2>Ein Skript schreiben und ausführen</h2>
+<ol class="steps" data-howto="Ein Lua-Skript in NotepadEX schreiben">
+<li>Wählen Sie <b>Plugins &gt; Lua-Skripte &gt; Neues Skript...</b> und geben Sie ihm einen Namen. Es öffnet sich mit einem kleinen Skript, das den markierten Text in Großbuchstaben umwandelt.</li>
+<li>Ändern Sie es und wählen Sie im selben Menü <b>Aktuelles Dokument als Skript ausführen</b>, um es auszuprobieren. Jedes geöffnete Dokument lässt sich so ausführen, gespeichert oder nicht.</li>
+<li>Speichern Sie es. Es steht nun unter <b>Plugins &gt; Lua-Skripte</b> und in der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+</ol>
+<p>Alles, was ein Skript in einem Dokument ändert, ist ein Schritt: <kbd>Ctrl+Z</kbd> nimmt alles zurück. <b>Beispielskripte hinzufügen</b> legt ein paar Skripte zum Lernen ins Menü.</p>
+<p>Skripte sind <code>.lua</code>-Dateien im Ordner <code>scripts</code> des Einstellungsordners; <b>Skriptordner öffnen</b> öffnet ihn. Ein Ordner darin wird zum Untermenü. Dateien in <code>scripts/lib</code> werden nicht aufgelistet: Sie sind Module, die Skripte mit <code>require</code> laden.</p>
+
+<h2>Ein Skript auf ein Kürzel legen</h2>
+<p>Wählen Sie <b>Plugins &gt; Lua-Skripte &gt; Tastenkombination ändern...</b> oder den Reiter <b>Plugin-Befehle</b> von <b>Einstellungen &gt; Tastenkombinationen verwalten</b> und doppelklicken Sie auf das Skript. Mehr unter <a href="/docs/customize/keyboard-shortcuts/">Tastenkürzel</a>.</p>
+
+<h2>Die Skriptkonsole</h2>
+<p><b>Plugins &gt; Lua-Skripte &gt; Skriptkonsole anzeigen</b> zeigt, was Skripte mit <code>print</code> ausgeben, und ihre Fehler: Ein Klick auf einen Fehler führt zu seiner Zeile. Tippen Sie Lua in die Zeile unten und drücken Sie <kbd>Enter</kbd>, um es auszuführen; der Wert eines Ausdrucks wird ausgegeben, und <kbd>Up</kbd> holt die zuvor getippten Zeilen zurück. <b>Stopp</b> beendet ein Skript, das zu lange dauert.</p>
+
+<h2>Ein Makro in ein Skript umwandeln</h2>
+<p><b>Makros &gt; Makro in Skript umwandeln</b> listet das aufgezeichnete und die gespeicherten Makros auf und öffnet das gewählte als Skript. Aus seinen Schritten werden Zeilen wie diese, die Sie beliebig ändern können:</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>Auf Ereignisse reagieren</h2>
+<p>Das Skript <code>startup.lua</code> läuft beim Start von NotepadEX: Wählen Sie <b>Startskript bearbeiten</b>, um es zu erstellen. Dort gehören Funktionen hin, die bei einem Ereignis laufen. Diese entfernt bei jedem Speichern einer Python-Datei die Leerzeichen am Zeilenende:</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>Funktionen bleiben nach dem Ende des Skripts registriert. Erneutes Ausführen ersetzt sie, <b>Ereignishandler und Timer entfernen</b> entfernt alle, und eine, die fehlschlägt, wird entfernt und ihr Fehler in der Konsole angezeigt. Wird NotepadEX mit <code>-noPlugin</code> gestartet, wird <code>startup.lua</code> übersprungen.</p>
+<table>
+<thead><tr><th>Ereignis</th><th>Wann</th><th>Die Funktion erhält</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>Eine Datei wurde geöffnet, ein neues Dokument erstellt</td><td>das Dokument</td></tr>
+<tr><td><code>close</code></td><td>Ein Dokument wurde geschlossen</td><td>seinen Namen</td></tr>
+<tr><td><code>activate</code></td><td>Ein anderer Tab kam nach vorne</td><td>das Dokument</td></tr>
+<tr><td><code>change</code></td><td>Sie haben das aktive Dokument geändert</td><td>das Dokument</td></tr>
+<tr><td><code>select</code></td><td>Der Cursor oder die Auswahl wurde bewegt</td><td>das Dokument, Anfang, Ende</td></tr>
+<tr><td><code>char</code></td><td>Ein Zeichen wurde getippt</td><td>das Dokument, das Zeichen</td></tr>
+<tr><td><code>beforesave</code></td><td>Unmittelbar bevor ein Dokument gespeichert wird. Seine Änderungen werden mitgespeichert; Dialoge kann es nicht zeigen</td><td>das Dokument</td></tr>
+<tr><td><code>save</code></td><td>Ein Dokument wurde gespeichert</td><td>das Dokument</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX wird beendet</td><td>nichts</td></tr>
+</tbody>
+</table>
+
+<h2>Referenz: <code>npp</code></h2>
+<p><code>npp</code> ist NotepadEX. Seine Funktionen werden mit einem Punkt aufgerufen.</p>
+<table>
+<thead><tr><th>Funktion</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>Führt einen Menübefehl aus, nach Pfad (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), Notepad++-Namen (<code>"IDM_EDIT_UPPERCASE"</code>) oder Nummer. <code>false</code>, wenn er ausgegraut ist</td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>Drückt eine Schaltfläche des Suchdialogs, etwa <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>, und lässt den Dialog, wie er ist. <code>false</code>, wenn <code>find</code> oder <code>replace</code> nichts findet</td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>Die Pfade der Befehle, die einen Text enthalten</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>Das aktive Dokument; eine Liste aller Dokumente</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>Öffnet eine Datei oder ein neues Dokument und gibt es zurück</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>Speichert jedes Dokument</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>Zeigt eine Meldung</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>Fragt ja oder nein: <code>true</code> oder <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>Fragt nach einem Text; <code>nil</code> bei Abbruch</td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>Lässt Sie aus einer Liste wählen: seine Nummer oder <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>Zeigt einen Text in der Statusleiste</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>Der Text in der Zwischenablage</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td>Startet ein Programm, wie <b>Ausführen &gt; Ausführen</b></td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>Führt eine Funktion aus, bis der Cursor am Ende des Dokuments ist</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>Wartet; NotepadEX bleibt benutzbar</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>Führt eine Funktion bei einem Ereignis aus</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>Führt eine Funktion einmal später oder immer wieder aus</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td>Entfernt, was <code>on</code>, <code>after</code> oder <code>every</code> zurückgegeben haben</td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>Die Namen der Sprachen, die Ordner von Ordner als Arbeitsbereich, der Einstellungsordner</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>Die Version und der Skriptordner, als Texte</td></tr>
+</tbody>
+</table>
+
+<h2>Referenz: Dokumente</h2>
+<p><code>editor</code> ist das aktive Dokument, welches es gerade ist. <code>npp.current()</code>, <code>npp.open()</code> und die Ereignisse liefern ein bestimmtes Dokument. Die Funktionen werden mit einem Doppelpunkt aufgerufen und sind für beide gleich.</p>
+<p>Positionen zählen die Zeichen ab 0, <code>editor:slice(0, 3)</code> sind also die ersten drei. Zeilen und Spalten zählen ab 1, wie in der Statusleiste. Schreiben Sie <code>\n</code> für eine neue Zeile: Daraus wird das Zeilenende des Dokuments.</p>
+<table>
+<thead><tr><th>Funktion</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>Der ganze Text</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>Wie viele Zeichen und Zeilen</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>Eine Zeile, ohne Zeilenende</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>Zeilen als Liste; ohne Zahlen alle</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>Ruft <code>f(text, number)</code> für jede markierte Zeile auf, oder für jede Zeile, wenn nichts markiert ist. Sie gibt den neuen Text zurück, <code>false</code>, um die Zeile zu löschen, oder <code>nil</code>, um sie zu lassen</td></tr>
+<tr><td><code>change_lines(f)</code></td><td>Gibt <code>f</code> die Liste dieser Zeilen zum Sortieren, Filtern oder Ersetzen</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>Ruft <code>f(text)</code> für jede Auswahl auf, oder für den ganzen Text, wenn nichts markiert ist, und setzt dort ein, was sie zurückgibt</td></tr>
+<tr><td><code>line_range()</code></td><td>Die erste und letzte markierte Zeile</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>Der Text zwischen zwei Positionen</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>Fügt an jedem Cursor (anstelle der Auswahl), am Ende oder an einer Position ein</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>Ändert einen Teil des Textes</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>Tippt einen Text oder drückt eine Taste, wie Sie es täten</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>Schneidet die Auswahl aus oder kopiert sie</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>Wo der Cursor ist, und bewegt ihn</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>Die Auswahl: ihr Text, Anfang und Ende</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>Alle Auswahlen, als Liste von <code>{start, stop}</code></td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>Wandelt Positionen in Zeilen um und zurück</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>Anfang und Ende des Wortes dort</td></tr>
+<tr><td><code>find(what, options)</code></td><td>Anfang und Ende des ersten Treffers, dann seine Gruppen; <code>nil</code>, wenn es keinen gibt</td></tr>
+<tr><td><code>matches(what, options)</code></td><td>Alle Treffer: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>Ersetzt alle Treffer und gibt ihre Anzahl zurück. <code>with</code> ist ein Text (<code>$1</code> ist die erste Gruppe) oder eine Funktion, die den Treffer und seine Gruppen erhält</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>Die Zeilen mit Lesezeichen</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>Ein Schritt zurück oder vor</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>Der Name des Tabs, die Datei (<code>nil</code> ohne Datei) und ob er ungespeicherte Änderungen hat</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>Was die Statusleiste zeigt; <code>set_language</code>, <code>set_eol("crlf")</code>, <code>set_encoding("utf-8")</code> und <code>set_read_only(true)</code> ändern es</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>Holt den Tab nach vorne, speichert ihn, schließt ihn. <code>close()</code> fragt nach ungespeicherten Änderungen, <code>close(true)</code> verwirft sie</td></tr>
+</tbody>
+</table>
+<p>Die Schaltflächen von <code>npp.search</code> sind <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code> und <code>clear_marks</code>. Die Optionen sind die Texte <code>find</code>, <code>replace</code>, <code>folder</code> und <code>filters</code> sowie, auf <code>true</code> gesetzt, <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code> und <code>project1</code> bis <code>project3</code>, für die Schaltflächen, die sie haben. Ersetzen in Dateien listet die Änderungen vorher auf, und Ersetzen in allen offenen Dokumenten fragt, wie der Dialog.</p>
+<p>Die Optionen von <code>find</code>, <code>matches</code> und <code>replace</code> sind eine Tabelle: <code>regex</code>, <code>case</code> (Groß-/Kleinschreibung beachten), <code>word</code> (ganze Wörter), <code>dotall</code> (<code>.</code> trifft auch Zeilenumbrüche) sowie <code>from</code> und <code>to</code>, die Positionen, zwischen denen gesucht wird.</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>Die eigenen Bibliotheken von Lua (<code>string</code>, <code>table</code>, <code>math</code>, <code>io</code>, <code>os</code>, <code>utf8</code>) sind auch dabei. Sie sind im <a href="https://www.lua.org/manual/5.4/">Lua-Handbuch</a> beschrieben.</p>

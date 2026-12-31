@@ -663,7 +663,7 @@ impl Results {
                             number: number + i,
                             kind,
                             text: if cut {
-                                format!("… {} more lines", count - i)
+                                crate::said!("… {} more lines", count - i)
                             } else {
                                 l.trim_end_matches('\r').replace('\t', "    ")
                             },
@@ -776,7 +776,7 @@ fn replace_ticked(app: &mut App, ctx: &egui::Context) {
                 on_disk += usize::from(r.is_ok());
                 r
             }
-            _ => Err("it was closed".into()),
+            _ => Err(crate::native_lang::ui("it was closed").into_owned()),
         };
         match done {
             Ok(u) => {
@@ -793,7 +793,7 @@ fn replace_ticked(app: &mut App, ctx: &egui::Context) {
         }
     }
     let files = undo.len();
-    let mut text = format!(
+    let mut text = crate::said!(
         "Replaced {} in {}",
         plural(matches, "match", "matches"),
         plural(files, "file", "files")
@@ -983,7 +983,9 @@ fn follow(app: &mut App, ctx: &egui::Context) {
         use std::sync::mpsc::TryRecvError;
         let found = match rx.try_recv() {
             Ok(found) => Some(found),
-            Err(TryRecvError::Disconnected) => Some(Err("The search failed".into())),
+            Err(TryRecvError::Disconnected) => {
+                Some(Err(crate::native_lang::ui("The search failed").into_owned()))
+            }
             Err(TryRecvError::Empty) => None,
         };
         if let Some(found) = found {
@@ -1145,8 +1147,8 @@ fn window(
     ui.horizontal_wrapped(|ui| {
         ui.label("Language:");
         let own = match language {
-            Some(g) => format!("{} (this document)", title(g)),
-            None => "This document's".to_string(),
+            Some(g) => crate::said!("{} (this document)", title(g)),
+            None => crate::native_lang::ui("This document's").into_owned(),
         };
         let chosen = s.query.grammar.as_deref().map_or(own.clone(), title);
         let r = egui::ComboBox::from_id_salt("structural-language")
@@ -1215,6 +1217,8 @@ fn window(
                     egui::TextEdit::multiline(text)
                         .font(look.font.clone())
                         .code_editor()
+                        // (Tab goes on to the next control)
+                        .lock_focus(false)
                         .desired_width(f32::INFINITY)
                         .desired_rows(rows)
                         .hint_text(hint),
@@ -1268,8 +1272,8 @@ fn window(
         if s.replacing {
             let (n, files) = s.results.ticked();
             let button = egui::Button::new(match n {
-                0 => "Replace".to_string(),
-                n => format!(
+                0 => crate::native_lang::ui("Replace").into_owned(),
+                n => crate::said!(
                     "Replace {} in {}",
                     plural(n, "match", "matches"),
                     plural(files, "file", "files")
@@ -1310,7 +1314,7 @@ fn window(
         ui.label(done);
     } else if s.searched.is_some() && !running {
         let r = &s.results;
-        let mut text = format!(
+        let mut text = crate::said!(
             "{} in {} ({} searched)",
             plural(r.matches(), "match", "matches"),
             plural(r.files.len(), "file", "files"),
@@ -1354,14 +1358,12 @@ fn list_ui(ui: &mut Ui, r: &mut Results, look: &Look, act: &mut Option<Act>) {
     let char_width = ui.fonts_mut(|f| f.glyph_width(&look.font, '0'));
     let gutter = 26.0 + char_width * (widest.max().unwrap_or(3) + 1) as f32;
     let tint = |kind| {
-        let (r, g, b, a) = match (kind, look.dark) {
-            (Kind::Before, true) => (0xE0, 0x50, 0x50, 0x38),
-            (Kind::Before, false) => (0xE0, 0x30, 0x30, 0x26),
-            (Kind::After, true) => (0x40, 0xC0, 0x60, 0x30),
-            (Kind::After, false) => (0x20, 0xA0, 0x40, 0x22),
-            (Kind::Found, _) => return Color32::TRANSPARENT,
-        };
-        Color32::from_rgba_unmultiplied(r, g, b, a)
+        let r = crate::roles::roles_on(look.dark);
+        match kind {
+            Kind::Before => r.removed,
+            Kind::After => r.added,
+            Kind::Found => Color32::TRANSPARENT,
+        }
     };
     let Results { files, lines, .. } = r;
     egui::ScrollArea::both()

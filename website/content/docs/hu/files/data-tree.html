@@ -1,0 +1,56 @@
+<!--
+title: Adatfa JSON, YAML, TOML és XML fájlokhoz
+nav: Data Tree
+seo: JSON, YAML, TOML és XML szerkesztése faként
+description: Szerkesszen JSON, YAML, TOML és XML fájlokat faként a szöveg mellett: JSONPath, XPath, formázás, tömörítés, rendezés, konverzió, JSON Schema.
+-->
+<p>A Data Tree egy JSON, YAML, TOML vagy XML dokumentumot faként mutat a szövege mellett. A kettő együtt marad: kattintson egy értékre a fában, és a kurzor odamegy, mozgassa a kurzort, és a fa követi, módosítsa az egyiket, és a másik is változik.</p>
+<figure><img src="/docs-img/data-tree.webp" alt="JSON-fájl jobb oldalon a Data Tree-vel, alatta egy JSONPath-lekérdezés találataival"><figcaption>JSON-fájl, a fája és egy lekérdezés eredménye.</figcaption></figure>
+
+<h2>A fa megnyitása</h2>
+<ol class="steps" data-howto="A Data Tree megnyitása a NotepadEX-ben">
+<li>Nyisson meg egy JSON, YAML, TOML vagy XML fájlt.</li>
+<li>Válassza a(z) <b>Nézet &gt; Adatfa</b> parancsot.</li>
+<li>Ha a fájlnak más a kiterjesztése, a panel bal felső sarkában válassza ki a formátumát.</li>
+</ol>
+
+<h2>Szerkesztés a fában</h2>
+<table>
+<thead><tr><th>Mire való</th><th>Ezt tegye</th></tr></thead>
+<tbody>
+<tr><td>Érték módosítása</td><td>Kattintson rá duplán, vagy nyomja meg az <kbd>Enter</kbd> billentyűt</td></tr>
+<tr><td>Kulcs átnevezése</td><td>Kattintson rá duplán, vagy nyomja meg az <kbd>F2</kbd> billentyűt</td></tr>
+<tr><td>Törlés</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>Mozgatás fel vagy le</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> vagy <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>Visszavonás</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>Hozzáadás, megkettőzés, típus módosítása, rendezés, útvonal másolása</td><td>Jobb kattintás</td></tr>
+</tbody>
+</table>
+<p>A szerkesztés csak a saját helyét változtatja a szövegben. A megjegyzések, a térközök és minden más sorrendje változatlan marad. Ha a szerkesztés nem végezhető el biztonságosan, például szokatlan horgonyokat tartalmazó YAML-fájlban, a panel jelzi, és békén hagyja a szöveget.</p>
+
+<h2>Értékek keresése lekérdezéssel</h2>
+<p>Írjon lekérdezést a fa fölötti mezőbe: JSONPath JSON-hoz, YAML-hez és TOML-hoz, XPath 1.0 XML-hez. A találatok alul vannak felsorolva és a fában megjelölve. Az <kbd>Enter</kbd> az elsőre ugrik, a(z) <b>Másolás</b> kimásolja az értékeket.</p>
+<table>
+<thead><tr><th>Lekérdezés</th><th>Mit talál meg</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>Az első könyv címe</td></tr>
+<tr><td><code>$..price</code></td><td>Minden ár, bármilyen mélységben</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>A 10 alatti könyvek címei</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>XML-ben az adott azonosítójú könyv címe</td></tr>
+<tr><td><code>count(//book)</code></td><td>XML-ben a könyvek száma</td></tr>
+</tbody>
+</table>
+
+<h2>Formázás, tömörítés, rendezés és konverzió</h2>
+<p>Ezek a panel gombjai, és parancsok a(z) <b>Szerkesztés &gt; Strukturált adatok</b> menüben, amelyek nélküle is működnek. Ha bármely dokumentumban JSON vagy XML van kijelölve, például egy napló egyik sora, a menü parancsai a kijelölésen dolgoznak.</p>
+<ul>
+<li>A(z) <b>Formátum (számrendszer)</b> a nyelvének behúzásával rendezi el a dokumentumot. A megjegyzések megmaradnak.</li>
+<li>A(z) <b>Tömörítés</b> a lehető legkisebbre tömöríti, és eldobja a megjegyzéseket.</li>
+<li>A(z) <b>Rendezés</b> minden kulcsot sorba rendez. Lista érték vagy egy mező szerinti rendezéséhez kattintson rá jobb gombbal.</li>
+<li>A(z) <b>Átalakítás</b> új lapon nyitja meg a dokumentumot JSON, YAML, TOML vagy XML formátumban. Üzenet jelzi, minek nincs helye a másik formátumban, például a null a TOML-ban.</li>
+</ul>
+
+<h2>Ellenőrzés séma alapján</h2>
+<p>A(z) <b>Séma</b> a JSON, YAML és TOML fájlokat JSON Schema alapján ellenőrzi: a dokumentum által megnevezett, egy fájlból vett vagy megnyitott dokumentum sémájával. A problémák a fa alatt vannak felsorolva, és az ellenőrzés szerkesztés közben újra lefut.</p>
+<p>A dokumentumhoz futó <a href="/docs/code/language-servers/">nyelvi szerver</a> már ellenőrzi a dokumentum által megnevezett sémát, és a szövegben jelöli a problémákat. XML-hez használja az XML nyelvi szervert, amely ismeri az XSD-t és a DTD-t.</p>
+<div class="callout"><p>A webalkalmazásban a sémának egy másik lapon megnyitva kell lennie, vagy olyan webcímen, amelynek a webhelye ezt engedi.</p></div>

@@ -176,13 +176,13 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             a.error = None;
             a.error_told = false;
             if ready {
-                app.notify(ctx, format!("{TITLE} is ready"));
+                app.notify(ctx, crate::said!("{TITLE} is ready"));
             }
         }
         Err(e) => {
             a.zeta.there = Some(There::No);
             a.error = Some(e.clone());
-            app.notify(ctx, format!("AI completion: {e}"));
+            app.notify(ctx, crate::said!("AI completion: {e}"));
         }
     }
 }
@@ -298,7 +298,7 @@ fn model(ui: &mut egui::Ui, a: &mut AiComplete, url: &str) -> bool {
         Some(there) => {
             ui.horizontal(|ui| {
                 ui.label(match there {
-                    There::Yes => format!("{title} is ready"),
+                    There::Yes => crate::said!("{title} is ready"),
                     _ => format!("{title}: not the file NotepadEX knows"),
                 });
                 if ui

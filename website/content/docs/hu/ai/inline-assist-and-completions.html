@@ -1,0 +1,87 @@
+<!--
+title: Inline Assist és kiegészítés
+seo: Inline Assist és MI-kiegészítés gépelés közben
+description: Írassa át a kijelölt szöveget, kapjon szürke MI-kiegészítést a kurzornál gépelés közben, és lássa előre a következő szerkesztést a NotepadEX-ben.
+-->
+<h2>Inline Assist</h2>
+<p>Az Inline Assist módosítja a kijelölt szöveget, vagy új szöveget ír a kurzornál. Az <a href="/docs/ai/agent-panel/">Agent Panel</a> pontban kiválasztott modellt vagy ügynököt használja, de magában a mezőben is választhat másikat.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="Függvény a szerkesztőben, a távozó sorok pirosak, alattuk az újak zöldek, lejjebb az Inline Assist mezője: az utasítás, a modell, valamint az Accept, Reject és Regenerate gombok"><figcaption>Az Inline Assist elfogadás előtt megmutatja a módosítást a dokumentumban.</figcaption></figure>
+<ol class="steps">
+<li>Jelölje ki a szöveget, vagy tegye a kurzort oda, ahová az új szöveg kerüljön.</li>
+<li>Nyomja meg a(z) <kbd>Ctrl+Shift+I</kbd> billentyűket, vagy válassza a(z) <b>Szerkesztés &gt; Szövegközi segéd...</b> parancsot.</li>
+<li>Írja be, mit szeretne, és nyomja meg az <kbd>Enter</kbd> billentyűt. A módosítás magában a dokumentumban látszik: a távozó sorok pirosak, az újak zöldek.</li>
+<li>A(z) <b>Accept</b> (<kbd>Ctrl+Enter</kbd>) egyetlen visszavonási lépésként illeszti be, a(z) <b>Elutasítás</b> (<kbd>Esc</kbd>) érintetlenül hagyja a szöveget, a(z) <b>Újbóli létrehozás</b> pedig újra kérdez.</li>
+</ol>
+<p>A dokumentum nem változik, amíg el nem fogadja. A mező látható marad, ha a módosítás hosszabb az ablaknál, a <b>&#9650;</b> és <b>&#9660;</b> pedig az előző és a következő módosított helyre ugrik.</p>
+<h3 id="inline-agents">Modell vagy ügynök választása</h3>
+<p>Az utasítás melletti listában az Agent Panel minden modellje szerepel, asztali gépen pedig a(z) <b>Külső ügynökök</b> is, például a Claude Code, a Gemini CLI és a Codex. Ügynöknél egy második lista az ügynök kínálta modelleket tartalmazza. Az itteni választás az Agent Panelben is érvénybe lép.</p>
+<p>Az ügynök diffel válaszol, ahogy egy modell is. Olvashatja a projekt más fájljait. A NotepadEX megtagad tőle mindent, amire engedélyt kér, például egy fájl módosítását, ezért az ilyen feladatokat adja az Agent Panelnek.</p>
+<p>Az ügynök programja a háttérben tovább fut, így a következő Inline Assistnak nem kell megvárnia, amíg elindul. Akkor áll le, ha 30 percig semmi sem használja, és minden Inline Assist újraindítja ezt az időt. Más időt a <b>Gépház &gt; MI-ügynök &gt; Futás még</b> beállításnál adhat meg; a 0 azonnal leállítja.</p>
+
+<h2>Kiegészítés gépelés közben</h2>
+<p>A(z) <b>Szerkesztés &gt; MI-kiegészítés &gt; Kiegészítés gépelés közben</b> szürkén mutatja a kurzornál a modell tippjét a folytatásra, röviddel azután, hogy abbahagyja a gépelést.</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="Az AI Completion beállításai: jelölőnégyzet a gépelés közbeni javaslatokhoz, az Ollama-szerver, a modell, a kérés előtti szünet és a sorok legnagyobb száma"><figcaption>Az AI Completion beállításai.</figcaption></figure>
+<table>
+<thead><tr><th>Billentyű</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Átveszi a teljes javaslatot</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>Átveszi a következő szavát</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Elveti</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>Most kér egyet, kikapcsolt beállítás mellett is</td></tr>
+</tbody>
+</table>
+<p>A(z) <b>MI-kiegészítés beállításai...</b> pontban választható a szerver, a modell, a szünet és a javaslat sorainak legnagyobb száma. A kód kitöltésére készült kis modellek válaszolnak a leggyorsabban, például:</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="built-in">Kiegészítés Ollama nélkül</h2>
+<p>Asztali gépen a NotepadEX maga is futtathat egy kis modellt. Semmit nem tölt le, amíg nem kéri, és minden más nélküle is működik.</p>
+<ol class="steps">
+<li>Válassza a(z) <b>Szerkesztés &gt; MI-kiegészítés &gt; MI-kiegészítés beállításai...</b> parancsot, és jelölje ki ezt: <b>Beépített, offline</b>.</li>
+<li>Nyomja meg a(z) <b>Letöltés</b> gombot egy modell mellett. A(z) <b>Qwen2.5-Coder 0.5B</b> (874 MB) gyors, és jól befejez egy sort. A <b>Qwen2.5-Coder 1.5B</b> (1,9 GB) jobb kódot ír, de két-háromszor lassabb.</li>
+<li>Kapcsolja be ezt: <b>Kiegészítések megjelenítése gépelés közben</b>.</li>
+</ol>
+<p>Ezután internet nélkül is működik, és a szöveg a gépén marad. A modellnek használat közben 1–2,2 GB memória kell. A következő szerkesztést nem jósolja meg. A(z) <b>Törlés</b> eltávolítja.</p>
+
+<h2 id="next-edit">A következő szerkesztés</h2>
+<p>Egy szerkesztés gyakran máshol is hagy teendőt: egy átnevezett változó még a régi nevén szerepel, egy új mező vagy argumentum hiányzik, ahol kellene. A(z) <b>Szerkesztés &gt; MI-kiegészítés &gt; Következő szerkesztés előrejelzése</b> a helyén ajánlja fel ezt a módosítást, a régi szöveg piros, az új sor zöld keretben. Akkor aktív, ha a gépelés közbeni javaslatok be vannak kapcsolva.</p>
+<table>
+<thead><tr><th>Billentyű</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Ugrik a szerkesztéshez. Ha a kurzor a sorában van, elvégzi egyetlen visszavonási lépésként, és felajánlja a következőt</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Elveti. A gépelés vagy a kurzor mozgatása is</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td>Most kér egyet, akkor is, ha a(z) <b>Következő szerkesztés előrejelzése</b> ki van kapcsolva. A gépelés közbeni javaslatoknak bekapcsolva kell lenniük, mert azok őrzik a friss szerkesztéseket</td></tr>
+</tbody>
+</table>
+<p>Ha a szerkesztés nem látszik, a szöveg szélén lévő címke jelzi, melyik sorban van. Egy fájlban végzett szerkesztés másikakra is hathat: váltson olyan fájlra, amely használja a módosítottat, és a módosítást ott ajánlja fel.</p>
+<p>Bármely csevegő- vagy kódmodell működik; a csak közepét kitöltők nem. Egy körülbelül 3 milliárd paraméteres modell egyértelműen többet talál meg, mint egy kisebb, és a beállítási ablakban a(z) <b>Modell a szerkesztésekhez</b> eltérhet a kiegészítéshez használttól:</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">Mit küld más fájlokból</h3>
+<p>A modell megkapja a friss szerkesztéseket diffként, valamint más fájlok olyan részeit, amelyekben a kurzor körüli szöveggel közös nevek vannak: a megnyitott dokumentumokból, illetve az azonos mappában lévő, a szövegben megnevezett fájlokból (például egy import). A nevük alapján titkot tartalmazó fájlok (<code>.env</code>, kulcsok, jelszavak) és a titkosított dokumentumok kimaradnak, a <a href="/docs/ai/agent-panel/#hidden-secrets">más fájlokban lévő jelszavak és kulcsok pedig rejtve maradnak</a>. A beállítási ablak <b>Send related parts of other files</b> pontja ezt kikapcsolja. A távoli modellek semmit nem kapnak más fájlokból, amíg be nem jelöli az <b>Also to hosted models</b> lehetőséget is.</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>Asztali gépen a GitHub Copilot is adhatja a javaslatokat modell helyett. Ehhez GitHub-fiók és Copilot-előfizetés kell; van ingyenes is.</p>
+<ol class="steps">
+<li>Válassza a(z) <b>Szerkesztés &gt; MI-kiegészítés &gt; MI-kiegészítés beállításai...</b> parancsot, és jelölje ki ezt: <b>GitHub Copilot</b>.</li>
+<li>Nyomja meg a(z) <b>Telepítés és bejelentkezés</b> gombot. Ez első alkalommal letölti a GitHub Copilot nyelvi szerverét, körülbelül 150 MB-ot.</li>
+<li>Nyomja meg a(z) <b>Kód másolása és a GitHub megnyitása</b> gombot, illessze be a kódot a megnyíló oldalon, és engedélyezze a hozzáférést.</li>
+<li>Kapcsolja be ezt: <b>Kiegészítések megjelenítése gépelés közben</b>.</li>
+</ol>
+<p>A billentyűk ugyanazok, és a(z) <b>Következő szerkesztés előrejelzése</b> is működik. GitHub Enterprise szerveren futó Copilothoz adja meg a címét itt: <b>GitHub-cím</b>.</p>
+<p>A kiegészítéssel szerkesztett dokumentumok eljutnak a GitHubhoz, kivéve a nevük alapján titkot tartalmazó fájlokat, azokat a dokumentumokat, amelyekben a NotepadEX jelszót vagy kulcsot talál, és a titkosított dokumentumokat. A Copilot a többi megnyitott fájlról és a projekt mappáiról csak akkor értesül, ha bejelöli ezt: <b>A Copilot használhatja a többi megnyitott fájlt és a projekt mappáit</b>.</p>
+
+<h3 id="zeta">A Zed Zeta modellje</h3>
+<p>A Zeta 2.1 a Zed szerkesztő szerkesztés-előrejelző modellje. A Zed Apache 2.0 licenccel adja ki, és a NotepadEX a saját Ollamáján használhatja. Javaslatokat és következő szerkesztéseket ad, sor közepén is. Semmi nem jut el a Zedhez, és Zed-fiók sem kell. A modell nem része a NotepadEX-nek.</p>
+<ol class="steps">
+<li>Telepítse az <a href="https://ollama.com/download">Ollamát</a>, és indítsa el.</li>
+<li>Válassza a(z) <b>Szerkesztés &gt; MI-kiegészítés &gt; MI-kiegészítés beállításai...</b> parancsot, és jelölje ki ezt: <b>A Zed Zeta modellje</b>.</li>
+<li>Nyomja meg a(z) <b>Letöltés</b> gombot. Az Ollama egyszer tölti le a modellt, 5,1 GB-ot a huggingface.co oldalról. A(z) <b>Törlés</b> eltávolítja.</li>
+<li>Kapcsolja be ezt: <b>Kiegészítések megjelenítése gépelés közben</b>.</li>
+</ol>
+<p>Körülbelül 6 GB memória kell hozzá, és videokártya nélkül lassú. A letöltés egy <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">Ollamához készült átalakítás</a>, amelyet nem a Zed készített; a NotepadEX ismert ellenőrzőösszeggel veti össze, és törli az eltérő fájlt.</p>
+<p>Ha már megvan a Zeta 2 vagy 2.1 az Ollamában, akár más méretben, jelölje ki ezt: <b>MI-modell</b>, és ott válassza ki. Ez a webalkalmazásban is működik.</p>
+
+<h3>A webalkalmazásban</h3>
+<p>Az oldal a böngészőjéből beszél az Ollamával, ezért az Ollamának engedélyeznie kell az oldalt. A beállítási ablak megmutatja a pontos parancsot, amely így néz ki:</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>A Safari nem engedi, hogy weboldalak elérjék a gépén futó szervert. Használjon Chrome-ot, Edge-et vagy Firefoxot.</p>

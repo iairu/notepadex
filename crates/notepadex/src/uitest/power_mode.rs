@@ -25,7 +25,11 @@ const EFFECTS: [Effect; 9] = [
 ];
 
 fn open(dark: bool) -> Ui {
-    let file = super::work_dir().join("power.rs");
+    open_as(dark, "power.rs")
+}
+
+fn open_as(dark: bool, name: &str) -> Ui {
+    let file = super::work_dir().join(name);
     let body: String = (0..60)
         .map(|i| format!("    let step_{i} = next({i});\n"))
         .collect();
@@ -241,7 +245,8 @@ fn they_go_on_while_keys_come() {
 fn centred_on_the_caret() {
     super::isolated("power_mode::centred_on_the_caret", || {
         for dark in [false, true] {
-            let mut ui = open(dark);
+            // (no language server that is installed shows its list in it)
+            let mut ui = open_as(dark, "power.txt");
             turn_on(&mut ui, &[Effect::Confetti]);
             ui.type_text("x");
             frames(&mut ui, 60);
@@ -295,9 +300,9 @@ fn they_move_with_the_animations_of_windows_off() {
     super::isolated(
         "power_mode::they_move_with_the_animations_of_windows_off",
         || {
-            crate::motion::PRETEND_SYSTEM_OFF.store(true, std::sync::atomic::Ordering::Relaxed);
+            crate::system_prefs::pretend(true, 1.0);
             let mut ui = open(false);
-            assert!(crate::motion::off() && crate::motion::system_off(&ui.h.ctx));
+            assert!(crate::motion::off() && crate::system_prefs::reduced_motion());
             turn_on(&mut ui, &EFFECTS);
             frames(&mut ui, 20);
             assert!(power(&mut ui).unwrap().flying() > 20, "the fiesta");

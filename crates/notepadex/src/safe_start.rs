@@ -205,7 +205,7 @@ enum Choice {
 }
 
 fn ask(failed: Failed, back: Option<&crate::update::Previous>) -> Choice {
-    let back = back.map(|b| format!("Return to {}", b.name()));
+    let back = back.map(|b| crate::said!("Return to {}", b.name()));
     let buttons = match &back {
         Some(back) => {
             MessageButtons::YesNoCancelCustom(SAFELY.into(), back.clone(), NORMALLY.into())
@@ -234,7 +234,7 @@ fn question(failed: Failed, back: Option<&str>, plain: bool) -> String {
         text += "\n\n";
         text += &match back {
             Some(back) => format!("Yes: {SAFELY}\nNo: {back}\nCancel: {NORMALLY}"),
-            None => format!("OK: {SAFELY}\nCancel: {NORMALLY}"),
+            None => crate::said!("OK: {SAFELY}\nCancel: {NORMALLY}"),
         };
     }
     text
@@ -380,7 +380,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 next = Some(Next::Normally);
             }
             if let Some(back) = &back {
-                if ui.button(format!("Return to {back}")).clicked() {
+                if ui.button(crate::said!("Return to {back}")).clicked() {
                     next = Some(Next::Back);
                 }
             }

@@ -1,0 +1,41 @@
+<!--
+title: Plugin NotepadEX
+seo: Plugin NotepadEX untuk semua platform
+description: Pasang plugin NotepadEX, yang berjalan dalam sandbox di Windows, macOS, Linux, dan aplikasi web, tentukan izinnya, atau tulis satu dalam Rust.
+-->
+<p>Plugin NotepadEX adalah satu berkas <code>.wasm</code> yang berjalan di Windows, macOS, Linux, dan di aplikasi web. Ia bisa menambah perintah, entri menu, panel, tanda di editor, dan pengaturan. Ia berjalan dalam sandbox dan hanya bisa melakukan yang Anda izinkan.</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="Jendela NotepadEX Plugins dengan tombol Install Plugin, Install the Sample, Reload, dan Write a Plugin"><figcaption>Jendela NotepadEX Plugins, sebelum plugin pertama.</figcaption></figure>
+
+<h2>Memasang plugin</h2>
+<ol class="steps">
+<li>Pilih <b>Plugin &gt; Plugin NotepadEX...</b> lalu klik <b>Pasang Plugin...</b>.</li>
+<li>Pilih berkas <code>.wasm</code>. NotepadEX menampilkan apa yang diminta plugin.</li>
+<li>Hapus centang yang tidak ingin Anda berikan, lalu klik <b>Izinkan dan Aktifkan</b>. Tidak ada bagian plugin yang berjalan sebelum itu.</li>
+</ol>
+<p><b>Pasang Contoh</b> memasang TODO Lens, yang menyorot TODO dan FIXME serta mendaftarnya di panel.</p>
+
+<h2>Izin</h2>
+<table>
+<thead><tr><th>Izin</th><th>Yang boleh dilakukan plugin</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>Membaca dokumen yang terbuka, tetapi tidak pernah yang dilindungi kata sandi</td></tr>
+<tr><td><code>documents:write</code></td><td>Mengubah dokumen terbuka dan membuat yang baru</td></tr>
+<tr><td><code>workspace:read</code></td><td>Mendaftar dan membaca berkas di folder Explorer</td></tr>
+<tr><td><code>workspace:write</code></td><td>Membuat dan menimpa berkas di sana</td></tr>
+</tbody>
+</table>
+<p>Anda bisa mengubahnya nanti di jendela yang sama. Pembaruan yang meminta lebih banyak menunggu jawaban Anda lagi. Jendela itu juga memuat pengaturan dan log tiap plugin, serta mematikan atau menghapusnya.</p>
+
+<h2>Menulis plugin</h2>
+<p>Plugin ditulis dalam Rust dengan pustaka <code>nex-plugin</code>. Perintah yang membuat pilihan jadi lebih lantang sependek ini:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">Panduan plugin</a> memandu plugin pertama langkah demi langkah dan mendaftar semua yang bisa dipakai plugin.</p>
+
+<h2>Jenis tambahan lain</h2>
+<p>NotepadEX juga menerima <a href="/docs/extensions/notepad-plus-plus-plugins/">plugin Notepad++</a> di Windows dan <a href="/docs/extensions/zed-extensions/">ekstensi Zed</a> di desktop.</p>

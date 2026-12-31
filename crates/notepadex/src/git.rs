@@ -31,6 +31,7 @@ mod watch_tests;
 
 use crate::app::App;
 use crate::motion::UiExt as _;
+use crate::roles::roles;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -149,13 +150,19 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
 /// The background of line `line` when it is part of a merge conflict:
 /// the current side green, the incoming side blue, the markers stronger.
 pub fn conflict_colour(list: &[conflicts::Conflict], line: usize) -> Option<egui::Color32> {
-    use egui::Color32;
     let c = list.iter().find(|c| (c.start..=c.end).contains(&line))?;
-    let (green, blue, grey) = (
-        Color32::from_rgb(0x2E, 0xA0, 0x43),
-        Color32::from_rgb(0x3B, 0x82, 0xD6),
-        Color32::from_rgb(0x80, 0x80, 0x80),
-    );
+    let r = roles();
+    if crate::roles::high() {
+        // the markers stand out by their own signs
+        return Some(if line < c.base.unwrap_or(c.mid) {
+            r.added
+        } else if line <= c.mid {
+            r.faint
+        } else {
+            r.search_row
+        });
+    }
+    let (green, blue, grey) = (r.good, r.changed, r.neutral);
     let ours_end = c.base.unwrap_or(c.mid);
     let (colour, alpha) = if line == c.start {
         (green, 0.38)
@@ -1837,8 +1844,8 @@ fn inline_blame(app: &mut App, ctx: &egui::Context, now: f64) {
         // a line changed since the last commit is the user's own
         Some((
             line,
-            "You, uncommitted changes".to_string(),
-            "Not committed yet".to_string(),
+            crate::native_lang::ui("You, uncommitted changes").into_owned(),
+            crate::native_lang::ui("Not committed yet").into_owned(),
         ))
     } else {
         blame
@@ -2008,7 +2015,7 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                     app.git.dialog = Some((root, d));
                     app.git.dialog_new = true;
                 }
-                Err(e) => app.notify(ctx, format!("Git: {}", e.trim())),
+                Err(e) => app.notify(ctx, crate::said!("Git: {}", e.trim())),
             }
         }
         Reply::Link(result, open) => {
@@ -2029,7 +2036,7 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                     }
                     app.notify(ctx, text);
                 }
-                Err(e) => app.notify(ctx, format!("Git: {e}")),
+                Err(e) => app.notify(ctx, crate::said!("Git: {e}")),
             }
         }
         Reply::Diff(root, path, staged, diff) => {
@@ -2062,7 +2069,7 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
             }
             if let (true, Err(e)) = (title == dialogs::INIT, &result) {
                 // (no panel shows the output outside a repository)
-                app.notify(ctx, format!("{title} failed: {}", e.trim()));
+                app.notify(ctx, crate::said!("{title} failed: {}", e.trim()));
                 return;
             }
             if title == dialogs::INIT {
@@ -2087,11 +2094,12 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 }
                 (Ok(out), Show::Notify) => {
                     let text = out.trim();
-                    let end = if stopped { "stopped" } else { "done" };
+                    let title = crate::native_lang::ui(&title);
+                    let end = crate::native_lang::ui(if stopped { "stopped" } else { "done" });
                     app.notify(ctx, format!("{title}: {end}"));
                     app.git.output = Some((
                         if text.is_empty() {
-                            format!("{title}: done")
+                            format!("{title}: {}", crate::native_lang::ui("done"))
                         } else {
                             text.to_string()
                         },
@@ -2104,7 +2112,7 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                         if stopped {
                             format!("{title} stopped: see the Git Panel")
                         } else {
-                            format!("{title} failed")
+                            crate::said!("{title} failed")
                         },
                     );
                     app.git.output = Some((e, true));
@@ -2549,14 +2557,13 @@ fn no_repository_ui(app: &mut App, ui: &mut egui::Ui) {
             1 => "and the other folder in the Explorer are not in a git repository.".to_string(),
             n => format!("and the {n} other folders in the Explorer are not in a git repository."),
         };
-        text(ui, format!("The folder {} {more}", name_of(d)), d);
+        text(ui, crate::said!("The folder {} {more}", name_of(d)), d);
     }
     if let Some(f) = &file {
-        let either = if folder.is_some() { " either" } else { "" };
-        let said = format!(
-            "The file {} is not in a git repository{either}.",
-            name_of(f)
-        );
+        let said = match folder {
+            Some(_) => crate::said!("The file {} is not in a git repository either.", name_of(f)),
+            None => crate::said!("The file {} is not in a git repository.", name_of(f)),
+        };
         text(ui, said, f);
     }
     if folder.is_none() && file.is_none() {
@@ -2583,7 +2590,7 @@ fn no_repository_ui(app: &mut App, ui: &mut egui::Ui) {
     if let (Some(d), Some(f), Some(dir)) = (folder.filter(|d| !is_in(d)), &file, dir) {
         ui.add_space(8.0);
         egui::Frame::group(ui.style())
-            .fill(egui::Color32::from_rgb(0xE0, 0x90, 0x10).gamma_multiply(0.15))
+            .fill(roles().caution)
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 let warning = format!(
@@ -2692,22 +2699,28 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
             (
                 PanelView::Changes,
                 if changes > 0 {
-                    format!("Changes ({changes})")
+                    crate::said!("Changes ({changes})")
                 } else {
-                    "Changes".to_string()
+                    crate::native_lang::ui("Changes").into_owned()
                 },
             ),
-            (PanelView::History, "History".to_string()),
+            (
+                PanelView::History,
+                crate::native_lang::ui("History").into_owned(),
+            ),
             (
                 PanelView::Stashes,
                 if stashes > 0 {
-                    format!("Stashes ({stashes})")
+                    crate::said!("Stashes ({stashes})")
                 } else {
-                    "Stashes".to_string()
+                    crate::native_lang::ui("Stashes").into_owned()
                 },
             ),
-            (PanelView::Tags, "Tags".to_string()),
-            (PanelView::Worktrees, "Worktrees".to_string()),
+            (PanelView::Tags, crate::native_lang::ui("Tags").into_owned()),
+            (
+                PanelView::Worktrees,
+                crate::native_lang::ui("Worktrees").into_owned(),
+            ),
         ] {
             if ui.selectable_label(app.git.view == view, label).clicked() {
                 app.git.view = view;
@@ -2745,11 +2758,7 @@ fn output_ui(app: &mut App, ui: &mut egui::Ui, errors: bool) {
     if errors && !*error {
         return;
     }
-    let colour = if *error {
-        egui::Color32::from_rgb(0xD0, 0x30, 0x30)
-    } else {
-        app.theme.text
-    };
+    let colour = if *error { roles().bad } else { app.theme.text };
     // git's hints name commands that the panel has buttons for
     let short = text
         .lines()
@@ -2771,7 +2780,7 @@ fn operation_ui(ui: &mut egui::Ui, status: Option<&Status>, act: &mut PanelActs)
     let conflicted = s.files.iter().filter(|f| f.conflicted()).count();
     ui.add_space(2.0);
     egui::Frame::group(ui.style())
-        .fill(egui::Color32::from_rgb(0xE0, 0x90, 0x10).gamma_multiply(0.15))
+        .fill(roles().caution)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             let what = match op {
@@ -2820,7 +2829,7 @@ fn operation_ui(ui: &mut egui::Ui, status: Option<&Status>, act: &mut PanelActs)
                         .clicked()
                 {
                     act.dialog = Some(ops::Dialog::Confirm(ops::Confirm {
-                        title: "Skip Commit".into(),
+                        title: crate::native_lang::ui("Skip Commit").into_owned(),
                         text: format!("Leave this commit out of the {op} and go on with the next one?"),
                         warning: lost.clone(),
                         button: "Skip Commit",
@@ -2833,7 +2842,7 @@ fn operation_ui(ui: &mut egui::Ui, status: Option<&Status>, act: &mut PanelActs)
                     .clicked()
                 {
                     act.dialog = Some(ops::Dialog::Confirm(ops::Confirm {
-                        title: format!("Abort {what}"),
+                        title: crate::said!("Abort {what}"),
                         text: format!("Stop the {op} and go back to where it started?"),
                         warning: lost,
                         button: "Abort",
@@ -2907,14 +2916,14 @@ fn changes_ui(
         .auto_shrink([false, false])
         .show(ui, |ui| {
             if !conflicted.is_empty() {
-                ui.strong(format!("Merge Conflicts ({})", conflicted.len()));
+                ui.strong(crate::said!("Merge Conflicts ({})", conflicted.len()));
                 for f in &conflicted {
                     ui.horizontal(|ui| {
                         ui.label(
                             egui::RichText::new("!")
                                 .monospace()
                                 .strong()
-                                .color(egui::Color32::from_rgb(0xE0, 0x60, 0x00)),
+                                .color(roles().unsaved),
                         );
                         let file = f.path.rsplit('/').next().unwrap_or(&f.path);
                         let resp = ui
@@ -3044,7 +3053,7 @@ fn panel_acts(
                             });
                         Reply::Done {
                             root: root2,
-                            title: "Commit".into(),
+                            title: crate::native_lang::ui("Commit").into_owned(),
                             result,
                             show: Show::Notify,
                             note: Box::new(note),
@@ -3089,17 +3098,8 @@ fn panel_acts(
 
 /// The colour of lane `lane` of the commit graph.
 fn lane_colour(lane: usize) -> egui::Color32 {
-    const COLOURS: [egui::Color32; 8] = [
-        egui::Color32::from_rgb(0x3B, 0x82, 0xD6),
-        egui::Color32::from_rgb(0x2E, 0xA0, 0x43),
-        egui::Color32::from_rgb(0xD0, 0x7A, 0x10),
-        egui::Color32::from_rgb(0xA0, 0x4C, 0xD0),
-        egui::Color32::from_rgb(0xD0, 0x40, 0x60),
-        egui::Color32::from_rgb(0x10, 0xA0, 0xA8),
-        egui::Color32::from_rgb(0x90, 0x90, 0x20),
-        egui::Color32::from_rgb(0x70, 0x70, 0xE0),
-    ];
-    COLOURS[lane % COLOURS.len()]
+    let lanes = &roles().lanes;
+    lanes[lane % lanes.len()]
 }
 
 /// The Git Panel's History: the commits of every branch (or the current
@@ -3214,16 +3214,13 @@ fn history_ui(app: &mut App, ui: &mut egui::Ui, root: &Path, act: &mut PanelActs
                 };
                 for r in &c.refs {
                     let (label, fill) = if let Some(t) = r.strip_prefix("tag: ") {
-                        (format!("🏷 {t}"), egui::Color32::from_rgb(0xD0, 0x90, 0x10))
+                        (format!("🏷 {t}"), roles().warn)
                     } else if let Some(b) = r.strip_prefix("HEAD -> ") {
-                        (b.to_string(), egui::Color32::from_rgb(0x2E, 0xA0, 0x43))
+                        (b.to_string(), roles().good)
                     } else if r == "HEAD" {
-                        (
-                            "HEAD".to_string(),
-                            egui::Color32::from_rgb(0x2E, 0xA0, 0x43),
-                        )
+                        ("HEAD".to_string(), roles().good)
                     } else if r.contains('/') {
-                        (r.clone(), egui::Color32::from_rgb(0x80, 0x80, 0x80))
+                        (r.clone(), roles().neutral)
                     } else {
                         (r.clone(), colour)
                     };
@@ -3434,10 +3431,8 @@ fn stashes_ui(
 fn stash_buttons(app: &mut App, ui: &mut egui::Ui, s: &stash::Stash, act: &mut PanelActs) {
     let armed = app.git.drop_armed.as_deref() == Some(s.name.as_str());
     let drop = if armed {
-        ui.small_button(
-            egui::RichText::new("Drop?").color(egui::Color32::from_rgb(0xD0, 0x30, 0x30)),
-        )
-        .on_hover_text("Click again to delete the stash for good")
+        ui.small_button(egui::RichText::new("Drop?").color(roles().bad))
+            .on_hover_text("Click again to delete the stash for good")
     } else {
         ui.small_button("🗑")
             .on_hover_text("Drop (delete) the stash")
@@ -3518,7 +3513,11 @@ fn file_section(
     act: &mut PanelActs,
 ) {
     ui.horizontal(|ui| {
-        ui.strong(format!("{title} ({})", list.len()));
+        ui.strong(format!(
+            "{} ({})",
+            crate::native_lang::ui(title),
+            list.len()
+        ));
         if !list.is_empty() {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let (label, tip) = if staged {
@@ -3539,13 +3538,10 @@ fn file_section(
     for f in list {
         let code = if staged { f.index } else { f.worktree };
         let (letter, colour) = match code {
-            'A' | '?' => (
-                if code == '?' { "U" } else { "A" },
-                egui::Color32::from_rgb(0x2E, 0xA0, 0x43),
-            ),
-            'D' => ("D", egui::Color32::from_rgb(0xD0, 0x40, 0x40)),
-            'R' => ("R", egui::Color32::from_rgb(0x40, 0x80, 0xE0)),
-            _ => ("M", egui::Color32::from_rgb(0xD0, 0x90, 0x10)),
+            'A' | '?' => (if code == '?' { "U" } else { "A" }, roles().good),
+            'D' => ("D", roles().bad),
+            'R' => ("R", roles().changed),
+            _ => ("M", roles().warn),
         };
         let key = (f.path.clone(), staged);
         let expanded = app.git.expanded.contains(&key);
@@ -3664,12 +3660,12 @@ fn hunks_ui(
         });
         return;
     }
-    let green = egui::Color32::from_rgb(0x2E, 0xA0, 0x43);
-    let red = egui::Color32::from_rgb(0xD0, 0x40, 0x40);
+    let green = roles().good;
+    let red = roles().bad;
     for (i, h) in diff.hunks.iter().enumerate() {
         ui.horizontal(|ui| {
             ui.add_space(indent);
-            let head = format!(
+            let head = crate::said!(
                 "Lines {}–{}  +{} −{}",
                 h.new.0,
                 h.new.0 + h.new.1.saturating_sub(1),
@@ -3724,7 +3720,7 @@ fn hunks_ui(
                         }
                         if h.lines.len() > MAX {
                             ui.label(
-                                egui::RichText::new(format!(
+                                egui::RichText::new(crate::said!(
                                     "… {} more lines",
                                     h.lines.len() - MAX
                                 ))
@@ -3787,7 +3783,7 @@ fn branch_picker(
                     let create = ui
                         .add_enabled(
                             valid,
-                            egui::Button::new(format!("＋ Create branch \"{typed}\"")),
+                            egui::Button::new(crate::said!("＋ Create branch \"{typed}\"")),
                         )
                         .on_hover_text(
                             "Create the branch from the current commit and switch to it",

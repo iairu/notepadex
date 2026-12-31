@@ -1,19 +1,26 @@
 <!--
 title: Terminál
 seo: Vestavěný terminál v NotepadEX
-description: Otevřete shell pod editorem NotepadEX: PowerShell, bash, zsh nebo distribuci WSL ve skutečném terminálu s barvami, celoobrazovkovými programy a kartami.
+description: Skutečný terminál pod editorem v NotepadEX: PowerShell, bash, zsh i WSL, rozdělená podokna, hledání, klikatelné cesty a značka u výsledku příkazu.
 -->
-<p><b>Zobrazit &gt; Terminal &gt; Show Terminal</b> otevře váš shell v panelu pod editorem, stejně jako v Zed a VS Code. Je to skutečný terminál (ve Windows ConPTY, v macOS a Linuxu pseudoterminál), takže fungují barvy, výzvy, <code>vim</code>, <code>htop</code> a další celoobrazovkové programy, včetně historie posouvání.</p>
+<p><b>Zobrazit &gt; Terminál &gt; Zobrazit terminál</b> otevře váš shell v panelu pod editorem, stejně jako v Zed a VS Code. Je to skutečný terminál (ve Windows ConPTY, v macOS a Linuxu pseudoterminál), takže fungují barvy, výzvy, <code>vim</code>, <code>htop</code> a další celoobrazovkové programy, včetně historie posouvání.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Panel terminálu pod editorem se spuštěným ls s barevným výstupem ve složce projektu a s panelem Git a náhledem Markdownu vedle editoru"><figcaption>Panel terminálu ukotvený dole.</figcaption></figure>
 
 <h2>Otevření terminálu</h2>
 <table>
 <thead><tr><th>Příkaz (Zobrazit &gt; Terminal)</th><th>Co otevře</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>Zobrazí nebo skryje panel se shellem ve složce pracovní plochy</td></tr>
+<tr><td>Show Terminal</td><td>Zobrazí panel se shellem ve složce pracovního prostoru. Když je zobrazený, skryje ho; shelly v něm běží dál</td></tr>
 <tr><td>New Terminal</td><td>Další shell v kartě panelu</td></tr>
+<tr><td>New Terminal, Choose Shell...</td><td>Další terminál se shellem, který vyberete ze seznamu</td></tr>
+<tr><td>Choose Default Shell...</td><td>Nastaví shell nových terminálů</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>Shell ve složce aktuálního souboru</td></tr>
 <tr><td>New WSL Terminal</td><td>Shell výchozí distribuce WSL (Windows); paleta nabízí jeden pro každou nainstalovanou distribuci</td></tr>
+<tr><td>Split Terminal Right, Split Terminal Down</td><td>Ještě jednou stejný shell ve stejné složce, vedle tohoto nebo pod ním</td></tr>
+<tr><td>Close Terminal</td><td>Zavře terminál, do kterého píšete, i shell v něm</td></tr>
+<tr><td>Find in Terminal</td><td>Prohledá text na obrazovce a posledních 5 000 řádků nad ním</td></tr>
+<tr><td>Previous Command, Next Command</td><td>Posouvá od jednoho příkazu k dalšímu</td></tr>
+<tr><td>Copy Last Command Output</td><td>Zkopíruje, co vypsal poslední příkaz</td></tr>
 <tr><td>Run Selection in Terminal</td><td>Pošle vybraný text, nebo aktuální řádek, do shellu</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: Otevřete shell pod editorem NotepadEX: PowerShell, bash, zsh nebo 
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>Váš výchozí shell</h2>
+<p>Když otevřete první terminál a shellů je několik, NotepadEX se zeptá, který mají spouštět nové terminály. Vyberte jeden, nebo <b>Vždy se zeptat</b>, chcete-li volit pokaždé.</p>
+<p>Později to změníte přes <b>Zobrazit &gt; Terminál &gt; Vybrat výchozí shell...</b> nebo <b>Nastavení &gt; Volby &gt; Různé &gt; Terminál</b>. Pro jeden terminál s jiným shellem klikněte na ▾ vedle <b>Nový</b>. Složky ve WSL a na serverech otevírají shell daného místa.</p>
+
+<h2>Když shell skončí</h2>
+<p>Napište <code>exit</code> a terminál se i se shellem zavře. S posledním terminálem se zavře i panel. Shell, který se nespustí, zůstane otevřený, abyste si přečetli proč, stejně jako dokončená <a href="/docs/code/tasks/">úloha</a>.</p>
+
 <h2>Používání</h2>
 <ul>
-<li>Záhlaví panelu má tlačítka <b>Copy</b> a <b>New</b>; text zkopírujete výběrem myší.</li>
-<li>Když má terminál fokus, klávesy jdou do shellu, takže <kbd>Ctrl+C</kbd> v něm zastaví program. Kliknutím do editoru budete znovu psát do dokumentu.</li>
+<li>V záhlaví panelu jsou <b>Nový</b>, <b>Rozdělit</b>, <b>Najít</b> a <b>Kopírovat</b> a tlačítko pro každou kartu, když jich je několik. Ostatní najdete po kliknutí pravým tlačítkem na terminál.</li>
+<li>Text vyberte myší (dvojklikem slovo nebo cestu, trojklikem řádek) a zkopírujte ho klávesami <kbd>Ctrl+C</kbd> nebo <kbd>Ctrl+Shift+C</kbd>.</li>
+<li>Dokud má terminál fokus, klávesy jdou do shellu, takže <kbd data-fixed="">Ctrl+C</kbd> tam zastaví program, když není vybraný žádný text (na Macu bez ohledu na výběr: <kbd>Cmd+C</kbd> kopíruje). Chcete-li znovu psát do dokumentu, klikněte do editoru.</li>
 <li>Panel lze stejně jako ostatní panely ukotvit na kteroukoli stranu nebo nechat plovat: přetáhněte jeho záhlaví, nebo použijte jeho menu ▾.</li>
 <li><a href="/docs/code/tasks/">Úlohy</a> běží ve vlastních terminálech vedle vašich shellů.</li>
+<li><b>Omezeno</b> nad terminálem znamená, že běží v <a href="/docs/files/workspace-and-projects/#restricted-mode">omezeném režimu</a>, protože jste složce nedůvěřovali nebo jste jej zapnuli. Otevře projekt, ne vaše ostatní soubory, a nepřipojí se k žádnému webu, dokud to nepovolíte. Kliknutím to změníte.</li>
 </ul>
 
 <h2>Klávesy v terminálu</h2>
-<p><kbd>Ctrl+Shift+D</kbd> a <kbd>Ctrl+Shift+E</kbd> rozdělí terminál doprava a dolů, <kbd>Alt+Arrow</kbd> přejde do sousedního a <kbd>Ctrl+Shift+W</kbd> terminál zavře. <kbd>Ctrl+Shift+F</kbd> hledá, <kbd>Ctrl+Shift+Up</kbd> a <kbd>Ctrl+Shift+Down</kbd> přejdou na předchozí a další příkaz, <kbd>Shift+Page Up</kbd> a <kbd>Shift+Page Down</kbd> posouvají text.</p>
+<table>
+<thead><tr><th>Klávesa</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>Rozdělit doprava, rozdělit dolů</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>Psát do terminálu vedle tohoto, když jsou podokna rozdělená</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>Zavřít terminál</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Najít; <kbd>Enter</kbd> přejde na předchozí shodu, <kbd>Shift+Enter</kbd> na následující</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Předchozí příkaz, další příkaz</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>Posouvání</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>, <kbd>Ctrl+-</kbd> nebo <kbd>Ctrl</kbd> s kolečkem myši</td><td>Zvětšit nebo zmenšit text terminálů; <kbd>Ctrl+0</kbd> nebo <kbd>Ctrl+/</kbd> vrátí obvyklou velikost. Text editoru si velikost ponechá</td></tr>
+</tbody>
+</table>
+
+<h2 id="paste">Bezpečné vkládání</h2>
+<p>NotepadEX ve dvou případech ukáže text a zeptá se, než ho vloží:</p>
+<ul>
+<li><b>Příkazy by se spustily hned.</b> Některé programy, například PowerShell a Příkazový řádek, nerozlišují vložený text od napsaného, takže každé zalomení řádku funguje jako <kbd>Enter</kbd>. Je-li zalomení jen na konci, <b>Vložit bez spuštění</b> nechá příkaz na promptu, abyste ho zkontrolovali.</li>
+<li><b>Text obsahuje skryté znaky</b>, kterými mohou webové stránky maskovat příkaz. V textu jsou označené a při vložení se vynechají.</li>
+</ul>
+<p>bash, zsh a fish po vložení obvykle čekají na <kbd>Enter</kbd>, takže se do nich více řádků vloží bez dotazu. Nechcete-li být dotazováni nikdy, nastavte <code>"terminal": { "warn_before_paste": false }</code> v <code>settings.json</code>.</p>
 
 <h2>Příkazy a jejich výsledky</h2>
-<p>Každý příkaz má vedle výzvy značku: zelenou tečku, když uspěl, a červený křížek, když selhal. Najetím zobrazíte návratový kód, dobu běhu a složku, kliknutím zkopírujete příkaz nebo jeho výstup. Funguje to v bash, zsh, fish a PowerShellu; v příkazovém řádku Windows jsou značky šedé. Vypnete to volbou <code>"terminal": { "shell_integration": false }</code> v <code>settings.json</code>.</p>
+<p>Každý příkaz dostane značku vedle promptu: zelenou tečku po úspěchu, červený křížek po neúspěchu. Ukažte na značku a uvidíte návratový kód, dobu trvání a složku. Kliknutím zkopírujete příkaz nebo jeho výstup, nebo příkaz napíšete znovu.</p>
+<p>Funguje to v bash, zsh, fish, PowerShell a Příkazovém řádku, který neoznamuje, zda příkaz selhal, takže jeho značky jsou šedé. NotepadEX tyto shelly spouští s malým skriptem; vaše vlastní startovací soubory se čtou jako obvykle. Shelly ve WSL a na serverech ukazují značky, jen když je posílají samy, jako fish 4. Skript vypnete nastavením <code>"terminal": { "shell_integration": false }</code> v <code>settings.json</code>.</p>
 
 <h2>Otevírání souborů a odkazů</h2>
-<p>Podržte <kbd>Ctrl</kbd> (na macOS <kbd>Cmd</kbd>) a klikněte ve výstupu na webovou adresu nebo název souboru. Místo jako <code>src/main.rs:10:5</code> se otevře na daném řádku a sloupci.</p>
+<p>Podržte <kbd data-fixed="">Ctrl</kbd> (<kbd>Cmd</kbd> v macOS) a klikněte na webovou adresu nebo název souboru ve výstupu. Místo jako <code>src/main.rs:10:5</code> nebo <code>app.ts(12,7)</code> se otevře na daném řádku a sloupci. Soubory se hledají ve složce shellu a pak ve složkách pracovního prostoru.</p>
 
 <h2>Obrázky</h2>
-<p>Programy mohou zobrazovat obrázky protokoly iTerm2, kitty nebo Sixel, například <code>chafa picture.png</code>. Ve Windows některé verze ConPTY obrázky vynechají.</p>
+<p>Programy mohou zobrazovat obrázky pomocí vložených obrázků iTerm2, grafického protokolu kitty nebo Sixel, například <code>chafa picture.png</code>. Ve Windows stojí mezi programem a terminálem ConPTY a některé jeho verze obrázky zahazují nebo přes ně píšou text.</p>
 
-<h2>Po restartu</h2>
-<p>Terminály se vrátí s relací: karty a rozdělení, každý se svým shellem, složkou a posledními 500 řádky. Spuštěné programy se znovu nespustí. Text zůstává jen v tomto počítači. Vypnete to volbou <code>"terminal": { "restore": false }</code>.</p>
+<h2>Příkazy a jejich výsledky</h2>
+<p>Terminály se vracejí s relací: karty a rozdělená podokna, každé se svým shellem, složkou a posledními 500 řádky. Programy, které mezitím skončily, například protože se počítač restartoval, se znovu nespouštějí. Text se uchovává jen na tomto počítači ve složce <code>terminal/sessions</code> ve složce nastavení. Vypnete to nastavením <code>"terminal": { "restore": false }</code>.</p>
+
+<h2>Programy, které běží dál</h2>
+<p>Shell a programy v něm běží dál, zatímco se NotepadEX aktualizuje, restartuje nebo po jeho pádu. Když se NotepadEX vrátí, terminál ukáže, co mezitím vypsaly, a můžete psát dál.</p>
+<ul>
+<li>Po pádu a během instalace aktualizace čekají až 24 hodin.</li>
+<li>Když NotepadEX ukončíte, do minuty skončí, pokud ho znovu neotevřete.</li>
+<li>Zavření terminálu ukončí jeho programy hned.</li>
+<li>Úlohy a shelly dev kontejnerů končí spolu s NotepadEX a restart počítače nepřežije nic.</li>
+<li>Terminál v omezeném režimu je omezený stejně jako předtím.</li>
+</ul>
+<p>Každý shell má pro tento účel vlastní malý proces, který vidíte v seznamu procesů jako <code>notepadex --terminal-host</code>, ve Windows <code>notepadex-terminal</code>. Chcete-li shelly ukončovat spolu s NotepadEX, nastavte <code>"terminal": { "keep_running": false }</code>.</p>

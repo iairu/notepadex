@@ -345,7 +345,7 @@ fn question(app: &mut App, ctx: &egui::Context) {
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
         .show(ctx, |ui| {
             ui.set_max_width(crate::narrow::width(ui.ctx(), 440.0));
-            ui.label(format!("{name} wants to:"));
+            ui.label(crate::said!("{name} wants to:"));
             ui.add_space(4.0);
             let what = one_line(&request.text(), 300);
             ui.add(egui::Label::new(RichText::new(what).strong()).wrap());
@@ -493,7 +493,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                             let tick = ui
                                 .checkbox(&mut e.all, "Allow everything")
                                 .on_hover_text("Except what is not allowed below");
-                            crate::a11y::rename(&tick, &format!("Allow everything: {name}"));
+                            crate::a11y::rename(&tick, &crate::said!("Allow everything: {name}"));
                         });
                         for ((access, what), yes) in &a.each {
                             let key = (*access, what.clone());
@@ -501,7 +501,10 @@ fn window(app: &mut App, ctx: &egui::Context) {
                             ui.horizontal(|ui| {
                                 ui.add_space(12.0);
                                 let remove = ui.button("Remove").on_hover_text("Ask again");
-                                crate::a11y::rename(&remove, &format!("Remove: {name}: {shown}"));
+                                crate::a11y::rename(
+                                    &remove,
+                                    &crate::said!("Remove: {name}: {shown}"),
+                                );
                                 let mut on = *yes;
                                 let label = if on { "Allowed" } else { "Not allowed" };
                                 let tick = ui.checkbox(&mut on, label);

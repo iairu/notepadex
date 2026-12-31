@@ -27,14 +27,22 @@ description: Panel wyników wyszukiwania w NotepadEX: przechodzenie klawiszem F4
 <tr><td>Otwórz zaznaczone ścieżki</td><td>Otwiera pliki zaznaczonych wyników</td></tr>
 <tr><td>Zawijaj długie linie</td><td>Zawija długie linie wyników</td></tr>
 <tr><td>Czyść przy każdym wyszukiwaniu</td><td>Zastępuje stare wyniki każdym nowym wyszukiwaniem zamiast je dopisywać</td></tr>
+<tr><td>Edycja wyników wyszukiwania (<kbd>Ctrl+E</kbd>)</td><td>Zamienia wyszukiwanie w edytowalne fragmenty plików; patrz niżej</td></tr>
 </tbody>
 </table>
 
-<h2>Edycja wyników na miejscu</h2>
-<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> w panelu) pokazuje wyszukiwanie wybranego wiersza jako fragmenty jego plików: każde trafienie z dwoma wierszami powyżej i poniżej. Pisz w dowolnym fragmencie, a potem naciśnij <b>Save all</b> lub <kbd>Ctrl+S</kbd>: otwarte pliki przyjmują zmiany jako jeden krok cofania i zostają zapisane, nieotwarte są zmieniane na dysku z zachowaniem kodowania i końców wierszy. <b>Discard edits</b> przywraca fragmenty, a <b>Back to results</b> wraca do listy.</p>
+<h2>Edycja wyników w miejscu</h2>
+<p><b>Edytuj wyniki wyszukiwania</b> (<kbd>Ctrl+E</kbd> w panelu) pokazuje wyszukiwanie z zaznaczonej linii jako fragmenty plików: każde trafienie z dwiema liniami powyżej i poniżej, pod ścieżką pliku. Pisz w dowolnym fragmencie, aby zmieniać te linie, w dowolnej liczbie plików, a potem naciśnij <b>Zapisz wszystkie</b> lub <kbd>Ctrl+S</kbd>:</p>
+<ul>
+<li>Pliki otwarte w karcie przyjmują edycje jako jeden krok cofania i są zapisywane.</li>
+<li>Nieotwarte pliki są zmieniane na dysku, z zachowaniem kodowania i końców linii.</li>
+<li>Jeśli od wyszukiwania dodano lub usunięto linie nad fragmentem, edycja i tak trafia w właściwe linie. Jeśli zmieniły się linie samego fragmentu, plik zostaje nietknięty, a jego edycje zostają w panelu.</li>
+</ul>
+<p>Kliknij ścieżkę pliku, aby otworzyć go na pierwszym trafieniu. <b>Odrzuć zmiany</b> przywraca fragmenty, a <b>Wróć do wyników</b> wraca do listy.</p>
 
 <h2>Korzystają z niego także serwery języków</h2>
-<p>Polecenia takie jak <b>Find All References</b>, <b>Go to Implementation</b> i <b>Show Problems</b> <a href="/docs/code/language-servers/">serwerów języków</a> wyświetlają wyniki w tym samym panelu, więc działają dla nich te same klawisze i to samo menu.</p>
+<p>Polecenia <a href="/docs/code/language-servers/">serwerów języków</a>, takie jak <b>Znajdź wszystkie odwołania</b>, <b>Przejdź do implementacji</b> i <b>Pokaż problemy</b>, wyświetlają wyniki w tym samym panelu, więc te same klawisze i menu dla nich działają.</p>
+<p><b>Znajdź wszystkie odwołania</b> i <b>Pokaż problemy</b> otwierają się od razu jako edytowalne fragmenty, tak jak pokazuje je Zed: każde miejsce z dwiema liniami wokół, gotowe do edycji i zapisu jak powyżej. Numer linii każdego problemu ma jego kolor, zakres jest podkreślony, a komunikat widać pod fragmentem; kliknij go, aby tam przejść. <b>Wróć do wyników</b> pokazuje zwykłą listę. Jeśli edytowane są inne wyniki z niezapisanymi zmianami, zostają z przodu, a nowa lista jest tylko dodawana do panelu.</p>
 
 <h2>Ustawienia i dokowanie</h2>
 <p><b>Ustawienia &gt; Wyszukiwanie</b> pozwala pokazywać jedną pozycję na linię, nawet gdy linia ma kilka wystąpień. Jak inne panele, panel wyników wyszukiwania można przeciągnąć na inną stronę okna lub zostawić jako pływający; zobacz <a href="/docs/files/workspace-and-projects/">Obszar roboczy i projekty</a>.</p>

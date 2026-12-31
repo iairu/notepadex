@@ -15,11 +15,40 @@ description: Hľadajte a nahrádzajte v priečinku a jeho podpriečinkoch funkci
 <li>Zaškrtnite <b>Vo všet. podpriečinkoch</b>, ak chcete hľadať aj pod ním, a <b>V skrytých priečinkoch</b>, ak chcete zahrnúť priečinky ako <code>.git</code>.</li>
 <li>Kliknite na <b>Hľadať všetko</b>.</li>
 </ol>
+<p>Zhody sa v paneli objavujú tak, ako sa nájdu, kým hľadanie pokračuje. Riadok nad nimi počíta prehľadané súbory. Hľadanie ukončíte skôr kliknutím na <b>Zastaviť</b> tam alebo v dialógu, kde nahradí <b>Hľadať všetko</b>: doteraz nájdené zhody ostanú.</p>
 <p>Rozlišovanie veľkosti písmen, celé slová a režim vyhľadávania vrátane <a href="/docs/search/regular-expressions/">regulárnych výrazov</a> fungujú rovnako ako v jednom dokumente.</p>
 
 <h2>Nahrádzanie v súboroch</h2>
-<p>Vyplňte <b>Nahradiť čím</b> a kliknite na <b>Nahradiť v súboroch</b>. NotepadEX si vyžiada potvrdenie a potom zmení a uloží každý súbor so zhodou, aj tie, ktoré nie sú otvorené.</p>
-<div class="callout warn"><p><b>Nahradiť v súboroch sa nedá vrátiť späť</b> pri súboroch, ktoré neboli otvorené, pretože sa hneď uložia. Najprv si zhody skontrolujte cez <b>Hľadať všetko</b> a pracujte v priečinku pod gitom, kde <a href="/docs/code/git/">Git</a> zmeny ukáže a vráti.</p></div>
+<p>Vyplňte <b>Nahradiť čím</b> a kliknite na <b>Nahradiť v súboroch</b>. NotepadEX hľadá na pozadí a najprv vypíše každú zmenu s riadkom pred a po. Zatiaľ sa nič nemení.</p>
+<ol class="steps">
+<li>Zrušte zaškrtnutie zmien, ktoré nechcete, alebo celého súboru. Kliknutím na riadok ho uvidíte v editore.</li>
+<li>Kliknite na <b>Replace … matches in … files</b>. <b>Zastaviť</b> to ukončí skôr a to, čo sa dovtedy zmenilo, sa dá vrátiť.</li>
+<li>Vrátite to kliknutím na <b>Späť</b> alebo neskôr cez <b>Hľadať &gt; Vrátiť späť nahradenie v súboroch</b>. Obnoví všetky súbory naraz. Zopakovaním vrátite nahradenie pred ním.</li>
+</ol>
+<p>Otvorené dokumenty sa zmenia v editore a neuložia sa. Ostatné súbory sa uložia hneď.</p>
+<p>Súbor sa vynechá a okno povie prečo, keď sa po hľadaní zmenil, je chránený proti zápisu alebo jeho kódovanie neudrží nový text.</p>
+
+<p>Vo <a href="/docs/files/sftp/">vzdialenom priečinku</a> sa súbory menia na serveri za rovnakých pravidiel. Všetok nový text sa pošle pred zmenou prvého súboru, takže stratené spojenie nezanechá rozpísaný súbor.</p>
+
+<h2 id="undo">Vrátenie nahradenia po reštarte</h2>
+<p>Nahradenie môžete vrátiť 30 dní, aj po zatvorení NotepadEX či jeho páde. Pri nahradení spred reštartu NotepadEX najprv povie, čo sa nahradilo, v koľkých súboroch a kedy, a vráti ho po kliknutí na <b>Späť</b>. Ak sa NotepadEX zatvoril uprostred nahradenia, povie vám to pri ďalšom štarte.</p>
+<ul>
+<li>Uchováva sa posledných 20 nahradení. Súbory, ktoré ste po nahradení zmenili, sa vynechajú.</li>
+<li>Na vrátenie treba aj text, ktorý sa nahradil. Je <a href="/docs/files/sessions-and-backup/#encryption">zašifrovaný ako neuložený text</a>.</li>
+<li>Zmeny otvorených <a href="/docs/files/password-protected-files/">dokumentov chránených heslom</a> sa dajú vrátiť len do zatvorenia NotepadEX.</li>
+<li>Vo webovej aplikácii Späť funguje do zatvorenia stránky.</li>
+</ul>
+
+<h2 id="big-projects">Veľké projekty</h2>
+<p>NotepadEX si udržiava index priečinkov v paneli <a href="/docs/files/workspace-and-projects/">Explorer</a>, takže hľadanie otvára len súbory, ktoré môžu obsahovať zhodu. Netreba nič nastavovať: index vzniká na pozadí pri otvorení priečinka a iný priečinok ho dostane, keď ho v jednej relácii prehľadáte dvakrát.</p>
+<ul>
+<li>Výsledky sú rovnaké ako bez indexu. Každé hľadanie skontroluje veľkosť a časy každého súboru a zmenené prečíta.</li>
+<li>Najviac získajú zriedkavé slová. Hľadanie jedného či dvoch znakov alebo niečoho, čo obsahuje väčšina súborov, súbory stále číta.</li>
+<li>Hľadanie s miliónmi zhôd ich vypíše všetky a panel sa stále posúva plynulo, aj so zapnutým <b>Zalamovať dlhé riadky</b>. Z veľmi dlhého riadka, ako v minifikovanom súbore, panel ukazuje prvých 2 048 znakov ako Notepad++. Kopírovanie dá celý riadok.</li>
+<li>Index je v <code>search-index</code> v priečinku nastavení tohto počítača a nesynchronizuje sa. Obsahuje názvy súborov a to, ktoré trojice znakov sa v nich vyskytujú, nie ich text. Môžete ho kedykoľvek zmazať.</li>
+<li>Súbory, ktoré OneDrive alebo iCloud Drive drží len online, sa pre index nesťahujú.</li>
+<li>Vzdialené priečinky sa prehľadávajú na ich serveri bez indexu. Webová aplikácia ho tiež nemá.</li>
+</ul>
 
 <h2>Hľadať v projektoch</h2>
 <p>Karta <b>Hľadať v projektoch</b> prehľadáva súbory <a href="/docs/files/workspace-and-projects/">panelov projektu</a> namiesto priečinka. Zaškrtnite Panel projektu 1, 2 alebo 3 a potom <b>Hľadať všetko</b> alebo <b>Nahradiť v projektoch</b>.</p>

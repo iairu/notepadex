@@ -14,21 +14,42 @@ description: Instalează module Notepad++ pe Windows cu administratorul de modul
 <tr><td>MIME Tools</td><td>Codificare și decodificare Base64 (cu completare, pe linie, strictă, sigură pentru URL), Quoted-printable, codificare și decodificare URL, decodificare SAML</td></tr>
 <tr><td>Converter</td><td>ASCII în HEX, HEX în ASCII și Conversion Panel, între ASCII, zecimal, hexazecimal, octal și binar</td></tr>
 <tr><td>NppExport</td><td>Export în RTF sau HTML ori copiere în clipboard ca RTF, HTML sau ambele, cu culorile sintaxei</td></tr>
+<tr><td>Pixel Cats</td><td>Trei pisici care aleargă în partea de jos a editorului și după indicatorul mouse-ului, lângă text unde e loc și în fața lui unde umple lățimea: <b>Mici urmăritoare</b> sau <b>Decor cu flori de cireș</b> cu fundal transparent. Dezactivate la început; <b>Lasă-le să alerge</b> dezactivat le ține așezate, iar <b>Schimbă mai rar</b> le face să se odihnească mai mult între două alergări</td></tr>
+<tr><td>Power Mode Effects</td><td>Efecte cât tastezi: Screen Shake, scântei, explozii la ștergere, unde de șoc la linie nouă, flăcări de la un combo de 10, artificii la fiecare 25, Fiesta Opening (artificii, confetti și serpentine din cursor când se activează, când NotepadEX pornește cu el activ și la fiecare combo de 100), confetti la salvare și un contor de combo. <b>Activează Power Mode</b> este comutatorul pentru tot, iar fiecare efect are unul propriu. Dezactivate la început</td></tr>
 </tbody>
 </table>
-<p>Lucrează pe selecție sau pe tot documentul când nu este nimic selectat, în programul desktop și în aplicația web.</p>
+<p>MIME Tools, Converter și NppExport lucrează pe selecție sau pe tot documentul când nu e nimic selectat, în programul de desktop și în aplicația web.</p>
+
+<h2 id="built-into-notepadex">Pluginuri de care nu mai ai nevoie</h2>
+<p>NotepadEX face singur ce adaugă multe pluginuri Notepad++. Plugins Admin pe Windows le arată ca <b>Încorporat</b> în coloana <b>Tip</b> din fila <b>Disponibile</b>. Alege unul, iar caseta de sub listă spune unde e funcția; <b>Deschide varianta încorporată</b> te duce acolo. Câteva, cum ar fi cele care modifică textul, spun doar unde sunt.</p>
+<table>
+<thead><tr><th>Modul</th><th>În NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>ComparePlus</td><td><b>Afișare &gt; Compară</b></td></tr>
+<tr><td>Explorer, FileFinder, NavigateTo</td><td><b>Afișare &gt; Folder ca spațiu de lucru</b> și <b>Fișier &gt; Salt la fișier</b></td></tr>
+<tr><td>Markdown Panel, MarkdownReader și alte previzualizări Markdown</td><td><b>Afișare &gt; Previzualizare Markdown</b></td></tr>
+<tr><td>JSON Viewer, XML Tree, XML Navigator</td><td><b>Afișare &gt; Arbore de date</b></td></tr>
+<tr><td>CSV Visual Editor, xsvViewer++</td><td><b>Afișare &gt; Vizualizare CSV ca tabel</b></td></tr>
+<tr><td>GitSCM</td><td><b>Afișare &gt; Git &gt; Panoul Git</b></td></tr>
+<tr><td>NppVim, VSCode Keymap NPP</td><td><b>Setări &gt; Preferințe &gt; Schemă de taste</b></td></tr>
+<tr><td>HEX-Editor, DSpellCheck, LuaScript, Mime tools, Npp Converter, NppExport</td><td>Meniul <b>Module (Plugin-uri)</b></td></tr>
+</tbody>
+</table>
+<p>Dacă preferi pluginul, dă clic pe <b>Instalează oricum</b>. Pluginurile pe care le ai deja continuă să funcționeze și să primească actualizări. Pluginurile care fac și ceva ce NotepadEX nu face, precum NppFTP, NppExec, JSON Tools și XML Tools, se instalează ca înainte.</p>
 
 <h2 id="dll">DLL-urile de module Notepad++</h2>
 <div class="os">
 <div data-os="windows" data-label="Windows">
 <ol class="steps" data-howto="Instalează un modul Notepad++ în NotepadEX">
 <li>Alege <b>Module (Plugin-uri) &gt; Administrează modulele (plugin-urile)...</b>.</li>
-<li>Fila <b>Disponibile</b> listează modulele din lista oficială a Notepad++, pentru procesorul tău (x64 sau ARM64). Bifează-le pe cele pe care le vrei și dă clic pe <b>Instalare</b>.</li>
-<li>Repornește NotepadEX. Modulele apar în meniul <b>Module (Plugin-uri)</b>, cu propriile comenzi și setări.</li>
+<li>Fila <b>Disponibile</b> listează pluginurile din lista oficială Notepad++, pentru procesorul tău (x64 sau ARM64). Bifează-le pe cele dorite și dă clic pe <b>Instalare</b>. Pentru un plugin marcat <b>Încorporat</b>, vezi <a href="#built-into-notepadex">mai jos</a>.</li>
+<li>Repornește NotepadEX. Pluginurile apar în meniul <b>Module (Plugin-uri)</b> sub <b>Notepad++ Plugins</b>, cu comenzile și setările lor.</li>
 </ol>
 <p>Fila <b>Actualizări</b> oferă versiuni mai noi, iar <b>Instalate</b> listează ce ai, gata de eliminat. Ca să adaugi un DLL de modul descărcat de tine, pune-l în <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> din folderul de mai jos și repornește.</p>
 <p>Modulele sunt încărcate din folderul <code>plugins</code> de lângă <code>notepadex.exe</code>, ca în Notepad++, și din <code>%APPDATA%\NotepadEX\plugins</code>, unde le instalează administratorul de module. Setările lor ajung în <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
-<div class="callout"><p>NotepadEX răspunde singur la API-ul de module Notepad++ (mesajele <code>NPPM_*</code> și mesajele Scintilla <code>SCI_*</code>), fără o fereastră Scintilla. Majoritatea modulelor funcționează. Dacă unul se comportă ciudat, pornește o dată cu <code>notepadex -noPlugin</code> și <a href="{{newissue}}">spune-ne într-un issue</a>.</p></div>
+<p>Panourile pluginurilor se andochează ca cele ale NotepadEX: trage unul de titlu în altă parte, peste alt panou ca să îi împartă locul ca filă sau în afara ferestrei ca să plutească. Un dublu clic pe titlul unuia plutitor îl andochează din nou. Panourile deschise revin la următoarea pornire.</p>
+<p>Un plugin poate arăta și ceva propriu în locul textului, cum face HexEditor cu <b>Afișează în HEX</b>. Octeții pe care îi editezi acolo sunt cei salvați.</p>
+<div class="callout"><p>NotepadEX răspunde singur la API-ul de pluginuri Notepad++ (mesajele <code>NPPM_*</code> și <code>SCI_*</code> ale Scintilla), fără editorul Scintilla. Majoritatea pluginurilor funcționează, inclusiv cele care desenează direct peste text, fără fereastră proprie. Dacă unul se poartă ciudat, pornește o dată cu <code>notepadex -noPlugin</code> și <a href="{{newissue}}">spune-ne într-un issue</a>.</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS și Linux">
 <p>Modulele Notepad++ sunt DLL-uri Windows, așa că nu pot rula pe macOS sau Linux. Modulele incluse de mai sus sunt disponibile, iar <a href="/docs/extensions/zed-extensions/">extensiile Zed</a> fac cea mai mare parte din ce fac alte module. Pe aceste sisteme, administratorul de module listează și instalează extensii Zed.</p>
@@ -37,4 +58,28 @@ description: Instalează module Notepad++ pe Windows cu administratorul de modul
 <p>Aplicația web are doar modulele incluse.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>În administratorul de module, extensiile Zed stau lângă DLL-uri: registrul de extensii umple <b>Disponibile</b> și <b>Actualizări</b>, iar extensiile care nu pot fi citite apar la <b>Incompatible</b>. <b>Setări &gt; Importare &gt; Importă modulul/modulele (plugin-ul/plugin-urile) (Zed)...</b> instalează o extensie dintr-un folder care are un <code>extension.toml</code>.</p>
+<p>În administratorul de module, extensiile Zed stau lângă DLL-uri: registrul de extensii umple <b>Disponibile</b> și <b>Actualizări</b>, iar extensiile care nu pot fi citite apar la <b>Incompatibile</b>. <b>Setări &gt; Importare &gt; Importă modulul/modulele (plugin-ul/plugin-urile) (Zed)...</b> instalează o extensie dintr-un folder care are un <code>extension.toml</code>.</p>
+
+<h2 id="separate">Când un plugin Notepad++ se blochează</h2>
+<p>Fiecare plugin rulează într-un proces propriu, deci o eroare a lui nu închide NotepadEX. NotepadEX te anunță, continuă fără plugin și îl încarcă din nou la următoarea pornire. Un plugin care trebuie să fie în NotepadEX, precum HexEditor, rulează acolo. Când NotepadEX găsește altul la fel, îți cere să repornești.</p>
+<p>Dacă unui plugin îi lipsește ceva sau e lent cu documente mari, alege-l în fila <b>Instalate</b>, dă clic pe <b>Rulează în interior</b> și repornește. O eroare a acelui plugin închide atunci și NotepadEX. <b>Rulează separat</b> anulează asta.</p>
+
+<h2 id="limits">Limitează ce poate deschide un plugin</h2>
+<p>Pe Windows, NotepadEX poate ține un plugin în spațiul tău de lucru și în folderele proprii ale pluginurilor. Celelalte documente, cheile SSH, parolele salvate și browserele rămân închise pentru el. Folosește același utilizator Windows ca <a href="/docs/files/workspace-and-projects/#program-access">Program Access</a>: alege <b>Fișier &gt; Accesul programelor...</b> și apasă <b>Configurează...</b> o dată.</p>
+<ul>
+<li><b>Pluginurile pe care le ai deja nu sunt limitate.</b> Ca să limitezi unul, bifează-i caseta în <b>Fișier &gt; Accesul programelor...</b> și repornește NotepadEX.</li>
+<li><b>Pluginurile adăugate după Set Up sunt limitate</b>, iar NotepadEX spune asta când unul pornește prima dată. Sunt exceptate cele despre care se știe că au nevoie de celelalte fișiere sau programe ale tale, precum NppExec, PythonScript, Explorer și ComparePlus.</li>
+<li>Dacă unui plugin limitat îi lipsește ceva, debifează-i caseta sau deschide-i încă un folder cu <b>Permite un folder...</b> și repornește.</li>
+<li>Când un plugin limitat cere NotepadEX să deschidă sau să salveze un fișier în altă parte, NotepadEX te întreabă mai întâi.</li>
+<li>Ca să limitezi unde se conectează un plugin, alege <b>Numai aceste site-uri</b> lângă el. O listă goală nu permite nimic. Până atunci se poate conecta la orice site.</li>
+</ul>
+<p>Ce să știi:</p>
+<ul>
+<li>Un plugin care rulează în NotepadEX, precum HexEditor, nu poate fi limitat.</li>
+<li>Un plugin limitat rulează ca alt utilizator Windows. Dialogurile lui de fișiere pornesc în folderele acelui utilizator și nu găsește setările păstrate în partea ta din registry.</li>
+<li>Deschide folderele care erau în spațiul de lucru când a pornit NotepadEX. Pentru un folder adăugat mai târziu, repornește.</li>
+<li>Toate pluginurile împart un folder de setări, deci un plugin limitat poate citi ce a salvat altul acolo.</li>
+<li>Un plugin limitat la anumite site-uri care nu știe de proxy-uri nu se poate conecta deloc.</li>
+<li>Pluginurile limitate nu pornesc cât NotepadEX rulează ca administrator.</li>
+<li>Limitele îți protejează fișierele de greșelile și curiozitatea unui plugin. Nu opresc un plugin făcut ca să facă rău: vede documentele deschise și poate folosi meniurile și tastele NotepadEX ca tine.</li>
+</ul>

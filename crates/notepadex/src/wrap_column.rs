@@ -118,12 +118,22 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
                 *clicked = Some(id);
             }
         };
-        item(ui, "Window Width".into(), CMD_WINDOW_WIDTH, clicked);
+        item(
+            ui,
+            crate::native_lang::ui("Window Width").into_owned(),
+            CMD_WINDOW_WIDTH,
+            clicked,
+        );
         for (i, c) in COLUMNS.iter().enumerate() {
-            item(ui, format!("Column {c}"), CMD_COLUMN + i as i32, clicked);
+            item(
+                ui,
+                crate::said!("Column {c}"),
+                CMD_COLUMN + i as i32,
+                clicked,
+            );
         }
         let custom = match app.settings.wrap.column {
-            c if c > 0 && !COLUMNS.contains(&c) => format!("Custom Column ({c})..."),
+            c if c > 0 && !COLUMNS.contains(&c) => crate::said!("Custom Column ({c})..."),
             _ => "Custom Column...".to_string(),
         };
         item(ui, custom, CMD_CUSTOM, clicked);
@@ -131,7 +141,12 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
         item(ui, "Show Ruler at Wrap Column".into(), CMD_RULER, clicked);
         // (lines as long as the window is wide have no middle to go to)
         ui.add_enabled_ui(app.settings.wrap.column().is_some(), |ui| {
-            item(ui, "Center Wrapped Text".into(), CMD_CENTER, clicked);
+            item(
+                ui,
+                crate::native_lang::ui("Center Wrapped Text").into_owned(),
+                CMD_CENTER,
+                clicked,
+            );
         });
         if let Some(n) = app.settings.wrap.editorconfig {
             ui.separator();

@@ -1,0 +1,56 @@
+<!--
+title: Data Tree pre JSON, YAML, TOML a XML
+nav: Data Tree
+seo: JSON, YAML, TOML a XML upravované ako strom
+description: Upravujte JSON, YAML, TOML a XML ako strom vedľa textu: JSONPath a XPath, formátovanie, zmenšenie, zoradenie, prevod a kontrola JSON Schema.
+-->
+<p>Data Tree zobrazuje dokument JSON, YAML, TOML alebo XML ako strom vedľa jeho textu. Obe strany sa držia spolu: kliknite na hodnotu v strome a kurzor na ňu prejde, pohnite kurzorom a strom nasleduje, zmeňte jedno a zmení sa druhé.</p>
+<figure><img src="/docs-img/data-tree.webp" alt="Súbor JSON so stromom Data Tree vpravo a pod ním výsledky dotazu JSONPath"><figcaption>Súbor JSON, jeho strom a výsledky dotazu.</figcaption></figure>
+
+<h2>Otvorenie stromu</h2>
+<ol class="steps" data-howto="Otvorte Data Tree v NotepadEX">
+<li>Otvorte súbor JSON, YAML, TOML alebo XML.</li>
+<li>Zvoľte <b>Zobraziť &gt; Strom údajov</b>.</li>
+<li>Ak má súbor inú príponu, vyberte jeho formát vľavo hore v paneli.</li>
+</ol>
+
+<h2>Úpravy v strome</h2>
+<table>
+<thead><tr><th>Ak chcete</th><th>Urobte toto</th></tr></thead>
+<tbody>
+<tr><td>Zmena hodnoty</td><td>Dvakrát naň kliknite alebo stlačte <kbd>Enter</kbd></td></tr>
+<tr><td>Premenovanie kľúča</td><td>Dvakrát naň kliknite alebo stlačte <kbd>F2</kbd></td></tr>
+<tr><td>Zmazanie</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>Posun nahor alebo nadol</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> alebo <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>Späť</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>Pridanie, duplikovanie, zmena typu, zoradenie, skopírovanie cesty</td><td>Kliknutie pravým tlačidlom</td></tr>
+</tbody>
+</table>
+<p>Úprava zmení len svoje miesto v texte. Komentáre, medzery a poradie všetkého ostatného ostávajú. Keď sa úprava nedá urobiť bezpečne, napríklad v súbore YAML s nezvyčajnými kotvami, panel to povie a text nechá tak.</p>
+
+<h2>Hľadanie hodnôt dotazom</h2>
+<p>Do poľa nad stromom napíšte dotaz: JSONPath pre JSON, YAML a TOML, XPath 1.0 pre XML. Výsledky sú vypísané dole a označené v strome. <kbd>Enter</kbd> prejde na prvý a <b>Kopírovať</b> skopíruje hodnoty.</p>
+<table>
+<thead><tr><th>Dotaz</th><th>Nájde</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>Názov prvej knihy</td></tr>
+<tr><td><code>$..price</code></td><td>Každú cenu v akejkoľvek hĺbke</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>Názvy kníh lacnejších než 10</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>V XML názov knihy s daným id</td></tr>
+<tr><td><code>count(//book)</code></td><td>V XML počet kníh</td></tr>
+</tbody>
+</table>
+
+<h2>Formátovanie, zmenšenie, zoradenie a prevod</h2>
+<p>Sú to tlačidlá panela a príkazy v <b>Úpravy &gt; Štruktúrované údaje</b>, ktoré fungujú aj bez neho. Pri výbere JSON alebo XML v akomkoľvek dokumente, napríklad v riadku záznamu, príkazy z ponuky pracujú s výberom.</p>
+<ul>
+<li><b>Formát</b> rozloží dokument s odsadením jeho jazyka. Komentáre ostanú.</li>
+<li><b>Minifikovať</b> ho zmenší na minimum a komentáre zahodí.</li>
+<li><b>Usporiadať</b> zoradí všetky kľúče. Zoznam zoradíte podľa hodnoty alebo podľa niektorého jeho poľa kliknutím pravým tlačidlom na zoznam.</li>
+<li><b>Konvertovať</b> otvorí dokument ako JSON, YAML, TOML alebo XML v novej karte. Správa povie, na čo druhý formát nemá miesto, napríklad null v TOML.</li>
+</ul>
+
+<h2>Kontrola podľa schémy</h2>
+<p><b>Schéma</b> kontroluje JSON, YAML a TOML voči JSON Schema: tej, ktorú menuje dokument, zo súboru alebo z otvoreného dokumentu. Problémy sú vypísané pod stromom a kontrola sa pri úpravách spúšťa znova.</p>
+<p><a href="/docs/code/language-servers/">Jazykový server</a>, ktorý pre dokument beží, už kontroluje schému, ktorú dokument menuje, a označuje problémy v texte. Pre XML použite jazykový server XML, ktorý pozná XSD a DTD.</p>
+<div class="callout"><p>Vo webovej aplikácii musí byť schéma otvorená v inej karte alebo na webovej adrese, ktorej stránka to povoľuje.</p></div>

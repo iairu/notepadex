@@ -1,0 +1,126 @@
+<!--
+title: Скрипты Lua
+seo: Автоматизация NotepadEX скриптами Lua
+description: Пишите скрипты Lua, которые правят документы, выполняют команды меню и реагируют на события в NotepadEX, пробуйте их в консоли и назначайте клавиши.
+-->
+<p>В NotepadEX встроен язык скриптов Lua 5.4 для правок, с которыми не справиться <a href="/docs/editing/macros/">макросом</a> или поиском с заменой. Скрипт читает и изменяет документы, выполняет любые команды меню, задаёт вам вопросы и может реагировать на открытие, изменение и сохранение файла. Он делает то же, что плагины PythonScript и LuaScript для Notepad++, в Windows, macOS и Linux, без установки чего-либо.</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="Скрипт Lua, сортирующий строки по длине, открытый в редакторе, а под ним Script Console с выводом, набранной строкой и ошибкой"><figcaption>Скрипт и Script Console.</figcaption></figure>
+<div class="callout"><p>Скриптам нужна настольная программа. Они работают с вашими правами и могут читать и изменять ваши файлы, как любая программа: запускайте только скрипты, которым доверяете.</p></div>
+
+<h2>Написание и запуск скрипта</h2>
+<ol class="steps" data-howto="Написание скрипта Lua в NotepadEX">
+<li>Выберите <b>Плагины &gt; Скрипты Lua &gt; Новый скрипт...</b> и дайте скрипту имя. Он открывается с небольшим скриптом, переводящим выделенный текст в верхний регистр.</li>
+<li>Измените его и выберите <b>Выполнить текущий документ как скрипт</b> в том же меню, чтобы проверить. Так можно запустить любой открытый документ, сохранённый или нет.</li>
+<li>Сохраните его. Теперь он есть в <b>Плагины &gt; Скрипты Lua</b> и в <a href="/docs/customize/title-bar-and-palette/">палитре команд</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+</ol>
+<p>Всё, что скрипт меняет в документе, — один шаг: <kbd>Ctrl+Z</kbd> отменяет всё. <b>Добавить примеры скриптов</b> добавляет в меню несколько учебных скриптов.</p>
+<p>Скрипты — это файлы <code>.lua</code> в папке <code>scripts</code> внутри папки настроек; <b>Открыть папку скриптов</b> открывает её. Вложенная папка становится подменю. Файлы из <code>scripts/lib</code> в меню не показываются: это модули, которые скрипты загружают через <code>require</code>.</p>
+
+<h2>Назначение скрипту сочетания клавиш</h2>
+<p>Выберите <b>Плагины &gt; Скрипты Lua &gt; Изменить сочетание клавиш...</b> или вкладку <b>Команды Плагина</b> в <b>Опции &gt; Клавиши Быстрого Доступа</b> и дважды щёлкните скрипт. Подробнее в разделе <a href="/docs/customize/keyboard-shortcuts/">Сочетания клавиш</a>.</p>
+
+<h2>Консоль скриптов</h2>
+<p><b>Плагины &gt; Скрипты Lua &gt; Показать консоль скриптов</b> показывает, что скрипты выводят через <code>print</code>, и их ошибки: щёлкните ошибку, чтобы перейти к её строке. Введите Lua в строку внизу и нажмите <kbd>Enter</kbd>, чтобы выполнить; значение выражения выводится, а <kbd>Up</kbd> возвращает набранные ранее строки. <b>Остановить</b> останавливает слишком долгий скрипт.</p>
+
+<h2>Превращение макроса в скрипт</h2>
+<p><b>Макросы &gt; Преобразовать макрос в скрипт</b> перечисляет записанный и сохранённые макросы и открывает выбранный как скрипт. Его шаги становятся строками вроде этих, которые можно изменять:</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>Реакция на события</h2>
+<p>Скрипт <code>startup.lua</code> выполняется при запуске NotepadEX: выберите <b>Изменить скрипт запуска</b>, чтобы создать его. Здесь размещают функции, которые выполняются по событию. Этот пример удаляет пробелы в концах строк при каждом сохранении файла Python:</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>Функции остаются зарегистрированными после завершения скрипта. Повторный запуск скрипта заменяет их, <b>Удалить обработчики событий и таймеры</b> удаляет все, а функция, завершившаяся ошибкой, удаляется, и ошибка показывается в консоли. Запуск NotepadEX с <code>-noPlugin</code> пропускает <code>startup.lua</code>.</p>
+<table>
+<thead><tr><th>Событие</th><th>Когда</th><th>Функция получает</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>Открыт файл, создан новый документ</td><td>документ</td></tr>
+<tr><td><code>close</code></td><td>Документ закрыт</td><td>его имя</td></tr>
+<tr><td><code>activate</code></td><td>На передний план вышла другая вкладка</td><td>документ</td></tr>
+<tr><td><code>change</code></td><td>Вы изменили активный документ</td><td>документ</td></tr>
+<tr><td><code>select</code></td><td>Переместился курсор или выделение</td><td>документ, начало, конец</td></tr>
+<tr><td><code>char</code></td><td>Набран символ</td><td>документ, символ</td></tr>
+<tr><td><code>beforesave</code></td><td>Непосредственно перед сохранением документа. Её изменения тоже сохраняются; показывать диалоги она не может</td><td>документ</td></tr>
+<tr><td><code>save</code></td><td>Документ сохранён</td><td>документ</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX закрывается</td><td>ничего</td></tr>
+</tbody>
+</table>
+
+<h2>Справочник: <code>npp</code></h2>
+<p><code>npp</code> — это NotepadEX. Его функции вызываются через точку.</p>
+<table>
+<thead><tr><th>Функция</th><th>Что делает</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>Выполняет команду меню по пути (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), имени из Notepad++ (<code>"IDM_EDIT_UPPERCASE"</code>) или номеру. <code>false</code>, если она недоступна</td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>Нажимает кнопку диалога поиска, например <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>, и не меняет диалог. <code>false</code>, если <code>find</code> или <code>replace</code> ничего не находит</td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>Пути команд, содержащих текст</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>Активный документ; список всех документов</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>Открывает файл или новый документ и возвращает его</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>Сохраняет все документы</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>Показывает сообщение</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>Спрашивает «да или нет»: <code>true</code> или <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>Запрашивает текст; <code>nil</code> при отмене</td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>Позволяет выбрать из списка: номер или <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>Показывает текст в строке состояния</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>Текст в буфере обмена</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td>Запускает программу, как <b>Запуск &gt; Запуск</b></td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>Выполняет функцию, пока курсор не окажется в конце документа</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>Ждёт; NotepadEX остаётся доступным</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>Выполняет функцию по событию</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>Выполняет функцию один раз позже или повторно</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td>Удаляет то, что вернули <code>on</code>, <code>after</code> или <code>every</code></td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>Названия языков, папки режима «Папка как Проект», папка настроек</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>Версия и папка скриптов в виде текста</td></tr>
+</tbody>
+</table>
+
+<h2>Справочник: документы</h2>
+<p><code>editor</code> — это активный документ, каким бы он ни был в этот момент. <code>npp.current()</code>, <code>npp.open()</code> и события дают конкретный документ. Функции вызываются через двоеточие и одинаковы для обоих.</p>
+<p>Позиции считают символы с 0, поэтому <code>editor:slice(0, 3)</code> — это первые три. Строки и столбцы считаются с 1, как в строке состояния. Для новой строки пишите <code>\n</code>: она превращается в конец строки самого документа.</p>
+<table>
+<thead><tr><th>Функция</th><th>Что делает</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>Весь текст</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>Сколько символов и строк</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>Одна строка без конца строки</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>Строки списком; без номеров — все</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>Вызывает <code>f(text, number)</code> для каждой выделенной строки или для всех, если ничего не выделено. Она возвращает новый текст, <code>false</code>, чтобы удалить строку, или <code>nil</code>, чтобы оставить</td></tr>
+<tr><td><code>change_lines(f)</code></td><td>Передаёт <code>f</code> список этих строк для сортировки, отбора или замены</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>Вызывает <code>f(text)</code> для каждого выделения или для всего текста, если ничего не выделено, и помещает туда возвращённое</td></tr>
+<tr><td><code>line_range()</code></td><td>Первая и последняя выделенные строки</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>Текст между двумя позициями</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>Вставляет в каждую позицию курсора (вместо выделения), в конец или в заданную позицию</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>Изменяет часть текста</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>Набирает текст или нажимает клавишу, как это сделали бы вы</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>Вырезает или копирует выделение</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>Где курсор, и перемещает его</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>Выделение: текст, начало и конец</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>Все выделения списком <code>{start, stop}</code></td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>Переводит позиции в строки и обратно</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>Начало и конец слова в этом месте</td></tr>
+<tr><td><code>find(what, options)</code></td><td>Начало и конец первого совпадения, затем его группы; <code>nil</code>, если совпадений нет</td></tr>
+<tr><td><code>matches(what, options)</code></td><td>Все совпадения: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>Заменяет все совпадения и возвращает их число. <code>with</code> — это текст (<code>$1</code> — первая группа) или функция, получающая совпадение и его группы</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>Строки с закладками</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>На шаг назад или вперёд</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>Имя вкладки, файл (<code>nil</code>, если его нет) и есть ли несохранённые изменения</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>То, что показывает строка состояния; <code>set_language</code>, <code>set_eol("crlf")</code>, <code>set_encoding("utf-8")</code> и <code>set_read_only(true)</code> изменяют это</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>Выводит вкладку вперёд, сохраняет, закрывает. <code>close()</code> спрашивает о несохранённых изменениях, <code>close(true)</code> отбрасывает их</td></tr>
+</tbody>
+</table>
+<p>Кнопки <code>npp.search</code>: <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code> и <code>clear_marks</code>. Параметры — это тексты <code>find</code>, <code>replace</code>, <code>folder</code> и <code>filters</code>, а также, при значении <code>true</code>, <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code> и от <code>project1</code> до <code>project3</code>, для тех кнопок, у которых они есть. Замена в файлах сначала перечисляет изменения, а замена во всех открытых документах спрашивает, как и диалог.</p>
+<p>Параметры <code>find</code>, <code>matches</code> и <code>replace</code> задаются таблицей: <code>regex</code>, <code>case</code> (с учётом регистра), <code>word</code> (целые слова), <code>dotall</code> (<code>.</code> совпадает с переводами строк), а также <code>from</code> и <code>to</code> — позиции, между которыми искать.</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>Стандартные библиотеки Lua (<code>string</code>, <code>table</code>, <code>math</code>, <code>io</code>, <code>os</code>, <code>utf8</code>) тоже доступны. Их описание есть в <a href="https://www.lua.org/manual/5.4/">руководстве по Lua</a>.</p>

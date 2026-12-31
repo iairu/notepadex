@@ -2,7 +2,7 @@
 title: Ngắt dòng, thu gọn và hiển thị
 nav: Ngắt dòng, thu gọn và ký hiệu
 seo: Tự ngắt dòng, thu gọn mã và hiện ký hiệu
-description: Ngắt dòng dài trong NotepadEX, thu gọn khối mã, hiện dấu cách, tab và kết thúc dòng, thu phóng, và dùng chế độ toàn màn hình, Post-It và không xao lãng.
+description: Xuống dòng dài trong NotepadEX, gập khối mã, hiện dấu cách, tab, ký tự xuống dòng, thu phóng, chế độ toàn màn hình, Post-It, zen, máy chữ.
 -->
 <p>Các thiết đặt này thay đổi cách hiển thị tài liệu chứ không thay đổi văn bản: ngắt dòng dài, thu gọn các khối cho khuất, hiển thị ký tự vô hình và làm cho cửa sổ phù hợp với công việc.</p>
 
@@ -11,7 +11,8 @@ description: Ngắt dòng dài trong NotepadEX, thu gọn khối mã, hiện d�
 <ul>
 <li><b>Sở thích &gt; Chỉnh sửa 1 &gt; Tự ngắt dòng</b> đặt nơi bắt đầu của các hàng được ngắt: ở mép trái (<b>Mặc định</b>), thẳng hàng với đầu văn bản (<b>Được căn chỉnh</b>), hoặc thụt thêm một mức (<b>Thụt lề</b>).</li>
 <li><b>Xem &gt; Hiển thị ký tự đặc biệt &gt; Hiện kí hiệu ngắt chữ</b> đánh dấu các hàng là phần tiếp theo của một dòng.</li>
-<li><b>Sở thích &gt; Chỉnh sửa 1 &gt; Enable word wrap by default for each document</b> bật tính năng này cho mọi thẻ mới.</li>
+<li><b>Sở thích &gt; Chỉnh sửa 1 &gt; Bật tự ngắt chữ theo mặc định cho mỗi tài liệu</b> bật tính năng này cho mọi thẻ mới.</li>
+<li><b>Xem &gt; Cột tự ngắt chữ</b> ngắt dòng ở cột bạn chọn thay vì ở mép cửa sổ. <b>Căn giữa văn bản được ngắt</b> ở đó đặt văn bản vào giữa cửa sổ: các dòng giữ độ dài, còn số dòng vẫn ở bên trái.</li>
 </ul>
 <p>Để ngắt dòng ngay trong tệp, hãy chọn các dòng rồi dùng <b>Sửa &gt; Thao tác dòng &gt; Tách dòng</b> (<kbd>Ctrl+I</kbd>).</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Một tài liệu có đoạn văn dài và lời gọi hàm dài được ngắt tại mép cửa sổ, các hàng được ngắt thụt vào"><figcaption>Tự ngắt chữ với thiết đặt Thụt lề.</figcaption></figure>
@@ -39,22 +40,29 @@ description: Ngắt dòng dài trong NotepadEX, thu gọn khối mã, hiện d�
 <tr><td>Duỗi cấp độ 1 đến 8</td><td><kbd>Alt+Shift+1</kbd> đến <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>Các vùng thu gọn được xác định từ dấu ngoặc nhọn trong các ngôn ngữ giống C, từ thẻ trong HTML và XML, từ các từ khóa thu gọn của một <a href="/docs/code/user-defined-languages/">ngôn ngữ người dùng tự định nghĩa</a>, từ thụt lề trong Python và YAML, và từ máy chủ ngôn ngữ khi có máy chủ chạy. <b>Sở thích &gt; Mép/Viền/Cạnh &gt; Kiểu dáng mép thư mục</b> chọn hình dạng của các ô: đơn giản, mũi tên, cây tròn hoặc cây vuông.</p>
+<p>Mỗi ngôn ngữ gập theo khối riêng: ngoặc nhọn trong các ngôn ngữ kiểu C và JSON; <code>begin</code>/<code>end</code> và tương tự trong Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, script shell và CMake; <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> và tương tự trong Visual Basic, AutoIt và các BASIC khác cùng Fortran; thẻ trong HTML và XML (kèm ngoặc nhọn của script và style bên trong); mục trong INI, TOML, tệp registry và diff; thụt lề trong Python, YAML và Nim; và các từ khóa gập của <a href="/docs/code/user-defined-languages/">ngôn ngữ người dùng tự định nghĩa</a>. Khi máy chủ ngôn ngữ đang chạy, phạm vi gập của nó được dùng.</p>
+<p>Ở mọi ngôn ngữ, chú thích trải nhiều dòng gập được, cũng như cụm từ hai dòng chú thích trở lên, khối tiền xử lý (<code>#if</code> ... <code>#endif</code>) và vùng đánh dấu trong chú thích: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> hoặc <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
+<p><b>Sở thích &gt; Mép/Viền/Cạnh &gt; Kiểu dáng mép thư mục</b> chọn kiểu lề gập: đơn giản, mũi tên, cây hình tròn hoặc cây hình vuông. Kiểu cây vẽ một đường dọc theo từng khối đang mở, có góc ở chỗ kết thúc. Dấu của khối chứa con trỏ lấy màu <b>Khối gấp đang hoạt động</b> trong Cấu hình kiểu dáng, các dấu khác lấy màu <b>Gập</b>.</p>
 
 <h2>Thu phóng</h2>
-<p><kbd>Ctrl</kbd> cùng con lăn chuột, <kbd>Ctrl+Plus</kbd> và <kbd>Ctrl+Minus</kbd> phóng to và thu nhỏ văn bản; <kbd>Ctrl+0</kbd> (<b>Xem &gt; Thu phóng &gt; Khôi phục mức thu phóng mặc định</b>) để trở lại. <b>Synchronize Across Views</b> thu phóng cả hai khung nhìn cùng nhau. Cỡ chữ cơ sở là cỡ phông chữ của <b>Kiểu dáng mặc định</b> trong <a href="/docs/customize/dark-mode-and-styles/">Cấu hình kiểu dáng</a>.</p>
+<p><kbd>Ctrl</kbd> cùng con lăn chuột, <kbd>Ctrl+Plus</kbd> và <kbd>Ctrl+Minus</kbd> thu phóng văn bản; <kbd>Ctrl+0</kbd> (<b>Xem &gt; Thu phóng &gt; Khôi phục mức thu phóng mặc định</b>) đưa về ban đầu. Trên macOS là <kbd>Cmd</kbd> với từng cái. <b>Đồng bộ hóa giữa các khung nhìn</b> thu phóng cả hai khung cùng nhau. Cỡ gốc của văn bản là cỡ phông của <b>Kiểu dáng mặc định</b> trong <a href="/docs/customize/dark-mode-and-styles/">Cấu hình kiểu dáng</a>.</p>
+<p><b>Xem &gt; Thu phóng giao diện</b> làm mọi thứ khác to hoặc nhỏ hơn: menu, thanh công cụ, thẻ, bảng, hộp thoại và thanh trạng thái, từ 50% đến 300%. Văn bản giữ nguyên cỡ. Phím là <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> và, để về 100%, <kbd>Ctrl+Alt+Home</kbd>. Cả hai mức thu phóng đều được nhớ.</p>
 
-<h2>Chế độ cửa sổ</h2>
+<h2 id="window-modes">Chế độ cửa sổ</h2>
 <table>
 <thead><tr><th>Chế độ</th><th>Phím</th><th>Chức năng</th></tr></thead>
 <tbody>
 <tr><td>Bật tắt chế độ toàn màn hình</td><td><kbd>F11</kbd></td><td>Lấp đầy màn hình và ẩn thanh tiêu đề</td></tr>
 <tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Ẩn thanh tiêu đề, menu, thanh công cụ, thanh thẻ và thanh trạng thái: chỉ còn lại văn bản, như một tờ giấy ghi chú</td></tr>
 <tr><td>Chế độ không gây xao lãng</td><td></td><td>Toàn màn hình với văn bản thành một cột ở giữa; độ rộng được đặt trong <b>Sở thích &gt; Mép/Viền/Cạnh &gt; Đệm</b></td></tr>
+<tr><td>Chế độ Zen</td><td><kbd>Shift+F11</kbd></td><td>Toàn màn hình chỉ có văn bản, trong cùng một cột: không thanh, bảng, số dòng, lề khác hay thanh cuộn</td></tr>
+<tr><td>Chế độ máy chữ</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>Giữ dòng đang gõ ở giữa cửa sổ, và di chuyển văn bản thay cho nó</td></tr>
 <tr><td>Luôn nổi lên đầu</td><td></td><td>Giữ NotepadEX nằm trên các cửa sổ khác</td></tr>
 </tbody>
 </table>
-<p>Nhấn lại cùng phím đó, hoặc <kbd>Esc</kbd> trong chế độ không gây xao lãng, để trở lại.</p>
+<p>Nhấn cùng phím đó để quay lại. Nhấn <kbd>Esc</kbd> hai lần cũng thoát chế độ Zen, trừ khi dùng phím Vim hoặc Helix, vốn tự dùng phím này.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="Một truyện ngắn trong một cột ở giữa cửa sổ trống, không thanh, số dòng hay bảng"><figcaption>Chế độ Zen và chế độ máy chữ cùng lúc.</figcaption></figure>
+<p>Chế độ Zen và chế độ máy chữ hoạt động riêng hoặc cùng nhau. Các bảng đang mở trở lại khi bạn rời chế độ Zen, và <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a> (<kbd>Ctrl+Shift+P</kbd>) chạy mọi lệnh khi menu bị ẩn. Ở chế độ máy chữ, dòng bạn nhấp lập tức vào giữa. Con lăn cuộn ra khỏi nó, và phím hoặc cú nhấp tiếp theo đưa nó trở lại.</p>
 
 <h2>Bản đồ tài liệu và Tóm tắt</h2>
 <p><b>Xem &gt; Bản đồ tài liệu</b> hiển thị toàn bộ tài liệu thu nhỏ bên cạnh văn bản, với phần đang hiển thị được viền lại; nhấp hoặc kéo trong đó để cuộn. <b>Xem &gt; Tóm tắt</b> đếm số ký tự, từ, dòng và byte của tài liệu và của vùng chọn.</p>

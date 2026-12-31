@@ -1,0 +1,32 @@
+<!--
+title: 設定檔
+seo: 設定檔與從 VS Code 匯入
+description: 在 NotepadEX 中切換多組偏好設定、快速鍵、佈景主題和面板配置，將其中一組綁定到資料夾，並從 VS Code 或 Notepad++ 匯入設定。
+-->
+<p>設定檔是一組命名的設定：偏好設定、快速鍵、佈景主題、擴充功能和面板配置。切換會一次全部變更，不需重新啟動。一切都在 <b>設定 &gt; 設定檔</b> 中，有第二個設定檔後狀態列也會出現。</p>
+<figure><img src="/docs-img/settings-profiles.webp" alt="Profiles 視窗，含 Default 設定檔，以及 New Profile、Import、Add Folder、Duplicate 和 Export 按鈕"><figcaption>Profiles 視窗。</figcaption></figure>
+
+<h2>建立設定檔</h2>
+<p><b>新增設定檔...</b> 從另一個設定檔的副本、NotepadEX 的預設值或範本（Writing、Presentation 或 Code Review）開始。<b>預設</b> 就是你一直使用的設定。</p>
+<p>每個部分可選擇設定檔要自己的，還是使用 Default 的：</p>
+<table>
+<thead><tr><th>部分</th><th>說明</th></tr></thead>
+<tbody>
+<tr><td>偏好設定</td><td>偏好設定視窗、檢視選單和 <code>settings.json</code></td></tr>
+<tr><td>快速鍵</td><td>快速鍵對映表、keymap、巨集和 Run 命令</td></tr>
+<tr><td>佈景主題</td><td>淺色或深色、佈景主題和樣式設定</td></tr>
+<tr><td>Zed 擴充功能</td><td>哪些已安裝的擴充功能為啟用</td></tr>
+<tr><td>面板配置</td><td>開啟哪些面板，以及位置</td></tr>
+</tbody>
+</table>
+
+<h2>綁定到資料夾的設定檔</h2>
+<p>在 <b>設定 &gt; 設定檔</b> 中將資料夾綁定到設定檔，開啟該資料夾的視窗就使用該設定檔，直到離開為止。<code>notepadex -profile="Name"</code> 以指定設定檔啟動。</p>
+
+<h2>匯出與匯入</h2>
+<p><b>匯出設定檔...</b> 將你勾選的部分寫成一個 <code>.nexprofile</code> 檔案。權杖、帳戶和本機資料夾會排除。<b>匯入設定檔...</b> 會先顯示檔案內容，且一律建立新設定檔。</p>
+<ul>
+<li><b>從 VS Code 匯入...</b> 會自行找到 VS Code、VSCodium、Cursor 和 Windsurf，取用編輯器設定、字型、本機有相同者時的佈景主題，以及你變更過的快速鍵。無法取用的會列出。</li>
+<li><b>從 Notepad++ 匯入...</b> 取用偏好設定、快速鍵、巨集、樣式、佈景主題和使用者自訂程式語言。</li>
+</ul>
+<p>若要讓每部裝置都有你的設定檔，請在<a href="/docs/sync/settings-sync/">設定同步</a>中勾選 <b>設定檔</b>。</p>

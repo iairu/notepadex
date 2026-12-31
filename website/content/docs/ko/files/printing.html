@@ -2,16 +2,58 @@
 title: 인쇄와 PDF로 저장
 nav: 인쇄
 seo: 문서를 인쇄하거나 PDF로 저장하기
-description: Windows, macOS, Linux, 웹에서 NotepadEX 문서를 구문 색, 줄 번호, 여백, 머리글과 바닥글을 살려 인쇄하거나 PDF로 저장하는 방법을 알아봅니다.
+description: Windows, macOS, Linux, 웹에서 코드, Markdown 미리 보기, 표, 그림, PDF를 미리 보며 인쇄하거나, 어떤 파일이든 PDF로 저장하세요.
 -->
-<p><b>파일 &gt; 인쇄...</b>(<kbd>Ctrl+P</kbd>)는 현재 문서를 구문 색과 함께, <b>설정 &gt; 환경설정 &gt; 인쇄</b>의 설정에 따라 배치해 인쇄합니다.</p>
+<p><b>파일 &gt; 인쇄...</b>(<kbd>Ctrl+P</kbd>) 메뉴는 고를 수 있는 모든 항목 옆에 페이지 미리 보기가 있는 Print 창을 엽니다. <b>파일 &gt; 파일로 인쇄 (PDF)...</b> 메뉴는 같은 페이지를 PDF로 저장합니다.</p>
+
+<h2 id="print">인쇄</h2>
+<figure><img src="/docs-img/print-window.webp" alt="Markdown 미리 보기 확인란, 페이지·용지·색 선택, 인쇄 페이지 미리 보기가 있는 Print 창"><figcaption>Markdown 문서가 열린 Print 창.</figcaption></figure>
+<ul>
+<li><b>페이지</b>: 전체, 선택 영역, <code>1-3, 5</code> 같은 페이지, 홀수나 짝수 페이지만, 마지막 페이지부터.</li>
+<li><b>용지</b>: 용지 크기 또는 직접 지정, 세로나 가로, 한 장에 최대 16페이지, 또는 접는 <b>소책자</b>.</li>
+<li><b>모양</b>: 색, 줄 번호, 회색조, 머리글과 바닥글, 페이지 번호, 배율, 여백, "Draft" 같은 워터마크.</li>
+</ul>
+<p>미리 보기는 선택을 따라가며 선택은 다음에도 유지됩니다. <b>파일 &gt; 지금 인쇄</b> 메뉴는 같은 선택으로 묻지 않고 기본 프린터에 인쇄합니다.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Print 창에서 <b>인쇄...</b>를 누르면 Windows의 인쇄 대화 상자가 프린터, 속성, 매수를 묻습니다.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS와 Linux"><p>Print 창에 시스템의 프린터, 매수, 양면 인쇄가 나열됩니다.</p></div><!-- /panel -->
+<div data-os="web" data-label="웹 앱"><p>페이지가 브라우저의 인쇄 대화 상자에 열리며 기기의 프린터가 나열됩니다. 아무것도 열리지 않으면 사이트의 팝업을 허용하고 다시 인쇄하세요.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">종이용 색</h2>
+<p>다크 테마에서는 텍스트를 라이트 테마 색으로 인쇄하고, 흰 종이에 여전히 너무 옅은 색은 진하게 만들어 모두 읽을 수 있게 합니다. 내 테마 색을 쓰려면 <b>색</b>에서 <b>화면과 같게</b> 또는 <b>반전</b> 항목을 고르세요.</p>
+
+<h2 id="kinds">Markdown 미리 보기, 표, 기타 파일</h2>
+<p>Markdown에서 <b>Markdown 미리 보기 인쇄</b> 옵션은 제목, 목록, 표, 그림, 색 있는 콜아웃, <code>==highlighted==</code> 텍스트, 수식, Mermaid 다이어그램을 미리 보기처럼 인쇄합니다. 원본을 인쇄하려면 해제하세요. 목차로 시작하고, 주요 제목마다 새 페이지를 시작하고, 링크 주소를 표시할 수 있습니다.</p>
+<table>
+<thead><tr><th>파일</th><th>인쇄되는 것</th></tr></thead>
+<tbody>
+<tr><td>CSV와 Excel</td><td>표 또는 파일의 텍스트</td></tr>
+<tr><td>노트북</td><td>텍스트, 코드, 결과, 또는 코드만</td></tr>
+<tr><td>웹 페이지</td><td>원본 또는 서식 있는 텍스트로 본 페이지</td></tr>
+<tr><td>Word와 EPUB</td><td>서식 있는 텍스트로 본 문서</td></tr>
+<tr><td>그림, draw.io, Excalidraw, UMLet, 캔버스 파일</td><td>그림</td></tr>
+<tr><td>PDF</td><td>페이지: 축소, 용지에 맞춤, 실제 크기. 주석과 양식 필드 포함 여부 선택</td></tr>
+<tr><td>텍스트가 아닌 파일</td><td>hex 보기처럼 바이트</td></tr>
+</tbody>
+</table>
+<p>일반 편집기에 너무 큰 파일은 인쇄할 수 없습니다.</p>
+
+<h2 id="pdf-file">PDF 파일로 인쇄</h2>
+<p><b>파일 &gt; 파일로 인쇄 (PDF)...</b> 메뉴는 위 표의 모든 파일에 동작합니다. 용지 선택 외에 다음이 있습니다.</p>
+<ul>
+<li>서식 있는 텍스트의 제목에서 만든 책갈피와 클릭할 수 있는 링크.</li>
+<li>버전: PDF 1.4, 1.7, 2.0, 또는 보관용 PDF/A-2b와 PDF/A-3b.</li>
+<li>작성자, 압축, 저장 후 PDF 열기.</li>
+</ul>
+<p>그림, 그리기, PDF는 용지를 고르지 않으면 자체 페이지 크기를 유지합니다.</p>
 
 <h2>인쇄 설정</h2>
-<p><b>설정 &gt; 환경설정 &gt; 인쇄</b>에는 Notepad++와 같은 옵션이 있습니다.</p>
+<p><b>설정 &gt; 환경설정 &gt; 인쇄</b> 페이지에는 Notepad++와 같은 옵션이 있습니다. 줄 번호, 색, 여백은 Print 창에서도 바꿀 수 있습니다.</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="줄 번호, 색상 옵션, 여백, 머리글과 바닥글 부분이 있는 환경설정의 인쇄 페이지"><figcaption>환경설정 &gt; 인쇄.</figcaption></figure>
 <ul>
 <li><b>줄 번호 인쇄</b>: 각 줄 왼쪽에 줄 번호를 인쇄합니다.</li>
-<li><b>Print formfeed as page break</b>: 폼 피드 문자(<code>\f</code>)에서 새 페이지를 시작합니다.</li>
+<li><b>폼 피드를 페이지 나누기로 인쇄</b>: 폼 피드 문자(<code>\f</code>)에서 새 페이지를 시작합니다.</li>
 <li><b>색상 옵션</b>: <b>시각 편집기(WYSIWYG)</b>(배경까지 화면 그대로), <b>반전</b>, <b>흑백</b>, <b>배경색 없음</b>(흰 종이 위에 색 그대로).</li>
 <li><b>여백 설정</b>(밀리미터 단위). 0이면 여백을 프린터에 맡깁니다.</li>
 <li><b>머리글 및 바닥글</b>: 왼쪽, 가운데, 오른쪽 부분이 있으며, 각각 원하면 굵게나 기울임꼴로 할 수 있습니다.</li>

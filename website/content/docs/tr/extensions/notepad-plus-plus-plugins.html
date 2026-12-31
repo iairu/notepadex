@@ -14,21 +14,42 @@ description: Windows'ta Eklentiler Yöneticisi ile Notepad++ eklentileri kurun, 
 <tr><td>MIME Tools</td><td>Base64 kodlama ve çözme (dolgulu, satır satır, katı, URL için güvenli), Quoted-printable, URL kodlama ve çözme, SAML çözme</td></tr>
 <tr><td>Converter</td><td>ASCII'den HEX'e, HEX'ten ASCII'ye ve ASCII, ondalık, onaltılık, sekizlik ve ikilik arasında Conversion Panel</td></tr>
 <tr><td>NppExport</td><td>Sözdizimi renkleriyle RTF ya da HTML olarak dışa aktarma veya RTF, HTML ya da ikisini birden panoya kopyalama</td></tr>
+<tr><td>Pixel Cats</td><td>Düzenleyicinin altında ve fare işaretçisinin peşinden koşan üç kedi; yer olan yerde metnin yanında, metin genişliği doldurduğunda önünde: <b>Minik Kovalamacılar</b> ya da saydam arka planlı <b>Kiraz Çiçeği Sahnesi</b>. Başlangıçta kapalıdır; kapatılan <b>Koşmalarına İzin Ver</b> onları oturtur, <b>Daha Seyrek Değiş</b> ise iki koşu arasında daha uzun dinlendirir</td></tr>
+<tr><td>Power Mode Effects</td><td>Yazarken efektler: Screen Shake, Sparks, Explosions on Delete, Shockwaves on New Line, 10'luk kombodan itibaren Flames, her 25'te Fireworks, Fiesta Opening (açıldığında, NotepadEX onu açık başlattığında ve her 100'lük komboda metin imlecinden havai fişek, konfeti ve serpantin), Confetti on Save ve Combo Counter. Hepsinin anahtarı <b>Güç Modunu Aç</b> düğmesidir ve her efektin kendi anahtarı vardır. Başlangıçta kapalıdır</td></tr>
 </tbody>
 </table>
-<p>Masaüstü programında ve web uygulamasında seçim üzerinde ya da hiçbir şey seçili değilse tüm belgede çalışırlar.</p>
+<p>MIME Tools, Converter ve NppExport, masaüstü programında ve web uygulamasında seçim üzerinde, seçim yoksa tüm belge üzerinde çalışır.</p>
+
+<h2 id="built-into-notepadex">Artık gerekmeyen eklentiler</h2>
+<p>Birçok Notepad++ eklentisinin eklediklerini NotepadEX kendisi yapar. Windows'taki Plugins Admin bunları <b>Kullanılabilir</b> sekmesinin <b>Tür</b> sütununda <b>Yerleşik</b> olarak gösterir. Birini seçin; listenin altındaki kutu özelliğin nerede olduğunu söyler; <b>Yerleşik Olanı Aç</b> oraya götürür. Metni değiştirenler gibi birkaçı yalnızca nerede olduklarını söyler.</p>
+<table>
+<thead><tr><th>Eklenti</th><th>NotepadEX'te</th></tr></thead>
+<tbody>
+<tr><td>ComparePlus</td><td><b>Görünüm &gt; Karşılaştır</b></td></tr>
+<tr><td>Explorer, FileFinder, NavigateTo</td><td><b>Görünüm &gt; Çalışma Alanı Olarak Klasör</b> ve <b>Dosya &gt; Dosyaya Git</b></td></tr>
+<tr><td>Markdown Panel, MarkdownReader ve diğer Markdown önizlemeleri</td><td><b>Görünüm &gt; Markdown Önizlemesi</b></td></tr>
+<tr><td>JSON Viewer, XML Tree, XML Navigator</td><td><b>Görünüm &gt; Veri Ağacı</b></td></tr>
+<tr><td>CSV Visual Editor, xsvViewer++</td><td><b>Görünüm &gt; CSV Tablo Görünümü</b></td></tr>
+<tr><td>GitSCM</td><td><b>Görünüm &gt; Git &gt; Git Paneli</b></td></tr>
+<tr><td>NppVim, VSCode Keymap NPP</td><td><b>Ayarlar &gt; Tercihler &gt; Tuş düzeni</b></td></tr>
+<tr><td>HEX-Editor, DSpellCheck, LuaScript, Mime tools, Npp Converter, NppExport</td><td><b>Eklentiler</b> menüsü</td></tr>
+</tbody>
+</table>
+<p>Eklentiyi tercih ederseniz <b>Yine de Yükle</b> düğmesine tıklayın. Zaten sahip olduğunuz eklentiler çalışmaya ve güncelleme almaya devam eder. NppFTP, NppExec, JSON Tools ve XML Tools gibi NotepadEX'in yapmadığı bir şeyi de yapan eklentiler eskisi gibi yüklenir.</p>
 
 <h2 id="dll">Notepad++ eklenti DLL'leri</h2>
 <div class="os">
 <div data-os="windows" data-label="Windows">
 <ol class="steps" data-howto="NotepadEX'e bir Notepad++ eklentisi kurun">
-<li><b>Eklentiler &gt; Eklentiler Yöneticisi...</b> öğesini seçin.</li>
-<li><b>Available</b> sekmesi, Notepad++'ın kendi eklenti listesindeki eklentileri işlemciniz (x64 ya da ARM64) için listeler. İstediklerinizi işaretleyip <b>Yükle</b> düğmesine tıklayın.</li>
-<li>NotepadEX'i yeniden başlatın. Eklentiler kendi komutları ve ayarlarıyla <b>Eklentiler</b> menüsünde görünür.</li>
+<li><b>Eklentiler &gt; Eklentiler Yöneticisi...</b> seçin.</li>
+<li><b>Kullanılabilir</b> sekmesi, Notepad++'ın kendi eklenti listesindeki eklentileri işlemciniz için (x64 ya da ARM64) listeler. İstediklerinizi işaretleyip <b>Yükle</b> düğmesine tıklayın. <b>Yerleşik</b> olarak işaretli eklenti için <a href="#built-into-notepadex">aşağıya</a> bakın.</li>
+<li>NotepadEX'i yeniden başlatın. Eklentiler <b>Eklentiler</b> menüsünde <b>Notepad++ Plugins</b> altında, kendi komut ve ayarlarıyla görünür.</li>
 </ol>
-<p><b>Updates</b> sekmesi daha yeni sürümleri sunar, <b>Installed</b> ise sahip olduklarınızı kaldırmaya hazır olarak listeler. Kendi indirdiğiniz bir eklenti DLL'ini eklemek için onu aşağıdaki klasörün <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> konumuna koyun ve yeniden başlatın.</p>
+<p><b>Güncellemeler</b> sekmesi daha yeni sürümleri sunar, <b>Yüklü</b> ise sahip olduklarınızı kaldırmaya hazır olarak listeler. Kendi indirdiğiniz bir eklenti DLL'ini eklemek için onu aşağıdaki klasörün <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> konumuna koyun ve yeniden başlatın.</p>
 <p>Eklentiler, Notepad++'ın yaptığı gibi <code>notepadex.exe</code> yanındaki <code>plugins</code> klasöründen ve Eklentiler Yöneticisi'nin kurduğu <code>%APPDATA%\NotepadEX\plugins</code> klasöründen yüklenir. Ayarları <code>%APPDATA%\NotepadEX\plugins\Config</code> içine gider.</p>
-<div class="callout"><p>NotepadEX, Notepad++ eklenti API'sini (<code>NPPM_*</code> ve Scintilla <code>SCI_*</code> iletileri) bir Scintilla penceresi olmadan kendisi yanıtlar. Çoğu eklenti çalışır. Biri düzgün davranmazsa bir kez <code>notepadex -noPlugin</code> ile başlatın ve <a href="{{newissue}}">bir sorun kaydıyla bize bildirin</a>.</p></div>
+<p>Eklenti panelleri NotepadEX'inkiler gibi yerleşir: birini başlığından başka bir kenara, yerini sekme olarak paylaşmak için başka bir panelin üzerine ya da serbest kalması için pencerenin dışına sürükleyin. Serbest olanın başlığına çift tıklamak onu yeniden yerleştirir. Açık olan paneller sonraki açılışta geri gelir.</p>
+<p>Bir eklenti, metnin yerine kendi bir şeyini de gösterebilir; <b>HEX Olarak Görüntüle</b> komutu olan HexEditor gibi. Orada düzenlediğiniz baytlar kaydedilen baytlardır.</p>
+<div class="callout"><p>NotepadEX, Notepad++ eklenti API'sine (<code>NPPM_*</code> ve Scintilla <code>SCI_*</code> iletileri) Scintilla düzenleyicisi olmadan kendisi yanıt verir. Kendi penceresi olmayıp doğrudan metne çizenler dahil çoğu eklenti çalışır. Biri yanlış davranırsa bir kez <code>notepadex -noPlugin</code> ile başlatın ve <a href="{{newissue}}">bunu bir sorun kaydında bize bildirin</a>.</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS ve Linux">
 <p>Notepad++ eklentileri Windows DLL'leridir; bu yüzden macOS ya da Linux'ta çalışamazlar. Yukarıdaki yerleşik eklentiler oradadır ve <a href="/docs/extensions/zed-extensions/">Zed eklentileri</a> diğer eklentilerin yaptıklarının çoğunu yapar. Bu sistemlerde Eklentiler Yöneticisi Zed eklentilerini listeler ve kurar.</p>
@@ -37,4 +58,28 @@ description: Windows'ta Eklentiler Yöneticisi ile Notepad++ eklentileri kurun, 
 <p>Web uygulamasında yalnızca yerleşik eklentiler vardır.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Eklentiler Yöneticisi'nde Zed eklentileri DLL'lerin yanında durur: eklenti kayıt deposu <b>Available</b> ve <b>Updates</b> sekmelerini doldurur, okunamayan eklentiler <b>Incompatible</b> altındadır. <b>Ayarlar &gt; İçe Aktar &gt; Eklenti Al (Zed)...</b>, <code>extension.toml</code> içeren bir klasörden bir eklenti kurar.</p>
+<p>Eklentiler Yöneticisi'nde Zed eklentileri DLL'lerin yanında durur: eklenti kayıt deposu <b>Kullanılabilir</b> ve <b>Güncellemeler</b> sekmelerini doldurur, okunamayan eklentiler <b>Uyumsuz</b> altındadır. <b>Ayarlar &gt; İçe Aktar &gt; Eklenti Al (Zed)...</b>, <code>extension.toml</code> içeren bir klasörden bir eklenti kurar.</p>
+
+<h2 id="separate">Bir Notepad++ eklentisi çöktüğünde</h2>
+<p>Her eklenti kendi sürecinde çalışır; bu yüzden çökmesi NotepadEX'i kapatmaz. NotepadEX size bildirir, eklenti olmadan devam eder ve sonraki açılışta yeniden yükler. HexEditor gibi NotepadEX'in içinde olması gereken eklenti orada çalışır. NotepadEX böyle başka bir tane bulursa yeniden başlatmanızı ister.</p>
+<p>Bir eklenti bir şeyi eksik bırakıyor ya da büyük belgelerde yavaşsa <b>Yüklü</b> sekmesinde onu seçin, <b>İçeride Çalıştır</b> düğmesine tıklayıp yeniden başlatın. O zaman eklentinin çökmesi NotepadEX'i de kapatır. <b>Ayrı Çalıştır</b> bunu geri alır.</p>
+
+<h2 id="limits">Bir eklentinin açabileceklerini sınırlama</h2>
+<p>Windows'ta NotepadEX bir eklentiyi çalışma alanınızla ve eklentilerin kendi klasörleriyle sınırlayabilir. Diğer belgeleriniz, SSH anahtarlarınız, kayıtlı parolalarınız ve tarayıcılarınız ona kapalı kalır. Bu, <a href="/docs/files/workspace-and-projects/#program-access">Program Erişimi</a> ile aynı Windows kullanıcısını kullanır: <b>Dosya &gt; Program Erişimi...</b> seçip <b>Ayarla...</b> düğmesine bir kez basın.</p>
+<ul>
+<li><b>Zaten sahip olduğunuz eklentiler sınırlanmaz.</b> Birini sınırlamak için <b>Dosya &gt; Program Erişimi...</b> penceresinde kutusunu işaretleyip NotepadEX'i yeniden başlatın.</li>
+<li><b>Set Up sonrasında eklediğiniz eklentiler sınırlıdır</b> ve NotepadEX biri ilk kez başladığında bunu söyler. NppExec, PythonScript, Explorer ve ComparePlus gibi diğer dosya ya da programlarınıza ihtiyaç duyduğu bilinen eklentiler dışarıda bırakılır.</li>
+<li>Sınırlı bir eklenti bir şeyi eksik bırakıyorsa kutusunu temizleyin ya da <b>Bir Klasöre İzin Ver...</b> ile ona bir klasör daha açın ve yeniden başlatın.</li>
+<li>Sınırlı bir eklenti NotepadEX'ten başka bir yerdeki dosyayı açmasını ya da kaydetmesini isterse NotepadEX önce size sorar.</li>
+<li>Bir eklentinin bağlandığı yerleri sınırlamak için yanında <b>Yalnızca bu siteler</b> seçin. Boş liste hiçbirine izin vermez. O zamana kadar her siteye bağlanabilir.</li>
+</ul>
+<p>Bilmeniz gerekenler:</p>
+<ul>
+<li>HexEditor gibi NotepadEX içinde çalışan eklenti sınırlanamaz.</li>
+<li>Sınırlı eklenti başka bir Windows kullanıcısı olarak çalışır. Dosya iletişim kutuları o kullanıcının klasörlerinde başlar ve kayıt defterinin size ait bölümünde tuttuğu ayarları bulamaz.</li>
+<li>NotepadEX başladığında çalışma alanınızda olan klasörleri açar. Sonradan eklediğiniz bir klasör için yeniden başlatın.</li>
+<li>Tüm eklentiler tek bir ayar klasörünü paylaşır; bu yüzden sınırlı eklenti başkasının oraya kaydettiğini okuyabilir.</li>
+<li>Bazı sitelerle sınırlanmış ve proxy bilmeyen eklenti hiç bağlanamaz.</li>
+<li>NotepadEX yönetici olarak çalışırken sınırlı eklentiler başlamaz.</li>
+<li>Sınırlar dosyalarınızı eklentinin hatalarından ve merakından korur. Zarar vermek için yapılmış eklentiyi durdurmaz: açık belgelerinizi görür ve NotepadEX'in menü ve tuşlarını sizin gibi kullanabilir.</li>
+</ul>

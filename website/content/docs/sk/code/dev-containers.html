@@ -1,0 +1,76 @@
+<!--
+title: Vývojové kontajnery (Docker a Podman)
+nav: Vývojové kontajnery
+seo: Otvorenie projektu vo vývojovom kontajneri
+description: Otvorte priečinok v kontajneri Docker alebo Podman podľa devcontainer.json a spúšťajte v ňom súbory, terminál, úlohy, git a jazykové servery.
+-->
+<p>Vývojový kontajner je kontajner Docker alebo Podman so všetkým, čo projekt potrebuje na prácu: kompilátor, nástroje a ich verzie. Projekt ho opisuje v súbore <code>devcontainer.json</code>, čo je formát, ktorý používajú VS Code a GitHub Codespaces. NotepadEX beží na vašom počítači a otvorí priečinok <i>v</i> kontajneri: terminál, úlohy, git aj jazykové servery bežia tam.</p>
+
+<figure><img src="/docs-img/dev-container.webp" alt="Python súbor otvorený z vývojového kontajnera: Explorer uvádza kontajner, chyba typu je podčiarknutá a terminál dole spúšťa súbor vnútri kontajnera"><figcaption>Priečinok otvorený vo vývojovom kontajneri. Jazykový server a terminál bežia v ňom.</figcaption></figure>
+
+<h2>Než začnete</h2>
+<p>Nainštalujte Docker (na Windowse a macOS Docker Desktop) alebo Podman a spustite ho. Ak sú k dispozícii a bežia oba, NotepadEX použije Docker. Iný program nepotrebuje: ani VS Code, ani príkaz <code>devcontainer</code>.</p>
+
+<h2>Otvorenie priečinka v jeho kontajneri</h2>
+<ol>
+<li>Zvoľte <b>Súbor &gt; Vývojové kontajnery &gt; Otvoriť priečinok vo vývojovom kontajneri</b>. Priečinok vášho pracovného priestoru je predvyplnený; <b>Prehľadávať</b> vyberie iný.</li>
+<li>Okno zobrazí nájdenú konfiguráciu: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> alebo <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. Ak je ich viac, vyberte jednu. Priečinok bez konfigurácie ju môže dostať zo zoznamu hotových obrazov pre Python, Node.js, Rust, Go a ďalšie.</li>
+<li>Prečítajte si, o čo žiada: uvedené sú príkazy, ktoré spustí na vašom počítači, priečinky, ktoré pripojí, a osobitné oprávnenia. Otvárajte len projekty, ktorým dôverujete.</li>
+<li>Kliknite na <b>Otvoriť v kontajneri</b>. Prvýkrát sa obraz stiahne alebo zostaví, čo môže trvať minúty; záznam ukazuje priebeh. Potom sa už kontajner len spustí.</li>
+</ol>
+<p>Priečinok v paneli Explorer potom hlási <b>[Dev Container: name]</b> a otvorené súbory priečinka sa presunú s ním. Kontajner, ktorý pre priečinok vytvorilo VS Code alebo príkaz <code>devcontainer</code>, sa použije tak, ako je.</p>
+
+<h2>Práca v ňom</h2>
+<ul>
+<li><b>Súbory:</b> Explorer, Go to File a Find in Files zobrazujú priečinok tak, ako ho má kontajner. Keď príkaz v kontajneri zmení otvorený súbor projektu, NotepadEX si to všimne rovnako ako pri súboroch vášho počítača.</li>
+<li><b>Terminal:</b> nový terminál je shell kontajnera v priečinku projektu.</li>
+<li><b>Úlohy</b> zo súborov <code>.zed/tasks.json</code> a <code>.vscode/tasks.json</code> bežia v kontajneri.</li>
+<li><b>Git</b> je <code>git</code> kontajnera. Ak ho obraz neobsahuje, značky zmien a panel Git ostanú prázdne.</li>
+<li><b>Jazykové servery</b> sú tie, ktoré sú nainštalované v kontajneri. Keď nejaký chýba, stavový riadok povie ktorý; pridajte ho do <code>postCreateCommand</code> alebo do features, aby tam bol aj po opätovnom zostavení.</li>
+<li><b>Porty</b> z <code>forwardPorts</code> sú dostupné na <code>localhost</code> na vašom počítači. <b>Zobraziť protokol a porty</b> ich vypíše ako odkazy. Ak je číslo tu obsadené, použije sa najbližšie voľné.</li>
+</ul>
+
+<h2>Ladenie a testovanie v ňom</h2>
+<p><a href="/docs/code/debugger/#elsewhere">Debugger</a> a <a href="/docs/code/test-explorer/">Test Explorer</a> spúšťajú váš program a jeho testy v kontajneri. To, čo potrebujú, napríklad <code>debugpy</code> pre testy Pythonu, pridajte do <code>postCreateCommand</code>.</p>
+
+<h2 id="ssh">Otvorenie priečinka na serveri v jeho kontajneri</h2>
+<p>Keď je projekt na SSH serveri, jeho kontajner môže bežať aj tam. Server potrebuje Docker alebo Podman, ktorý váš tamojší používateľ smie používať; váš počítač nepotrebuje ani jeden.</p>
+<ol>
+<li>Priečinok otvorte cez <b>Súbor &gt; Otvoriť vzdialený priečinok (SSH)</b>. Ak má vývojový kontajner, stavový riadok to povie.</li>
+<li>Zvoľte <b>Súbor &gt; Vývojové kontajnery &gt; Otvoriť priečinok vo vývojovom kontajneri</b>. Priečinok je predvyplnený ako <code>sftp://user@server/folder</code>; takúto adresu môžete napísať aj sami a stlačiť <kbd>Enter</kbd>.</li>
+<li>Kliknite na <b>Otvoriť v kontajneri</b>. Obraz sa zostaví a kontajner beží na serveri.</li>
+</ol>
+<p>Explorer potom hlási <b>[Dev Container: name on user@server]</b> a všetko na tejto stránke funguje rovnako, len server zastupuje váš počítač:</p>
+<ul>
+<li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> a <code>${localEnv:NAME}</code> sa týkajú servera.</li>
+<li>Porty z <code>forwardPorts</code> sú stále dostupné na <code>localhost</code> na vašom počítači. Porty z <code>appPort</code> sa otvoria na serveri.</li>
+<li><b>Znova otvoriť priečinok lokálne</b> znova otvorí priečinok na serveri mimo kontajnera.</li>
+<li>Každý príkaz sa k serveru pripája nanovo, preto použite kľúč alebo SSH agenta. Heslo funguje od chvíle, keď ho zadáte v <b>Otvoriť vzdialený priečinok (SSH)</b>, až do zatvorenia NotepadEX.</li>
+<li>Keď príkaz v kontajneri zmení súbor, ktorý máte otvorený, zatvorte ho a otvorte znova, aby ste zmenu videli.</li>
+</ul>
+<p>Na serveri musí bežať Linux alebo macOS; server s Windowsom nefunguje.</p>
+
+<h2>Zastavenie, spustenie a opätovné zostavenie</h2>
+<ul>
+<li><b>Znova otvoriť priečinok lokálne</b> znova otvorí priečinok vášho počítača a zastaví kontajner.</li>
+<li><b>Znova zostaviť vývojový kontajner</b> vytvorí kontajner nanovo. Urobte to po zmene súboru <code>devcontainer.json</code>; NotepadEX vás upozorní, keď už nezodpovedá. Čo ste v starom kontajneri nainštalovali ručne, sa stratí, priečinok projektu ostane nedotknutý.</li>
+<li><b>Zastaviť</b> a <b>Spustiť vývojový kontajner</b> robia práve to.</li>
+<li>Kontajnery spustené NotepadEX sa zastavia pri jeho ukončení, ak nie je nastavené <code>"shutdownAction": "none"</code>. Ďalšie spustenie naštartuje kontajner priečinka, ktorý je ešte otvorený.</li>
+</ul>
+
+<h2>Čo sa z devcontainer.json používa</h2>
+<ul>
+<li><b>Odkiaľ pochádza:</b> <code>image</code>, <code>build</code> (Dockerfile s argumentmi, cieľom a voľbami) a <code>dockerComposeFile</code> s <code>service</code> a <code>runServices</code>.</li>
+<li><b>Funkcie:</b> z verejných registrov, napríklad <code>ghcr.io</code>, z webovej adresy alebo z priečinka projektu.</li>
+<li><b>Príkazy:</b> <code>initializeCommand</code> na vašom počítači; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> a <code>postAttachCommand</code> v kontajneri.</li>
+<li><b>Nastavenia:</b> používatelia, premenné prostredia, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> a premenné, napríklad <code>${localWorkspaceFolder}</code>.</li>
+</ul>
+<p><code>customizations</code> iných editorov, napríklad rozšírenia VS Code, sa nechávajú tak.</p>
+
+<h2>Čo nefunguje</h2>
+<ul>
+<li>Vaše prihlasovacie údaje git a SSH kľúče sa do kontajnera neodovzdávajú. Na pull a push sa s nimi prihláste vnútri kontajnera, alebo to urobte s priečinkom otvoreným lokálne.</li>
+<li>Obraz potrebuje shell (<code>/bin/sh</code>); obrazy, ktoré obsahujú iba program, sa otvoriť nedajú.</li>
+<li>Features a obrazy zo súkromných registrov: obrazy fungujú po <code>docker login</code>, features nie.</li>
+<li>Webová aplikácia nedokáže spúšťať kontajnery.</li>
+</ul>

@@ -1,0 +1,50 @@
+<!--
+title: Naplónéző
+nav: Naplónéző
+seo: Naplónéző: szintek, szűrők, egyesített naplók
+description: Kövesse a naplófájlokat a NotepadEX-ben: szint szerint színezett sorok, szűrők, kiemelési szabályok, időre ugrás, egyesített és forgatott naplók.
+-->
+<p>A naplónéző a naplófájlt a szintjei színezésével mutatja, és követi, ahogy írják. Elrejti a fölösleges sorokat, egy időponthoz ugrik, és több naplót fűz össze az időbélyegeik sorrendjében.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="Két egyesített napló a naplónézőben, a hibák pirosak, a figyelmeztetések sárgák, a sorok fölött idővonal"><figcaption>Két, idő szerint egyesített napló.</figcaption></figure>
+
+<h2>Napló megnyitása</h2>
+<ol class="steps" data-howto="Napló megnyitása a NotepadEX naplónézőjében">
+<li>Nyissa meg a naplófájlt.</li>
+<li>Válassza a(z) <b>Nézet &gt; Naplónézegető</b> parancsot.</li>
+<li>Az új sorok írás közben megjelennek. Görgessen fel, és a nézet ott marad; a(z) <kbd>Ctrl</kbd>+<kbd>End</kbd> visszaugrik a végére.</li>
+<li>Válassza a(z) <b>Megnyitás szövegként</b> parancsot, hogy visszatérjen a szerkesztőbe, a kijelölt sorra.</li>
+</ol>
+<p>A néző a <a href="/docs/files/monitoring/">Figyelést (tail -f)</a> használja: a(z) <b>Követés</b> jelölőnégyzet ki- és bekapcsolja. Ha minden <code>.log</code> fájlt így szeretne megnyitni, jelölje be a(z) <b>Kiemelés...</b> alatt a(z) <b>A .log fájlok megnyitása a naplónézegetőben</b> lehetőséget.</p>
+
+<h2>Csak a lényeg megjelenítése</h2>
+<ul>
+<li><b>Szintek.</b> A felső gombok megszámolják a fatal, error, warning, info, debug és trace bejegyzéseket. Kattintson egyre a szint elrejtéséhez, vagy <kbd>Ctrl</kbd>+kattintással csak azt látja.</li>
+<li><b>Szöveg.</b> Írjon a(z) <b>Sorok szűrése</b> mezőbe, hogy csak az egyező sorokat lássa, szövegként vagy reguláris kifejezésként. A(z) <b>Megtartás</b> a szűrőt az alsó sorba veszi fel, a(z) <b>Elrejtés</b> pedig elhagyja az egyező sorokat. Több megtartott szűrőnél egy sor akkor látszik, ha bármelyiknek megfelel.</li>
+<li><b>Idő.</b> Húzzon az idővonalon, hogy csak azt a részt lássa, vagy kattintson jobb gombbal egy sorra, és válassza a(z) <b>Az ez előtti sorok elrejtése</b> vagy <b>Az ez utáni sorok elrejtése</b> parancsot.</li>
+</ul>
+<p>A veremkiírás a fölötte lévő bejegyzéshez tartozik: azonos a színe, és a szűrők együtt mutatják vagy rejtik el. Kattintson jobb gombbal egy szóra, hogy szűrjön rá, kiemelje vagy megkeresse. A(z) <b>A sor megjelenítése szűrők nélkül</b> megmutatja, mi történt egy sor körül.</p>
+
+<h2>Kiemelési szabályok</h2>
+<p>A(z) <b>Kiemelés...</b> megnyitja azokat a szabályokat, amelyek minden naplóban színeznek szöveget vagy teljes sorokat. Mindegyiknek saját színe van, és lehet reguláris kifejezés. Ha két szabály ugyanarra a szövegre illik, az első érvényes.</p>
+
+<h2>Ugrás időpontra</h2>
+<p>Nyomja meg a(z) <kbd>Ctrl</kbd>+<kbd>G</kbd> billentyűket, és írja be:</p>
+<table>
+<thead><tr><th>Begépelve</th><th>Hová ugorjon</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>Arra az időpontra a megtekintett napon</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>Dátum és idő</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>Későbbre vagy korábbra a kijelölt sorhoz képest</td></tr>
+<tr><td><code>120</code></td><td>Sorszám</td></tr>
+</tbody>
+</table>
+<p>Az idővonalra kattintva arra a pillanatra ugrik. Az <b>Hiba</b> gombok egyik hibáról a másikra lépnek.</p>
+
+<h2>Több napló együtt</h2>
+<p>A(z) <b>Napló hozzáadása</b> fájlokat vagy megnyitott dokumentumokat ad hozzá. A soraik időbélyeg szerint egyesülnek, a margón mindegyiknél a naplója nevével. Kattintson egy napló nevére, hogy elrejtse, eltávolítsa, vagy eltolja az időit, ha rossz az órája.</p>
+<p>A gyakori időbélyeg-formákat felismeri, köztük az ISO 8601, syslog, Apache, nginx, JSON lines és Unix-időt. Az időzóna nélküli bélyeget helyi időnek veszi.</p>
+
+<h2>Forgatott naplók</h2>
+<p>Ha egy naplót átneveznek, vagy kiürítenek és újrakezdenek, a néző a régi fájlt a végéig olvassa, és folytatja az újjal; egy vonal jelöli a helyet. A régebbi fájlok, például <code>app.log.1</code> vagy <code>app.log.2.gz</code> tartalmának megtekintéséhez kattintson a napló nevére, és válassza a <b>Load Older Files</b> parancsot.</p>
+<p>Nagyon nagy naplónál az utolsó 256 MB látszik.</p>
+<div class="callout"><p>A webalkalmazás a megnyitott napló másolatát mutatja. Nem tudja követni a lemezen lévő fájlt és betölteni a régebbi fájljait.</p></div>

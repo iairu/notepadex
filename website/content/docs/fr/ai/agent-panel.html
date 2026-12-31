@@ -1,0 +1,101 @@
+<!--
+title: Agent Panel
+seo: Agent Panel : un agent IA pour votre projet
+description: Laissez un agent IA lire, écrire et fouiller les fichiers de votre projet, approuvez et annulez ses changements, ou utilisez Claude Code, Codex…
+-->
+<p><b>Affichage &gt; Panneau d'agent</b> ouvre une discussion avec un agent qui peut lire et modifier les fichiers de votre projet : les dossiers de l’Explorer, ou à défaut les dossiers des fichiers ouverts. Il travaille aussi sur les documents ouverts, y compris non enregistrés. Configurez d’abord un modèle, voir <a href="/docs/ai/">IA</a>.</p>
+<div class="callout"><p>Le panneau fonctionne aussi dans l’<a href="/docs/getting-started/web-app/">application web</a>, avec les modèles Ollama, Claude, OpenAI, OpenRouter et Gemini. Les agents externes, les serveurs MCP et les copies du projet nécessitent le programme de bureau.</p></div>
+<figure><img src="/docs-img/agent-panel.webp" alt="Un fil dans l’Agent Panel : la demande d’ajouter un cercle, le fichier que l’agent a lu, sa réponse, et une modification qui attend Allow ou Deny"><figcaption>L’agent a lu un fichier et attend votre réponse avant de le modifier.</figcaption></figure>
+
+<h2>Approuver les changements</h2>
+<p>Un outil qui modifie quelque chose attend sur une carte qui montre le changement sous forme de diff :</p>
+<ul>
+<li><b>Autoriser</b> l’exécute une fois.</li>
+<li><b>Always Allow</b> exécute cet outil sans demander à partir de maintenant, sauf hors du projet et sur les <a href="#what-it-reads">fichiers contenant des secrets</a>. Les paramètres listent ces outils et permettent de revenir en arrière.</li>
+<li><b>Refuser</b> indique au modèle qu’on a refusé.</li>
+</ul>
+<p>Le profil à côté du modèle décide de ce que l’agent peut utiliser :</p>
+<table>
+<thead><tr><th>Profil</th><th>Outils</th></tr></thead>
+<tbody>
+<tr><td>Write</td><td>Tous</td></tr>
+<tr><td>Ask</td><td>Seulement ceux qui lisent et cherchent</td></tr>
+<tr><td>Minimal</td><td>Aucun : une simple discussion</td></tr>
+</tbody>
+</table>
+<p>Un modèle incapable d’utiliser des outils répond quand même, et chaque bloc de code propose <b>Nouveau fichier</b>, <b>Insertion</b> et <b>Copier</b>.</p>
+<p>Dans une zone de message vide, <kbd>↑</kbd> et <kbd>↓</kbd> parcourent les messages envoyés auparavant. La zone d’Inline Assist fait de même.</p>
+
+<h2 id="what-it-reads">Ce qu’il peut lire</h2>
+<p>L’agent lit les fichiers du projet et les documents ouverts sans demander. Avec un modèle hébergé, ce qu’il lit est envoyé à ce fournisseur. Il demande donc d’abord, dans tous les profils, avant d’ouvrir :</p>
+<ul>
+<li><b>un fichier ou un dossier hors du projet</b>, y compris quand un lien dans le projet y mène ;</li>
+<li><b>un fichier susceptible de contenir des mots de passe ou des clés</b>, dans le projet ou ouvert dans un onglet : <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, tout le contenu de <code>.ssh</code> et les fichiers semblables. Les recherches laissent ces fichiers de côté.</li>
+</ul>
+<p>La carte montre où se trouve réellement le fichier. <b>Autoriser</b> vaut pour une fois, et <b>Autoriser dans ce fil</b> aussi pour les fois suivantes dans le même fil. <b>Always Allow</b> ne couvre pas ces fichiers : un changement sur l’un d’eux est donc demandé aussi. Pour que l’agent utilise librement un autre dossier, ajoutez-le à l’espace de travail.</p>
+<h3 id="hidden-secrets">Mots de passe et clés masqués</h3>
+<p><b>Les mots de passe et les clés dans des fichiers ordinaires sont masqués.</b> Le modèle reçoit à leur place un substitut comme <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code>, dans l’agent, dans Inline Assist et dans les complétions. Quand l’agent modifie le fichier, le secret est remis. <b>Masquer les mots de passe et les clés dans le texte transmis aux modèles</b> dans les paramètres du panneau désactive cela.</p>
+<div class="callout"><p>Tous les secrets ne peuvent pas être reconnus : gardez-les donc hors des fichiers source quand vous le pouvez. Les agents externes et les serveurs MCP ne demandent pas avant de lire. Sous Linux et macOS, ils n’ouvrent que <a href="/docs/files/workspace-and-projects/#program-access">le projet et leurs propres fichiers</a>. Rien n’est masqué aux agents externes.</p></div>
+<p>Sans espace de travail, un fichier ouvert directement dans votre dossier personnel ou à la racine d’un lecteur ne fait pas de tout ce dossier le projet. L’agent ne travaille alors qu’avec le fichier ouvert.</p>
+
+<h2>Ajouter des fichiers à un message</h2>
+<p>Tapez <code>@</code> puis une partie d’un nom pour mettre un fichier du projet dans le message, <code>@selection</code> pour le texte sélectionné, ou <code>@open</code> pour les documents ouverts. Un fichier susceptible de contenir des mots de passe ou des clés n’est pas ajouté de cette façon.</p>
+<p><code>/</code> donne accès à des commandes : <code>/compact</code> condense la conversation, <code>/clear</code> commence un nouveau fil, <code>/rules</code> montre les règles en usage et <code>/skills</code> liste les compétences. Une compétence est un dossier contenant un <code>SKILL.md</code>, dans le dossier <code>skills</code> du projet ou dans le dossier <code>skills</code> à côté des paramètres de NotepadEX.</p>
+
+<h2>Annuler ce qu’il a fait</h2>
+<p>Après que l’agent a modifié un document, la barre au-dessus montre combien de lignes sont nouvelles et supprimées. <b>Accept</b> garde le changement et <b>Rejeter</b> l’annule. La barre disparaît dès que vous modifiez vous-même le document.</p>
+<p>Sous chacun de vos messages ayant entraîné un changement, <b>Restaurer le point de contrôle</b> remet chaque fichier et document dans son état d’avant ce message. C’est disponible pour les messages envoyés depuis le démarrage de NotepadEX.</p>
+
+<h2>Longues tâches</h2>
+<ul>
+<li>Après 200 tours d’outils, ou quand il se répète, l’agent se met en pause jusqu’à ce que vous appuyiez sur <b>Continuer</b>. Le nombre se règle dans Settings.</li>
+<li>Quand une conversation remplit presque ce que le modèle peut lire, sa partie la plus ancienne est résumée. <b>Condenser</b> le fait tout de suite.</li>
+<li><b>Nouveau fil</b> en commence un autre, et <b>Historique</b> revient aux 100 derniers fils. Ils sont conservés sur cet ordinateur seulement, et les paramètres peuvent désactiver cela.</li>
+</ul>
+
+<h2 id="several-jobs">Plusieurs tâches à la fois</h2>
+<p>Un fil continue sa tâche quand vous en commencez ou en ouvrez un autre. La liste en haut du panneau montre quels fils travaillent, attendent votre réponse ou ont des changements à examiner.</p>
+<p>Un fil commencé pendant qu’un autre travaille reçoit sa propre copie du projet, un worktree git. Le choix sous la zone de message, <b>Dans le projet</b> ou <b>Dans sa propre copie</b>, en décide pour tout nouveau fil. Dans sa copie, l’agent modifie sans demander, et à la fin vous examinez tout :</p>
+<ul>
+<li><b>Appliquer au projet</b> fusionne les fichiers cochés avec ce que vous avez modifié entre-temps. Si vous avez tous deux modifié les mêmes lignes, vous choisissez dans l’éditeur.</li>
+<li><b>Abandonner</b> abandonne les changements.</li>
+<li><b>Annuler</b> revient sur l’une ou l’autre action.</li>
+</ul>
+<p>Le projet doit se trouver dans un dépôt git sur cet ordinateur. Les fichiers que git ignore ne sont pas dans la copie.</p>
+
+<h2>Paramètres</h2>
+<p><b>Paramètres &gt; Préférences &gt; Agent IA</b> contient le fournisseur, sa clé et le modèle, ainsi que l’apparence du panneau : <b>Group with panels</b> en fait un onglet parmi les autres panneaux. Le fournisseur <b>OpenAI-compatible</b> sert à un serveur à vous, comme LM Studio.</p>
+
+<h2 id="unsafe-options">Options dangereuses</h2>
+<p><b>Options dangereuses...</b> sur la même page propose quatre options désactivées. Chacune dit ce qui peut mal tourner, et ne s’active qu’en tapant sa phrase à la main :</p>
+<ul>
+<li><b>Autoriser toutes les demandes des agents externes</b> : ils exécutent des commandes et modifient des fichiers sans demander.</li>
+<li><b>Conserver les clés API en texte brut</b> : dans <code>apiKeys.json</code> dans le dossier des paramètres, au lieu du magasin d’identifiants du système.</li>
+<li><b>Laisser les agents écraser mes modifications</b> : un fichier modifié par un agent remplace le document ouvert, modifications non enregistrées comprises, et <b>Rejeter</b> annule aussi ce que vous avez tapé après l’agent.</li>
+<li><b>Laisser @ joindre des fichiers contenant des mots de passe</b> : ils sont transmis au modèle tels quels, tout comme les fichiers hors du projet.</li>
+</ul>
+<p>Le panneau indique combien sont activées. Elles ne valent que pour cet ordinateur, sont conservées au même endroit que les clés API et non dans <code>settings.json</code> ou <code>agent.json</code>, et <b>Désactiver</b> ne demande aucune saisie.</p>
+
+<h2>Règles</h2>
+<p>L’agent suit le premier fichier de règles qu’il trouve à la racine d’un dossier du projet, comme <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> ou <code>CLAUDE.md</code>. <b>Paramètres &gt; Règles &gt; Modifier mes règles</b> contient vos propres règles pour tous les projets.</p>
+
+<h2>Quand un modèle n’est pas utilisable</h2>
+<p>Quand vous choisissez un modèle ou un agent externe, le panneau vérifie qu’il fonctionne. Sinon, le fil dit pourquoi : le serveur est injoignable, le modèle n’est pas installé, la clé API a été refusée ou le programme de l’agent est absent. Corrigez et appuyez sur <b>Vérifier à nouveau</b>, ou choisissez-en un autre. Un message qui lui est envoyé reçoit aussi la raison en réponse.</p>
+
+<h2>Agents externes</h2>
+<p>En haut de la liste des modèles se trouve <b>Agents externes</b>. Ils fonctionnent avec leurs propres modèles, connexion et facturation, et affichent ici leur plan, leurs réponses et une carte pour chaque appel d’outil.</p>
+<table>
+<thead><tr><th>Agent</th><th>Nécessite</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>Node.js 22</td></tr>
+<tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
+<tr><td>Codex</td><td>Node.js</td></tr>
+<tr><td>OpenCode</td><td>Le programme <code>opencode</code></td></tr>
+<tr><td>Antigravity</td><td>Le programme <code>agy</code></td></tr>
+</tbody>
+</table>
+<p><b>Paramètres &gt; Agents externes</b> ajoute, par sa ligne de commande, tout autre agent qui parle l’<a href="https://agentclientprotocol.com">Agent Client Protocol</a>.</p>
+<p>La liste à côté de l’agent propose <b>les modèles de l’agent lui-même</b>. Votre choix s’applique à partir du message suivant, et dans les nouveaux fils.</p>
+
+<h2>Plus d’outils grâce aux serveurs MCP</h2>
+<p><b>Paramètres &gt; Serveurs MCP</b> ajoute des serveurs du Model Context Protocol par un nom et une ligne de commande. Leurs outils s’ajoutent à ceux de l’agent. Ceux qui ne font que lire s’exécutent directement, les autres demandent d’abord. Voir aussi les <a href="/docs/integrations/context-servers/">serveurs de contexte</a>.</p>

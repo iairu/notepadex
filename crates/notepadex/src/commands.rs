@@ -532,6 +532,11 @@ impl App {
             crate::compare::run(self, ctx, id);
             return;
         }
+        // Next and Previous Heading go from item to item there
+        if crate::a11y_board::handles(self, id) {
+            crate::a11y_board::run(self, ctx, id);
+            return;
+        }
         if crate::navigation::handles(id) {
             crate::navigation::run(self, ctx, id);
             return;
@@ -1144,6 +1149,7 @@ impl App {
             }
             IDM_FILE_OPENFOLDERASWORKSPACE => {
                 crate::platform::pick_folder_then(self, ctx, |app, _, dir| {
+                    crate::panel_keys::opening(app);
                     crate::file_finder::add_folder(app, dir);
                 });
                 edited = false;

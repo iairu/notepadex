@@ -1,0 +1,41 @@
+<!--
+title: Pluginy NotepadEX
+seo: Pluginy NotepadEX pro všechny platformy
+description: Instalujte vlastní pluginy NotepadEX, které běží v sandboxu ve Windows, macOS, Linuxu i na webu, rozhodněte, co smějí, nebo napište vlastní v Rustu.
+-->
+<p>Plugin NotepadEX je jeden soubor <code>.wasm</code>, který běží ve Windows, macOS, Linuxu i ve webové aplikaci. Může přidávat příkazy, položky menu, panely, značky v editoru a nastavení. Běží v sandboxu a smí jen to, co povolíte.</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="Okno NotepadEX Plugins s tlačítky Install Plugin, Install the Sample, Reload a Write a Plugin"><figcaption>Okno NotepadEX Plugins před prvním pluginem.</figcaption></figure>
+
+<h2>Instalace pluginu</h2>
+<ol class="steps">
+<li>Zvolte <b>Pluginy &gt; Pluginy NotepadEX...</b> a klikněte na <b>Nainstalovat plugin...</b>.</li>
+<li>Vyberte soubor <code>.wasm</code>. NotepadEX ukáže, o co plugin žádá.</li>
+<li>Zrušte zaškrtnutí toho, co dát nechcete, a klikněte na <b>Povolit a zapnout</b>. Do té doby se z pluginu nic nespustí.</li>
+</ol>
+<p><b>Nainstalovat ukázku</b> nainstaluje TODO Lens, který zvýrazňuje TODO a FIXME a vypisuje je v panelu.</p>
+
+<h2>Oprávnění</h2>
+<table>
+<thead><tr><th>Oprávnění</th><th>Co smí plugin dělat</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>Číst otevřené dokumenty, nikdy však chráněné heslem</td></tr>
+<tr><td><code>documents:write</code></td><td>Měnit otevřené dokumenty a vytvářet nové</td></tr>
+<tr><td><code>workspace:read</code></td><td>Vypisovat a číst soubory ve složkách v Průzkumníkovi</td></tr>
+<tr><td><code>workspace:write</code></td><td>Vytvářet a přepisovat v nich soubory</td></tr>
+</tbody>
+</table>
+<p>Později to můžete v témže okně změnit. Aktualizace, která žádá víc, znovu čeká na vaši odpověď. Okno obsahuje také nastavení a protokol každého pluginu a plugin v něm lze vypnout nebo odebrat.</p>
+
+<h2>Napsání pluginu</h2>
+<p>Pluginy se píší v Rustu s knihovnou <code>nex-plugin</code>. Příkaz, který udělá výběr hlasitějším, je takto krátký:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">Průvodce pluginy</a> vás provede prvním pluginem krok za krokem a vypisuje vše, co plugin může používat.</p>
+
+<h2>Jiné druhy doplňků</h2>
+<p>NotepadEX přijímá také <a href="/docs/extensions/notepad-plus-plus-plugins/">pluginy Notepad++</a> ve Windows a <a href="/docs/extensions/zed-extensions/">rozšíření Zed</a> na desktopu.</p>

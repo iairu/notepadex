@@ -302,6 +302,8 @@ impl Launch {
 pub struct SessionHost {
     store: Option<Store>,
     claim: Option<nex_session::store::Claim>,
+    /// Let go of on purpose: it is not claimed again.
+    released: bool,
     /// The files of what is stored.
     files: Arc<Mutex<Files>>,
     listener: Option<Listener>,
@@ -364,11 +366,15 @@ impl Unwritten {
         // left whole by a write that failed badly
         let mut files = files.lock().unwrap_or_else(|e| e.into_inner());
         let mut keys = Vec::new();
+        let mut relied_on = Vec::new();
         for t in texts {
             let held = files.texts.get(&t.key);
             let held = held.filter(|f| store.holds(&session.id, f));
             let tab = &mut session.tabs[t.tab];
             tab.text_file = held.cloned();
+            if held.is_some() {
+                relied_on.push(t.tab);
+            }
             tab.text = match (held, &t.encryption) {
                 (Some(_), _) => None,
                 (None, None) => Some(t.text.into_text()),
@@ -397,12 +403,15 @@ impl Unwritten {
             }
             return false;
         };
+        // a file that was there a moment ago is not (its drive comes and goes):
+        // the next try writes the text again
+        let whole = relied_on.iter().all(|i| stored[*i].is_some());
         files.history = history;
         files.texts = keys
             .into_iter()
             .filter_map(|(i, key)| Some((key, stored[i].clone()?)))
             .collect();
-        true
+        whole
     }
 }
 
@@ -467,6 +476,7 @@ impl SessionHost {
     pub fn release(&mut self) {
         self.finish_writing();
         self.claim = None;
+        self.released = true;
         self.listener = None;
     }
 
@@ -484,7 +494,16 @@ impl SessionHost {
         self.store.as_ref().filter(|_| claim.id == id)
     }
 
-    pub fn save(&self, unwritten: Unwritten) -> bool {
+    /// The session is this window's to write from now on, if it could not be
+    /// at the start: the drive with the settings was away.
+    fn claim_late(&mut self, id: &str) {
+        if let (Some(store), None, false) = (&self.store, &self.claim, self.released) {
+            self.claim = store.claim(id);
+        }
+    }
+
+    pub fn save(&mut self, unwritten: Unwritten) -> bool {
+        self.claim_late(&unwritten.session.id);
         match (&self.store, &self.claim) {
             (Some(store), Some(claim)) if claim.id == unwritten.session.id => {
                 unwritten.store(store, &self.files)
@@ -499,6 +518,7 @@ impl SessionHost {
     pub fn save_aside(&mut self, unwritten: Unwritten) -> bool {
         // two writes at once would share the temporary file
         self.finish_writing();
+        self.claim_late(&unwritten.session.id);
         let store = match (&self.store, &self.claim) {
             (Some(store), Some(claim)) if claim.id == unwritten.session.id => store.clone(),
             _ => return false,
@@ -626,16 +646,30 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
 /// Says which unsaved texts of the session could not be read.
 fn tell_unreadable(app: &mut App, store: &Store, session: &nex_session::Session) {
     let lost = session.tabs.iter().filter(|t| t.text.is_none());
+    // the session keeps those that a later start may read
+    let mut later = Vec::new();
     let lines: Vec<String> = lost
         .filter_map(|t| {
             let name = t.name.as_ref().unwrap_or(&t.untitled);
-            let kept = store.set_text_aside(&session.id, t.text_file.as_ref()?);
+            let file = t.text_file.as_ref()?;
+            let away = store.is_out_of_reach(&session.id, file);
+            let kept = match away {
+                true => None,
+                false => store.set_text_aside(&session.id, file),
+            };
             Some(match kept {
                 Some(kept) => format!("{name} (kept as \"{}\")", kept.display()),
+                None if away || store.holds(&session.id, file) => {
+                    later.push(t.clone());
+                    format!("{name} (its drive fails: the next start tries again)")
+                }
                 None => name.clone(),
             })
         })
         .collect();
+    for t in later {
+        crate::session::wait_for_text(app, t);
+    }
     if !lines.is_empty() {
         app.dialogs.message(
             "Session",
@@ -863,6 +897,47 @@ pub fn beep() {
     }
 }
 
+/// Plays `tones` (hertz and milliseconds, 0 hertz is silence) one after the
+/// other. Tones that are still waiting give way to new ones.
+pub fn tones(tones: &[(f32, u32)]) {
+    use nex_speech::speaker::{Speaker, Stop};
+    use std::sync::mpsc::{channel, Sender};
+    use std::time::{Duration, Instant};
+    static PLAYER: std::sync::OnceLock<Sender<Vec<(f32, u32)>>> = std::sync::OnceLock::new();
+    if crate::outside::kept_in("tones", &format!("{tones:?}")) {
+        return;
+    }
+    let play = |tones: &[(f32, u32)]| -> Result<(), String> {
+        let mut speaker = Speaker::open(&Stop::default())?;
+        let wave = crate::line_notes::wave(tones, speaker.rate);
+        let both: Vec<f32> = wave.iter().flat_map(|s| [*s, *s]).collect();
+        speaker.write(&both)?;
+        speaker.end();
+        // a player that hangs is not waited for
+        let most = Duration::from_millis(1500)
+            + Duration::from_secs_f32(wave.len() as f32 / speaker.rate as f32);
+        let began = Instant::now();
+        while !speaker.done() && began.elapsed() < most {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        // what the device has taken is not heard yet
+        std::thread::sleep(Duration::from_millis(100));
+        Ok(())
+    };
+    let player = PLAYER.get_or_init(|| {
+        let (send, asked) = channel::<Vec<(f32, u32)>>();
+        std::thread::spawn(move || {
+            while let Ok(first) = asked.recv() {
+                let tones = asked.try_iter().last().unwrap_or(first);
+                // (a computer without loudspeakers has no sounds)
+                let _ = play(&tones);
+            }
+        });
+        send
+    });
+    let _ = player.send(tones.to_vec());
+}
+
 /// True for an address a browser opens (`https://...`, `mailto:...`).
 fn is_web_address(target: &str) -> bool {
     let lower = target.to_ascii_lowercase();
@@ -1022,36 +1097,19 @@ fn windows_utc_offset_secs() -> i64 {
     -i64::from(bias) * 60
 }
 
-/// `date +%z` ("+0100"), asked again at most once a minute.
 #[cfg(not(windows))]
 fn unix_utc_offset_secs() -> i64 {
-    use std::sync::Mutex;
-    static CACHE: Mutex<Option<(std::time::Instant, i64)>> = Mutex::new(None);
-    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((at, offset)) = *cache {
-        if at.elapsed() < std::time::Duration::from_secs(60) {
-            return offset;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    let now = now.map_or(0, |d| d.as_secs()) as libc::time_t;
+    // SAFETY: `tm` is plain data, which the function fills in; it says so
+    // with a pointer to it.
+    unsafe {
+        let mut there: libc::tm = std::mem::zeroed();
+        if libc::localtime_r(&now, &mut there).is_null() {
+            return 0;
         }
+        there.tm_gmtoff as i64
     }
-    let offset = std::process::Command::new("date")
-        .arg("+%z")
-        .output()
-        .ok()
-        .and_then(|o| parse_utc_offset(&String::from_utf8_lossy(&o.stdout)))
-        .unwrap_or(0);
-    *cache = Some((std::time::Instant::now(), offset));
-    offset
-}
-
-/// "+0100" / "-0530" in seconds.
-#[cfg_attr(windows, allow(dead_code))]
-fn parse_utc_offset(s: &str) -> Option<i64> {
-    let s = s.trim();
-    let sign = if s.starts_with('-') { -1 } else { 1 };
-    let digits = s.trim_start_matches(['+', '-']);
-    let h: i64 = digits.get(0..2)?.parse().ok()?;
-    let m: i64 = digits.get(2..4)?.parse().ok()?;
-    Some(sign * (h * 3600 + m * 60))
 }
 
 thread_local! {
@@ -1662,12 +1720,14 @@ mod tests {
 
     use super::*;
 
+    #[cfg(unix)]
     #[test]
-    fn utc_offsets_parse() {
-        assert_eq!(parse_utc_offset("+0100\n"), Some(3600));
-        assert_eq!(parse_utc_offset("-0530"), Some(-(5 * 3600 + 30 * 60)));
-        assert_eq!(parse_utc_offset("+0000"), Some(0));
-        assert_eq!(parse_utc_offset(""), None);
+    fn the_utc_offset_is_that_of_the_system() {
+        let date = std::process::Command::new("date").arg("+%z").output();
+        let said = String::from_utf8(date.unwrap().stdout).unwrap();
+        let minutes = unix_utc_offset_secs() / 60;
+        let (sign, m) = (if minutes < 0 { '-' } else { '+' }, minutes.abs());
+        assert_eq!(said.trim(), format!("{sign}{:02}{:02}", m / 60, m % 60));
     }
 
     #[test]

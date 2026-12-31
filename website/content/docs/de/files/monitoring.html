@@ -12,7 +12,7 @@ description: Wie NotepadEX von anderen Programmen geänderte Dateien bemerkt und
 <p>Wurde die Datei gelöscht, fragt es stattdessen, ob das Dokument im Editor bleiben soll. Behalten Sie es, schreibt das Speichern die Datei erneut.</p>
 <p>Wie NotepadEX Dateien überwacht, legen Sie unter <b>Automatische Änderungserkennung</b> in <b>Einstellungen &gt; Optionen &gt; Diverses</b> fest:</p>
 <table>
-<thead><tr><th>Einstellung</th><th>Was sie tut</th></tr></thead>
+<thead><tr><th>Einstellung</th><th>Was er tut</th></tr></thead>
 <tbody>
 <tr><td>Für aktuelle Datei(en) aktivieren</td><td>Prüft nur das Dokument, das Sie gerade ansehen</td></tr>
 <tr><td>Für alle offenen Dateien aktivieren</td><td>Prüft jedes geöffnete Dokument, auch die in Hintergrund-Tabs</td></tr>
@@ -24,6 +24,20 @@ description: Wie NotepadEX von anderen Programmen geänderte Dateien bemerkt und
 <figure><img src="/docs-img/prefs-misc.webp" alt="Die Seite Diverses der Optionen mit Automatische Änderungserkennung und ihren Optionen neben weiteren Einstellungen"><figcaption>Optionen &gt; Diverses.</figcaption></figure>
 <p>Ein Dokument mit ungespeicherten Änderungen wird nie ohne Nachfrage neu geladen, weil das Neuladen Ihre Änderungen verwerfen würde.</p>
 
+<h2>Wenn Sie über eine geänderte Datei speichern</h2>
+<p>Unmittelbar vor dem Speichern sieht sich die Desktop-App die Datei noch einmal an, auch wenn die automatische Erkennung von Dateiänderungen abgeschaltet ist. Hat ein anderes Programm die Datei seit dem Öffnen oder letzten Speichern geändert, wird nichts geschrieben, bis Sie wählen:</p>
+<table>
+<thead><tr><th>Schaltfläche</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td>Vergleichen</td><td>Speichert noch nicht und zeigt Ihren Text neben der Datei auf der Festplatte</td></tr>
+<tr><td>Zusammenführen...</td><td>Öffnet den Merge-Editor mit beiden Änderungssätzen. Nur Zeilen, die Sie beide geändert haben, müssen Sie entscheiden. <b>Merge abschließen</b> speichert das Ergebnis</td></tr>
+<tr><td>Überschreiben</td><td>Speichert Ihren Text. Die Änderungen des anderen Programms gehen verloren</td></tr>
+<tr><td>Speichern unter...</td><td>Speichert Ihren Text in einer anderen Datei</td></tr>
+<tr><td>Abbrechen</td><td>Speichert nicht</td></tr>
+</tbody>
+</table>
+<p>Eine Datei, die nur angefasst wurde und denselben Text wie vorher hat, wird ohne Frage gespeichert. Vergleichen und Zusammenführen gibt es nicht für Excel-Arbeitsmappen, passwortgeschützte Dateien und Dateien über 16 MB.</p>
+
 <h2>Einer Logdatei folgen</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="Eine Logdatei im Überwachungsmodus, ihr Tab mit dem Überwachungssymbol und die neuesten Zeilen unten"><figcaption>Eine Logdatei, verfolgt mit Ansicht &gt; Überwachen.</figcaption></figure>
 <ol class="steps" data-howto="Einer Logdatei in NotepadEX folgen">
@@ -32,5 +46,6 @@ description: Wie NotepadEX von anderen Programmen geänderte Dateien bemerkt und
 <li>Das Dokument wird schreibgeschützt und lädt sich selbst neu, sobald die Datei wächst, und bleibt dabei auf der letzten Zeile.</li>
 <li>Wählen Sie den Befehl erneut, um aufzuhören.</li>
 </ol>
+<p>Um die Stufen farbig zu sehen, Zeilen zu filtern oder es mit anderen Logs zusammenzuführen, verwenden Sie die <a href="/docs/files/log-viewer/">Log-Anzeige</a>.</p>
 <p>Die Überwachung braucht ein Dokument, das in einer Datei gespeichert ist. Um gleich mit einer verfolgten Datei zu starten, führen Sie <code>notepadex -monitor app.log</code> aus.</p>
-<div class="callout"><p>Die Web-App sieht nur die Kopie einer geöffneten Datei, nicht die Datei auf dem Datenträger, und bemerkt daher weder Änderungen noch überwacht sie Dateien.</p></div>
+<div class="callout"><p>In Chrome, Edge und anderen Chromium-Browsern bemerkt die Web-App innerhalb weniger Sekunden, wenn sich eine geöffnete Datei auf der Festplatte ändert. In anderen Browsern hat sie nur die geöffnete Kopie.</p></div>

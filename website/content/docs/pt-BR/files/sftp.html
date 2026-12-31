@@ -1,0 +1,50 @@
+<!--
+title: Arquivos em um servidor (SFTP/SSH)
+nav: SFTP / SSH
+seo: Edite arquivos do servidor por SFTP e SSH
+description: Navegue em um servidor por SSH, abra os arquivos e salve-os de volta no lugar, com suas chaves ssh, o agente e o ~/.ssh/config.
+-->
+<p>O NotepadEX abre e salva arquivos em qualquer servidor que você alcance por SSH, como o NppFTP faz no Notepad++. Funciona no Windows, macOS e Linux.</p>
+<figure><img src="/docs-img/sftp-open.webp" alt="A caixa de diálogo Open from Server (SFTP) com campos para o servidor e a senha"><figcaption>Open from Server (SFTP).</figcaption></figure>
+
+<h2>Abrir um arquivo</h2>
+<ol>
+<li>Escolha <b>Arquivo &gt; Abrir do servidor (SFTP)...</b> (ou <b>File: Open from Server</b> na paleta de comandos).</li>
+<li>Digite o servidor: <code>user@host</code>, <code>user@host:port</code> ou o nome de um <code>Host</code> no seu <code>~/.ssh/config</code>. Clique em <b>Conectar</b>.</li>
+<li>Navegue pelas pastas (clique duplo para entrar em uma, ⬆ para subir, ou digite um caminho) e dê um clique duplo em um arquivo para abri-lo.</li>
+</ol>
+<p>A linha de comando também aceita URLs: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> é um arquivo na sua pasta pessoal.</p>
+<p>A barra de título da aba mostra o endereço <code>sftp://</code> do arquivo. Os servidores que você usou, e a última pasta de cada um, ficam em <b>Recentes</b>.</p>
+
+<h2>Salvar</h2>
+<ul>
+<li><b>Salvar</b> (Ctrl+S) grava o arquivo de volta no servidor. O arquivo mantém o dono e as permissões.</li>
+<li>Quando alguém alterou o arquivo no servidor desde que você o abriu, o NotepadEX pergunta antes de sobrescrever a versão dessa pessoa.</li>
+<li>Quando o servidor não pode ser alcançado, você recebe uma mensagem e o documento continua modificado: salve de novo para tentar outra vez.</li>
+<li><b>Arquivo &gt; Salvar no servidor (SFTP)...</b> salva o documento atual (também um novo) em uma pasta de um servidor.</li>
+</ul>
+
+<h2>Fazer login</h2>
+<p>O NotepadEX usa o programa <code>ssh</code> do seu sistema (o OpenSSH, que vem com o Windows 10 e posteriores, o macOS e o Linux), então suas chaves, o agente SSH, o <code>~/.ssh/config</code> (apelidos de host, usuários, portas, jump hosts) e o <code>known_hosts</code> funcionam como em um terminal.</p>
+<ul>
+<li><b>Chaves e o agente</b> são tentados primeiro. Se você precisar de uma senha, ou da frase secreta de uma chave que não está no agente, digite-a na caixa <b>Senha</b> e conecte de novo. Ela fica na memória até o NotepadEX ser encerrado, nunca no disco. Senhas exigem OpenSSH 8.4 ou posterior (Windows 11, macOS e Linux atuais); com um mais antigo, use uma chave.</li>
+<li id="host-key"><b>O NotepadEX pergunta antes de confiar em um servidor novo.</b> Na primeira conexão, ele mostra a impressão digital da chave de host do servidor. Compare-a com a informada pelo seu provedor ou administrador e clique em <b>Confiar e conectar</b>, que adiciona a chave ao <code>known_hosts</code>, ou em <b>Não conectar</b>. Sua senha não é enviada antes de você responder. Pastas remotas, git, dev containers e bancos de dados acessados por SSH perguntam do mesmo modo, e um terminal pergunta no terminal.</li>
+<li>Se a chave de um servidor mudar depois, o NotepadEX se recusa a conectar, como o <code>ssh</code>.</li>
+<li>A pergunta exige OpenSSH 8.4 ou posterior. Com um mais antigo, conecte uma vez com o <code>ssh</code> em um terminal para aceitar a chave.</li>
+<li>No Windows, se nenhum <code>ssh</code> for encontrado, instale-o em Configurações &gt; Sistema &gt; Recursos opcionais &gt; Cliente OpenSSH.</li>
+</ul>
+
+<h2>Como funciona</h2>
+<p>Um arquivo aberto é uma cópia no seu computador, na pasta de cache do NotepadEX (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> no Windows, <code>~/Library/Caches/NotepadEX/sftp</code> no macOS, <code>~/.cache/notepadex/sftp</code> no Linux). Tudo o que funciona em arquivos funciona nela: sessões, arquivos recentes, realce de sintaxe. Salvar grava a cópia e depois a envia ao servidor. Se o cache foi limpo, um arquivo da sua última sessão é buscado no servidor de novo. Arquivos de qualquer tamanho podem ser abertos: enquanto um grande chega, o progresso é mostrado com um botão Cancel, e ele não é buscado de novo até mudar no servidor.</p>
+
+<h2 id="shared-connection">Trabalhar em uma pasta de um servidor</h2>
+<p>O git e os comandos de arquivos de uma pasta aberta com <b>Arquivo &gt; Abrir pasta remota (SSH)</b> compartilham uma conexão, então não fazem login no servidor a cada vez. Quanto mais longe está o servidor, mais tempo isso economiza.</p>
+<ul>
+<li><b>Mudanças no servidor aparecem sozinhas.</b> Quando outro programa cria, altera ou exclui arquivos lá, o Explorador e o painel Git acompanham depois de alguns segundos. Em pastas muito grandes, leva mais tempo. Mudanças dentro de <code>node_modules</code>, em outros discos montados na pasta e em dev containers aparecem mais devagar.</li>
+<li><b>Uma conexão perdida é refeita</b>, por exemplo depois que seu notebook hibernou. Se ela caiu enquanto algo era alterado no servidor, como um commit, o NotepadEX avisa e não repete a operação: verifique se foi feita.</li>
+<li><b>Nada é instalado no servidor.</b> O NotepadEX envia um pequeno script de shell pela conexão. O script guarda os arquivos dele em uma pasta própria em <code>/tmp</code>, que ele remove quando a conexão termina. Em um servidor onde o script não pode rodar, cada comando faz login por conta própria.</li>
+</ul>
+<p>Terminais, servidores de linguagem e a transferência de arquivos têm conexões próprias.</p>
+
+<h2>No aplicativo web</h2>
+<p>Um navegador não pode abrir conexões SSH, então o aplicativo web mostra esses comandos, mas não alcança servidores: use o aplicativo para desktop para arquivos em um servidor.</p>

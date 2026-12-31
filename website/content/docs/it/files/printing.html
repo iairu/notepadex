@@ -2,12 +2,54 @@
 title: Stampare e salvare come PDF
 nav: Stampa
 seo: Stampa un documento o salvalo come PDF
-description: Stampa da NotepadEX con colori della sintassi, numeri di riga, margini, intestazione e piè di pagina, o salva come PDF, su desktop e web.
+description: Stampa codice, anteprima Markdown, tabelle, immagini e PDF con anteprima, o salva qualsiasi file come PDF, su Windows, macOS, Linux e web.
 -->
-<p><b>File &gt; Stampa...</b> (<kbd>Ctrl+P</kbd>) stampa il documento attivo con i colori della sintassi, impaginato secondo le impostazioni di <b>Configurazione &gt; Preferenze &gt; Stampa</b>.</p>
+<p><b>File &gt; Stampa...</b> (<kbd>Ctrl+P</kbd>) apre la finestra Stampa, con un'anteprima delle pagine accanto a tutto ciò che puoi scegliere. <b>File &gt; Stampa su file (PDF)...</b> salva le stesse pagine come PDF.</p>
+
+<h2 id="print">Stampa</h2>
+<figure><img src="/docs-img/print-window.webp" alt="La finestra Stampa con una casella spuntata per l'anteprima Markdown, scelte per pagine, carta e colori, e un'anteprima della pagina stampata"><figcaption>La finestra Stampa con un documento Markdown.</figcaption></figure>
+<ul>
+<li><b>Pagine</b>: tutte, la selezione, o pagine come <code>1-3, 5</code>; solo le pagine dispari o pari; l'ultima pagina per prima.</li>
+<li><b>Carta</b>: un formato o uno tuo, verticale o orizzontale, fino a 16 pagine per foglio, o un <b>Opuscolo</b> da piegare.</li>
+<li><b>Aspetto</b>: colori, numeri di riga, scala di grigi, intestazione e piè di pagina, numeri di pagina, scala, margini e una filigrana come “Draft”.</li>
+</ul>
+<p>L'anteprima segue le tue scelte, che vengono conservate per la volta successiva. <b>File &gt; Stampa subito</b> stampa sulla stampante predefinita con le stesse scelte, senza chiedere.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Dopo <b>Stampa...</b> nella finestra Stampa, la finestra di stampa di Windows chiede la stampante, le sue proprietà e le copie.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS e Linux"><p>La finestra Stampa elenca le stampanti del sistema, con le copie e la stampa fronte-retro.</p></div><!-- /panel -->
+<div data-os="web" data-label="App web"><p>Le pagine si aprono nella finestra di stampa del browser, che elenca le stampanti del dispositivo. Se non si apre nulla, consenti i pop-up per il sito e stampa di nuovo.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">Colori per la carta</h2>
+<p>Con un tema scuro, il testo viene stampato nei colori del tema chiaro, e ogni colore ancora troppo pallido per la carta bianca viene scurito, così tutto è leggibile. Scegli <b>Come sullo schermo</b> o <b>Invertito</b> sotto <b>Colori</b> per i colori del tuo tema.</p>
+
+<h2 id="kinds">Anteprima Markdown, tabelle e altri file</h2>
+<p>Per Markdown, <b>Stampa l'anteprima Markdown</b> stampa titoli, elenchi, tabelle, immagini, callout nel loro colore, testo <code>==highlighted==</code>, formule e diagrammi Mermaid come li mostra l'anteprima. Deselezionala per stampare il sorgente. Può iniziare con un indice, andare a pagina nuova a ogni titolo principale e mostrare gli indirizzi dei link.</p>
+<table>
+<thead><tr><th>File</th><th>Cosa viene stampato</th></tr></thead>
+<tbody>
+<tr><td>CSV ed Excel</td><td>Una tabella, o il testo del file</td></tr>
+<tr><td>Notebook</td><td>Testo, codice e risultati, o solo il codice</td></tr>
+<tr><td>Pagine web</td><td>Il sorgente, o la pagina come testo formattato</td></tr>
+<tr><td>Word ed EPUB</td><td>Il documento come testo formattato</td></tr>
+<tr><td>Immagini, file draw.io, Excalidraw, UMLet e canvas</td><td>L'immagine o il disegno</td></tr>
+<tr><td>PDF</td><td>Le sue pagine: rimpicciolite, a riempire la carta o nella loro dimensione reale, con o senza commenti e campi dei moduli</td></tr>
+<tr><td>File che non sono testo</td><td>I loro byte, come nella vista esadecimale</td></tr>
+</tbody>
+</table>
+<p>I file troppo grandi per l'editor normale non si possono stampare.</p>
+
+<h2 id="pdf-file">Stampare in un file PDF</h2>
+<p><b>File &gt; Stampa su file (PDF)...</b> funziona con ogni file della tabella sopra. Oltre alle scelte per la carta, offre:</p>
+<ul>
+<li>Segnalibri dai titoli e link cliccabili, per il testo formattato.</li>
+<li>La versione: PDF 1.4, 1.7 o 2.0, o PDF/A-2b e PDF/A-3b per gli archivi.</li>
+<li>L'autore, la compressione e l'apertura del PDF al salvataggio.</li>
+</ul>
+<p>Immagini, disegni e PDF mantengono la dimensione delle proprie pagine a meno che tu non scelga una carta.</p>
 
 <h2>Impostazioni di stampa</h2>
-<p><b>Configurazione &gt; Preferenze &gt; Stampa</b> ha le stesse opzioni di Notepad++:</p>
+<p><b>Configurazione &gt; Preferenze &gt; Stampa</b> ha le stesse opzioni di Notepad++. Numeri di riga, colori e margini si possono cambiare anche nella finestra Stampa:</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="La pagina Stampa delle Preferenze con i numeri di riga, le opzioni di colore, i margini e le sezioni di intestazione e piè di pagina"><figcaption>Preferenze &gt; Stampa.</figcaption></figure>
 <ul>
 <li><b>Numeri di riga</b>: i numeri di riga a sinistra di ogni riga.</li>

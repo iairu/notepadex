@@ -1,0 +1,50 @@
+<!--
+title: Fichiers sur un serveur (SFTP/SSH)
+nav: SFTP / SSH
+seo: Modifier des fichiers serveur en SFTP/SSH
+description: Parcourez un serveur en SSH, ouvrez ses fichiers et enregistrez-les sur place, avec vos clés ssh, l’agent et ~/.ssh/config.
+-->
+<p>NotepadEX ouvre et enregistre des fichiers sur tout serveur accessible par SSH, comme NppFTP pour Notepad++. Il fonctionne sous Windows, macOS et Linux.</p>
+<figure><img src="/docs-img/sftp-open.webp" alt="La boîte de dialogue Open from Server (SFTP) avec des champs pour le serveur et le mot de passe"><figcaption>Open from Server (SFTP).</figcaption></figure>
+
+<h2>Ouvrir un fichier</h2>
+<ol>
+<li>Choisissez <b>Fichier &gt; Ouvrir depuis un serveur (SFTP)...</b> (ou <b>File: Open from Server</b> dans la palette de commandes).</li>
+<li>Tapez le serveur : <code>user@host</code>, <code>user@host:port</code>, ou le nom d’un <code>Host</code> de votre <code>~/.ssh/config</code>. Cliquez sur <b>Connecter</b>.</li>
+<li>Parcourez les dossiers (double-clic pour entrer, ⬆ pour remonter, ou tapez un chemin) et double-cliquez sur un fichier pour l’ouvrir.</li>
+</ol>
+<p>La ligne de commande accepte aussi des URL : <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> est un fichier de votre dossier personnel.</p>
+<p>La barre de titre de l’onglet montre l’adresse <code>sftp://</code> du fichier. Les serveurs utilisés, et le dernier dossier de chacun, sont listés sous <b>Récents</b>.</p>
+
+<h2>Enregistrer</h2>
+<ul>
+<li><b>Enregistrer</b> (Ctrl+S) réécrit le fichier sur le serveur. Le fichier garde son propriétaire et ses permissions.</li>
+<li>Quand quelqu’un a modifié le fichier sur le serveur depuis que vous l’avez ouvert, NotepadEX demande avant d’écraser sa version.</li>
+<li>Quand le serveur est injoignable, un message s’affiche et le document reste modifié : réenregistrez pour réessayer.</li>
+<li><b>Fichier &gt; Enregistrer sur un serveur (SFTP)...</b> enregistre le document actuel (même nouveau) dans un dossier d’un serveur.</li>
+</ul>
+
+<h2>Se connecter</h2>
+<p>NotepadEX utilise le programme <code>ssh</code> de votre système (OpenSSH, fourni avec Windows 10 et ultérieur, macOS et Linux) : vos clés, l’agent SSH, <code>~/.ssh/config</code> (alias d’hôtes, utilisateurs, ports, hôtes de rebond) et <code>known_hosts</code> fonctionnent donc comme dans un terminal.</p>
+<ul>
+<li><b>Les clés et l’agent</b> sont essayés d’abord. Si vous avez besoin d’un mot de passe, ou de la phrase secrète d’une clé absente de l’agent, tapez-le dans la case <b>Mot de passe</b> et reconnectez-vous. Il est gardé en mémoire jusqu’à la fermeture de NotepadEX, jamais sur le disque. Les mots de passe nécessitent OpenSSH 8.4 ou ultérieur (Windows 11, macOS et Linux actuels) ; avec une version plus ancienne, utilisez une clé.</li>
+<li id="host-key"><b>NotepadEX demande avant de faire confiance à un nouveau serveur.</b> À la première connexion, il montre l’empreinte de la clé d’hôte du serveur. Comparez-la avec celle de votre fournisseur ou administrateur, puis cliquez sur <b>Approuver et se connecter</b>, qui ajoute la clé à <code>known_hosts</code>, ou sur <b>Ne pas se connecter</b>. Votre mot de passe n’est pas envoyé avant votre réponse. Les dossiers distants, git, les conteneurs de développement et les bases atteintes par SSH demandent de même, et un terminal demande dans le terminal.</li>
+<li>Si la clé d’un serveur change ensuite, NotepadEX refuse de se connecter, comme le fait <code>ssh</code>.</li>
+<li>La question nécessite OpenSSH 8.4 ou ultérieur. Avec une version plus ancienne, connectez-vous une fois avec <code>ssh</code> dans un terminal pour accepter la clé.</li>
+<li>Sous Windows, si aucun <code>ssh</code> n’est trouvé, installez-le dans Paramètres &gt; Système &gt; Fonctionnalités facultatives &gt; Client OpenSSH.</li>
+</ul>
+
+<h2>Comment cela fonctionne</h2>
+<p>Un fichier ouvert est une copie sur votre ordinateur, dans le dossier de cache de NotepadEX (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> sous Windows, <code>~/Library/Caches/NotepadEX/sftp</code> sous macOS, <code>~/.cache/notepadex/sftp</code> sous Linux). Tout ce qui fonctionne sur les fichiers fonctionne sur elle : sessions, fichiers récents, coloration syntaxique. L’enregistrement écrit la copie, puis l’envoie au serveur. Si le cache a été vidé, un fichier de votre dernière session est récupéré de nouveau depuis le serveur. Les fichiers de toute taille peuvent être ouverts : pendant qu’un gros arrive, sa progression s’affiche avec un bouton Cancel, et il n’est pas récupéré de nouveau tant qu’il ne change pas sur le serveur.</p>
+
+<h2 id="shared-connection">Travailler dans un dossier d’un serveur</h2>
+<p>Git et les commandes de fichiers d’un dossier ouvert avec <b>Fichier &gt; Ouvrir un dossier distant (SSH)</b> partagent une seule connexion : ils ne se connectent donc pas au serveur à chaque fois. Plus le serveur est loin, plus le temps gagné est grand.</p>
+<ul>
+<li><b>Les changements sur le serveur apparaissent d’eux-mêmes.</b> Quand un autre programme y crée, modifie ou supprime des fichiers, l’Explorer et le Git Panel suivent en quelques secondes. Dans de très grands dossiers, c’est plus long. Les changements dans <code>node_modules</code>, sur d’autres disques montés dans le dossier et dans les conteneurs de développement apparaissent plus lentement.</li>
+<li><b>Une connexion perdue est rétablie</b>, par exemple après la mise en veille de votre portable. Si elle s’est coupée pendant un changement sur le serveur, comme un commit, NotepadEX vous le dit et ne le répète pas : vérifiez s’il a été fait.</li>
+<li><b>Rien n’est installé sur le serveur.</b> NotepadEX envoie un petit script shell par la connexion. Le script garde ses fichiers dans son propre dossier dans <code>/tmp</code>, qu’il supprime quand la connexion se termine. Sur un serveur où le script ne peut s’exécuter, chaque commande se connecte elle-même.</li>
+</ul>
+<p>Les terminaux, les serveurs de langage et le transfert de fichiers ont leurs propres connexions.</p>
+
+<h2>Dans l’application web</h2>
+<p>Un navigateur ne peut pas ouvrir de connexions SSH : l’application web affiche ces commandes mais ne peut pas joindre de serveurs : utilisez l’application de bureau pour les fichiers d’un serveur.</p>

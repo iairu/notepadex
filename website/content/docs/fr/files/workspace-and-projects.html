@@ -1,5 +1,5 @@
 <!--
-title: Dossier en tant qu’espace de travail et Panneaux de projet
+title: Espace de travail et Panneaux de projet
 nav: Espace de travail et projets
 seo: Espace de travail et Panneaux de projet
 description: Ouvrez un dossier en espace de travail pour parcourir, créer, renommer et supprimer des fichiers, ou regroupez-en dans un Panneau de projet.
@@ -13,32 +13,111 @@ description: Ouvrez un dossier en espace de travail pour parcourir, créer, reno
 <ol class="steps" data-howto="Ouvrir un dossier en tant qu’espace de travail dans NotepadEX">
 <li>Choisissez <b>Fichier &gt; Ouvrir le dossier en tant qu’espace de travail...</b>, ou déposez un dossier sur la fenêtre.</li>
 <li>Choisissez le dossier. Le panneau <b>Dossier en tant qu’espace de travail</b> s’ouvre avec son arborescence.</li>
-<li>Double-cliquez sur un fichier pour l’ouvrir. Ouvrez d’autres dossiers de la même façon : chacun devient une autre racine de l’arborescence.</li>
+<li>Double-cliquez sur un fichier pour l’ouvrir, ou faites-le glisser sur l’éditeur. Un dossier déposé là ouvre tous les fichiers qu’il contient et ses sous-dossiers ; s’il y en a plus de 200, NotepadEX dit combien et demande d’abord. Ouvrez d’autres dossiers de même : chacun devient une autre racine de l’arbre.</li>
 </ol>
-<p>Depuis un terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> fait de même. Faites un clic droit sur un onglet et choisissez <b>Open into &gt; Ouvrir le répertoire du fichier dans Dossier en tant qu’espace de travail</b> pour ajouter le dossier de ce fichier.</p>
+<p>Depuis un terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> fait de même. Faites un clic droit sur un onglet et choisissez <b>Ouvrir dans &gt; Ouvrir le répertoire du fichier dans Dossier en tant qu’espace de travail</b> pour ajouter le dossier de ce fichier.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Application web">
 <p>Dans Chrome, Edge et les autres navigateurs Chromium sur ordinateur, <b>Fichier &gt; Ouvrir le dossier en tant qu’espace de travail...</b> ouvre un dossier et <b>Fichier &gt; Enregistrer</b> écrit directement dans les fichiers. À la visite suivante, cliquez sur <b>Allow Access</b> dans l'explorateur pour continuer. Les autres navigateurs ouvrent une copie du dossier en lecture seule, et l'enregistrement télécharge le fichier.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Le fait qu’un dossier déposé sur la fenêtre s’ouvre comme espace de travail ou ouvre tous ses fichiers se règle dans <b>Paramètres &gt; Préférences &gt; Dossier par défaut</b>.</p>
+<p>Qu’un dossier déposé sur la fenêtre s’ouvre en espace de travail ou ouvre tous ses fichiers se règle dans <b>Paramètres &gt; Préférences &gt; Dossier par défaut</b>. Là aussi, on demande au-delà de 200 fichiers.</p>
 
 <h2>Créer, renommer et supprimer des fichiers</h2>
 <p>Le panneau de Notepad++ permet seulement de parcourir. Dans NotepadEX, faites un clic droit sur un dossier ou un fichier de l’arborescence pour :</p>
 <ul>
-<li><b>New File...</b> et <b>New Folder...</b>, créés dans le dossier sur lequel vous avez cliqué ;</li>
-<li><b>Rename...</b> et <b>Delete</b> (un fichier ouvert dans un onglet est renommé avec lui) ;</li>
-<li><b>Copy Path</b> et <b>Copy File Name</b> ;</li>
+<li><b>Nouveau fichier...</b> et <b>Nouveau dossier...</b>, créés dans le dossier sur lequel vous avez cliqué ;</li>
+<li><b>Renommer...</b> et <b>Supprimer</b> (un fichier ouvert dans un onglet est renommé avec lui, et les <a href="/docs/notes/linked-notes-and-graph/#rename">liens dans les notes</a> peuvent suivre) ;</li>
+<li><b>Copier le chemin</b> et <b>Copy File Name</b> ;</li>
 <li><b>Open Terminal Here</b>, qui ouvre le <a href="/docs/code/terminal/">terminal</a> dans ce dossier ;</li>
-<li><b>Reveal in File Manager</b>, qui l’affiche dans l’Explorateur, le Finder ou votre gestionnaire de fichiers.</li>
+<li><b>Révéler dans le gestionnaire de fichiers</b>, qui l’affiche dans l’Explorateur, le Finder ou votre gestionnaire de fichiers.</li>
 </ul>
 <p>Dans un dépôt git, les noms sont colorés selon leur <a href="/docs/code/git/">état git</a>, comme dans Zed et VS Code. Les liens symboliques ne sont suivis que si <b>Préférences &gt; Divers</b> l’autorise.</p>
+
+<h2 id="trust">Faire confiance à un dossier</h2>
+<p>Les fichiers propres à un projet peuvent lancer des programmes : ses réglages nomment un outil de mise en forme, ses fichiers de compilation s’exécutent quand un serveur de langage les charge, et ses réglages git peuvent contenir des commandes. NotepadEX demande donc <b>Faites-vous confiance à ce dossier ?</b> la première fois que l’un de ceux-ci démarrerait. Vous pouvez tout lire, chercher et modifier avant de répondre.</p>
+<p>Tant que vous n’avez pas approuvé le dossier :</p>
+<ul>
+<li><a href="/docs/code/formatting/">Prettier et les autres outils de mise en forme</a> ne s’exécutent pas, et l’enregistrement enregistre le fichier tel quel.</li>
+<li>Les <a href="/docs/code/language-servers/">serveurs de langage</a> ne sont ni démarrés ni téléchargés pour lui. La complétion et les vérifications propres à NotepadEX fonctionnent quand même.</li>
+<li><a href="/docs/code/git/">Git</a> montre la branche et vos changements, mais n’exécute aucun hook, et demande avant d’indexer, valider, tirer ou pousser. Quand les réglages du dépôt peuvent lancer un programme, git attend complètement.</li>
+<li>Les tests ne s’exécutent pas à chaque enregistrement, l’environnement Python du projet n’est pas utilisé dans les nouveaux terminaux et notebooks, les conteneurs de développement ne démarrent pas, et l’agent ne fait pas de copies du projet.</li>
+</ul>
+<p>Les tâches, tests, débogages, cellules de notebook et terminaux que vous lancez vous-même s’exécutent en <a href="#restricted-mode">Restricted Mode</a>, sans vos autres fichiers et sans internet.</p>
+<p><b>Approuver le dossier</b> vaut aussi pour tous les dossiers à l’intérieur, et <b>Trust Everything in</b> le dossier parent sert à l’endroit où vous rangez vos propres projets. <b>Ne pas approuver</b> est mémorisé aussi : la barre d’état indique alors <b>Non approuvé</b>, et un clic dessus redemande. Si vous fermez la question, NotepadEX la repose au prochain démarrage. <b>Fichier &gt; Dossiers approuvés...</b> liste vos réponses et permet de les changer. Elles restent sur cet ordinateur et ne sont pas synchronisées.</p>
+<p>Un fichier ouvert seul, hors d’un dossier, obtient la plupart des serveurs de langage sans question, car ils ne voient pas le projet autour.</p>
+
+<h2 id="program-access">Ce que les programmes peuvent ouvrir</h2>
+<p>Les agents IA comme Claude Code, les serveurs MCP et les serveurs de langage sont des programmes à part. Sous Linux et macOS, NotepadEX les limite au projet, à leurs propres fichiers et aux outils installés sur votre ordinateur. Vos documents, autres projets, clés SSH, mots de passe enregistrés et navigateurs leur restent fermés, ainsi qu’à tous les programmes qu’ils lancent.</p>
+<p><b>Fichier &gt; Accès des programmes...</b> change cela :</p>
+<ul>
+<li>Décochez une case en haut pour ne plus limiter les agents, serveurs MCP ou serveurs de langage.</li>
+<li>Décochez la case d’un programme sous <b>Programmes</b> quand il a besoin de tous vos fichiers. Les programmes sont listés après avoir tourné une fois.</li>
+<li><b>Autoriser un dossier...</b> ouvre un autre dossier à tous, comme une bibliothèque à côté de votre projet. Cochez <b>Peut le modifier</b> s’ils peuvent aussi y écrire.</li>
+</ul>
+<p>Les programmes redémarrent avec le nouveau choix. Il reste sur cet ordinateur et n’est pas synchronisé.</p>
+<p>Un agent ne peut pas utiliser vos clés SSH : poussez donc via SSH depuis NotepadEX ou un terminal. Si des commandes exécutées par Codex échouent, faites sortir Codex : il a sa propre limite. Les tâches, les tests, les terminaux et les notebooks ont <a href="#restricted-mode">leurs propres limites</a>. Sous Linux, il faut la version 5.13 ou une version ultérieure. Les agents et les serveurs de langage exécutés sur un serveur SSH, dans WSL ou dans un conteneur de développement y sont aussi limités, s’il exécute Linux 5.13 ou une version ultérieure sur un processeur x64 ou ARM64.</p>
+<p>Sous Windows, les serveurs de langage connus pour fonctionner avec ces limites les ont dès le départ. Vous pouvez cocher la case d’un autre programme pour l’essayer, mais les agents IA qui tournent sur Node.js ne peuvent alors pas lancer de commandes. Pour limiter tous les programmes, cliquez sur <b>Configurer...</b> dans cette fenêtre. NotepadEX ajoute alors un utilisateur Windows sous lequel ils s’exécutent, et Windows demande une fois un administrateur. D’ici là, un programme sans coche peut ouvrir tous vos fichiers. Ensuite, les programmes peuvent toujours lire, mais pas modifier, les dossiers hors de votre dossier utilisateur que tout utilisateur de l’ordinateur peut lire. Le premier démarrage dans un grand projet prend plus de temps. Les programmes du Microsoft Store ne s’exécutent pas ainsi. <b>Effacer...</b> supprime à nouveau l’utilisateur.</p>
+
+<h2 id="program-sites">Où les programmes peuvent se connecter</h2>
+<p>Dans <b>Fichier &gt; Accès des programmes...</b>, choisissez <b>Seulement ces sites</b> à côté d’un programme et écrivez un site par ligne : <code>api.example.com</code>, <code>*.example.com</code> pour tous ses sous-domaines, ou <code>localhost:3000</code> pour quelque chose sur votre ordinateur. La liste commence avec les sites que le programme a utilisés jusqu’ici. Quand il en demande un autre, NotepadEX le bloque et propose de l’autoriser.</p>
+<p><b>Fichier &gt; Connexions des programmes...</b> montre quel programme s’est connecté à quel site, quand, combien il a envoyé et ce qui a été bloqué. Seuls les noms de sites sont conservés, sur cet ordinateur. Un programme pouvant se connecter à tout site peut aussi le faire par des voies non listées.</p>
+<p>Un programme limité qui ne peut utiliser de proxy, comme un programme écrit en Java, ne peut pas se connecter du tout. Sous Windows, le Pare-feu Windows doit être activé, et si vous avez configuré Program Access avec une version antérieure, appuyez une fois sur <b>Configurer les sites...</b>.</p>
+<p>Sous Windows, la liste contient aussi vos plugins Notepad++. Voir <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">ce qu’un plugin limité peut ouvrir</a>.</p>
+
+<h2 id="restricted-mode">Restricted Mode : exécuter le code d’un projet sans vos autres fichiers</h2>
+<p>Dans un dossier non <a href="#trust">approuvé</a>, ou sur lequel vous n’avez pas encore répondu, les tâches du projet, ses tests, les programmes que vous déboguez, les terminaux et les notebooks s’exécutent en Restricted Mode. Ils ouvrent le projet, le système et les outils installés sur votre ordinateur. Vos documents, autres projets, clés SSH, mots de passe enregistrés et navigateurs leur restent fermés, et ils n’obtiennent pas les clés et mots de passe de vos variables d’environnement, comme <code>GITHUB_TOKEN</code>. Le terminal indique <b>(restricted)</b> à côté du nom de la tâche, et <b>Restreint</b> au-dessus d’un terminal.</p>
+<p>Le code ne se connecte à aucun site tant que vous ne l’autorisez pas. Quand il essaie, NotepadEX nomme le site et propose de l’autoriser. Ce qui tourne sur votre propre ordinateur, comme un serveur de développement ou une base de données, reste accessible.</p>
+<p><b>Exécuter &gt; Mode restreint...</b> change cela :</p>
+<ul>
+<li>Sous <b>Utiliser le mode restreint</b>, choisissez les dossiers non approuvés, tous les dossiers ou seulement ceux que vous choisissez. Dans un dossier approuvé, cela couvre aussi les outils de mise en forme.</li>
+<li>Décochez <b>Aussi pour les terminaux et les notebooks</b> pour les exécuter sans limites.</li>
+<li><b>Exécuter le code de ce projet en mode restreint</b> l’active ou le désactive pour le projet du fichier ouvert.</li>
+<li><b>Autoriser un dossier...</b> ouvre un autre dossier au code de ce projet, comme une bibliothèque à côté. Cochez <b>Peut le modifier</b> s’il peut aussi y écrire.</li>
+<li><b>Il peut se connecter à</b> contient les sites que le code de ce projet peut utiliser, un par ligne, comme pour les <a href="#program-sites">autres programmes</a>. <b>Tous les sites</b> lève la limite.</li>
+</ul>
+<p>Ce qu’il ne fait pas :</p>
+<ul>
+<li>Le code peut modifier le projet lui-même et les caches de téléchargement d’outils comme cargo et npm. Ce qu’il y laisse peut s’exécuter plus tard sans limites.</li>
+<li>La limite vaut aussi sur les serveurs SSH, dans WSL et dans les conteneurs de développement, s’ils exécutent Linux 5.13 ou une version ultérieure sur un processeur x64 ou ARM64. Sur un autre serveur, comme un Mac, le code des dossiers auxquels vous ne faites pas confiance s’exécute sans limites. Dans un conteneur de développement, un code malveillant peut contourner la limite sur les sites. Les serveurs de langage et les agents qui y tournent ont <a href="#program-access">leurs propres limites</a>.</li>
+<li>Un terminal restreint n’utilise pas vos fichiers de démarrage ni votre historique, et <code>sudo</code> et les clés SSH n’y fonctionnent pas. Un terminal déjà ouvert garde ses limites : ouvrez-en un nouveau après avoir approuvé le dossier.</li>
+<li>Un programme qui ne peut utiliser de proxy, comme un programme écrit en Java, n’atteint aucun site, même autorisé.</li>
+<li>Sous Windows, un notebook restreint peut être redémarré mais pas interrompu.</li>
+<li>Sous Linux, les programmes à fenêtres ont besoin de Wayland, et Docker est fermé. Certains systèmes, comme les versions récentes d’Ubuntu, ne laissent pas NotepadEX fermer les services du bureau, qui peuvent lancer des programmes sans limites. La fenêtre le dit alors.</li>
+<li>Le débogueur ne peut pas s’attacher à un programme qui s’exécute en dehors.</li>
+</ul>
+<p>Il demande la même chose que <a href="#program-access">Program Access</a> : Linux 5.13 ou ultérieur, macOS, ou sous Windows l’utilisateur que configure <b>Fichier &gt; Accès des programmes...</b>. Sans cela, le code de dossiers non approuvés s’exécute sans limites, et le code de projets pour lesquels vous avez choisi Restricted Mode ne s’exécute pas.</p>
+
+<h2 id="new-window">Ouvrir un sous-dossier dans une nouvelle fenêtre</h2>
+<p>Faites un clic droit sur un dossier de l’arbre et choisissez <b>Ouvrir dans une nouvelle fenêtre</b>. Une deuxième fenêtre NotepadEX s’ouvre avec ce dossier comme espace de travail, et la première reste telle quelle. Chaque fenêtre mémorise ses propres dossiers. Cela nécessite l’application de bureau.</p>
+
+<h2 id="parent-folder">Élargir l’espace de travail à un dossier parent</h2>
+<p>Quand vous avez ouvert un dossier trop profond, faites un clic droit sur son nom en haut de l’arbre, ou sur le vide en dessous, et choisissez <b>Étendre l’espace de travail au dossier parent</b>. Prenez n’importe quel dossier au-dessus : il prend la place du dossier dans la même fenêtre, et l’arbre reste ouvert là où vous étiez. Le menu <b>&#8943;</b> du panneau a la même entrée.</p>
+<p><b>Annuler l’extension de l’espace de travail</b> dans les mêmes menus revient en arrière, une étape à la fois, jusqu’à ce que vous quittiez ou changiez les dossiers autrement.</p>
+
+<h2 id="narrow">Restreindre l’espace de travail à un dossier</h2>
+<p>Faites un clic droit sur un dossier de l’arbre et choisissez <b>Restreindre l’espace de travail à ce dossier</b>. Il devient le seul dossier de l’espace de travail dans la même fenêtre, et vos fichiers ouverts le restent. <b>Annuler la restriction de l’espace de travail</b>, dans le menu du nom du dossier en haut de l’arbre, ramène les dossiers précédents.</p>
+
+<h2 id="close">Fermer l’espace de travail</h2>
+<p>Faites un clic droit sur le nom du dossier en haut de l’arbre, ou sur le vide en dessous, et choisissez <b>Fermer cet espace de travail</b>, à côté de <b>Étendre l’espace de travail au dossier parent</b>. Tous les dossiers quittent le panneau, et vos fichiers ouverts le restent, avec leurs changements non enregistrés. Le menu <b>&#8943;</b> du panneau a la même entrée. Pour retirer un seul de plusieurs dossiers, faites un clic droit dessus et choisissez <b>Retirer le dossier de l’espace de travail</b>.</p>
+
+<h2 id="saved-workspaces">Enregistrer un espace de travail et y revenir</h2>
+<p><b>Fichier &gt; Espaces de travail &gt; Enregistrer l’espace de travail...</b> donne un nom à ce que vous avez ouvert. Aucun dossier n’est nécessaire : quelques fichiers avec une disposition qui vous plaît suffisent. Un espace de travail enregistré contient :</p>
+<ul>
+<li>les fichiers ouverts, avec leurs onglets, curseurs et signets ;</li>
+<li>les vues divisées et leurs tailles ;</li>
+<li>les panneaux, y compris le terminal et l’Agent Panel, avec leurs places et tailles ;</li>
+<li>les dossiers de l’Explorer, s’il y en a.</li>
+</ul>
+<p>Pour en ouvrir un, choisissez son nom dans <b>Fichier &gt; Espaces de travail</b>, ou tapez-le dans la palette de commandes. Il prend la place de ce qui est ouvert. Les documents avec des changements non enregistrés et les documents sans fichier restent ouverts, rien n’est donc perdu, mais ils ne font pas partie d’un espace de travail tant que vous ne les enregistrez pas dans un fichier.</p>
+<p>Tant qu’un espace de travail est ouvert, NotepadEX le tient à jour : déplacez un panneau ou ouvrez un fichier, et il y sera la prochaine fois. Il revient aussi au démarrage de NotepadEX. <b>Fermer cet espace de travail</b> le laisse tel quel, de même que l’ouverture d’un dossier récent. Un fichier manquant, par exemple sur un disque non branché, reste dans l’espace de travail et se rouvre à son retour. Pour retirer les fichiers manquants, réenregistrez l’espace de travail sous le même nom.</p>
+<p><b>Renommer l’espace de travail...</b> et <b>Supprimer l’espace de travail</b> sont dans le même menu. Supprimer un espace de travail ne supprime pas ses fichiers. Les espaces de travail restent sur votre ordinateur et ne sont pas synchronisés ; les <a href="/docs/files/sessions-and-backup/#move">sauvegardes</a> les incluent.</p>
 
 <h2>Panneaux de projet</h2>
 <p><b>Affichage &gt; Projet &gt; Panneau de projet #1</b> (les 2 et 3 fonctionnent de la même façon) ouvre un panneau qui contient un fichier d’espace de travail au format de Notepad++ : les espaces de travail créés dans Notepad++ s’ouvrent tels quels.</p>
 <ul>
 <li>Le menu <b>Espace de travail</b> du panneau propose <b>Nouvel espace de travail</b>, <b>Ouvrir espace de travail...</b>, <b>Recharger l’espace de travail</b>, <b>Enregistrer</b>, <b>Enregistrer sous...</b>, <b>Enregistrer une copie...</b> et <b>Ajouter un nouveau projet</b>.</li>
-<li>Faites un clic droit sur un projet ou sur l’un de ses dossiers pour <b>Nouveau dossier</b>, <b>Ajouter un (des) fichier(s)...</b>, <b>Ajouter les fichiers à partir d’un dossier...</b>, <b>Add Current Document</b>, <b>Renommer</b>, <b>Déplacer vers le haut</b>, <b>Déplacer vers le bas</b> et <b>Supprimer</b>.</li>
+<li>Faites un clic droit sur un projet ou sur l’un de ses dossiers pour <b>Nouveau dossier</b>, <b>Ajouter un (des) fichier(s)...</b>, <b>Ajouter les fichiers à partir d’un dossier...</b>, <b>Ajouter le document actuel</b>, <b>Renommer</b>, <b>Déplacer vers le haut</b>, <b>Déplacer vers le bas</b> et <b>Supprimer</b>.</li>
 <li>Les dossiers d’un projet ne sont que des groupes : ils n’ont pas à correspondre à des dossiers du disque.</li>
 </ul>
 <div class="callout warn"><p>Sous Windows, NotepadEX demande confirmation avant d’ouvrir un fichier d’espace de travail sur un partage réseau (<code>\\server\share</code>), car l’ouvrir vous connecte à ce serveur. Voir <a href="/docs/files/sessions-and-backup/#network-paths">Chemins réseau</a>.</p></div>

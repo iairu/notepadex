@@ -1,0 +1,89 @@
+<!--
+title: Notebookok és a REPL
+seo: Jupyter notebookok és kód futtatása cellákban
+description: Nyisson meg Jupyter notebookokat a NotepadEX-ben, és futtassa a kódot cellánként Python vagy Node.js kernelben, a kimenet és az ábrák a kód alatt.
+-->
+<p>Futtasson egy kódrészletet, és lássa alatta a kimenetét a szerkesztőben. A kód a futtatások között is élő kernelben fut, így a későbbi cellák látják a korábbiak változóit.</p>
+<figure><img src="/docs-img/notebook.webp" alt="Notebook egy szöveges és három kódcellával, az egyik kiírt eredménye és egy másik alatt oszlopdiagram"><figcaption>Jupyter notebook, minden cella alatt a kimenettel.</figcaption></figure>
+
+<h2>Kód futtatása</h2>
+<p>A(z) <b>Futtatás &gt; Cella vagy kijelölés futtatása</b> (<kbd>Ctrl+Shift+Enter</kbd>) ezt futtatja:</p>
+<ul>
+<li>a kijelölést, ha van,</li>
+<li>különben a kurzornál lévő cellát, ha a szkriptet <code># %%</code> kezdetű sorok cellákra osztják,</li>
+<li>különben a kurzor sorát.</li>
+</ul>
+<p>A kurzor ezután a következő cellára vagy sorra lép, így a billentyű újbóli megnyomásával folytathatja. A(z) <b>Összes cella futtatása</b> a teljes dokumentumot futtatja.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>Notebook cellái</h2>
+<p>Notebookban (<code>.ipynb</code>) minden cella egy mező saját futtatás gombbal. Ettől még egyetlen dokumentum: bárhol gépelhet, és cellákon át kereshet, visszavonhat és jelölhet ki.</p>
+<ul>
+<li>A futtatáshoz kattintson a cella melletti <b>&#9654;</b> gombra. Futás közben ugyanez a gomb megszakítja a kernelt.</li>
+<li>Sorok hozzáadásához nyomja meg az <kbd>Enter</kbd> billentyűt: a mező a szövegével együtt nő.</li>
+<li>Vigye a mutatót egy cellára, és kattintson a mezője fölötti <b>+ Kód</b> vagy <b>+ Szöveg</b> gombra, hogy alá cellát adjon. A szöveges cellák Markdown formátumúak.</li>
+<li>Cella kettéosztásához írja be egy külön sorba: <code># %%</code>. Cellák egyesítéséhez vagy törléséhez lépjen a nyílbillentyűkkel a mező feletti sorra: ott megjelenik a <code># %%</code> jelölés, és szerkesztheti vagy törölheti.</li>
+</ul>
+<p>Notebookban a kód alatti vonal valódi problémát jelent, például nem létező nevet vagy <a href="#packages">nem telepített csomagot</a>. Ami egy cellában normális, annak nincs vonala: a(z) <code>%matplotlib inline</code> és <code>!pip install</code> típusú parancsoknak, az utolsó soron lévő értéknek és az importok sorrendjének. A helyesírást a szöveges cellákban és a megjegyzésekben ellenőrzi.</p>
+
+<h2>Kernelek</h2>
+<p>A NotepadEX a dokumentum nyelvének Jupyter-kerneljét használja, ha telepítve van: ipykernel, IJulia, IRkernel, evcxr és mások. Jupyter nélkül a Python és a Node.js beépített REPL-lel is működik. A(z) <b>Futtatás &gt; Kernel kiválasztása…</b> másikat választ, és minden dokumentumnak saját kernelje van.</p>
+<p>Az SSH-szerveren, fejlesztői konténerben vagy WSL-ben lévő fájl kernelje ott fut; lásd: <a href="#servers">szerverek és konténerek</a>.</p>
+<p>A(z) <b>Kernel megszakítása</b> leállítja a túl sokáig futó kódot, a(z) <b>Kernel újraindítása</b> üres változókkal indít, a(z) <b>Kernel leállítása</b> pedig lezárja.</p>
+<p>Nem megbízható mappában a kernel <a href="/docs/files/workspace-and-projects/#restricted-mode">korlátozott módban</a> fut: a többi fájlja nélkül, és internet nélkül, amíg nem engedélyez egy webhelyet.</p>
+
+<h2 id="python-environment">A projekt Python-környezete</h2>
+<p>A notebookok és Python-cellák az állapotsoron látható környezetben futnak: a projekt <code>.venv</code> vagy <code>venv</code> mappájában, ha van, vagy <a href="/docs/code/language-servers/#python">egy másikban, amelyet kiválaszt vagy összekapcsol</a>. Ha abban telepítve van az ipykernel, az Jupyter-kernel. Ha nincs, a beépített REPL a környezet csomagjaival, amely grafikonokat és táblázatokat is mutat. Widgetekhez és magic parancsokhoz, például <code>%timeit</code>, telepítse az ipykernelt a <a href="#packages">Run &gt; Python Packages…</a> paranccsal, és indítsa újra a kernelt.</p>
+<p>Másik környezet választása leállítja a kernelt, és a következő futtatott cella az új környezetben indít egyet. A saját kernelt megnevező notebook (<code>python3</code> kivételével) azt kapja, ha telepítve van. A(z) <b>Futtatás &gt; Kernel kiválasztása…</b> mindet felsorolja.</p>
+
+<h2 id="packages">A notebookhoz szükséges csomagok telepítése</h2>
+<p>A nem telepített csomag importja notebookokban és Python-fájlokban alá van húzva, nyelvi szerver nélkül is. Kattintson rá a csomag telepítéséhez:</p>
+<ul>
+<li>Az <b>Install to .venv</b> a projekt környezetébe telepíti pip, <code>uv add</code>, <code>uv pip</code> vagy <code>poetry add</code> segítségével, ahogy a környezet készült. A mező előbb megmutatja a parancsot, amely a terminálban fut.</li>
+<li>Az <b>Install All</b> a fájl többi hiányzó, a NotepadEX által ismert csomagját is telepíti.</li>
+<li>Környezet nélkül az <b>Install to a New Environment</b> előbb egy <code>.venv</code> mappát hoz létre a projektben, uv-vel, ha van, különben a Python saját venv moduljával.</li>
+<li>Másik környezetbe is telepíthet, amelyet a projekt ezután használ.</li>
+<li>A(z) <b>Ezt soha ne húzza alá</b> azokhoz a modulokhoz való, amelyek olyan helyről jönnek, ahol a NotepadEX nem keres.</li>
+</ul>
+<p>A csomag neve eltérhet a moduljáétól: a(z) <code>cv2</code> a(z) <code>opencv-python</code> csomagból származik. A NotepadEX több száz népszerű nevet ismer. Minden másnál jelzi, hogy a név csak tipp; nyissa meg a PyPI-oldalát az ellenőrzéshez, mert szabad néven bárki közzétehet csomagot.</p>
+<h3>Indulás sablonból</h3>
+<p>A(z) <b>Futtatás &gt; Python-csomagok…</b> egy munkafajtához való csomagokkal készít környezetet: notebookok, adatelemzés, diagramok, statisztika és tudomány, gépi tanulás, mélytanulás vagy webes adatok. Átveheti a megnyitott fájl importjait vagy a projekt <code>requirements.txt</code> fájlját is. Módosítsa a csomaglistát tetszés szerint, és nyomja meg a(z) <b>Létrehozás</b> gombot. Meglévő környezethez csomag hozzáadásához válassza ki itt: <b>Telepítés ide</b>.</p>
+<p>Nem <a href="/docs/files/workspace-and-projects/#trust">megbízhatónak</a> jelölt mappában semmit nem telepít, és a rendszer saját Pythonjába sem. Ez a gépen lévő fájlokra működik, szervereken, konténerekben és WSL-ben nem.</p>
+
+<h2>Kimenet</h2>
+<ul>
+<li>A <a href="https://matplotlib.org/">Matplotlib</a>, a seaborn és a pandas grafikonjai és más képek a cella alatt jelennek meg, <code>plt.show()</code> hívással vagy anélkül. Csak a könyvtárnak kell <a href="#packages">telepítve</a> lennie. A(z) <b>Futtatás &gt; Cella képeinek megnyitása</b> a képnézőben nyitja meg őket.</li>
+<li>A táblázatok, például egy pandas DataFrame, táblázatként jelennek meg. Kattintson az oszlop nevére a rendezéshez, és a(z) <b>Megnyitás CSV-ként</b> paranccsal dolgozhat a táblázaton külön lapon.</li>
+<li>A Markdown, a HTML-szöveg és a LaTeX-képletek formázva jelennek meg.</li>
+<li>Az interaktív weboldalakhoz, például Plotly és Bokeh diagramokhoz gomb tartozik, amely a böngészőben nyitja meg őket. Ez lefuttatja a bennük lévő szkripteket, ezért csak megbízható notebookoknál használja.</li>
+<li>A hosszú kimenet az első sorait mutatja. Kattintson a sorra, amely megadja, hány sor van még, hogy az egészet lássa. A vég nélkül író cellánál az első 20 MB marad meg.</li>
+<li>A(z) <b>Kimenetek törlése</b> eltávolítja a kimeneteket.</li>
+</ul>
+
+<h2 id="input">Bemenetet kérő kód</h2>
+<p>Ha a kód a(z) <code>input()</code> vagy <code>getpass()</code> hívást használja, a cella alatt mező jelenik meg. Írja be a választ, és nyomja meg az <kbd>Enter</kbd> billentyűt; a kód folytatódik. Ez Jupyter-kernelekben és a beépített Python REPL-ben működik.</p>
+
+<h2 id="widgets">Interaktív widgetek</h2>
+<p>Az <a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> widgetjei a cella alatt működnek: csúszkák, szövegmezők, listák, gombok, dátum- és színválasztók, fájlfeltöltők, folyamatjelzők (a tqdm is), fülek és dobozok, valamint a(z) <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>A widgetekhez telepített ipywidgets csomaggal rendelkező Jupyter-kernel kell. A notebook mentése megőrzi a kinézetüket; a használatukhoz futtassa újra a cellájukat. A saját JavaScriptet hozó widgetek, például az ipympl és az anywidget, böngészőben futó Jupytert igényelnek.</p>
+
+<h2 id="servers">Szerverek és konténerek</h2>
+<p>Nyisson meg fájlt vagy mappát <a href="/docs/files/sftp/">SSH-szerveren</a>, <a href="/docs/code/dev-containers/">fejlesztői konténerben</a> vagy <a href="/docs/code/wsl/">WSL-ben</a>, és a kódja ott, a fájl mappájában fut. Először a projekt virtuális környezete jön, majd az ott a Jupyterben lévő kernelek. A szerveren Python 3 szükséges.</p>
+<p>Már futó Jupyter-szerver (JupyterLab, Notebook vagy JupyterHub) használata:</p>
+<ol>
+<li>Válassza a(z) <b>Futtatás &gt; Kernel kiválasztása…</b> parancsot.</li>
+<li>A(z) <b>Futó Jupyter-kiszolgáló használata</b> alatt illessze be a Jupyter által kiírt címet a tokennel, és nyomja meg a(z) <b>Csatlakozás</b> gombot.</li>
+<li>Válassza ki az egyik kerneljét.</li>
+</ol>
+<p>A kód ezután azon a szerveren, annak a mappájában fut, nem a dokumentuméban. A NotepadEX megjegyzi a címet, a tokent pedig a rendszer hitelesítőadat-tárában őrzi. Jelszót kérő, token nélküli szerverek nem támogatottak.</p>
+
+<h2>Jupyter notebookok</h2>
+<p>A notebook (<code>.ipynb</code>) cellákból álló szkriptként nyílik meg, alattuk a kimenetekkel. A mentés ismét notebookot ír, a futtatott cellák kimeneteivel. A webalkalmazás a notebookokat a kimeneteikkel nyitja meg, de kerneleket nem futtat.</p>

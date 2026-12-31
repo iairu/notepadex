@@ -1,0 +1,46 @@
+<!--
+title: Notities als website publiceren
+nav: Als website publiceren
+seo: Een notitiemap in een website veranderen
+description: Maak een website van je Markdown-notities, met werkende koppelingen, zoeken, graaf en diagrammen, als gewone bestanden voor elke webhost.
+-->
+<p>NotepadEX verandert een map met notities in een website: elke notitie wordt een pagina, met haar koppelingen, afbeeldingen, formules, code en diagrammen. De website heeft een zoekfunctie, een boom van de notities en een graaf. Het is een map met gewone bestanden, dus elke webhost kan haar hebben, en ze werkt ook vanaf je schijf.</p>
+<figure><img src="/docs-img/published-notes.webp" alt="Een website van notities: links de boom van notities, de notitie Garden en zoekresultaten voor compost"><figcaption>Een gepubliceerde notitie, met een zoekopdracht naar „compost”.</figcaption></figure>
+
+<h2>De website maken</h2>
+<ol>
+<li>Kies <b>Bestand &gt; Notities publiceren als website...</b></li>
+<li>Controleer de notitiemap en de map voor de website. Zonder wijziging gaat de website van <code>Field notes</code> naar <code>Field notes website</code> ernaast.</li>
+<li>Klik op <b>Publiceren</b> en daarna op <b>Website openen</b> om haar te bekijken.</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="Het venster Publish Notes as Website met de notitiemap, de websitemap, de titel, de voorpagina en de knop Publish"><figcaption>File &gt; Publish Notes as Website.</figcaption></figure>
+<p>Er wordt niets verstuurd. Om de website online te zetten upload je de map naar een webhost, bijvoorbeeld GitHub Pages, Netlify of je eigen server.</p>
+<p>Nadat je notities hebt gewijzigd, publiceer je opnieuw naar dezelfde map. NotepadEX werkt de pagina's bij en verwijdert die waarvan de notities weg zijn. Het wijzigt of verwijdert nooit bestanden die het niet heeft gemaakt.</p>
+<p>In de web-app slaat <b>Downloaden</b> de website op als zip-archief.</p>
+
+<h2 id="choose">Kiezen wat wordt gepubliceerd</h2>
+<p>Alle notities van de map worden gepubliceerd, behalve die met deze <a href="/docs/files/note-properties-and-queries/">eigenschap</a>:</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>Wil je maar enkele notities publiceren, zet dan <b>Alleen notities met de eigenschap publish: true</b> aan en voeg die eigenschap eraan toe.</p>
+<p>Deze blijven bij jou:</p>
+<ul>
+<li>afbeeldingen en andere bestanden, tenzij een gepubliceerde notitie ernaar linkt</li>
+<li>tekst tussen <code>%%</code> en <code>%%</code></li>
+<li>de eigenschappen van notities, behalve titel, datum, beschrijving, auteurs en tags</li>
+<li>verborgen bestanden en mappen.</li>
+</ul>
+<p>Een koppeling naar een niet-gepubliceerde notitie wordt gewone tekst, dus haar naam of de woorden van de koppeling kunnen nog worden gelezen.</p>
+
+<h2 id="contents">Wat de website heeft</h2>
+<ul>
+<li><b>Koppelingen</b>: <code>[[wiki links]]</code>, koppelingen naar koppen en ingesloten notities werken, en elke pagina toont de notities die ernaar linken.</li>
+<li><b>Zoeken</b> in de tekst van alle notities, terwijl je typt.</li>
+<li><b>Grafiek</b>: alle notities en hun koppelingen. Klik op een notitie om haar te openen.</li>
+<li><b>Tags</b>, en een lijst van alle notities.</li>
+<li><b>Diagrammen</b>: Mermaid in notities, en <a href="/docs/files/excalidraw-and-drawio/">Excalidraw-, draw.io-</a> en <a href="/docs/files/umlet-diagrams/">UMLet</a>-bestanden. <a href="/docs/notes/canvas/">Canvasborden</a> worden pagina's waarvan de koppelingen werken.</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="De pagina Graph van de website: gekleurde stippen voor de notities, verbonden met lijnen voor hun koppelingen"><figcaption>De graaf van de website.</figcaption></figure>
+<p>Pagina's zijn licht of donker zoals het systeem van de lezer, en passen op telefoons. De website laadt niets van elders, behalve webafbeeldingen die je notities zelf tonen.</p>
+<p>De voorpagina is de notitie die je onder <b>Voorpagina</b> kiest. <b>Automatisch</b> neemt een notitie met de naam <code>index</code>, <code>Home</code> of <code>README</code>, en toont anders de lijst van alle notities.</p>

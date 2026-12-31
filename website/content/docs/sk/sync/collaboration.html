@@ -1,0 +1,113 @@
+<!--
+title: Spoločná úprava
+seo: Spoločná úprava dokumentu v reálnom čase
+description: Zdieľajte otvorené dokumenty z NotepadEX, upravujte ich naraz s ostatnými a hovorte spolu, so šifrovaním medzi koncami, bez účtu a servera.
+-->
+<p>Viac ľudí môže naraz upravovať tie isté dokumenty a vidieť kurzory ostatných. Jeden zdieľa a ostatní sa pripájajú priamo k jeho NotepadEX. Účet neexistuje. Je to v desktopovom programe pod <b>Súbor &gt; Spolupracovať</b>. Webová aplikácia sa vie pripojiť k relácii, ktorá používa <a href="#who-can-connect">relay</a>, a aj ju <a href="#web">sama spustiť</a>.</p>
+<figure><img src="/docs-img/collab-share.webp" alt="Okno Collaborate po zdieľaní dokumentu s tlačidlom Copy Invitation, ľuďmi v relácii a zdieľanými dokumentmi"><figcaption>Zdieľaný dokument. Pozvánku pošlite ľuďom, s ktorými chcete pracovať.</figcaption></figure>
+
+<h2>Zdieľanie dokumentu</h2>
+<ol class="steps">
+<li>Otvorte dokument a zvoľte <b>Súbor &gt; Spolupracovať &gt; Zdieľať tento dokument…</b>.</li>
+<li>Skontrolujte meno, ktoré uvidia ostatní, či môžu upravovať alebo len sledovať, či sa môžu pripojiť ľudia z internetu a kedy pozvánky vypršia. Stlačte <b>Zdieľať</b>.</li>
+<li>Stlačte <b>Kopírovať pozvánku</b> a pošlite ostatným riadok, ktorý sa začína na <code>notepadex-share:</code>.</li>
+<li>Keď s ním niekto príde, NotepadEX sa vás spýta. Stlačte <b>Vpustiť</b> alebo <b>Odmietnuť</b>.</li>
+</ol>
+<div class="callout"><p>Meno v otázke je to, čo napísal druhý človek. Ak ho nečakáte, odmietnite.</p></div>
+<p>Ten istý príkaz na inom dokumente ho pridá do relácie. Okno Collaborate vypisuje ľudí a dokumenty, ukončí zdieľanie dokumentu, odstráni niekoho a ukončí reláciu. Dokumenty chránené heslom, obrázky, súbory PDF a dokumenty nad 32 MB sa zdieľať nedajú.</p>
+<h3 id="secrets">Heslá a kľúče v zdieľaných dokumentoch</h3>
+<p>NotepadEX sa opýta skôr, než zdieľa dokument, ktorý zrejme obsahuje heslo alebo kľúč. Ak ho vložíte do zdieľaného dokumentu, vaše zmeny počkajú, kým ho neodstránite alebo nestlačíte <b>Aj tak odoslať</b>.</p>
+
+<h2 id="let-in">Kto sa dostane dnu</h2>
+<p>Nikto z relácie nič nevidí, kým ho nepustíte dnu. Ten, komu vypadne spojenie, sa do troch minút vráti bez otázky.</p>
+<ul>
+<li>Pozvánka vyprší hodinu po tom, čo ste ju naposledy skopírovali. <b>Platnosť pozvánok vyprší po</b> to zmení na 15 minút, 8 hodín alebo 1 deň.</li>
+<li>Potom <b>Kopírovať pozvánku</b> vytvorí novú.</li>
+<li><b>Nová pozvánka</b> vytvorí novú hneď a predtým poslané už nikoho nepustia dnu.</li>
+</ul>
+<p>Tí, ktorí už v relácii sú, ostávajú. <a href="#channels">Kanál</a> sa pri každom človeku pýta len raz.</p>
+
+<h2 id="project-folder">Zdieľanie priečinka projektu</h2>
+<p><b>Súbor &gt; Spolupracovať &gt; Zdieľať priečinok projektu…</b> zdieľa celý priečinok: ten otvorený vo Folder as Workspace alebo iný. Ostatní dostanú panel <b>Zdieľaný projekt</b>, v ktorom môžu:</p>
+<ul>
+<li>prehliadať súbory, filtrovať ich podľa názvu a vidieť, kto je v ktorom súbore,</li>
+<li>otvoriť súbor kliknutím a upravovať ho so všetkými, ktorí ho majú otvorený,</li>
+<li>prehľadávať text všetkých súborov vrátane neuložených zmien,</li>
+<li>uložiť cez <kbd>Ctrl+S</kbd>, čo zapíše súbor do vášho priečinka,</li>
+<li>vytvárať, premenúvať a mazať súbory a priečinky tlačidlami nad súbormi alebo pravým kliknutím.</li>
+</ul>
+<p>Súbory, ktoré otvoria, sa zobrazia v kartách za vašimi a zatvoria sa, keď ich nikto nepoužíva. To, čo ostatní zmažú, ide do koša vášho počítača a dozviete sa, kto čo zmenil. Tí, ktorí len sledujú, nemôžu nič meniť.</p>
+<p>Skryté súbory, súbory uvedené v <code>.gitignore</code> a súbory, ktoré zvyčajne obsahujú kľúče, ako <code>.env</code> alebo <code>id_rsa</code>, sa vynechávajú: ostatní ich nevidia, nemôžu otvoriť ani prehľadať.</p>
+<p>Súbor, v ktorom NotepadEX nájde heslo alebo kľúč, sa ostatným otvorí až po vašom súhlase a hľadanie namiesto neho ukazuje <code>*</code>.</p>
+<div class="callout"><p>Nie každé heslo v súbore sa dá rozpoznať a kto môže upravovať, môže zmeniť súbory, ktoré neskôr spustíte. Priečinok zdieľajte len s ľuďmi, ktorým dôverujete, alebo ich nechajte len sledovať.</p></div>
+<p>Obe strany potrebujú verziu NotepadEX s touto funkciou.</p>
+
+<h2 id="terminal">Zdieľanie terminálu</h2>
+<p>Ostatným môžete ukázať terminál a dovoliť im do neho písať. Je vypnuté, kým ho v každej relácii znova nezapnete.</p>
+<ol class="steps">
+<li>Zvoľte <b>Súbor &gt; Spolupracovať &gt; Zdieľať terminál…</b>.</li>
+<li>Zaškrtnite <b>Ostatní môžu doň písať</b>, ak majú robiť viac než sledovať.</li>
+<li>Stlačte <b>Zdieľať terminál</b>. V paneli Terminal sa spustí nový shell a ostatní ho vidia v paneli <b>Zdieľaný terminál</b>. Vaše ostatné terminály ostávajú súkromné.</li>
+</ol>
+<div class="callout"><p>Kto môže písať, môže na vašom počítači ako vy spustiť akýkoľvek príkaz a dostať sa ku všetkým vašim súborom, nielen k zdieľanému priečinku. Povoľte to len ľuďom, ktorých by ste nechali sadnúť si za vašu klávesnicu.</p></div>
+<p><b>Ukončiť zdieľanie</b> nad terminálom to okamžite vezme späť. Shell vám ostane otvorený a programy v ňom spustené bežia, kým ich neukončíte.</p>
+
+<h2 id="web">Zdieľanie z webovej aplikácie</h2>
+<p>Vo webovej aplikácii <b>Súbor &gt; Spolupracovať &gt; Zdieľať tento dokument…</b> spustí reláciu cez váš vlastný <a href="#who-can-connect">relay</a>. Stránku nechajte otvorenú: relácia skončí, keď ju zatvoríte alebo znova načítate. Môžete v nej aj hovoriť a <a href="#screen">ukazovať obrazovku</a>.</p>
+<p>Priečinky projektu sa dajú zdieľať z prehliadačov, ktoré otvárajú priečinky. Chrome a Edge v nich vedia aj ukladať. Majte na pamäti:</p>
+<ul>
+<li>Stránku nechajte viditeľnú, napríklad vo vlastnom okne. Prehliadače skrytú stránku zastavia a súbory sa ostatným otvoria, až keď sa vráti.</li>
+<li>Pred zmazaním súboru sa vás opýta, lebo prehliadače nemajú kôš.</li>
+</ul>
+<p>Terminály a kanály vyžadujú desktopový program.</p>
+
+<h2 id="screen">Ukazovanie obrazovky</h2>
+<p>Každý v relácii či kanáli môže ukazovať obrazovku a ostatní sa rozhodnú, či si ju pozrú. Naraz to môžu robiť až štyria ľudia.</p>
+<ol class="steps">
+<li>Stlačte <b>Zdieľať obrazovku…</b> v okne Collaborate alebo Channels, alebo zvoľte <b>Súbor &gt; Spolupracovať &gt; Zdieľať obrazovku…</b>.</li>
+<li>Vyberte obrazovku a stlačte <b>Zdieľať obrazovku</b>. Vo webovej aplikácii sa opýta prehliadač a ponúka aj jednotlivé okná a karty.</li>
+<li>Ostatní stlačia <b>Sledovať</b> pod vaším menom. Otvorí sa okno s vašou obrazovkou v režime <b>Prispôsobiť oknu</b> alebo <b>Skutočná veľkosť</b>.</li>
+</ol>
+<div class="callout"><p>Tí, ktorí sledujú, vidia všetko na tej obrazovke: vyskakujúce správy aj iné okná. NotepadEX medzitým <a href="/docs/files/password-protected-files/#hide">skrýva heslá a kľúče</a>, ktoré nájde vo vlastných oknách, ale niektoré mu môže uniknúť. Najprv zatvorte, čo nie je pre nich.</p></div>
+<p><b>Ukončiť zdieľanie obrazovky</b> to ukončí. Kým sa vaša obrazovka ukazuje, hovorí o tom stavový riadok. Kým nikto nesleduje, nič sa neposiela. Text ostáva ostrý, ale videá sa neprehrávajú plynulo a zvuk sa neposiela.</p>
+<p>macOS sa raz opýta, či NotepadEX smie nahrávať obrazovku. Na Linuxe s Waylandom sa vaše prostredie opýta, ktorú obrazovku ukázať, a NotepadEX potrebuje GStreamer s jeho zásuvným modulom PipeWire.</p>
+
+<h2>Pripojenie k relácii</h2>
+<p>Zvoľte <b>Súbor &gt; Spolupracovať &gt; Pripojiť sa k relácii…</b>, vložte pozvánku a stlačte <b>Spojenie</b>. Toho, kto zdieľa, sa opýta, či vás pustiť. Potom sa zdieľané dokumenty otvoria v kartách. Nie sú v žiadnom súbore na vašom počítači, takže si niektorý uložte, ak chcete mať kópiu.</p>
+
+<h2>Počas spoločnej práce</h2>
+<ul>
+<li>Každý má farbu a pri kurzore sa po jeho pohybe zobrazí meno.</li>
+<li><b>Prejsť na</b> ukáže, kde niekto je, a <b>Sledovať</b> to ukazuje, kým nepohnete vlastným kurzorom.</li>
+<li>Späť a Znova vracajú len vaše vlastné zmeny.</li>
+<li>Keď spojenie vypadne, obe strany môžu upravovať ďalej. NotepadEX sa asi tri minúty pokúša znova pripojiť a potom obe dostanú, čo im ušlo.</li>
+</ul>
+
+<h2 id="calls">Rozhovor medzi sebou</h2>
+<p>Stlačte <b>Začať hovor</b> v okne Collaborate, aby ste sa počas práce rozprávali. Ostatní vidia, že hovor prebieha, a stlačia <b>Pripojiť sa k hovoru</b>. <a href="/docs/sync/voice-calls/">Hlasové hovory</a> vysvetľujú, ako stlmiť, vybrať mikrofón a riešiť problémy.</p>
+
+<h2 id="channels">Opätovné stretnutie v kanáli</h2>
+<p>Relácia sa končí, keď ten, kto ju zdieľa, skončí. Kanál ostáva, pre ľudí, s ktorými pracujete často. Server nepotrebuje: otvorí ho, kto príde prvý, a trvá, kým neodíde posledný.</p>
+<ol class="steps">
+<li>Zvoľte <b>Súbor &gt; Spolupracovať &gt; Kanály…</b>, zadajte názov a stlačte <b>Vytvoriť kanál</b>. Ak členovia nie sú všetci v jednej sieti alebo VPN, zadajte <a href="#who-can-connect">relay</a>.</li>
+<li>Stlačte <b>Kopírovať pozvánku</b> a pošlite ostatným riadok, ktorý sa začína na <code>notepadex-channel:</code>.</li>
+<li>Vložia ho pod <b>Pridať kanál, do ktorého vás pozvali</b>. Opýta sa každého v kanáli: stlačte <b>Vpustiť</b> alebo <b>Odmietnuť</b>.</li>
+<li>Potom sú členmi a stačí <b>Enter</b>.</li>
+</ol>
+<ul>
+<li><b>Začať hovor</b> začne <a href="/docs/sync/voice-calls/">hlasový hovor</a> s tými, ktorí tam sú.</li>
+<li><b>Otvoriť poznámky</b> otvorí dokument, do ktorého môže písať každý v kanáli. Každý člen si uchováva kópiu a to, čo sa napísalo oddelene, sa zlúči pri stretnutí.</li>
+<li><b>Share „…“ Here</b> zdieľa aktuálny dokument a ukáže ho kanálu.</li>
+<li><b>Viac &gt; Vstúpiť pri spustení NotepadEX</b> vstúpi sám od seba.</li>
+<li>Ten, kto kanál vytvoril, môže <b>Odstrániť</b> člena, aj neprítomného. Ostatní ostávajú členmi.</li>
+</ul>
+<p>Pozvánka vyprší rovnako ako pozvánka do relácie a len umožní niekomu požiadať. Vedľa mena v otázke je kód, ktorý vidí aj druhý človek: opýtajte sa ho naň, aby ste si boli istí, kto to je.</p>
+<div class="callout"><p>Do kanála vytvoreného staršou verziou môže každý, kto má pozvánku, vstúpiť bez otázky. Ak ste ho vytvorili vy, stlačte <b>Pýtať sa pred každým pripojením…</b> a pošlite ostatným novú pozvánku.</p></div>
+
+<h2>Kto sa môže pripojiť</h2>
+<ul>
+<li><b>V tej istej sieti alebo VPN</b> to funguje tak, ako to je. Systém sa môže raz opýtať, či NotepadEX smie prijímať spojenia.</li>
+<li><b>Cez internet</b> zaškrtnite <b>Let people on the internet join</b>. NotepadEX požiada váš router o otvorenie portu a na konci ho zatvorí. Okno povie, či sa to podarilo.</li>
+<li><b>Cez relay</b>, keď priame spojenie nie je možné: malý server, ku ktorému sa pripoja obe strany a ktorý nevie prečítať, čo prenáša. Verejný zatiaľ neexistuje; <a href="{{repo}}/blob/main/docs/COLLABORATION.md">návod</a> opisuje, ako spustiť vlastný.</li>
+</ul>
+<p>Spojenia sú šifrované od jedného účastníka k druhému tajomstvom, ktoré je len v pozvánke.</p>

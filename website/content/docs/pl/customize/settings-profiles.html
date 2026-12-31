@@ -1,0 +1,32 @@
+<!--
+title: Profile ustawień
+seo: Profile ustawień i import z VS Code
+description: Przełączaj zestawy ustawień, skrótów, motywów i paneli w NotepadEX, przypisuj je do folderów i importuj ustawienia z VS Code lub Notepad++.
+-->
+<p>Profil to nazwany zestaw ustawień: preferencje, skróty klawiszowe, motyw, rozszerzenia i układ paneli. Przełączenie zmienia wszystkie naraz, bez ponownego uruchamiania. Wszystko jest w <b>Ustawienia &gt; Profil</b>, a gdy jest drugi profil, także na pasku stanu.</p>
+<figure><img src="/docs-img/settings-profiles.webp" alt="Okno profili z profilem Default i przyciskami New Profile, Import, Add Folder, Duplicate i Export"><figcaption>Okno profili.</figcaption></figure>
+
+<h2>Tworzenie profilu</h2>
+<p><b>Nowy profil...</b> zaczyna od kopii innego profilu, od domyślnych ustawień NotepadEX lub od szablonu: Writing, Presentation albo Code Review. <b>Domyślny</b> to ustawienia, które masz od zawsze.</p>
+<p>Dla każdej części wybierasz, czy profil ma własną, czy używa tej z Default:</p>
+<table>
+<thead><tr><th>Element</th><th>Co to jest</th></tr></thead>
+<tbody>
+<tr><td>Ustawienia</td><td>Okno ustawień, menu Widok i <code>settings.json</code></td></tr>
+<tr><td>Skróty</td><td>Okno skrótów klawiszowych, układ klawiszy, makra i polecenia Uruchom</td></tr>
+<tr><td>Motyw</td><td>Jasny lub ciemny, motyw i Konfigurator stylów</td></tr>
+<tr><td>Rozszerzenia Zed</td><td>Które zainstalowane rozszerzenia są włączone</td></tr>
+<tr><td>Układ paneli</td><td>Które panele są otwarte i gdzie</td></tr>
+</tbody>
+</table>
+
+<h2>Profil dla folderu</h2>
+<p>Przypisz folder do profilu w <b>Ustawienia &gt; Profil</b>, a okno otwierające ten folder będzie używać tego profilu, dopóki go nie opuści. <code>notepadex -profile="Name"</code> uruchamia program z profilem.</p>
+
+<h2>Eksport i import</h2>
+<p><b>Eksportuj profil...</b> zapisuje jeden plik <code>.nexprofile</code> z zaznaczonymi częściami. Tokeny, konta i foldery tego komputera są pomijane. <b>Importuj profil...</b> najpierw pokazuje zawartość pliku i zawsze tworzy nowy profil.</p>
+<ul>
+<li><b>Importuj z VS Code...</b> sam znajduje VS Code, VSCodium, Cursor i Windsurf i przejmuje ustawienia edytora, czcionkę, motyw, jeśli jest tu taki sam, oraz zmienione przez ciebie skróty. To, czego nie da się przejąć, jest wymienione.</li>
+<li><b>Importuj z Notepad++...</b> przejmuje ustawienia, skróty, makra, style, motywy i języki zdefiniowane przez użytkownika.</li>
+</ul>
+<p>Aby mieć profile na każdym urządzeniu, zaznacz <b>Profil</b> w <a href="/docs/sync/settings-sync/">synchronizacji ustawień</a>.</p>

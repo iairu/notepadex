@@ -1,0 +1,54 @@
+<!--
+title: Liens, tags et le graphe
+seo: Liens wiki, tags et vue en graphe
+description: Reliez vos notes par des [[liens wiki]], voyez ce qui renvoie à une note, cherchez par tag et explorez-les en graphe avec groupes et filtres.
+-->
+<p>Les notes peuvent être liées entre elles, comme dans Obsidian. NotepadEX liste les liens d’une note et vers elle, et dessine toutes les notes et leurs liens en <b>graphe</b>. Les fichiers restent du Markdown ordinaire.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="Le Graph View agrandi, avec les notes en points, des flèches pour leurs liens, deux groupes de couleur et les options ouvertes à droite"><figcaption>Le Graph View, agrandi, avec deux groupes et des flèches.</figcaption></figure>
+
+<h2 id="links">Relier des notes</h2>
+<ul>
+<li><code>[[Name]]</code> renvoie à la note <code>Name.md</code>, où qu’elle soit dans les dossiers ouverts dans l’<a href="/docs/files/workspace-and-projects/">Explorer</a>. <code>[[folder/Name]]</code> en choisit une parmi plusieurs, <code>[[Name#Heading]]</code> va à un titre et <code>[[Name|text]]</code> affiche un autre texte.</li>
+<li>Les liens Markdown vers des fichiers, comme <code>[text](folder/Name.md)</code>, comptent aussi comme liens entre notes. Pas les liens dans du code.</li>
+<li>Double-cliquez sur un <code>[[link]]</code> pour ouvrir sa note. Une note inexistante est créée. <b>Notes : Suivre le lien au curseur</b> dans la palette de commandes fait de même au clavier.</li>
+<li><code>[[diagram.png]]</code> renvoie à un fichier qui n’est pas une note.</li>
+<li><b>Affichage &gt; Rétroliens</b> liste les notes qui renvoient à l’actuelle, avec la ligne de chaque lien, et les liens qui en sortent.</li>
+</ul>
+
+<h2 id="rename">Renommer ou déplacer une note</h2>
+<p>Quand vous renommez ou déplacez un fichier ou un dossier dans l’Explorer, ou avec <b>Fichier &gt; Renommer</b>, NotepadEX parcourt les notes des dossiers ouverts à la recherche de liens qui n’y mèneraient plus. S’il y en a, <b>Mettre à jour les liens</b> liste chacun, avec la ligne avant et après. Rien n’est encore changé.</p>
+<ul>
+<li>Décochez un lien pour le laisser tel quel, puis cliquez sur <b>Mettre à jour</b>. <b>Laisser les liens</b> n’en change aucun.</li>
+<li>Les <code>[[links]]</code>, liens Markdown, images et les notes sur un <a href="/docs/notes/canvas/">canevas</a> sont mis à jour, ainsi que les liens relatifs d’une note déplacée. Les titres et le texte affiché restent.</li>
+<li>Les notes ouvertes dans un onglet y sont modifiées et non enregistrées. Les autres sont enregistrées aussitôt.</li>
+<li><b>Annuler</b> annule les liens et le renommage ensemble. Plus tard, choisissez <b>Recherche &gt; Annuler le renommage et ses liens</b>.</li>
+</ul>
+<p>Les liens dans les dossiers distants ne sont pas mis à jour.</p>
+
+<h2 id="tags">Étiqueter des notes</h2>
+<p>Écrivez <code>#tag</code> dans le texte d’une note, ou <code>tags: [a, b]</code> dans son front matter. Les tags avec une barre oblique, comme <code>#work/ideas</code>, sont imbriqués. <b>Affichage &gt; Étiquettes</b> liste tous les tags et propriétés et le nombre de notes de chacun. Cliquez sur l’un pour voir ses notes, ou tapez une recherche comme <code>#work status:open</code>.</p>
+
+<h2 id="graph">Ouvrir le graphe</h2>
+<p>Choisissez <b>Affichage &gt; Vue graphe</b>, ou lancez <b>Affichage: Vue graphe</b> depuis la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a>. Chaque note est un point, d’autant plus gros qu’elle a de liens, et la note actuelle a un anneau. Le bouton à deux flèches, ou <b>Affichage &gt; Options du graphe &gt; Grand graphe</b>, agrandit le panneau par-dessus la fenêtre et le remet.</p>
+<table>
+<tr><th>Pour</th><th>Faites ceci</th></tr>
+<tr><td>Ouvrir une note</td><td>Cliquez sur son point. Un point creux est une note qui n’existe pas encore : un clic la crée.</td></tr>
+<tr><td>Voir à quoi une note est reliée</td><td>Pointez son point.</td></tr>
+<tr><td>Se déplacer</td><td>Faites glisser le fond et tournez la molette. Après un clic sur le fond, les flèches déplacent le graphe et <kbd>+</kbd> et <kbd>-</kbd> zooment.</td></tr>
+<tr><td>Déplacer un point</td><td>Faites-le glisser.</td></tr>
+<tr><td>Copier un lien, ouvrir le dossier et plus</td><td>Faites un clic droit sur un point ou sur le fond.</td></tr>
+</table>
+<p><b>Affichage &gt; Graphe local</b> ne montre que les notes proches de l’actuelle, et vous suit de note en note. Sous <b>Options</b>, réglez à combien de liens il va et s’il suit les liens entrants, sortants ou les deux.</p>
+
+<h2 id="options">Le filtrer, colorer et disposer</h2>
+<p>Le champ en haut accepte les mêmes recherches que le panneau Tags, comme <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> ou <code>-#done</code>. <b>Options</b> ouvre le reste :</p>
+<ul>
+<li><b>Filtres</b> affichent ou masquent les tags comme points à part, les pièces jointes, les notes non encore créées et les notes sans liens.</li>
+<li><b>Groupes</b> donnent une couleur aux notes trouvées par une recherche. Le premier groupe correspondant l’emporte ; les autres sont colorées selon leur premier tag.</li>
+<li><b>Afficher</b> a les flèches, le moment où les noms apparaissent, la taille des points et des liens, et <b>Lire l’accéléré</b>, qui montre les notes dans l’ordre de leur création.</li>
+<li><b>Forces</b> règlent la force avec laquelle les notes sont attirées vers le centre, repoussées et retenues par leurs liens.</li>
+</ul>
+<p>Les options sont gardées pour la prochaine fois. Les plus utilisées sont aussi sous <b>Affichage &gt; Options du graphe</b> et dans la palette de commandes sous <b>Graph: ...</b>, avec <b>Enregistrer le graphe en SVG</b>.</p>
+
+<h2 id="limits">Bon à savoir</h2>
+<p>Le graphe couvre les dossiers et documents ouverts, et prend en compte les changements du disque en une dizaine de secondes. Il dessine jusqu’à 3 000 notes et laisse de côté les moins liées au-delà. L’animation chronologique ne se joue pas tant que les animations sont désactivées dans <b>Préférences &gt; Divers</b>. Dans l’application web, ouvrez un dossier pour relier ses notes ; sans cela, les liens fonctionnent entre les documents ouverts.</p>

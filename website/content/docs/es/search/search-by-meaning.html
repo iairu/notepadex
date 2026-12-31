@@ -1,0 +1,30 @@
+<!--
+title: Búsqueda por significado
+nav: Búsqueda por significado
+seo: Buscar por significado con IA local
+description: Pregunta con tus palabras y encuentra el código o las notas que responden, con un modelo de embeddings en tu propio equipo.
+-->
+<p><b>Buscar &gt; Buscar por significado</b> encuentra código y notas a partir de una pregunta en lenguaje corriente, como «dónde se comprueban las contraseñas» o «qué decidimos sobre el precio». También encuentra pasajes que usan otras palabras distintas de las de tu pregunta. Busca en las carpetas abiertas en Folder as Workspace y en tu carpeta de notas, y está en el programa de escritorio.</p>
+<figure><img src="/docs-img/search-by-meaning.webp" alt="El panel Search by Meaning con la pregunta «how far apart are two points» y los pasajes que ha encontrado"><figcaption>Una pregunta en lenguaje corriente y los pasajes que encajan.</figcaption></figure>
+
+<h2>Configurarlo</h2>
+<ol>
+<li>Elige <b>Buscar &gt; Buscar por significado</b>.</li>
+<li>Pulsa <b>Descargar</b> para obtener el modelo integrado (123 MB, muchos idiomas). Se ejecuta dentro de NotepadEX y después no necesita internet. Si tienes <a href="https://ollama.com/download">Ollama</a>, puedes usar en su lugar uno de sus modelos de embeddings. No se descarga nada hasta que pulses un botón.</li>
+<li>Pulsa <b>Crear índice</b> para cada carpeta en la que quieras buscar. La primera vez tarda un rato, más sin tarjeta gráfica. Mientras tanto puedes buscar en lo que ya esté listo.</li>
+</ol>
+
+<h2>Búsqueda</h2>
+<p>Escribe una pregunta y pulsa <kbd>Enter</kbd>. Cada resultado muestra el archivo, la línea, el encabezado o la función bajo la que está y sus primeras líneas. Haz clic en un resultado para abrir ahí el archivo. Los nombres también funcionan: un pasaje con las palabras exactas de tu pregunta aparece más arriba.</p>
+<p>El índice sigue a tus archivos. Antes de cada búsqueda, NotepadEX lee los archivos guardados desde la anterior; el texto que aún no has guardado no se busca.</p>
+
+<h2>Qué se lee y adónde va</h2>
+<ul>
+<li>Con el modelo integrado, o uno de Ollama en este equipo, nada sale de él. El índice se guarda en la carpeta de ajustes de este equipo y no contiene el texto de tus archivos.</li>
+<li>Si tu servidor de Ollama es otro equipo, o eliges un modelo alojado de OpenAI u OpenRouter en el menú <b>☰</b>, el panel indica adónde iría el texto y no envía nada hasta que pulses el botón para esa carpeta. Un modelo alojado necesita su clave en los ajustes del Agent Panel, y su proveedor lo cobra.</li>
+<li>Se omiten los archivos ocultos, los nombrados en <code>.gitignore</code>, <code>node_modules</code> y carpetas similares, los archivos de claves y certificados, las imágenes, los archivos comprimidos y los de más de 512 KB. Las carpetas abiertas desde un servidor, también.</li>
+<li><b>☰ &gt; Delete the Index</b> elimina el índice de una carpeta.</li>
+</ul>
+
+<h2>En el Agent Panel</h2>
+<p>Una vez indexada una carpeta, el agente tiene la misma búsqueda como su herramienta <code>semantic_search</code>. Los pasajes que encuentra van al modelo con el que chateas, igual que los archivos que lee; si es un modelo alojado, van a su proveedor. Para que el agente no tenga la herramienta, desactiva <b>Permitir que el agente busque por significado</b> en el menú <b>☰</b>.</p>

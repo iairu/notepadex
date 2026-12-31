@@ -1,0 +1,55 @@
+<!--
+title: Dyktowanie i transkrypcja audio
+seo: Dyktowanie i transkrypcja audio offline
+description: Dyktuj tekst przy kursorze i zamieniaj nagrania w dokumenty lub napisy w NotepadEX, z modelem mowy Whisper działającym na twoim komputerze.
+-->
+<p>NotepadEX zapisuje to, co mówisz, przy kursorze i zamienia pliki audio w dokumenty lub napisy. Pracę wykonuje model mowy Whisper <b>na twoim komputerze</b>: żaden dźwięk ani tekst nie jest nigdzie wysyłany, a po pobraniu modelu działa bez internetu. Dyktowanie jest częścią programu na komputer. Aplikacja webowa go nie ma.</p>
+<figure><img src="/docs-img/dictation.webp" alt="Dyktowanie do dokumentu w NotepadEX, z paskiem dyktowania u dołu okna"><figcaption>Pasek u dołu pokazuje, że mikrofon jest włączony.</figcaption></figure>
+
+<h2 id="set-up">Konfiguracja dyktowania</h2>
+<ol class="steps" data-howto="Konfiguracja dyktowania w NotepadEX">
+<li>Wybierz <b>Edycja &gt; Dyktowanie &gt; Ustawienia dyktowania</b>.</li>
+<li>Kliknij <b>Pobierz</b> obok modelu mowy. <b>Base</b> to dobry początek.</li>
+<li>Wybierz <b>Składnia</b>, którym mówisz. NotepadEX potrafi go sam rozpoznać, ale wybranie go jest szybsze i dokładniejsze.</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="Okno ustawień dyktowania NotepadEX z czterema modelami mowy"><figcaption>Nic nie jest pobierane, dopóki nie klikniesz Download.</figcaption></figure>
+<table>
+<thead><tr><th>Model</th><th>Pobieranie</th><th>Dobry do</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>Wolnych komputerów, głównie po angielsku.</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>Angielskiego i innych powszechnych języków.</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>Większości języków. Około trzy razy wolniejszy niż Base.</td></tr>
+<tr><td>Large v3 Turbo</td><td>1,1 GB</td><td>Najlepsza dokładność w każdym języku, dla plików audio. Wolny, wymaga 2 GB pamięci.</td></tr>
+</tbody>
+</table>
+<p>Modele znają około 100 języków. Dla mniejszych języków, takich jak słowacki czy czeski, użyj Small lub Large v3 Turbo.</p>
+
+<h2 id="dictate">Dyktowanie</h2>
+<p>Ustaw kursor tam, gdzie ma trafić tekst, i naciśnij <kbd>Ctrl+F9</kbd> lub wybierz <b>Edycja &gt; Dyktowanie &gt; Dyktuj w miejscu kursora</b>. Mów i rób krótkie pauzy: tekst jest zapisywany po każdej pauzie. Naciśnij <kbd>Ctrl+F9</kbd> ponownie, aby zakończyć. Dyktowanie kończy się też samo po minucie ciszy, co można zmienić w ustawieniach.</p>
+<p>Model sam wstawia znaki interpunkcyjne. Możesz je też wypowiadać, w 19 językach:</p>
+<table>
+<thead><tr><th>Powiedz</th><th>Aby uzyskać</th></tr></thead>
+<tbody>
+<tr><td>comma, period, question mark, colon</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>open quote, close quote, open parenthesis, close parenthesis</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>new line, new paragraph</td><td>Koniec linii, pusta linia</td></tr>
+<tr><td>literal comma</td><td>Słowo „comma” (po angielsku)</td></tr>
+<tr><td>undo that</td><td>Cofa to, co zapisano ostatnio</td></tr>
+<tr><td>stop dictation</td><td>Kończy dyktowanie</td></tr>
+</tbody>
+</table>
+<p>Mów <b>undo that</b> i <b>stop dictation</b> osobno, z pauzą przed i po. <b>What you can say</b> w ustawieniach wyświetla słowa w twoim języku. W sekcji <b>Interpunkcja</b> możesz wybrać, czy chcesz tylko znaki, które wypowiadasz, czy tylko te wstawiane przez model.</p>
+<p>Dodaj nazwiska i rzadkie słowa do <b>Nazwy i słowa</b>, aby model pisał je poprawnie.</p>
+
+<h2 id="audio-files">Zamiana pliku audio w tekst</h2>
+<ol class="steps" data-howto="Transkrypcja pliku audio w NotepadEX">
+<li>Wybierz <b>Edycja &gt; Dyktowanie &gt; Transkrypcja pliku audio</b> i wskaż nagranie lub film.</li>
+<li>Wybierz język i to, co ma być zapisane: tekst, tekst ze znacznikami czasu lub napisy (SRT albo WebVTT).</li>
+<li>Kliknij <b>Transkrybuj</b>. Tekst pojawia się w nowym dokumencie w miarę zapisywania.</li>
+</ol>
+<p>NotepadEX czyta pliki MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF i CAF oraz dźwięk z filmów MP4, MOV, MKV i WebM. <b>Tłumacz na angielski</b> pisze po angielsku, niezależnie od języka mowy, z każdym modelem oprócz Large v3 Turbo.</p>
+
+<p>Aby zachować nagranie w notatce, z transkrypcją, w którą można kliknąć, by znów usłyszeć dane miejsce, zobacz <a href="/docs/notes/handwriting-and-recordings/">Pismo odręczne i nagrania</a>.</p>
+
+<h2 id="problems">Jeśli cię nie słyszy</h2>
+<p>W Windows zezwól aplikacjom klasycznym na korzystanie z mikrofonu w <b>Ustawienia &gt; Privacy &amp; security &gt; Mikrofon</b>. W macOS zezwól NotepadEX w <b>System Settings &gt; Privacy &amp; Security &gt; Mikrofon</b>. W Linuksie NotepadEX nagrywa przez <code>parec</code>, <code>pw-record</code> lub <code>arecord</code> i jeden z nich musi być zainstalowany. Jeśli masz więcej niż jeden mikrofon, wybierz właściwy w ustawieniach dyktowania.</p>

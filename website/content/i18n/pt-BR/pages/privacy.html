@@ -1,0 +1,45 @@
+title: Política de privacidade
+summary: O que o NotepadEX e o notepadex.com enviam pela internet, quando e para quem. Não há conta, telemetria nem publicidade.
+seotitle: Política de privacidade do NotepadEX
+updated: 2026-12-30
+---
+<h1 class="title">Política de privacidade</h1>
+<p>O NotepadEX não coleta dados sobre você. Não há conta, telemetria nem publicidade, e o projeto não mantém nenhum servidor que receba seus documentos. Seus arquivos, configurações e relatórios de falha ficam no seu computador, a menos que você use um recurso que os envie para algum lugar.</p>
+
+<h2 class="heading" id="by-itself">O que o programa faz sozinho</h2>
+<p><b>Ele procura atualizações.</b> O programa de desktop pede ao GitHub a versão mais recente ao iniciar e a cada seis horas enquanto está aberto, e baixa uma mais nova (uma cópia instalada pelo winget apenas avisa você sobre ela). A requisição informa que vem do atualizador do NotepadEX. Uma nova versão chega a alguns computadores antes que a outros; cada computador decide isso por conta própria, por um número aleatório que ele não envia. Como todo servidor ao qual você se conecta, o GitHub também vê seu endereço IP. Para desativar isso, defina <b>Preferências &gt; Diversos &gt; Auto-atualizar</b> como <b>Desabilitar</b>.</p>
+
+<h2 class="heading" id="on-request">O que ele envia quando você usa um recurso</h2>
+<p>Estes recursos se conectam à internet porque você os inicia, configura ou permite. O serviço ao qual você se conecta recebe o que o recurso precisa, e a política de privacidade dele se aplica.</p>
+<ul>
+  <li><b>IA.</b> O agente, as edições inline, as sugestões e a busca por significado enviam seus prompts e o texto de que precisam, que pode incluir partes dos seus arquivos, ao modelo que você escolher. Com o Ollama no seu próprio computador, esse texto fica nele. Com um modelo hospedado, como os da <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> ou <a href="https://openrouter.ai/privacy">OpenRouter</a>, ele vai para esse provedor. Nada é enviado antes de você configurar um modelo.</li>
+  <li><b>Sincronização na nuvem.</b> O que você escolher sincronizar vai para o seu próprio <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a> ou <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a>.</li>
+  <li><b>Colaboração.</b> Documentos, voz, telas e terminais que você compartilha vão para as pessoas que você convida, criptografados de ponta a ponta. Se você usa um relay, ele repassa os dados e não consegue lê-los.</li>
+  <li><b>Pesquisar na Internet</b> abre o navegador com o texto selecionado, no mecanismo de busca que você escolheu.</li>
+  <li><b>Git, GitHub, GitLab, bancos de dados, SSH, o cliente HTTP e webhooks</b> se conectam aos servidores que você indicar.</li>
+  <li><b>Downloads.</b> Servidores de linguagem, extensões, plugins, dicionários ortográficos e os modelos para ditado, para leitura de texto em imagens e para a IA embutida vêm de quem os publica, como GitHub, npm, Zed, jsDelivr ou Hugging Face.</li>
+  <li><b>Imagens da web</b> nas suas notas só são carregadas depois que você permite.</li>
+</ul>
+<p>Servidores de linguagem, extensões, plugins e agentes de IA são programas de outras pessoas. Depois de instalado, um deles pode se conectar à internet por conta própria. Por exemplo, o servidor de linguagem JSON busca descrições de formatos de arquivo comuns em schemastore.org. Valem as políticas deles.</p>
+
+<h2 class="heading" id="crashes">Relatórios de falha</h2>
+<p>Quando uma parte do NotepadEX falha ou sua janela trava, ele grava um relatório na pasta de configurações do seu computador. O relatório nunca é enviado sozinho. Você pode consultá-lo e anexá-lo você mesmo a uma issue do GitHub.</p>
+<p>A janela Crash Reports também tem um botão, <b>Contar esta falha</b>. Cada clique envia a notepadex.com uma linha que a janela mostra antes a você: a versão do NotepadEX, o sistema (como “windows x86_64”) e a função que falhou. O site guarda essa linha e a hora em que chegou na <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, e não seu endereço IP nem qualquer outra coisa sobre você. A menos que você clique, nada é enviado.</p>
+
+<h2 class="heading" id="community">Quando você participa do projeto</h2>
+<p>O NotepadEX é desenvolvido publicamente no GitHub. Você não precisa de conta para usar o programa, mas precisa de uma lá para relatar um bug ou enviar uma mudança. Aplica-se a <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">declaração de privacidade do GitHub</a>.</p>
+<ul>
+  <li><b>Issues, discussões e pull requests</b> são públicos, com seu nome do GitHub e tudo o que você anexar. Antes, revise relatórios de falha, informações de depuração, capturas de tela e arquivos de exemplo: eles podem conter nomes de pastas, seu nome de usuário ou texto particular.</li>
+  <li><b>Commits</b> levam o nome e o endereço de e-mail definidos no seu Git. Depois que uma mudança é mesclada, eles ficam no histórico público e em todas as cópias dele, e não há como retirá-los de fato. Para manter seu endereço privado, use o <a href="https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address">endereço no-reply</a> que o GitHub fornece.</li>
+  <li><b>Relatos de segurança</b> enviados pela <a href="{{repo}}/security/policy">política de segurança</a> são privados entre você e o mantenedor. Um aviso publicado agradece a você pelo nome, a não ser que você prefira não ser citado.</li>
+</ul>
+<p>O projeto usa isso apenas para trabalhar no NotepadEX, e não vende os dados nem cria perfis com eles. Você pode editar ou excluir seus próprios comentários no GitHub, ou pedir que uma issue seja removida. Os <a href="/terms/#contribute">termos de serviço</a> dizem qual licença sua contribuição recebe.</p>
+
+<h2 class="heading" id="website">Este site e o aplicativo web</h2>
+<p>O notepadex.com não tem ferramentas de análise nem publicidade. Ele não define cookies. Ele lembra o tema claro ou escuro escolhido e, na documentação, o seu sistema, somente no seu navegador. O site é hospedado pela <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, que processa dados técnicos, como endereços IP, para entregá-lo. O aplicativo web roda no seu navegador e mantém seus documentos e configurações no armazenamento do navegador.</p>
+
+<h2 class="heading" id="remove">Remover seus dados</h2>
+<p>Desinstale o NotepadEX e depois exclua a pasta de configurações. <a href="/docs/getting-started/install/">Instalar o NotepadEX</a> diz como, e onde fica a pasta em cada sistema. Para dados em um serviço que você conectou, use o próprio serviço.</p>
+
+<h2 class="heading" id="contact">Dúvidas e mudanças</h2>
+<p>O NotepadEX é mantido por <a href="https://github.com/iairu">iairu</a>. Para qualquer assunto sobre seus dados pessoais, escreva para <a href="mailto:hello@iairu.com">hello@iairu.com</a>. Outras perguntas podem ir para o <a href="{{repo}}/issues">rastreador de issues</a>, onde todos podem lê-las. As mudanças nesta página ficam registradas no <a href="{{repo}}/commits/develop/website/content/pages/privacy.html">histórico do arquivo</a>.</p>

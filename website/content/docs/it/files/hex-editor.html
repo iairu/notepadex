@@ -1,0 +1,30 @@
+<!--
+title: Editor esadecimale
+seo: Modificare file come byte esadecimali
+description: Vedi e modifica i byte di un file in esadecimale o binario in NotepadEX, cerca byte, confronta due file byte per byte e riempi con schemi.
+-->
+<p>NotepadEX ha integrato il plugin HEX-Editor di Notepad++. <b>Plugin &gt; HEX-Editor &gt; Visualizza in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) mostra i byte di un documento al posto del testo, e lo stesso comando torna indietro.</p>
+<figure><img src="/docs-img/hex-editor.webp" alt="Un file PNG nell'editor esadecimale: offset a sinistra, byte al centro e caratteri a destra"><figcaption>I byte di un file PNG.</figcaption></figure>
+<p>Ogni riga ha il suo indirizzo, i byte in esadecimale e i byte come caratteri.</p>
+
+<h2>Modificare i byte</h2>
+<ul>
+<li>Digita cifre esadecimali nel riquadro esadecimale o caratteri in quello del testo. <kbd>Tab</kbd> passa dall'uno all'altro.</li>
+<li>La digitazione sovrascrive. <kbd>Insert</kbd> passa all'inserimento.</li>
+<li>Taglia, copia, incolla, elimina, seleziona tutto, annulla e ripeti funzionano come nell'editor, e ogni modifica è una modifica del documento.</li>
+</ul>
+<p>I byte sono quelli con cui viene salvato il documento, nella sua codifica. Se una modifica lascia byte che quella codifica non può contenere, il documento diventa ANSI, che contiene ogni byte.</p>
+
+<h2>Trovare e andare a</h2>
+<p><kbd>Ctrl+F</kbd> cerca byte, come <code>4D 5A</code>, o testo. <kbd>F3</kbd> e <kbd>Shift+F3</kbd> proseguono. <b>Vai all'offset...</b> accetta un numero come <code>26</code>, <code>0x1A</code> o <code>1Ah</code>.</p>
+
+<h2>Altri comandi</h2>
+<table>
+<thead><tr><th>Comando</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td><b>Confronta HEX</b></td><td>Segna i byte che differiscono dal file nell'altra vista</td></tr>
+<tr><td><b>Inserisci colonne...</b></td><td>Inserisce al cursore uno schema di byte, ripetuto</td></tr>
+<tr><td><b>Sostituisci con motivo</b></td><td>Riempie i byte selezionati con uno schema ripetuto</td></tr>
+<tr><td><b>Opzioni</b></td><td>Le colonne, i gruppi da 8 a 64 bit, binario, little o big endian, lettere maiuscole e i tipi di file che si aprono in esadecimale</td></tr>
+</tbody>
+</table>

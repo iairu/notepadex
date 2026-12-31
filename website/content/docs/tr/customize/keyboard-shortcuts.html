@@ -9,7 +9,7 @@ description: NotepadEX, Notepad++'ın klavye kısayollarına sahiptir. Makrolar,
 
 <h2 id="mac">macOS'ta</h2>
 <div class="os">
-<div data-os="mac" data-label="macOS"><p>Kısayollar <kbd>Ctrl</kbd> yerine <kbd>Cmd</kbd> tuşunu kullanır ve menüler onları böyle gösterir: <kbd>Cmd+S</kbd> kaydeder. Bu sayfalarda <kbd>Ctrl</kbd> yazan yerlerde <kbd>Cmd</kbd> tuşuna basın. macOS bu tuşların birkaçını kendisi kullanır ve orada kısayol Control tuşunda kalır: <kbd>Ctrl+H</kbd> (Değiştir), <kbd>Ctrl+M</kbd> (İşaretle), <kbd>Ctrl+Q</kbd> (yorum), <kbd>Ctrl+Tab</kbd> (sonraki belge) ve <kbd>Ctrl+Space</kbd> (sözcüğü tamamla). Control diğer kısayollarda da çalışır; yalnızca terminalde kabuğa aittir.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Kısayollar <kbd data-fixed="">Ctrl</kbd> yerine <kbd>Cmd</kbd> tuşunu kullanır ve menüler onları böyle gösterir: <kbd>Cmd+S</kbd> kaydeder. Bu sayfalarda <kbd data-fixed="">Ctrl</kbd> yazan yerlerde <kbd>Cmd</kbd> tuşuna basın. macOS bu tuşların birkaçını kendisi kullanır ve orada kısayol Control tuşunda kalır: <kbd>Ctrl+H</kbd> (Değiştir), <kbd>Ctrl+M</kbd> (İşaretle), <kbd>Ctrl+Q</kbd> (yorum), <kbd>Ctrl+Tab</kbd> (sonraki belge) ve <kbd>Ctrl+Space</kbd> (sözcüğü tamamla). Control diğer kısayollarda da çalışır; yalnızca terminalde kabuğa aittir.</p></div><!-- /panel -->
 <div data-os="windows,linux,web" data-label="Windows, Linux ve web"><p>Kısayollar Notepad++'taki gibidir. Web uygulamasında tarayıcı bazı tuşları kendine ayırır; örneğin bazı tarayıcılarda <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> ve <kbd>Ctrl+W</kbd>. Bunlar için menüyü ya da komut paletini kullanın.</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -34,11 +34,43 @@ description: NotepadEX, Notepad++'ın klavye kısayollarına sahiptir. Makrolar,
 </tbody>
 </table>
 
+<p><a href="/docs/reference/shortcuts/">Başvuru sayfası</a> hepsini listeler.</p>
+
 <h2 id="mapper">Bir kısayolu değiştirme</h2>
 <ol class="steps" data-howto="NotepadEX'te bir klavye kısayolunu değiştirin">
 <li><b>Ayarlar &gt; Kısayol Eşleyici...</b> öğesini seçin.</li>
 <li>Sekmeyi seçin: <b>Main menu</b>, <b>Macros</b>, <b>Run commands</b>, <b>Plugin commands</b> ya da <b>Scintilla commands</b> (düzenleyicinin kendi tuşları). Bir komutu bulmak için <b>Filter</b> alanına yazın.</li>
-<li>Komuta çift tıklayın ya da seçip <b>Düzenle</b> düğmesine tıklayın. Gerektiği gibi <b>Ctrl</b>, <b>Alt</b> ve <b>Shift</b> kutularını işaretleyin, tuşu seçin ve <b>OK</b> düğmesine tıklayın.</li>
+<li>Çift tıklayın ya da seçip <b>Düzenle</b> düğmesine tıklayın. Kısayolun tuşlarına birlikte basın, sonra <kbd>Enter</kbd> tuşuna basın ya da <b>Tamam</b> düğmesine tıklayın.</li>
 </ol>
-<p>Başka bir komutun zaten kullandığı bir kısayol, pencerenin altında çakışma olarak bildirilir. <b>Temizle</b> bir kısayolu kaldırır, <b>Sil</b> ise bir makroyu ya da Çalıştır komutunu kaldırır.</p>
+<p>Başka bir komutun zaten kullandığı kısayol, pencerenin altında o komutun adıyla birlikte çakışma olarak bildirilir. <b>Temizle</b> kısayolu kaldırır, <b>Sil</b> bir makroyu ya da Run komutunu kaldırır.</p>
+
+<h2 id="press">Tuşlara basma</h2>
+<p>Kısayol alanı, 3. adımdaki pencere açılır açılmaz dinler. <kbd>Ctrl</kbd>, <kbd>Alt</kbd> ya da <kbd>Shift</kbd> tuşunu basılı tutup tuşa basın: alan bastığınızı gösterir ve NotepadEX'te başka hiçbir şey tepki vermez. Değiştirmek için başka tuşlara basın ya da kısayol olmaması için alandaki × işaretine tıklayın.</p>
+<p><kbd>Tab</kbd>, <kbd>Enter</kbd> ve <kbd>Esc</kbd> tek başlarına pencereyi kullanır. Bunlardan birini ya da sisteminizin veya tarayıcınızın kendine aldığı tuşları kısayol yapmak için kutuları işaretleyip tuşu alanın altındaki listeden seçin.</p>
+
+<h2 id="place">Tek bir yer için kısayol</h2>
+<p>Bir tuş terminalde bir şey, başka her yerde başka bir şey yapabilir. 3. adımdaki pencerede <b>Geçerli olduğu yer</b> içinde yeri seçin: <b>Düzenleyici</b>, <b>Terminal</b>, <b>Windows Gezgini</b>, <b>Arama Sonuçları</b> ya da <b>Ajan Paneli</b>. Tuş, komutu yalnızca klavye oradayken çalıştırır ve o yerin o tuşla yaptığının önüne geçer. Örneğin <b>Dosya &gt; Yeni</b> komutuna terminalde <kbd>Ctrl+T</kbd> tuşunu verin: kabuk artık onu almaz, düzenleyicide ise <kbd>Ctrl+T</kbd> eskisi gibi çalışır.</p>
+<p>Bir komutun her yerde bir tuşu, her yerde de başka bir tuşu olabilir. Aynı tuşun iki ayrı yerde olması çakışma değildir.</p>
+
+<h2 id="condition">Tek bir dil için kısayol</h2>
+<p>Bir tuş bir koşula bağlı da çalışabilir: tek bir dilde, metin seçiliyken, Vim'in bir kipinde. Aynı pencerede <b>Geçerli olduğu yer</b> içinde <b>Bir koşulla...</b> seçin ve <b>Koşul</b> alanını doldurun ya da <b>Ekle</b> içinden ne soracağını seçin. Öndeki belge o listede en başta gelir.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="Ctrl+Alt+U ile Kısayol penceresi: Works in “On a condition” olarak ayarlı, koşul ise düzenleyici ve dil Python"><figcaption>Python dosyaları için bir kısayol.</figcaption></figure>
+<p>Koşullar Zed'in <code>keymap.json</code> dosyasındaki <code>context</code> gibi yazılır:</p>
+<table>
+<thead><tr><th>Koşul</th><th>Tuşun çalıştığı yer</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>Python belgelerinde. Boşluklu bir adı tırnak içine alın: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>adı .md ile biten dosyalarda</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>metin seçiliyken ya da birden çok imleç varken</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>salt okunur belgede, tamamlama listesi açıkken, parça doldururken</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>Vim ya da Helix'in bir kipinde: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (yarım yazılmış bir komut) ya da <code>command</code> (komut satırı)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>klavye oradayken</td></tr>
+<tr><td><code>debugger_running</code></td><td>bir program ayıklanırken</td></tr>
+<tr><td><code>os == windows</code></td><td>tek bir sistemde: <code>windows</code>, <code>macos</code>, <code>linux</code> ya da <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Onları <code>&amp;&amp;</code> (ve), <code>||</code> (veya), <code>!</code> (değil), <code>!=</code> ve parantezlerle birleştirin: <code>language == Python &amp;&amp; !selection</code>. Belgeyle ilgili sorular yalnızca klavye belgenin metnindeyken geçerlidir. Birkaç kısayolun tuşu aynıysa önce daha çok şey soran koşul, sonra yer, sonra da her yerde çalışan tuş gelir.</p>
+<p>VS Code'dan içe aktarılan bir profil bu koşulları da getirir, örneğin <code>editorLangId == python</code>.</p>
+
+<h2 id="file">Kısayol dosyası</h2>
 <p>Kısayollar, ayarlar klasöründeki <code>shortcuts.xml</code> dosyasında Notepad++'ın biçiminde tutulur; böylece kendi kısayollarınızı Notepad++'tan kopyalayabilirsiniz. <b>Çalıştır &gt; shortcuts.xml Dosyasını Doğrula</b>, dosyayı elle düzenledikten sonra denetler.</p>

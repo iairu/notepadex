@@ -1,10 +1,10 @@
 <!--
-title: Jämför filer
+title: Jämför filer och mappar
 nav: Jämför
-seo: Jämför två filer sida vid sida i NotepadEX
-description: Jämför ett dokument med den sparade filen, ett annat dokument, urklipp, valfri fil eller senaste git-commit i NotepadEX, sida vid sida med ändringar per ord.
+seo: Jämför filer och mappar, slå ihop tre versioner
+description: Jämför filer och hela mappar sida vid sida i NotepadEX, kopiera ändringar åt båda håll och slå ihop tre versioner med bas, båda sidor och resultat.
 -->
-<p><b>Visa &gt; Compare</b> visar ett dokument bredvid en annan text, med raderna i linje och skillnaderna färgade, precis som diffvyerna i Zed och VS Code. Inget insticksprogram behövs.</p>
+<p><b>Visa &gt; Jämför</b> visar ett dokument bredvid en annan text, med raderna i linje och skillnaderna färgade, precis som diffvyerna i Zed och VS Code. Inget insticksprogram behövs.</p>
 <figure><img src="/docs-img/compare.webp" alt="Två Rust-filer sida vid sida: borttagna rader i rött till vänster, tillagda rader i grönt till höger, ändrade ord framhävda och en linjal med ändringar längs högerkanten"><figcaption>En jämförelse sida vid sida med ändringar per ord.</figcaption></figure>
 
 <h2>Vad du kan jämföra med</h2>
@@ -19,37 +19,60 @@ description: Jämför ett dokument med den sparade filen, ett annat dokument, ur
 <tr><td>Compare with Last Commit</td><td>Filen som den såg ut i senaste git-commit (skrivbordsprogrammet)</td></tr>
 </tbody>
 </table>
-<p>Från en terminal öppnar <code>notepadex --diff old.txt new.txt</code> en jämförelse direkt, vilket också gör att du kan använda NotepadEX som diffverktyg för git.</p>
+<p>Från en terminal öppnar <code>notepadex --diff old.txt new.txt</code> en jämförelse direkt; två mappar jämförs som mappar.</p>
 
 <h2>Läsa och använda jämförelsen</h2>
 <ul>
-<li>Den andra texten visas till vänster och ditt dokument till höger; <b>Swap Sides</b> byter plats på dem.</li>
-<li>Borttagna rader är röda, tillagda rader gröna, ändrade rader finns på båda sidor med de ändrade orden framhävda, och streckade luckor står där den ena sidan saknar en rad.</li>
-<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) och <b>Previous Change</b> (<kbd>Alt+Up</kbd>) stegar genom ändringarna; linjalen till höger visar alla.</li>
-<li>Klicka på pilen mellan kolumnerna för att kopiera en ändring från den andra sidan till ditt dokument.</li>
-<li><b>Ignore Whitespace</b> och <b>Ignore Case</b> styr vad som räknas som en ändring.</li>
-<li>Tryck på <kbd>Esc</kbd> eller välj <b>Close Compare</b> för att avsluta jämförelsen.</li>
+<li>Den andra texten visas till vänster och ditt dokument till höger; <b>Byt sidor</b> byter plats på dem.</li>
+<li>Borttagna rader är röda, tillagda gröna, ändrade finns på båda sidor med de ändrade orden markerade, och där den ena sidan saknar en rad finns det en lucka.</li>
+<li>Ett block som bara har bytt plats är violett på båda sidor i stället för rött och grönt, med en etikett som <b>Moved to line 27</b>. Klicka på etiketten för att gå till dess andra plats.</li>
+<li><b>Nästa ändring</b> (<kbd>Alt+Down</kbd>) och <b>Föregående ändring</b> (<kbd>Alt+Up</kbd>) stegar genom ändringarna; linjalen till höger visar alla.</li>
+<li>Klicka på en pil mellan kolumnerna för att kopiera en ändring till sidan den pekar mot. När den andra sidan är en fil öppnas den i en flik med ändringen, så att du kan spara eller ångra.</li>
+<li><b>Ignorera blanksteg</b> och <b>Ignorera skiftläge</b> styr vad som räknas som en ändring.</li>
+<li>Tryck på <kbd>Esc</kbd> eller välj <b>Stäng jämförelse</b> för att avsluta jämförelsen.</li>
 </ul>
+
+<h2>Klassisk eller modern</h2>
+<p>Längst ner i <b>Visa &gt; Jämför</b>, och med knapparna uppe till höger i en jämförelse, väljer du hur den ser ut. NotepadEX kommer ihåg det.</p>
+<ul>
+<li><b>Modernt utseende</b> har mjukare färger, en stapel längs de ändrade raderna och förbinder ändringarna mellan spalterna. Ändrade ord markeras bara där större delen av raden är oförändrad.</li>
+<li><b>Klassiskt utseende</b> har starkare färger, streckade luckor och markerar varje ändrat ord.</li>
+<li><b>Enhetlig vy</b> (Modern Look) visar en enda spalt: raderna som försvunnit står ovanför dem som tillkommit, med − och + i marginalen. <b>Återta</b> tar tillbaka en ändring. Vill du redigera eller kopiera från den andra texten, byt tillbaka till två spalter.</li>
+<li><b>Dölj oförändrade rader</b> (Modern Look) lämnar bara ändringarna och tre rader runt varje. Klicka på en remsa, till exempel <b>40 unchanged lines</b>, för att visa raderna.</li>
+</ul>
+<p>Om du använder insticksprogrammet ComparePlus gäller <b>Modernt utseende</b> och <b>Klassiskt utseende</b> även för dess färger och marginalikoner.</p>
 
 <h2>Redigera i jämförelsen</h2>
-<p>Båda sidorna är redigerare: klicka i en och skriv, så följer skillnaderna med. Ångra, urklipp och <b>Save</b> gäller den sida du är i. En fil som inte är öppen öppnas på en flik med din första ändring. Den sparade filen, den senaste commiten, urklipp och versioner från den lokala historiken kan inte ändras, bara markeras och kopieras.</p>
-
-<h2>Jämföra mappar</h2>
-<p><b>Visa &gt; Compare &gt; Compare Folders…</b> visar två mappar sida vid sida som ett enda träd (skrivbordsversionen). Filer som skiljer sig är blå, filer som bara finns till vänster röda och bara till höger gröna; identiska filer är dolda från början.</p>
+<p>Båda sidorna är redigerare: klicka i en och skriv, så uppdateras skillnaderna. Markering, urklipp, Ångra och Gör om fungerar som utanför jämförelsen, och tillsammans med kommandona i menyn Redigera och <b>Spara</b> gäller de sidan du är i. En stjärna efter ett namn betyder att den sidan har osparade ändringar.</p>
 <ul>
-<li>Dubbelklicka på en fil för att jämföra dess två versioner.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) och <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) kopierar de markerade filerna och mapparna efter en fråga; ersatta filer finns kvar i den <a href="/docs/files/local-history/">lokala historiken</a>.</li>
+<li>När den andra sidan är ett öppet dokument redigerar du det dokumentet.</li>
+<li>När det är en fil som inte är öppen öppnas den i en flik bakom jämförelsen vid din första ändring.</li>
+<li>Den sparade filen, den senaste committen och urklipp går inte att ändra. Du kan markera och kopiera text där.</li>
 </ul>
 
-<h2>Trevägssammanslagning</h2>
-<p>Sammanslagningsredigeraren visar den aktuella versionen, den gemensamma basen och den inkommande versionen sida vid sida, med resultatet under i den vanliga redigeraren. Öppna den med <b>Visa &gt; Compare &gt; Three-Way Merge…</b> eller med <b>Merge</b> i <a href="/docs/code/git/">Git-panelen</a>.</p>
+<h2>Jämför mappar</h2>
+<p><b>Visa &gt; Jämför &gt; Jämför mappar…</b> visar två mappar som ett träd, sida vid sida (skrivbordsprogrammet). I utforskaren högerklickar du på en mapp eller fil och väljer <b>Välj för jämförelse</b>, och högerklickar sedan på en annan och väljer <b>Jämför med vald</b>.</p>
 <ul>
-<li>Ändringar som bara en sida har gjort finns redan i resultatet. Kryssa vid en konflikt i <b>Current</b>, <b>Incoming</b> eller <b>Base</b>; kryssar du i båda sidorna behålls båda.</li>
-<li>Du kan också skriva i resultatet. <b>Complete Merge</b> sparar det när ingen konflikt är kvar och markerar en git-fil som löst.</li>
+<li>Filer som skiljer sig är blå, filer bara till vänster röda och filer bara till höger gröna. Knapparna överst visar eller döljer varje slag; identiska filer är dolda från början.</li>
+<li>Dubbelklicka på en fil (eller tryck på <kbd>Enter</kbd>) för att jämföra dess två versioner, och kopiera enskilda ändringar åt båda håll där.</li>
+<li><b>Kopiera till vänster</b> (<kbd>Ctrl+Left</kbd>) och <b>Kopiera till höger</b> (<kbd>Ctrl+Right</kbd>) kopierar de markerade filerna och mapparna. Du tillfrågas först, och filerna som ersätts hamnar i papperskorgen. Filer som bara finns på den andra sidan blir kvar.</li>
+<li>Högerklicka för <b>Radera vänster</b> och <b>Radera höger</b>, som flyttar filer till papperskorgen.</li>
+<li><b>Utelämna</b> anger filer och mappar att hoppa över, med <code>*</code> och <code>?</code>, avgränsade med <code>;</code>. <b>Ignorera radslut</b> behandlar texter som bara skiljer sig i radslut mellan Windows och Unix som identiska.</li>
 </ul>
 
-<h2>Använda det från git</h2>
-<p><b>Visa &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> ställer in git så att <code>git mergetool</code> öppnar sammanslagningsredigeraren och <code>git difftool</code> jämför filer och mappar.</p>
+<h2>Slå ihop tre versioner</h2>
+<p>Sammanslagningsredigeraren visar den aktuella versionen, den gemensamma basen och den inkommande versionen sida vid sida, och resultatet nedanför i den vanliga redigeraren. Öppna den med <b>Visa &gt; Jämför &gt; Trevägssammanslagning…</b>, eller för en fil med git-konflikter med <b>Slå samman</b> i <a href="/docs/code/git/">Git-panelen</a>.</p>
+<ul>
+<li>Ändringar som bara en sida har gjort finns redan i resultatet; avmarkera en för att utelämna den.</li>
+<li>Vid en konflikt bockar du för <b>Aktuell</b>, <b>Inkommande</b> eller <b>Base</b>. Bockar du för båda sidorna behålls båda, i den ordning du bockade för dem. <b>Kombinera</b> visas när de två sidorna har ändrat olika ord på samma rader.</li>
+<li>Du kan också skriva i resultatet, och Ångra fungerar för allt.</li>
+<li><kbd>Alt+Down</kbd> och <kbd>Alt+Up</kbd> går till nästa och föregående konflikt. <b>Mer</b> tar en sida för alla olösta konflikter, döljer basen eller börjar om.</li>
+<li><b>Slutför merge</b> sparar resultatet när inga konflikter återstår och markerar en git-fil som löst.</li>
+</ul>
+<p>Från en terminal: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. Basen och resultatet kan utelämnas.</p>
+
+<h2>Använd den från git</h2>
+<p><b>Visa &gt; Git &gt; Använd NotepadEX som Gits merge-verktyg…</b> visar inställningarna som läggs till i din globala git-konfiguration och anger dem. Sedan öppnar <code>git mergetool</code> varje fil med konflikter i sammanslagningsredigeraren, <code>git difftool</code> jämför filer och <code>git difftool --dir-diff</code> jämför mappar. Var och en öppnas i ett eget fönster; stänger du det utan att slutföra sammanslagningen får git veta att filen inte är löst.</p>
 
 <h2>Jämför med en äldre version</h2>
-<p>Den <a href="/docs/files/local-history/">lokala historiken</a> sparar tidigare versioner av varje fil. <b>Arkiv &gt; Local History &gt; Compare with Previous Version</b> jämför dokumentet med versionen före den senast sparade.</p>
+<p>Vill du jämföra med tidigare versioner kan du ha dina filer <a href="/docs/files/local-history/">i git</a>.</p>

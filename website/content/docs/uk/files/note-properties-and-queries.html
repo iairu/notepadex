@@ -1,0 +1,64 @@
+<!--
+title: Властивості нотаток і запити
+seo: Властивості нотаток, Dataview і Bases
+description: Редагуйте front matter нотаток Markdown як поля в NotepadEX і показуйте живі таблиці, списки й картки нотаток через Dataview чи Obsidian Bases.
+-->
+<p>Нотатки можуть мати <b>властивості</b>: стан, строк, теги, оцінку. NotepadEX редагує їх як поля, а <b>запит</b> у нотатці показує живу таблицю, список чи картки нотаток, чиї властивості, теги, посилання чи тека відповідають. Файли лишаються звичайним Markdown, а запити, написані для Dataview та Bases в Obsidian, переважно працюють як є.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="Нотатка зі списком читання в редакторі та її перегляд з таблицею книг, згрупованих за станом"><figcaption>Запит у нотатці та таблиця, яку він показує в перегляді Markdown.</figcaption></figure>
+
+<h2 id="properties">Редагування властивостей як полів</h2>
+<p>Виберіть <b>Подання &gt; Властивості</b>. Панель показує front matter поточної нотатки — блок між двома рядками <code>---</code> на її початку:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Введіть назву в полі <b>Додати властивість</b> або виберіть ту, що використовують інші нотатки. Нотатка без front matter отримує його.</li>
+<li>Кнопка перед властивістю змінює її тип (текст, список, число, прапорець, дата, дата й час), переміщує чи видаляє її.</li>
+<li>Стрілка біля поля пропонує значення з інших нотаток або календар для дати.</li>
+<li>Кожна зміна — один крок, який можна скасувати, і змінюються лише рядки цієї властивості. Вкладений YAML показується, але редагується лише в тексті.</li>
+</ul>
+
+<h2 id="queries">Показ нотаток запитом</h2>
+<p>Вставте блок <code>dataview</code> у нотатку Markdown або виконайте <b>Нотатки: Вставити запит</b> з <a href="/docs/customize/title-bar-and-palette/">палітри команд</a> та відкрийте <b>Подання &gt; Перегляд Markdown</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li>Спочатку йде <code>TABLE</code>, <code>LIST</code> або <code>CARDS</code> з властивостями для показу. <code>WITHOUT ID</code> прибирає стовпець із нотаткою.</li>
+<li><code>FROM</code> приймає <code>#tag</code>, <code>"folder"</code> чи <code>[[note]]</code> для нотаток, що посилаються на неї, з’єднані через <code>AND</code> та <code>OR</code>; <code>-</code> спереду виключає нотатки.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> і <code>LIMIT</code> працюють як у Dataview. У разі групування за списком, як-от <code>file.tags</code>, нотатка показується під кожним пунктом.</li>
+<li>Кожна нотатка також має <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> та <code>file.inlinks</code>.</li>
+</ul>
+<p>Блок <code>query</code> також приймає пошук, як панель Tags, наприклад <code>#book status:reading</code>, і показує список.</p>
+<p>Нотатки — це ті, що в теках, відкритих в <a href="/docs/files/workspace-and-projects/">Explorer</a>, і відкриті документи. Результат оновлюється під час набору та підхоплює зміни на диску приблизно за десять секунд. Вебзастосунок теж читає відкриті в ньому теки.</p>
+
+<h2 id="edit">Робота з результатом</h2>
+<ul>
+<li>Клацніть нотатку, щоб відкрити, а тег — щоб шукати за ним.</li>
+<li>Клацніть назву стовпця, щоб сортувати за ним; ще раз — щоб змінити порядок, і ще раз — щоб повернути порядок запиту.</li>
+<li>Двічі клацніть властивість, щоб редагувати, або позначте її прапорець. Нотатка змінюється у своїй вкладці, коли відкрита; інакше <b>її файл зберігається одразу</b>.</li>
+<li>Кнопка <b>…</b> копіює результат як таблицю Markdown чи CSV.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>Файл <code>.base</code> або блок <code>base</code> в нотатці показує свої подання в перегляді Markdown: таблиці, списки й картки з зображеннями, з їхніми фільтрами, формулами, сортуванням і групами.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Чого ще немає</h2>
+<p>Запити <code>TASK</code> і <code>CALENDAR</code> з Dataview, вбудовані поля <code>key:: value</code>, запити JavaScript і функції, що приймають функцію, як-от <code>filter</code> та <code>map</code>, не підтримуються. Підсумки Bases пропускаються, а його подання-карти показуються таблицями.</p>

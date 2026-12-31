@@ -1,0 +1,89 @@
+<!--
+title: Notebooky a REPL
+seo: Notebooky Jupyter a spouštění kódu po buňkách
+description: Otevírejte notebooky Jupyter v NotepadEX a spouštějte kód po buňkách v jádře Jupyter, Python nebo Node.js, s výstupem a grafy pod kódem.
+-->
+<p>Spusťte kus kódu a podívejte se na jeho výstup pod ním přímo v editoru. Kód běží v jádře, které mezi spuštěními zůstává aktivní, takže pozdější buňky vidí proměnné dřívějších.</p>
+<figure><img src="/docs-img/notebook.webp" alt="Notebook s textovou buňkou a třemi buňkami s kódem, vypsaným výsledkem jedné a sloupcovým grafem pod jinou"><figcaption>Notebook Jupyter s výstupem pod každou buňkou.</figcaption></figure>
+
+<h2>Spuštění kódu</h2>
+<p><b>Spustit &gt; Spustit buňku nebo výběr</b> (<kbd>Ctrl+Shift+Enter</kbd>) spustí:</p>
+<ul>
+<li>výběr, pokud nějaký je,</li>
+<li>jinak buňku pod kurzorem, když je skript rozdělen na buňky řádky začínajícími <code># %%</code>,</li>
+<li>jinak řádek s kurzorem.</li>
+</ul>
+<p>Kurzor se pak přesune na další buňku nebo řádek, takže můžete klávesu stisknout znovu a pokračovat. <b>Spustit všechny buňky</b> spustí celý dokument.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>Buňky notebooku</h2>
+<p>V notebooku (<code>.ipynb</code>) je každá buňka pole s vlastním tlačítkem spuštění. Stále je to jeden dokument: pište kdekoli a hledejte, vracejte změny i vybírejte přes více buněk.</p>
+<ul>
+<li>Buňku spustíte kliknutím na <b>&#9654;</b> vedle ní. Během běhu stejné tlačítko přeruší jádro.</li>
+<li>Stisknutím <kbd>Enter</kbd> přidáte řádky: pole roste s textem.</li>
+<li>Ukažte na buňku a kliknutím na <b>+ Kód</b> nebo <b>+ Text</b> nad jejím polem přidejte pod ni buňku. Textové buňky jsou Markdown.</li>
+<li>Buňku rozdělíte napsáním <code># %%</code> na samostatný řádek. Chcete-li buňky spojit nebo smazat, přejděte šipkami na řádek nad polem: ukáže se tam jeho <code># %%</code> a můžete ho upravit nebo smazat.</li>
+</ul>
+<p>Podtržení pod kódem v notebooku znamená skutečný problém, například název, který neexistuje, nebo <a href="#packages">nenainstalovaný balíček</a>. To, co je v buňce běžné, podtržení nemá: příkazy jako <code>%matplotlib inline</code> a <code>!pip install</code>, hodnota na posledním řádku a pořadí importů. Pravopis se kontroluje v textových buňkách a komentářích.</p>
+
+<h2>Jádra</h2>
+<p>NotepadEX používá jádro Jupyter pro jazyk dokumentu, pokud je nainstalované: ipykernel, IJulia, IRkernel, evcxr a další. Bez Jupyter fungují Python a Node.js s vestavěným REPL. <b>Spustit &gt; Vybrat kernel…</b> vybere jiné a každý dokument má vlastní jádro.</p>
+<p>Jádro souboru na serveru SSH, v dev kontejneru nebo ve WSL běží tam; viz <a href="#servers">Servery a kontejnery</a>.</p>
+<p><b>Přerušit kernel</b> zastaví kód, který trvá příliš dlouho, <b>Restartovat kernel</b> začne s prázdnými proměnnými a <b>Vypnout kernel</b> jádro ukončí.</p>
+<p>Ve složce, které jste nedůvěřovali, běží jádro v <a href="/docs/files/workspace-and-projects/#restricted-mode">omezeném režimu</a>: bez vašich ostatních souborů a bez internetu, dokud nepovolíte nějaký web.</p>
+
+<h2 id="python-environment">Prostředí Python projektu</h2>
+<p>Notebooky a buňky v Pythonu běží v prostředí, které ukazuje stavový řádek: ve složce <code>.venv</code> nebo <code>venv</code> projektu, pokud existuje, nebo v <a href="/docs/code/language-servers/#python">jiném, které vyberete nebo připojíte</a>. Je-li v něm nainstalovaný ipykernel, je to jádro Jupyter. Bez něj je to vestavěný REPL s balíčky prostředí, který také ukazuje grafy a tabulky. Pro widgety a příkazy magic jako <code>%timeit</code> nainstalujte ipykernel přes <a href="#packages">Run &gt; Python Packages…</a> a restartujte jádro.</p>
+<p>Volba jiného prostředí zastaví jádro a další spuštěná buňka spustí nové v novém prostředí. Notebook, který uvádí vlastní jádro jiné než <code>python3</code>, ho dostane, když je nainstalované. <b>Spustit &gt; Vybrat kernel…</b> je vypíše všechna.</p>
+
+<h2 id="packages">Instalace balíčků, které notebook potřebuje</h2>
+<p>Import, jehož balíček není nainstalovaný, je v noteboocích a souborech Python podtržený i bez jazykového serveru. Kliknutím balíček nainstalujete:</p>
+<ul>
+<li><b>Install to .venv</b> ho nainstaluje do prostředí projektu pomocí pip, <code>uv add</code>, <code>uv pip</code> nebo <code>poetry add</code>, podle toho, jak bylo prostředí vytvořeno. Okno nejdřív ukáže příkaz a ten pak běží v terminálu.</li>
+<li><b>Install All</b> nainstaluje také ostatní chybějící balíčky souboru, které NotepadEX zná.</li>
+<li>Bez prostředí <b>Install to a New Environment</b> nejdřív vytvoří v projektu složku <code>.venv</code>, pomocí uv, pokud ho máte, jinak pomocí vlastního venv jazyka Python.</li>
+<li>Můžete také instalovat do jiného prostředí, které pak projekt používá.</li>
+<li><b>Toto nikdy nepodtrhávat</b> je pro moduly, které pocházejí odjinud, kam se NotepadEX nedívá.</li>
+</ul>
+<p>Balíček se může jmenovat jinak než jeho modul: <code>cv2</code> pochází z <code>opencv-python</code>. NotepadEX zná názvy několika set oblíbených. U ostatních říká, že název je odhad; ověřte si ho na jeho stránce na PyPI, protože balíček pod volným názvem může zveřejnit kdokoli.</p>
+<h3>Začátek ze šablony</h3>
+<p><b>Spustit &gt; Balíčky Pythonu…</b> vytvoří prostředí s balíčky pro určitý druh práce: notebooky, analýzu dat, grafy, statistiku a vědu, strojové učení, hluboké učení nebo data z webu. Umí také převzít to, co importuje otevřený soubor, nebo <code>requirements.txt</code> projektu. Seznam balíčků libovolně upravte a stiskněte <b>Vytvořit</b>. Chcete-li přidat balíčky do existujícího prostředí, vyberte ho v <b>Nainstalovat do</b>.</p>
+<p>Ve složce, které jste <a href="/docs/files/workspace-and-projects/#trust">nedůvěřovali</a>, ani do systémového Pythonu se nic neinstaluje. Funguje to pro soubory na tomto počítači, ne na serverech, v kontejnerech ani ve WSL.</p>
+
+<h2>Výstup</h2>
+<ul>
+<li>Grafy z <a href="https://matplotlib.org/">Matplotlib</a>, seaborn a pandas a jiné obrázky se zobrazují pod buňkou, s <code>plt.show()</code> i bez něj. Stačí, aby knihovna byla <a href="#packages">nainstalovaná</a>. <b>Spustit &gt; Otevřít obrázky buňky</b> je otevře v prohlížeči obrázků.</li>
+<li>Tabulky, například DataFrame z pandas, se zobrazují jako tabulky. Kliknutím na název sloupce je podle něj seřadíte a <b>Otevřít jako CSV</b> umožní pracovat s tabulkou ve vlastní kartě.</li>
+<li>Markdown, text HTML a vzorce LaTeX se zobrazují naformátované.</li>
+<li>Interaktivní webové stránky, například grafy Plotly a Bokeh, mají tlačítko, které je otevře v prohlížeči. Tím se spustí skripty, které obsahují, proto ho používejte jen u notebooků, kterým důvěřujete.</li>
+<li>Dlouhý výstup ukazuje své první řádky. Kliknutím na řádek, který říká, kolik jich ještě je, zobrazíte vše. U buňky, která vypisuje bez konce, se uchová prvních 20 MB.</li>
+<li><b>Vymazat výstupy</b> odstraní výstupy.</li>
+</ul>
+
+<h2 id="input">Kód, který žádá o vstup</h2>
+<p>Když kód zavolá <code>input()</code> nebo <code>getpass()</code>, pod buňkou se objeví pole. Napište odpověď a stiskněte <kbd>Enter</kbd>; kód pak pokračuje. Funguje to v jádrech Jupyter a ve vestavěném REPL Python.</p>
+
+<h2 id="widgets">Interaktivní widgety</h2>
+<p>Pod buňkou fungují widgety z <a href="https://ipywidgets.readthedocs.io/">ipywidgets</a>: posuvníky, textová pole, seznamy, tlačítka, výběry data a barvy, nahrávání souborů, ukazatele průběhu (i tqdm), karty a rámečky a <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>Widgety vyžadují jádro Jupyter s nainstalovanými ipywidgets. Uložení notebooku zachová jejich vzhled; chcete-li je používat, spusťte jejich buňku znovu. Widgety, které si nesou vlastní JavaScript, například ipympl a anywidget, vyžadují Jupyter v prohlížeči.</p>
+
+<h2 id="servers">Servery a kontejnery</h2>
+<p>Otevřete soubor nebo složku na <a href="/docs/files/sftp/">serveru SSH</a>, v <a href="/docs/code/dev-containers/">dev kontejneru</a> nebo ve <a href="/docs/code/wsl/">WSL</a> a jejich kód běží tam, ve složce souboru. Přednost má virtuální prostředí projektu, potom jádra, která tam má Jupyter. Server potřebuje Python 3.</p>
+<p>Chcete-li použít již běžící server Jupyter (JupyterLab, Notebook nebo JupyterHub):</p>
+<ol>
+<li>Zvolte <b>Spustit &gt; Vybrat kernel…</b>.</li>
+<li>Pod <b>Použít běžící server Jupyter</b> vložte adresu, kterou Jupyter vypsal, i s tokenem, a stiskněte <b>Připojit</b>.</li>
+<li>Vyberte některé z jeho jader.</li>
+</ol>
+<p>Kód pak běží na tom serveru, v jeho složce, ne ve složce dokumentu. NotepadEX si adresu pamatuje a token uchovává v úložišti přihlašovacích údajů systému. Servery, které vyžadují heslo a nemají token, nejsou podporované.</p>
+
+<h2>Notebooky Jupyter</h2>
+<p>Notebook (<code>.ipynb</code>) se otevře jako skript rozdělený na buňky s výstupy pod nimi. Uložení zapíše znovu notebook s výstupy buněk, které jste spustili. Webová aplikace otevírá notebooky i s výstupy, ale žádná jádra nespouští.</p>

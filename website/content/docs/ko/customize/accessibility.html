@@ -15,18 +15,57 @@ description: NotepadEX는 각 시스템의 접근성 API를 통해 화면 낭독
 </div><!-- /os -->
 <p>단추, 확인란, 입력 칸, 메뉴는 스스로 자신을 설명합니다. NotepadEX는 직접 그리는 요소도 설명합니다. 편집기의 텍스트와 캐럿, 탭, 창 단추, 대화 상자의 텍스트가 그렇습니다. 이 설명은 화면 낭독기가 요청할 때만 만들어지므로, 화면 낭독기가 실행 중이 아니면 아무 부담도 없습니다.</p>
 
+<h2 id="reading">문서 읽기</h2>
+<p>화면 낭독기는 화면에 보이는 것만이 아니라 문서 전체를 받습니다. 파일을 끝까지 읽고, 자체 키로 문자, 단어, 줄, 단락 단위로 읽습니다.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> 키는 다음 제목이나 함수로, <kbd>Alt+Page Up</kbd> 키는 이전으로 이동하며 이름과 줄 번호를 읽어 줍니다. 화면 낭독기 유무와 관계없이 <a href="/docs/code/outline-and-breadcrumbs/">개요</a>가 있는 모든 문서에서 동작합니다.</li>
+<li>캐럿이 줄에 머무르면 그 줄의 오류, 맞춤법 오류, 중단점, 책갈피와 줄이 변경되었다는 사실을 말해 줍니다. <a href="#line">오류와 변경 사항</a>을 참고하세요.</li>
+<li>웹 앱에서는 제목과 함수가 페이지의 제목이기도 해서 화면 낭독기의 제목 이동 키를 쓸 수 있습니다. 줄을 실행하면 캐럿이 그곳으로 이동합니다.</li>
+<li>아주 긴 문서(200,000줄, 웹 앱은 50,000줄)는 화면 낭독기가 캐럿 주변 부분을 받으며, 캐럿을 따라 옮겨 갑니다.</li>
+</ul>
+
+<h2 id="tables-pdfs-boards">표, PDF, 보드</h2>
+<ul>
+<li><a href="/docs/files/csv-tables/">표</a>는 격자입니다. 이동한 셀은 열 머리글과 위치와 함께 “12.50, Price, B3”처럼 읽힙니다.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf">PDF</a>는 페이지별, 단별로 읽는 하나의 텍스트이며 페이지마다 제목이 있습니다. <kbd>Ctrl+F7</kbd> 키로 텍스트 커서를 켜고 끕니다. 켜면 화살표 키로 페이지의 텍스트 안을 이동하고 <kbd>Shift</kbd> 키를 함께 눌러 선택합니다. 그림뿐인 페이지는 텍스트가 없다고 알려 줍니다.</li>
+<li><a href="/docs/notes/canvas/">캔버스 보드</a>와 UMLet, draw.io, Excalidraw 다이어그램은 도형 목록입니다. 도형마다 어디로 이어지고 어디에서 오는지가 붙고, 그다음에 연결 목록이 나옵니다. <kbd>Alt+Page Down</kbd> 및 <kbd>Alt+Page Up</kbd> 키로 다음 항목과 이전 항목을 선택해 화면에 표시하며, 화면 낭독기가 없어도 됩니다.</li>
+</ul>
+
+<h2 id="line">줄의 오류와 변경 사항</h2>
+<p>줄에 그려지기만 하는 것이 있습니다. 오류나 맞춤법이 틀린 단어 아래의 빨간 줄과 여백의 표시입니다. 화면 낭독기는 캐럿이 줄에 오고 잠시 뒤에 이를 말합니다. 여러 줄에 걸친 변경은 들어서는 곳에서 한 번만 말합니다. 입력 중인 줄에 오류가 나타나면 입력을 잠시 멈출 때 말합니다.</p>
+<p><b>환경설정 &gt; 기타 &gt; 캐럿이 있는 줄</b>에서 말할 내용을 고릅니다. <b>오류 및 경고</b>, <b>맞춤법 및 문법</b>, <b>변경된 줄</b>, <b>중단점 및 책갈피</b>입니다.</p>
+<p><b>Play a sound for them</b>을 켜면 종류마다 짧은 소리가 나며 화면 낭독기가 없어도 작동합니다. 오류는 내려가는 소리, 중단점은 올라가는 소리, 맞춤법 오류는 빠른 똑딱 소리 두 번, 변경은 한 번입니다. 켜기 전에는 꺼져 있고, <b>모든 효과음 끄기</b>에 체크되어 있는 동안에는 소리가 나지 않습니다.</p>
+
 <h2 id="keyboard">키보드</h2>
 <ul>
 <li>모든 메뉴 명령, 환경설정의 모든 설정, 열린 모든 문서에 <a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>(<kbd>Ctrl+Shift+P</kbd>)로 접근할 수 있습니다.</li>
-<li><kbd>Alt</kbd>나 <kbd>F10</kbd>을 누르면 메뉴 표시줄이 열리고, 밑줄 친 글자는 Notepad++에서처럼 동작합니다.</li>
+<li><kbd>F10</kbd> 또는 <kbd>Alt</kbd>와 메뉴의 글자를 누르면 키보드가 메뉴 표시줄로 이동합니다. 모든 메뉴는 화살표 키와 밑줄 친 글자로 조작할 수 있습니다. <a href="/docs/customize/preferences/#menu-bar">메뉴 표시줄과 키보드</a>를 참고하세요.</li>
+<li><kbd>Tab</kbd> 및 <kbd>Shift</kbd>+<kbd>Tab</kbd> 키는 대화 상자의 컨트롤을 읽는 순서대로 이동하고, 어느 컨트롤에 키보드가 있는지 선으로 표시됩니다. 목록은 한 번만 멈추는 곳이며, 그 행은 화살표 키로 이동합니다.</li>
+<li><kbd>F6</kbd>은 텍스트에서 패널로 차례로 이동하며, 주황색 선이 어느 패널에 키보드가 있는지 보여 줍니다. 패널은 마우스 없이 도킹하고, 크기를 바꾸고, 닫을 수 있습니다. <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">키보드로 패널 다루기</a>를 참고하세요.</li>
 <li>어떤 단축키든 <a href="/docs/customize/keyboard-shortcuts/">단축키 설정</a>에서 바꿀 수 있습니다.</li>
 </ul>
 
 <h2 id="seeing">텍스트를 잘 보이게</h2>
 <ul>
 <li><kbd>Ctrl</kbd>과 마우스 휠, 또는 <b>보기 &gt; 확대/축소</b>로 텍스트를 확대합니다. <b>기본값 복원</b>으로 되돌립니다.</li>
+<li><b>보기 &gt; 인터페이스 확대/축소</b> 메뉴(<kbd>Ctrl+Alt+PageUp</kbd>)로 메뉴, 탭, 패널, 대화 상자를 최대 300%까지 키웁니다.</li>
+<li>NotepadEX는 시스템의 고대비, 텍스트 크기, 동작 줄이기 설정을 따릅니다. <a href="#system">아래</a>를 참고하세요.</li>
 <li><b>설정 &gt; 스타일 설정</b>(Global Styles, Global override)에서 더 큰 글꼴을 지정하고, 환경설정의 <b>일반</b> 페이지에서 더 큰 대화 상자 글꼴을 지정합니다.</li>
 <li><b>환경설정 &gt; 편집 1</b>에서 캐럿을 더 넓게 하고 깜박임 속도를 바꾸며, 현재 줄을 배경색이나 테두리로 강조합니다.</li>
-<li><a href="/docs/customize/dark-mode-and-styles/">다크 모드</a>에서 라이트 모드나 다크 모드, 또는 직접 정한 고대비 색상을 고릅니다.</li>
+<li><a href="/docs/customize/dark-mode-and-styles/">다크 모드</a>에서 라이트 모드나 다크 모드, 또는 직접 정한 색상을 고르고, 같은 페이지에서 <a href="/docs/customize/dark-mode-and-styles/#high-contrast">고대비</a>를 고릅니다.</li>
 </ul>
+
+<h2 id="system">시스템에 설정된 항목</h2>
+<p>NotepadEX는 시스템 설정 세 가지를 따르며, 실행 중에 바꿔도 마찬가지입니다. NotepadEX에만 따로 정하려면 기본 설정의 <b>다크 모드</b> 페이지에서 <b>고대비</b> 설정을 켜거나 끄고, 나머지 둘은 <b>기타</b> 페이지에서 체크를 해제하세요.</p>
+<ul>
+<li><b>고대비</b>: 시스템이 더 높은 대비를 요청하면 창 전체와 코드가 <a href="/docs/customize/dark-mode-and-styles/#high-contrast">고대비 색상</a>으로 바뀝니다.</li>
+<li><b>시스템의 텍스트 크기 따르기</b>: 메뉴, 패널, 대화 상자, 문서의 텍스트가 시스템이 지정한 만큼 커집니다. <b>보기 &gt; 확대/축소</b>와 <b>보기 &gt; 인터페이스 확대/축소</b>는 그 위에 더해집니다. NotepadEX가 시스템을 따르기 전에 확대해 두었다면, 두 번 커지지 않도록 이 항목은 선택 해제되어 있습니다.</li>
+<li><b>시스템의 동작 줄이기 설정 따르기</b>: 시스템이 동작을 줄이도록 요청하면, <a href="/docs/customize/preferences/#animations">Disable all animations</a>가 선택 해제되어 있어도 NotepadEX에서는 아무것도 저절로 움직이지 않습니다. Power Mode Effects와 Pixel Cats는 켜면 계속 움직입니다.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>대비는 <b>설정 &gt; Accessibility &gt; Contrast themes</b>에, 텍스트 크기는 <b>설정 &gt; Accessibility &gt; 텍스트 크기</b>에 있고, 동작은 <b>Accessibility &gt; Visual effects</b>의 <b>Animation effects</b>입니다.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>손쉬운 사용 설정에서 대비는 <b>Increase contrast</b>, 동작은 <b>Reduce motion</b>입니다. macOS는 다른 프로그램에 텍스트 크기를 알려 주지 않으므로, 대신 <b>보기 &gt; 인터페이스 확대/축소</b> 및 <b>보기 &gt; 확대/축소</b> 메뉴를 사용하세요.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>대비는 GNOME의 <b>고대비</b>, 또는 설정 포털이 이를 제공하는 다른 데스크톱의 설정입니다. 동작 설정은 GNOME, KDE Plasma, 그리고 설정 포털이 이를 제공하는 다른 데스크톱에서 반영됩니다. 텍스트 크기는 GNOME의 텍스트 배율(<b>Large Text</b>)입니다.</p></div><!-- /panel -->
+<div data-os="web" data-label="웹 앱"><p>대비와 동작은 브라우저가 시스템에서 전달하는 값입니다. 텍스트 크기는 브라우저 설정의 글꼴 크기이며, iPhone과 iPad에서는 시스템의 텍스트 크기입니다.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>접근할 수 없거나 들리지 않는 부분이 있나요? <a href="{{newissue}}">이슈를 열어 주세요</a>. 접근성 문제는 버그입니다.</p>

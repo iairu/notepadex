@@ -2,7 +2,7 @@
 title: Memasang NotepadEX
 nav: Pemasangan
 seo: Pasang NotepadEX di Windows, macOS, Linux
-description: Cara mengunduh dan memasang NotepadEX: penginstal atau zip portabel Windows, disk image macOS, .deb atau .tar.gz Linux, dan aplikasi web.
+description: Cara mengunduh dan memasang NotepadEX: penginstal Windows atau zip portabel, image disk macOS, .deb, AppImage, .tar.gz Linux, serta aplikasi web.
 -->
 <p>NotepadEX gratis dan bersumber terbuka di bawah lisensi GPL-3.0. Setiap rilis menyediakan versi untuk Windows, macOS, dan Linux, ditambah aplikasi web. Dapatkan yang terbaru dari <a href="/downloads/">halaman unduhan</a> atau dari <a href="{{repo}}/releases/latest">rilis GitHub</a>. Setiap berkas disertai berkas <code>.sha256</code> untuk memeriksa unduhannya.</p>
 
@@ -11,16 +11,16 @@ description: Cara mengunduh dan memasang NotepadEX: penginstal atau zip portabel
 <div data-os="windows">
 <p>Windows 10 dan Windows 11 pada x64 didukung. Ada dua versi:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Penginstal (.msi)</b></a>: memasang ke <code>C:\Program Files\NotepadEX</code>, menambahkan entri di menu Start, dan menambahkan <b>Edit with NotepadEX</b> ke menu klik kanan Explorer.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Penginstal (.msi)</b></a>: memasang ke <code>C:\Program Files\NotepadEX</code>, menambah entri menu Start, dan menambah <b>Edit dengan NotepadEX</b> ke menu klik kanan Explorer.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Portabel (.zip)</b></a>: ekstrak di mana saja, misalnya di flashdisk USB, lalu jalankan <code>notepadex.exe</code>. Tidak ada yang ditulis ke registri.</li>
 </ul>
 <ol class="steps" data-howto="Memasang NotepadEX di Windows">
 <li>Unduh <b>NotepadEX-windows-x64.msi</b> dari halaman unduhan.</li>
 <li>Jalankan. Penginstalnya belum ditandatangani kode, jadi Microsoft Defender SmartScreen mungkin memberi peringatan saat pertama kali: pilih <b>Info selengkapnya</b>, lalu <b>Tetap jalankan</b>.</li>
 <li>Ikuti wizard-nya: sambutan, lisensi, folder pemasangan, siap memasang.</li>
-<li>Di halaman terakhir, centang yang Anda inginkan: <b>Launch NotepadEX</b>, buka berkas <b>.md</b> dengan NotepadEX, dan buka berkas <b>.txt</b> dengan NotepadEX. Klik <b>Finish</b>. Perintah <code>notepadex</code> dan <code>nex</code> bersifat opsional: centang <b>Install the notepadex and nex commands</b> di halaman terakhir penginstal, atau aktifkan dan nonaktifkan nanti di Preferensi pada halaman <b>MISC.</b></li>
+<li>Di halaman terakhir, centang yang Anda inginkan: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Perbarui NotepadEX secara otomatis</b></a>, buka berkas <b>.md</b> dengan NotepadEX, dan buka berkas <b>.txt</b> dengan NotepadEX. Klik <b>Selesai</b>. Perintah <code>notepadex</code> dan <code>nex</code> bersifat opsional: centang <b>Pasang perintah notepadex dan nex</b> di halaman terakhir penginstal, atau nyalakan dan matikan nanti di Preferensi pada halaman <b>Lain-lain</b>.</li>
 </ol>
-<figure><img src="/docs-img/installer-wizard.webp" alt="Enam halaman penginstal NotepadEX untuk Windows: sambutan, lisensi, folder tujuan, siap memasang, pemberitahuan pembaruan, dan halaman akhir dengan tiga kotak centang"><figcaption>Halaman-halaman penginstal. Versi yang sudah ada diganti dalam langkah yang sama, dan pengaturan Anda tetap tersimpan.</figcaption></figure>
+<figure><img src="/docs-img/installer-wizard.webp" alt="Enam halaman penginstal NotepadEX untuk Windows: selamat datang, lisensi, folder tujuan, siap memasang, pemberitahuan pemutakhiran, dan halaman selesai dengan kotak centang"><figcaption>Halaman-halaman penginstal. Versi yang sudah ada diganti dalam langkah yang sama, dan pengaturan Anda tetap tersimpan.</figcaption></figure>
 <p>Windows melindungi aplikasi default yang sudah Anda pilih. Jika berkas .txt atau .md sudah terbuka di program lain, penginstal akan membuka <b>Pengaturan &gt; Aplikasi default</b> di halaman NotepadEX, tempat satu klik mengonfirmasi perubahannya.</p>
 <p>Untuk menghapus NotepadEX, gunakan <b>Pengaturan &gt; Aplikasi &gt; Aplikasi terinstal</b>. Pengaturan Anda tetap ada di <code>%APPDATA%\NotepadEX</code>; hapus juga folder itu agar bersih sepenuhnya.</p>
 </div><!-- /panel -->
@@ -39,11 +39,14 @@ description: Cara mengunduh dan memasang NotepadEX: penginstal atau zip portabel
 <ul>
 <li><a href="/downloads/latest/linux-deb/"><b>Paket (.deb)</b></a> untuk Debian, Ubuntu, Linux Mint, Pop!_OS, dan sistem berbasis Debian lainnya. Paket ini menambahkan NotepadEX ke menu aplikasi dan <code>notepadex</code> ke <code>PATH</code>.</li>
 <li><a href="/downloads/latest/linux-tar/"><b>Portabel (.tar.gz)</b></a> untuk distribusi apa pun.</li>
+<li><a href="/downloads/latest/linux-appimage/"><b>AppImage</b></a> untuk distribusi apa pun: satu berkas, tanpa diekstrak atau dipasang.</li>
 </ul>
 <ol class="steps" data-howto="Memasang NotepadEX di Linux">
-<li>Unduh .deb atau .tar.gz dari halaman unduhan.</li>
+<li>Unduh .deb, .tar.gz, atau AppImage dari halaman unduhan.</li>
 <li>Untuk .deb, jalankan <code>sudo apt install ./notepadex_*_amd64.deb</code> di folder tempat Anda mengunduhnya.</li>
-<li>Untuk .tar.gz, ekstrak lalu jalankan <code>./notepadex</code>. Untuk menambahkannya ke menu aplikasi lengkap dengan ikonnya, jalankan <code>packaging/linux/install.sh</code> dari folder hasil ekstrak.</li>
+<li>Untuk .tar.gz, ekstrak lalu jalankan <code>./notepadex</code>.</li>
+<li>Untuk AppImage, jalankan <code>chmod +x NotepadEX-*.AppImage</code> (atau izinkan dijalankan di properti berkas), lalu buka. Bila dikatakan FUSE tidak ada, pasang paket <code>fuse3</code> dari distribusi Anda, atau jalankan dengan <code>--appimage-extract-and-run</code>.</li>
+<li>Agar AppImage atau program yang sudah diekstrak ada di menu aplikasi beserta ikonnya, pindahkan berkas ke tempat tetapnya, jalankan, lalu pilih <b>Pengaturan &gt; Tambahkan ke Menu Aplikasi...</b>. <b>Untuk semua pengguna</b> menulis <code>/usr/share/applications/notepadex.desktop</code> dan meminta kata sandi administrator; <b>Hanya untuk saya</b> menulis ke <code>~/.local/share/applications</code> dan tidak meminta apa pun. Jendela yang sama menghapus entri itu lagi.</li>
 </ol>
 <p>Pengaturan Anda disimpan di <code>~/.config/notepadex</code> (atau <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
 </div><!-- /panel -->
@@ -54,7 +57,7 @@ description: Cara mengunduh dan memasang NotepadEX: penginstal atau zip portabel
 </div><!-- /os -->
 
 <h2>Tempat NotepadEX menyimpan pengaturan Anda</h2>
-<p>Preferensi, pintasan, tema, sesi, makro, dan riwayat lokal adalah berkas-berkas di satu folder pengaturan, dengan bentuk yang sama seperti milik Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code>, dan seterusnya):</p>
+<p>Preferensi, pintasan, tema, sesi, dan makro adalah berkas dalam satu folder pengaturan, berbentuk sama seperti milik Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code>, dan seterusnya):</p>
 <table>
 <thead><tr><th>Platform</th><th>Folder pengaturan</th></tr></thead>
 <tbody>
@@ -76,5 +79,5 @@ cargo build --release</code></pre>
 <h2>Pertanyaan umum</h2>
 <details class="faq"><summary>Apakah NotepadEX gratis?</summary><p>Ya. NotepadEX adalah perangkat lunak bebas di bawah GNU General Public License, versi 3. Tidak ada edisi berbayar, tidak ada akun, dan tidak ada telemetri.</p></details>
 <details class="faq"><summary>Mengapa Windows memberi peringatan tentang penginstal?</summary><p>Penginstalnya belum ditandatangani kode, jadi SmartScreen belum mengenalnya. Pilih Info selengkapnya, lalu Tetap jalankan. Anda bisa memeriksa unduhan dengan berkas .sha256 yang diterbitkan di sampingnya.</p></details>
-<details class="faq"><summary>Bisakah saya menjalankan NotepadEX tanpa memasangnya?</summary><p>Bisa. Gunakan .zip portabel di Windows, .tar.gz di Linux, atau buka aplikasi web di peramban.</p></details>
+<details class="faq"><summary>Bisakah saya menjalankan NotepadEX tanpa memasangnya?</summary><p>Ya. Pakai .zip portabel di Windows, AppImage atau .tar.gz di Linux, atau buka aplikasi web di browser.</p></details>
 <details class="faq"><summary>Bisakah NotepadEX dan Notepad++ dipasang berdampingan?</summary><p>Bisa. Keduanya memakai folder dan pengaturan yang berbeda, dan NotepadEX tidak pernah mengubah berkas Notepad++.</p></details>

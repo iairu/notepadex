@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: 웹 페이지를 Markdown 노트로
+description: Web Clipper로 Chrome, Edge, Firefox에서 웹 페이지 전체나 선택한 부분을 내 컴퓨터 폴더의 Markdown 노트로 저장하세요.
+-->
+<p>NotepadEX Web Clipper는 Chrome, Edge, Firefox 등 Chromium 브라우저용 확장입니다. 웹 페이지 또는 선택한 부분을 컴퓨터 폴더의 Markdown 노트로 저장합니다.</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="포트, 클리핑 폴더, 페어링 키가 있는 Web Clipper 설정"><figcaption>NotepadEX의 Web Clipper 설정.</figcaption></figure>
+
+<h2>설정하기</h2>
+<ol class="steps">
+<li>NotepadEX에서 <b>도구 &gt; 통합 &gt; 웹 클리퍼...</b> 메뉴를 열고 <b>브라우저 확장에서 스크랩 받기</b> 확인란을 선택합니다.</li>
+<li><code>Documents/NotepadEX/Clippings</code>를 원하지 않으면 폴더를 고릅니다. 페어링 키를 복사하고 <b>저장</b> 버튼을 누릅니다.</li>
+<li>프로젝트의 <a href="{{repo}}/tree/main/clipper"><code>clipper</code> 폴더</a>를 받습니다. Chrome이나 Edge에서 <code>chrome://extensions</code>를 열고 <b>Developer mode</b>를 켠 뒤 <b>Load unpacked</b> 버튼으로 그 폴더를 고릅니다. Firefox는 <code>about:debugging#/runtime/this-firefox</code>를 열고 <b>Load Temporary Add-on...</b> 버튼으로 <code>manifest.json</code> 파일을 고릅니다.</li>
+<li>확장의 옵션을 열고 페어링 키를 붙여 넣은 뒤 <b>Test Connection</b> 버튼을 클릭합니다.</li>
+</ol>
+
+<h2>페이지 클리핑</h2>
+<ul>
+<li>도구 모음 버튼(<kbd>Alt+Shift+K</kbd>)은 제목을 바꾸고 <b>Article</b>, <b>Whole page</b>, <b>선택 영역</b> 중에서 고르며 태그를 추가하는 팝업을 엽니다.</li>
+<li>페이지나 선택 영역을 마우스 오른쪽 버튼으로 클릭해도 같은 선택지가 있습니다.</li>
+<li><kbd>Alt+Shift+J</kbd> 키는 바로 클리핑합니다. 선택이 있으면 선택, 없으면 본문입니다. 노트가 저장되면 버튼에 ✓가 표시됩니다.</li>
+</ul>
+<p><b>Article</b>은 본문만 남기고 메뉴, 사이드바, 바닥글을 뺍니다. 각 클립은 제목을 이름으로 한 새 파일이며 맨 위에 주소, 날짜, 태그가 있습니다. 기존 노트는 덮어쓰지 않습니다.</p>
+
+<h2>안전한가요?</h2>
+<p>수신기는 확인란이 선택된 동안, 내 컴퓨터에서만 실행됩니다. 네트워크의 다른 사람은 접근할 수 없고 웹 페이지는 거부합니다. 확장은 페어링 키를 보내야 하며 <b>새 키</b> 버튼이 새 키로 바꿉니다. 노트는 고른 폴더 안에만 씁니다.</p>

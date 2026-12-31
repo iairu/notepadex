@@ -203,7 +203,7 @@ pub fn answered(app: &mut App, ctx: &egui::Context, n: u32, answer: Answer) {
                 g.note = match (g.found.len(), files) {
                     (0, _) => "Nothing found.".into(),
                     (n, _) if cut => format!("The first {n} lines; there are more."),
-                    (1, _) => "1 line in 1 file".into(),
+                    (1, _) => crate::native_lang::ui("1 line in 1 file").into_owned(),
                     (n, 1) => format!("{n} lines in 1 file"),
                     (n, files) => format!("{n} lines in {files} files"),
                 };
@@ -356,7 +356,7 @@ fn rows(g: &mut Guest, project: &Arc<ProjectInfo>) -> Arc<Vec<Row>> {
     r.rows.clone()
 }
 
-fn small(text: impl Into<String>, t: &Theme) -> egui::Label {
+fn small(text: impl Into<String> + AsRef<str>, t: &Theme) -> egui::Label {
     egui::Label::new(RichText::new(text).size(11.5).color(t.dim_text)).wrap()
 }
 
@@ -389,7 +389,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                 let n = project.files.len();
                 let more = if project.cut { "more than " } else { "" };
                 ui.add(small(
-                    format!("{more}{n} file{}", if n == 1 { "" } else { "s" }),
+                    crate::said!("{more}{n} file{}", if n == 1 { "" } else { "s" }),
                     &t,
                 ));
                 if !live || !app.collab.guest.opening.is_empty() {
@@ -460,7 +460,7 @@ fn edit_ui(app: &mut App, ctx: &egui::Context) {
     let host = session.people.values().find(|p| p.info.host);
     let host = host.map_or("the person who shares", |p| p.info.name.as_str());
     let place = |dir: &str| match dir {
-        "" => "the shared folder".to_string(),
+        "" => crate::native_lang::ui("the shared folder").into_owned(),
         dir => format!("\"{dir}\""),
     };
     let (title, prompt, ok) = match &e.what {
@@ -474,7 +474,7 @@ fn edit_ui(app: &mut App, ctx: &egui::Context) {
             format!("Name of the new folder in {}:", place(dir)),
             "Create",
         ),
-        What::Rename(path) => ("Rename", format!("New name of \"{path}\":"), "Rename"),
+        What::Rename(path) => ("Rename", crate::said!("New name of \"{path}\":"), "Rename"),
         What::Delete(path, dir) => {
             let all = if *dir { " and everything in it" } else { "" };
             let inside = |p: &str| {
@@ -489,7 +489,7 @@ fn edit_ui(app: &mut App, ctx: &egui::Context) {
                 .collect();
             let mut prompt = format!("Delete \"{path}\"{all} on the computer of {host}?");
             if !there.is_empty() {
-                prompt += &format!("\n\nIn it now: {}.", there.join(", "));
+                prompt += &crate::said!("\n\nIn it now: {}.", there.join(", "));
             }
             ("Delete", prompt, "Delete")
         }
@@ -497,7 +497,7 @@ fn edit_ui(app: &mut App, ctx: &egui::Context) {
     let asks_name = !matches!(e.what, What::Delete(..));
     let waits = e.asked.is_some();
     let (mut done, mut cancel) = (false, false);
-    egui::Modal::new(egui::Id::unique("shared_folder_op")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("shared_folder_op"), |ui| {
         ui.set_min_width(crate::narrow::width(ui.ctx(), 360.0));
         ui.heading(title);
         ui.add_space(8.0);
@@ -640,7 +640,7 @@ fn files_ui(
                     .galley(at, galley, t.text);
                 let mut tip = row.path.clone();
                 for (_, who) in here.into_iter().flatten() {
-                    tip += &format!("\n{who} is here");
+                    tip += &crate::said!("\n{who} is here");
                 }
                 if edits {
                     resp.context_menu(|ui| row_menu(ui, row, &mut edit));
@@ -713,7 +713,7 @@ fn search_ui(app: &mut App, ui: &mut Ui, t: &Theme) -> Option<Found> {
     if stop {
         g.searching = false;
         g.asked = None;
-        g.note = "Stopped.".into();
+        g.note = crate::native_lang::ui("Stopped.").into_owned();
         if let Some(s) = &mut c.session {
             s.ask(Ask::StopSearch);
         }

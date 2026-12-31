@@ -1,8 +1,8 @@
 title: NotepadEX
 url: /
-summary: NotepadEX 是用 Rust 重新打造的 Notepad：熟悉的菜单和快捷键，加上语法高亮、自动换行、命令面板和 Zed 主题。免费，采用 GPL-3.0 许可。
+summary: NotepadEX 是用 Rust 重建的记事本：熟悉的菜单和快捷键，加上面向代码、笔记和团队的工具，支持 Windows、macOS、Linux 和网页版。免费，采用 GPL-3.0 许可证。
 seotitle: NotepadEX：用 Rust 重新打造的 Notepad，免费开源
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <section class="hero">
   <p class="label">用 Rust 重新打造的 Notepad</p>
@@ -20,57 +20,58 @@ updated: 2026-12-10
 </figure>
 
 <h2 class="heading">NotepadEX 是什么</h2>
-<p>NotepadEX 是一款免费的源代码编辑器和记事本替代品：用 Rust 编写，具备经典编辑器的全部功能。它基于 GNU 通用公共许可证第 3 版发布，可以在 Windows、macOS、Linux 和浏览器中运行。</p>
-<p>首要目标是一个完整的经典编辑器。在文件中查找、文档结构图、函数列表、宏、会话、首选项：每一项都保留原来的名称、位置和行为。EX 代表扩展（extended）和可扩展（extensible）。这一目标完成后，新功能和新平台都将在此基础上构建。</p>
+<p>NotepadEX 是用 Rust 编写的免费源代码编辑器和记事本替代品，具备所有经典编辑器功能。它以 GNU 通用公共许可证第 3 版或更高版本发布。可在 Windows、macOS、Linux 和浏览器中运行。</p>
+<p>它起初是 Notepad++ 的完整移植：在文件中查找、文档结构图、函数列表、宏、会话和首选项保留原有名称、位置和行为。EX 代表扩展（extended）和可扩展（extensible），面向代码、笔记和团队的工具构建在其上。</p>
 
 <div class="notice">
-  <p class="label">状态：早期开发中</p>
-  <p>第一个公开版本 <a href="{{latest}}">v{{version}}</a> 已经发布，支持 Windows、macOS 和 Linux。你也可以在<a href="/app/">网页版</a>中运行 NotepadEX，或者<a href="/downloads/#build-from-source">从源代码构建</a>。移植工作正在进行中，本网站会在每个部分完成时列出来。尚未移植的功能会标注为“尚未移植”。</p>
+  <p class="label">状态：开发中</p>
+  <p>测试版 <a href="{{latest}}">v{{version}}</a> 已经发布，支持 Windows、macOS 和 Linux。你也可以在<a href="/app/">网页版</a>中运行 NotepadEX，或者<a href="/downloads/#build-from-source">从源代码构建</a>。移植工作正在进行中，本网站会在每个部分完成时列出来。尚未移植的功能会标注为“尚未移植”。</p>
 </div>
 
-<h2 class="heading" id="features">目前可用的功能</h2>
+<h2 class="heading" id="features">作用</h2>
 <div class="features">
   <section>
     <h3 class="heading sub">经典布局</h3>
-    <p>完整的菜单栏、工具栏、标签页和状态栏，每个标题和快捷键都在原位。全部 70 个对话框，以及每个控件都在原位的首选项窗口。</p>
+    <p>Notepad++ 的菜单、工具栏、标签页、对话框和快捷键，各在原位。首次启动时，你也可以选择 VS Code、Zed、Sublime Text、JetBrains、Emacs 或 Vim 的按键。</p>
   </section>
   <section>
     <h3 class="heading sub">命令面板</h3>
-    <p>标题栏中间是一个 VS Code 风格的命令面板。<kbd>Ctrl+Shift+P</kbd> 可以搜索每条菜单命令、右键菜单项和首选项设置，在文档之间切换，输入 <code>:</code> 可以转到某一行。</p>
+    <p><kbd>Ctrl+Shift+P</kbd> 搜索每个菜单命令、右键菜单项和首选项设置。该面板还可切换文档、跳到某一行或符号。</p>
   </section>
   <section>
-    <h3 class="heading sub">语法高亮</h3>
-    <p>为 54 种语言提供 tree-sitter 语法，并支持语言中嵌套语言：HTML 中的脚本和样式、Markdown 中的代码块。颜色来自语言样式配置器及其 22 个主题，或者来自扩展主题。</p>
+    <h3 class="heading sub">代码工具</h3>
+    <p>带补全、错误提示和重命名的<a href="/docs/code/language-servers/">语言服务器</a>、<a href="/docs/code/debugger/">调试器</a>、<a href="/docs/code/terminal/">终端</a>、<a href="/docs/code/git/">git</a>、测试、笔记本和数据库。高亮支持 120 多种语言。</p>
   </section>
   <section>
-    <h3 class="heading sub">自动换行</h3>
-    <p>视图 &gt; 自动换行会在窗口边缘、空格之后将长行折断。上、下和翻页键按显示行移动，行号始终显示在一行的第一个显示行上。</p>
+    <h3 class="heading sub">笔记</h3>
+    <p><a href="/docs/notes/live-markdown/">实时 Markdown 编辑</a>、笔记间的 <code>[[links]]</code> 与关系图谱、每日笔记、画布、手写，以及 Kanban 看板上的任务。</p>
   </section>
   <section>
-    <h3 class="heading sub">Zed 主题和扩展</h3>
-    <p>Zed Extensions 菜单可以从 Zed 扩展注册表安装主题、语言和代码片段，例如 Catppuccin。主题会为整个窗口着色，包括标题栏。插件是另外一回事，尚未移植。</p>
+    <h3 class="heading sub">表格、PDF 和图表</h3>
+    <p>以带公式和图表的电子表格打开 <a href="/docs/files/csv-tables/">CSV 和 Excel 文件</a>，可编辑的 PDF 查看器，以及各有专用编辑器的 draw.io、Excalidraw 和 UMLet 文件。</p>
   </section>
   <section>
-    <h3 class="heading sub">多光标和列编辑</h3>
-    <p><kbd>Ctrl</kbd>+点击可以添加光标，<kbd>Alt</kbd>+拖动可以选择一列，多选下一个可以选中下一个匹配项。列编辑器可以插入文本和数字序列。</p>
+    <h3 class="heading sub">按需使用的 AI</h3>
+    <p><a href="/docs/ai/agent-panel/">代理</a>、内联编辑和补全，使用本地 Ollama 模型或你自己密钥的托管模型。设置模型之前不发送任何内容。</p>
   </section>
   <section>
-    <h3 class="heading sub">语言服务器</h3>
-    <p>输入时为错误加下划线，悬停提示、补全，以及按住 Ctrl 点击转到定义，这些都由各语言的语言服务器提供。缺少服务器时，NotepadEX 会提出帮你安装。</p>
+    <h3 class="heading sub">插件和主题</h3>
+    <p>Windows 上的 <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ 插件</a>、<a href="/docs/extensions/zed-extensions/">Zed 扩展</a>、沙盒插件和 Lua 脚本。主题为整个窗口着色。</p>
   </section>
   <section>
-    <h3 class="heading sub">面板</h3>
-    <p>文件夹工作区、文档列表、文档结构图和函数列表，停靠在窗口两侧。</p>
+    <h3 class="heading sub">什么都不丢失</h3>
+    <p>每个窗口重新打开时带回其文档（含未保存文本），重启后仍可撤消。可每天生成<a href="/docs/files/sessions-and-backup/">自动备份</a>。</p>
   </section>
   <section>
-    <h3 class="heading sub">会话和 Dropbox 同步</h3>
-    <p>每个窗口都会连同其中的文档一起重新打开，包括未保存的文本。关联 Dropbox 后，你打开的文件会跟随你到其他电脑和网页版上。关闭文件后，它就会从云端移除。</p>
+    <h3 class="heading sub">同步和协作</h3>
+    <p>打开的文档和整个文件夹通过你自己的 <a href="/docs/sync/">Dropbox、Google Drive 或 OneDrive</a> 同步，如需可加密。多人可共同编辑，并支持语音通话和屏幕共享。</p>
   </section>
   <section>
-    <h3 class="heading sub">标签页、窗口和宏</h3>
-    <p>把标签页拖到另一个窗口，或者拖出成为新窗口。录制、保存和回放宏，还可以多次运行同一个宏。文件监视可以跟踪不断增长的日志文件。</p>
+    <h3 class="heading sub">大文件</h3>
+    <p>最大 512 MB 的文件以常规编辑方式打开，数 GB 的日志立即打开，边浏览边从磁盘读取。</p>
   </section>
 </div>
+<p><a href="/docs/">文档</a>逐一说明这些功能。</p>
 
 <figure class="shot">
   <picture>
@@ -83,31 +84,31 @@ updated: 2026-12-10
 <h2 class="heading">目标</h2>
 <ol>
   <li><strong>一个完整的经典编辑器。</strong>每项功能、每个对话框和每个菜单项，连首选项窗口中每个控件的位置都不例外。</li>
-  <li><strong>扩展。</strong>在此之后，再在上面构建新功能。插件、主题和移植版本都是一等公民。</li>
-  <li><strong>无处不在。</strong>首先是 Windows，其他平台随后跟进。</li>
+  <li><strong>扩展。</strong>在此基础上的新功能无需插件，其余则由插件、主题和脚本实现。</li>
+  <li><strong>随处可用。</strong>Windows、macOS、Linux 和浏览器中是同一个编辑器。</li>
 </ol>
 
 <h2 class="heading" id="faq">问与答</h2>
 
-<h3 class="heading sub faq-q">NotepadEX 免费吗？</h3>
-<p>是的。NotepadEX 是基于 GNU 通用公共许可证第 3 版的自由软件。你可以在家中和工作中使用它，包括用于商业用途，也可以阅读和修改它的源代码。</p>
+<h3 class="heading sub faq-q">NotepadEX 是免费的吗？</h3>
+<p>是的。NotepadEX 是依据 GNU 通用公共许可证第 3 版或更高版本的自由软件。你可以在家和工作中使用（包括商业用途），并可阅读和修改其源代码。</p>
 
 <h3 class="heading sub faq-q">现在可以下载 NotepadEX 吗？</h3>
-<p>可以。{{version}} 版在<a href="/downloads/">下载页面</a>提供适用于 64 位 Windows 10 或更高版本的安装程序（.msi）和便携版 zip，适用于 Apple 芯片和 Intel 的 macOS 应用，以及适用于 64 位 Linux 的 .deb 软件包和便携版压缩包。这是一个早期版本，目前还没有代码签名。</p>
+<p>有。{{version}} 版在<a href="/downloads/">下载页面</a>提供面向 64 位 Windows 10 或更高版本的安装程序 (.msi) 和便携版 zip，面向 Apple 芯片和 Intel 的 macOS 应用，以及面向 64 位 Linux 的 .deb 包、AppImage 和便携压缩包。软件包尚未进行代码签名，因此 Windows 和 macOS 在打开前会询问一次。</p>
 
 <h3 class="heading sub faq-q">NotepadEX 能在浏览器中运行吗？</h3>
-<p>能。<a href="/app/">网页版</a>就是编译为 WebAssembly 的同一个程序。它包含 30 种最常用的语法（而不是 54 种），并且可以添加到手机或平板电脑的主屏幕上。语言服务器需要桌面程序。</p>
+<p>有。<a href="/app/">网页版</a>是编译为 WebAssembly 的同一程序，可添加到手机或平板的主屏幕。它没有终端、调试器和 git，因为浏览器无法启动程序。<a href="/docs/getting-started/web-app/">文档</a>列出了差异。</p>
 
 <h3 class="heading sub faq-q">我的插件、主题和设置能用吗？</h3>
-<p>主题可以：内置了 22 个语言样式配置器主题，设置文件夹中的主题文件也会被识别。插件、用户自定义语言和翻译尚未移植。<a href="/resources/">资源页面</a>列出了每一项的状态。</p>
+<p>大部分可以。Notepad++ 插件可在 Windows 上运行（并非全部），Notepad++ 的主题、用户自定义语言、宏、会话和快捷键可原样读取。<a href="/docs/getting-started/coming-from-notepad-plus-plus/">从 Notepad++ 迁移</a>说明如何带过来。</p>
 
 <h3 class="heading sub faq-q">NotepadEX 能在 macOS 或 Linux 上运行吗？</h3>
-<p>能。Windows 是首要平台，{{version}} 版也提供 macOS 应用和 Linux 软件包。网页版可以在任何新版浏览器中运行。</p>
+<p>可以。{{version}} 版也提供 macOS 应用和 Linux 软件包，网页版可在任何当前浏览器中运行。只有 Notepad++ 插件需要 Windows。</p>
 
 <h3 class="heading sub faq-q">EX 是什么意思？</h3>
-<p>EX 代表扩展（extended）和可扩展（extensible）。NotepadEX 首先逐项完成经典编辑器的全部功能，然后再加入新功能和新平台。</p>
+<p>EX 代表扩展（extended）和可扩展（extensible）：先是完整的经典编辑器，再在其上添加新功能和平台。</p>
 
 <h3 class="heading sub faq-q">为什么选择 Rust？</h3>
-<p>经典编辑器通常用 C++ 基于 Win32 API 编写，这把它们绑定在了 Windows 上。一套原生 Rust 代码既能保持相同的界面，又能覆盖其他平台并不断加入新功能。</p>
+<p>经典编辑器通常用 C++ 基于 Win32 API 编写，这把它们绑定在了 Windows 上。许多现代编辑器则使用 Electron。它能覆盖所有平台，但每个应用都附带一整个浏览器，会占用内存和磁盘空间。一套原生 Rust 代码既能保持经典的界面，又能覆盖其他平台，而且无需内置浏览器。</p>
 
 <p>你可以在<a href="/news/">新闻</a>中关注进展，阅读<a href="{{repo}}">源代码</a>，或者在<a href="/brand/">品牌手册</a>中查看标志和配色。</p>

@@ -1,0 +1,30 @@
+<!--
+title: Přejít na soubor
+seo: Přejít na soubor a nedávné složky přes Ctrl+P
+description: Otevřete libovolný soubor pracovního prostoru napsáním části názvu, přepínejte dokumenty, skočte na řádek a znovu otevřete nedávné složky.
+-->
+<p>Stiskněte <kbd>Ctrl+P</kbd>, nebo zvolte <b>Soubor &gt; Přejít na soubor...</b>, a napište část názvu souboru. Paleta příkazů vypíše otevřené dokumenty a soubory ze složek v <a href="/docs/files/workspace-and-projects/">Průzkumníkovi</a>, nejlepší shodu první; mezi stejně dobrými jsou první ty, které jste použili naposledy. Než něco napíšete, nahoře je dokument, ve kterém jste byli předtím, takže <kbd>Ctrl+P</kbd> <kbd>Enter</kbd> se na něj vrátí. <kbd>Enter</kbd> otevře vybraný.</p>
+<figure><img src="/docs-img/go-to-file.webp" alt="Paleta příkazů s napsanými písmeny geo a nalezeným souborem geometry.rs"><figcaption>Přejít na soubor najde soubor podle části názvu.</figcaption></figure>
+<ul>
+<li>Napište písmena z libovolného místa názvu nebo část cesty, například <code>src/main</code>.</li>
+<li>Složky <code>.git</code>, <code>node_modules</code> a <code>target</code> a skryté složky se vynechávají.</li>
+<li>Vypíše se až 500 000 souborů, ve webové aplikaci až 50 000.</li>
+</ul>
+
+<h2>Co dělá první znak</h2>
+<table>
+<thead><tr><th>Napište</th><th>Chcete-li</th></tr></thead>
+<tbody>
+<tr><td>název</td><td>otevře soubor nebo přepne na otevřený dokument</td></tr>
+<tr><td><code>&gt;</code></td><td>spustí příkaz nebo najde nastavení, stejně jako <kbd>Ctrl+Shift+P</kbd></td></tr>
+<tr><td><code>:</code></td><td>přejde na řádek</td></tr>
+<tr><td><code>~</code></td><td>otevře nedávnou složku</td></tr>
+<tr><td><code>?</code></td><td>zobrazí všechny</td></tr>
+</tbody>
+</table>
+
+<h2>Nedávné složky</h2>
+<p>NotepadEX si pamatuje posledních 15 složek, které jste otevřeli jako pracovní prostor. <b>Soubor &gt; Nedávné složky</b> některou znovu otevře místo aktuálních.</p>
+
+<h2>Tisk přes Ctrl+P</h2>
+<p>V Notepad++ <kbd>Ctrl+P</kbd> tiskne. Tady také, když je paleta vypnutá v <b>Volby &gt; Záhlaví okna &gt; Paleta příkazů &gt; Zakázáno</b>. Tisku můžete také dát jinou klávesu v <a href="/docs/customize/keyboard-shortcuts/">Asociaci klávesových zkratek</a>.</p>

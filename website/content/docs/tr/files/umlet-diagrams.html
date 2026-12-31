@@ -1,0 +1,67 @@
+<!--
+title: UMLet şemaları
+seo: UMLet şemaları: UML çizin, .uxf açın
+description: NotepadEX'te sınıf, sıra, durum şemaları çizin, öğeleri düz metinle tanımlayın, UMLet .uxf dosyalarını açıp kaydedin, SVG, PDF, PNG alın.
+-->
+<p>NotepadEX <a href="https://www.umlet.com">UMLet</a>'in <code>.uxf</code> dosyalarını şema olarak açar ve UMLet yeniden açacak biçimde kaydeder. <b>Dosya &gt; Yeni UMLet Diyagramı</b> bir tane başlatır. Java gerekmez.</p>
+<p>UMLet'i hızlı kılan şey burada da var: öğeleri paletten alır ve iletişim kutusu olmadan düz metinle tanımlarsınız.</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="Öğe paleti ve yanında seçili sınıfın metni olan bir NotepadEX sınıf şeması" width="1400" height="860" loading="lazy"><figcaption>Bir şema, öğe paleti ve seçili sınıfın metni.</figcaption></figure>
+
+<h2>Şema çizme</h2>
+<table>
+<thead><tr><th>Şunu yapın</th><th>Amaç</th></tr></thead>
+<tbody>
+<tr><td>Paletteki bir öğeye çift tıklayın ya da sürükleyin</td><td>Şemaya ekler</td></tr>
+<tr><td>Bir öğeyi sürükleme</td><td>Izgarada taşır; üzerindeki ilişkiler izler ya da <kbd>Shift</kbd> basılıyken yerinde kalır</td></tr>
+<tr><td>Seçili öğenin bir kenarını ya da köşesini sürükleme</td><td>Boyutunu değiştirir</td></tr>
+<tr><td>Bir ilişkinin ucunu bir öğenin kenarlığına sürükleme</td><td>Oraya bağlar</td></tr>
+<tr><td>Bir ilişkinin çizgisini sürükleme</td><td>Büker; kaldırmak için bükümü düz çekin</td></tr>
+<tr><td>Bir ilişkinin ortasındaki kareyi sürükleme</td><td>Tamamını taşır</td></tr>
+<tr><td>Şemanın bir öğesine çift tıklama, <kbd>Ctrl+D</kbd></td><td>Çoğaltır</td></tr>
+<tr><td><kbd>Ctrl</kbd> ve tıklama, <kbd>Ctrl</kbd> ve arka planda sürükleme</td><td>Daha fazla seçer ya da dikdörtgenle seçer</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>Seçimi gruplar ve grubu çözer</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Seçili öğenin metnine gider</td></tr>
+<tr><td>Ok tuşları, <kbd>Delete</kbd></td><td>Seçimi azıcık kaydırır ya da siler</td></tr>
+<tr><td>Arka planı sürükleme, <kbd>Ctrl</kbd> ve tekerlek</td><td>Gezinme, yakınlaştırma</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Şemada metin bulma</td></tr>
+</tbody>
+</table>
+<p>Sağ tıklamada renkler, hizalama, katmanlar ve pano vardır. Kesme, kopyalama, yapıştırma, geri alma ve yineleme düzenleyicideki gibi çalışır.</p>
+
+<h2>Öğeleri metinle tanımlama</h2>
+<p>Sağ alttaki alan seçili öğenin metnini tutar. Her satır öğede gösterilir ve bazı satırların bir anlamı vardır:</p>
+<table>
+<thead><tr><th>Satır</th><th>Yaptığı</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>Sınıfta ad, öznitelikler ve işlemler arasında bir çizgi</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>Metnin stili</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>Renkler, adla ya da <code>#RRGGBB</code> olarak</td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>İlişki çizgisi ve uçları: <code>&lt;-</code> ok, <code>&lt;&lt;-</code> kalıtım, <code>&lt;&lt;&lt;&lt;-</code> toplama, <code>&lt;&lt;&lt;&lt;&lt;-</code> bileşim, <code>&lt;.</code> kesikli</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>İlişkinin başındaki çokluk ve rol; sonunda <code>m2</code> ve <code>r2</code></td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>Çizgi kalınlığı, metin boyutu, hizalama</td></tr>
+<tr><td><code>style=autoresize</code></td><td>Öğe metni kadar büyüktür</td></tr>
+<tr><td><code>layer=2</code></td><td>Üst katmandaki öğeler üsttedir</td></tr>
+</tbody>
+</table>
+<p><b>+ Özellik</b> seçili öğe için hepsini listeler, <kbd>Ctrl+Space</kbd> ise yazdığınızı tamamlar. Hiçbir şey seçili değilken alan şemanın notlarını tutar; oradaki <code>fontsize=</code> tüm metnini değiştirir.</p>
+
+<h2>Paletler</h2>
+<p>Paletin üstündeki listede 18 tane vardır: sınıflar, kullanım durumları, etkinlikler, sıralar, durumlar, paketler, dağıtımlar, akış şemaları, grafikler ve daha fazlası. Bir şemanın öğelerini seçip diğer şemalar için saklamak üzere sağ tık menüsünden <b>Paletime Ekle</b> seçin. Masaüstünde NotepadEX ayarlar klasörünün <code>umlet-palettes</code> dizinindeki <code>.uxf</code> dosyaları da palet olarak görünür.</p>
+
+<h2>Dışa aktarma ve yazdırma</h2>
+<p>Şemanın üstündeki <b>Dışa Aktar</b> onu SVG, PDF, PNG, JPEG, GIF, BMP ya da EPS olarak kaydeder, <b>Resim Olarak Kopyala</b> panoya koyar. <b>Dosya &gt; Yazdır</b> şemayı sayfaya sığdırarak yazdırır. Windows'ta yazdırmak için PDF olarak açılır.</p>
+<p>Komut satırı, pencere açmadan dosyaları UMLet'in anahtarlarıyla dönüştürür:</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">Başka biçime dönüştürme</h2>
+<p>Şemanın üstündeki <b>Dönüştür</b> ondan yeni bir sekmede Excalidraw çizimi, draw.io şeması ya da canvas yapar. Onlardaki aynı düğme UMLet şeması yapar. Bkz. <a href="/docs/files/excalidraw-and-drawio/#convert">neler birlikte gelir</a>.</p>
+
+<h2>Bilmekte yarar var</h2>
+<ul>
+<li>Şema temanızın renkleriyle gösterilir; bir öğenin <code>bg=yellow</code> gibi rengi olan yerlerde de. Dosya kendi renklerini korur. Şemanın üstündeki <b>Beyaz</b> onları dışa aktarıldığı gibi beyaz üzerinde gösterir.</li>
+<li><b>Metin Olarak Aç</b> dosyanın XML'ini gösterir. Geri alma ve kaydetme her dosyadaki gibi çalışır.</li>
+<li>Metin, onu başka yazı tipleriyle ölçen UMLet'tekinden biraz daha dar ya da geniş olabilir.</li>
+<li>Kendi Java kodu olan öğeler, kod UMLet'in çizim komutlarına bağlı kaldığında çizilir.</li>
+</ul>
+<p>UMLet bu düzenleyicinin ilham kaynağıdır. Kod NotepadEX'in kendisidir; <b>? &gt; UMLet Hakkında</b> katkıları listeler.</p>

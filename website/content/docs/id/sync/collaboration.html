@@ -1,0 +1,113 @@
+<!--
+title: Menyunting bersama
+seo: Sunting dokumen bersama secara real time
+description: Bagikan dokumen terbuka dari NotepadEX, sunting bersamaan dan berbicara, terenkripsi ujung ke ujung, tanpa akun atau server di tengahnya.
+-->
+<p>Beberapa orang bisa menyunting dokumen yang sama sekaligus dan saling melihat karet. Satu orang berbagi, dan yang lain terhubung langsung ke NotepadEX orang itu. Tidak ada akun. Fitur ini ada di program desktop, di <b>Berkas &gt; Kolaborasi</b>. Aplikasi web bisa bergabung ke sesi yang memakai <a href="#who-can-connect">relay</a>, dan <a href="#web">memulai satu</a> sendiri.</p>
+<figure><img src="/docs-img/collab-share.webp" alt="Jendela Collaborate setelah sebuah dokumen dibagikan, dengan tombol Copy Invitation, orang di sesi, dan dokumen yang dibagikan"><figcaption>Dokumen yang dibagikan. Kirim undangan ke orang yang ingin Anda ajak bekerja.</figcaption></figure>
+
+<h2>Membagikan dokumen</h2>
+<ol class="steps">
+<li>Buka dokumen lalu pilih <b>Berkas &gt; Kolaborasi &gt; Bagikan Dokumen Ini…</b>.</li>
+<li>Periksa nama yang akan dilihat orang lain, apakah mereka boleh menyunting atau hanya menonton, apakah orang di internet boleh bergabung, dan kapan undangan kedaluwarsa. Tekan <b>Bagikan</b>.</li>
+<li>Tekan <b>Salin Undangan</b> lalu kirim baris yang diawali <code>notepadex-share:</code> kepada yang lain.</li>
+<li>Saat seseorang datang dengannya, NotepadEX bertanya kepada Anda. Tekan <b>Izinkan Masuk</b> atau <b>Tolak</b>.</li>
+</ol>
+<div class="callout"><p>Nama di pertanyaan adalah yang diketik orang tersebut. Bila Anda tidak mengharapkannya, tolak.</p></div>
+<p>Perintah yang sama pada dokumen lain menambahkannya ke sesi. Jendela Collaborate mendaftar orang dan dokumen, berhenti membagikan satu, mengeluarkan seseorang, dan mengakhiri sesi. Dokumen berkata sandi, gambar, berkas PDF, dan dokumen di atas 32 MB tidak bisa dibagikan.</p>
+<h3 id="secrets">Kata sandi dan key di dokumen bersama</h3>
+<p>NotepadEX bertanya sebelum membagikan dokumen yang tampak berisi kata sandi atau key. Bila Anda menempelkannya ke dokumen bersama, perubahan Anda menunggu sampai Anda mengeluarkannya atau menekan <b>Tetap Kirim</b>.</p>
+
+<h2 id="let-in">Memilih siapa yang masuk</h2>
+<p>Tidak ada yang melihat apa pun dari sesi sebelum Anda mengizinkannya masuk. Orang yang koneksinya putus kembali tanpa pertanyaan dalam tiga menit.</p>
+<ul>
+<li>Undangan kedaluwarsa satu jam setelah terakhir Anda salin. <b>Undangan kedaluwarsa setelah</b> mengubahnya menjadi 15 menit, 8 jam, atau 1 hari.</li>
+<li>Setelah itu, <b>Salin Undangan</b> membuat yang baru.</li>
+<li><b>Undangan Baru</b> membuat satu seketika, dan yang dikirim sebelumnya tidak lagi mengizinkan siapa pun masuk.</li>
+</ul>
+<p>Yang sudah ada di sesi tetap. <a href="#channels">Kanal</a> hanya bertanya sekali untuk tiap orang.</p>
+
+<h2 id="project-folder">Membagikan folder proyek</h2>
+<p><b>Berkas &gt; Kolaborasi &gt; Bagikan Folder Proyek…</b> membagikan seluruh folder: yang terbuka di Folder sebagai Ruang Kerja, atau yang lain. Yang lain mendapat panel <b>Proyek Bersama</b>, tempat mereka bisa:</p>
+<ul>
+<li>menjelajahi berkas, menyaringnya menurut nama, dan melihat siapa ada di berkas mana,</li>
+<li>membuka berkas dengan sekali klik dan menyuntingnya bersama semua yang membukanya,</li>
+<li>mencari teks semua berkas, termasuk perubahan yang belum disimpan,</li>
+<li>menyimpan dengan <kbd>Ctrl+S</kbd>, yang menulis berkas di folder Anda,</li>
+<li>membuat, mengganti nama, dan menghapus berkas dan folder, dengan tombol di atas berkas atau klik kanan.</li>
+</ul>
+<p>Berkas yang mereka buka muncul di tab di belakang tab Anda, dan tertutup lagi saat tidak ada yang memakainya. Yang dihapus orang lain masuk ke tempat sampah komputer Anda, dan Anda diberi tahu siapa mengubah apa. Yang hanya menonton tidak bisa mengubah apa pun.</p>
+<p>Berkas tersembunyi, berkas yang disebut di <code>.gitignore</code>, dan berkas yang biasanya berisi key, seperti <code>.env</code> atau <code>id_rsa</code>, dikecualikan: yang lain tidak bisa melihat, membuka, atau mencarinya.</p>
+<p>Berkas yang di dalamnya NotepadEX menemukan kata sandi atau key terbuka bagi yang lain hanya setelah Anda setuju, dan pencarian menampilkan <code>*</code> sebagai gantinya.</p>
+<div class="callout"><p>Tidak semua kata sandi dalam berkas bisa dikenali, dan yang boleh menyunting bisa mengubah berkas yang kelak Anda jalankan. Bagikan folder hanya kepada orang yang Anda percayai, atau biarkan mereka hanya menonton.</p></div>
+<p>Kedua pihak memerlukan versi NotepadEX yang punya fitur ini.</p>
+
+<h2 id="terminal">Membagikan terminal</h2>
+<p>Anda bisa menunjukkan terminal kepada orang lain, dan membiarkan mereka mengetik di dalamnya. Fitur ini mati sampai Anda menyalakannya, di tiap sesi dari awal.</p>
+<ol class="steps">
+<li>Pilih <b>Berkas &gt; Kolaborasi &gt; Bagikan Terminal…</b>.</li>
+<li>Centang <b>Yang lain dapat mengetik di dalamnya</b> bila mereka boleh lebih dari sekadar menonton.</li>
+<li>Tekan <b>Bagikan Terminal</b>. Shell baru dimulai di panel Terminal Anda, dan yang lain melihatnya di panel <b>Terminal Bersama</b>. Terminal Anda yang lain tetap pribadi.</li>
+</ol>
+<div class="callout"><p>Siapa pun yang bisa mengetik bisa menjalankan perintah apa pun di komputer Anda, sebagai Anda, dan menjangkau semua berkas Anda, bukan hanya folder bersama. Izinkan hanya kepada orang yang akan Anda biarkan duduk di depan keyboard Anda.</p></div>
+<p><b>Berhenti Berbagi</b> di atas terminal langsung mencabutnya. Shell tetap terbuka untuk Anda, dan program yang dijalankan di dalamnya terus berjalan sampai Anda mengakhirinya.</p>
+
+<h2 id="web">Berbagi dari aplikasi web</h2>
+<p>Di aplikasi web, <b>Berkas &gt; Kolaborasi &gt; Bagikan Dokumen Ini…</b> memulai sesi lewat <a href="#who-can-connect">relay</a> milik Anda. Biarkan halaman terbuka: sesi berakhir saat Anda menutup atau memuat ulang. Anda juga bisa berbicara di dalamnya dan <a href="#screen">menampilkan layar</a>.</p>
+<p>Folder proyek bisa dibagikan dari browser yang bisa membuka folder. Chrome dan Edge juga bisa menyimpan di dalamnya. Perhatikan ini:</p>
+<ul>
+<li>Biarkan halaman tetap terlihat, misalnya di jendela sendiri. Browser menghentikan halaman yang tersembunyi, dan berkas baru terbuka bagi yang lain saat halaman kembali.</li>
+<li>Anda ditanya sebelum seseorang menghapus berkas, karena browser tidak punya tempat sampah.</li>
+</ul>
+<p>Terminal dan kanal memerlukan program desktop.</p>
+
+<h2 id="screen">Menampilkan layar</h2>
+<p>Semua orang di sesi atau kanal bisa menampilkan layar, dan yang lain memilih apakah melihatnya. Sampai empat orang bisa melakukannya sekaligus.</p>
+<ol class="steps">
+<li>Tekan <b>Bagikan Layar…</b> di jendela Collaborate atau Channels, atau pilih <b>Berkas &gt; Kolaborasi &gt; Bagikan Layar…</b>.</li>
+<li>Pilih layar lalu tekan <b>Bagikan Layar</b>. Di aplikasi web, browser yang bertanya, dan juga menawarkan satu jendela dan tab.</li>
+<li>Yang lain menekan <b>Tonton</b> di bawah nama Anda. Jendela terbuka berisi layar Anda, dalam <b>Sesuaikan dengan Jendela</b> atau <b>Ukuran Sebenarnya</b>.</li>
+</ol>
+<div class="callout"><p>Yang menonton melihat semuanya di layar itu: pesan yang muncul, dan jendela lain. Sementara itu NotepadEX <a href="/docs/files/password-protected-files/#hide">menyembunyikan kata sandi dan key</a> yang ditemukannya di jendelanya sendiri, tetapi bisa saja melewatkan satu. Tutup dulu yang bukan untuk mereka.</p></div>
+<p><b>Berhenti Membagikan Layar</b> mengakhirinya. Selama layar ditampilkan, bilah status memberitahukannya. Tidak ada yang dikirim selagi tidak ada yang menonton. Teks tetap tajam, tetapi video tidak diputar mulus, dan suara tidak dikirim.</p>
+<p>macOS bertanya sekali apakah NotepadEX boleh merekam layar. Di Linux dengan Wayland, desktop Anda menanyakan layar mana yang ditampilkan, dan NotepadEX memerlukan GStreamer dengan plugin PipeWire-nya.</p>
+
+<h2>Bergabung ke sesi</h2>
+<p>Pilih <b>Berkas &gt; Kolaborasi &gt; Gabung Sesi…</b>, tempel undangannya, lalu tekan <b>Join</b>. Orang yang berbagi ditanya apakah mengizinkan Anda masuk. Lalu dokumen bersama terbuka di tab. Dokumen itu tidak ada di berkas mana pun di komputer Anda, jadi simpan satu untuk memiliki salinan.</p>
+
+<h2>Selama bekerja bersama</h2>
+<ul>
+<li>Setiap orang punya warna, dan namanya tampil di karet setelah bergerak.</li>
+<li><b>Pergi Ke</b> menunjukkan di mana seseorang, dan <b>Ikuti</b> terus menunjukkannya sampai Anda menggerakkan karet sendiri.</li>
+<li>Urungkan dan Ulangi hanya membatalkan perubahan Anda sendiri.</li>
+<li>Saat koneksi putus, kedua pihak bisa terus menyunting. NotepadEX mencoba menyambung lagi sekitar tiga menit, lalu keduanya mendapat yang terlewat.</li>
+</ul>
+
+<h2 id="calls">Berbicara satu sama lain</h2>
+<p>Tekan <b>Mulai Panggilan</b> di jendela Collaborate untuk berbicara sambil bekerja. Yang lain melihat ada panggilan dan menekan <b>Gabung Panggilan</b>. <a href="/docs/sync/voice-calls/">Panggilan suara</a> menjelaskan cara membisukan, memilih mikrofon, dan mengatasi masalah.</p>
+
+<h2 id="channels">Bertemu lagi di kanal</h2>
+<p>Sesi berakhir saat orang yang berbagi berhenti. Kanal tetap ada, untuk orang yang sering Anda ajak bekerja. Ia tidak memerlukan server: siapa yang datang pertama membukanya, dan berlanjut sampai yang terakhir pergi.</p>
+<ol class="steps">
+<li>Pilih <b>Berkas &gt; Kolaborasi &gt; Kanal…</b>, masukkan nama, lalu tekan <b>Buat Kanal</b>. Masukkan <a href="#who-can-connect">relay</a> bila anggotanya tidak semuanya di satu jaringan atau VPN.</li>
+<li>Tekan <b>Salin Undangan</b> lalu kirim baris yang diawali <code>notepadex-channel:</code> kepada yang lain.</li>
+<li>Mereka menempelkannya di <b>Tambah kanal yang mengundang Anda</b>. Semua di kanal ditanya: tekan <b>Izinkan Masuk</b> atau <b>Tolak</b>.</li>
+<li>Setelah itu mereka anggota, dan <b>Enter</b> sudah cukup.</li>
+</ol>
+<ul>
+<li><b>Mulai Panggilan</b> memulai <a href="/docs/sync/voice-calls/">panggilan suara</a> dengan yang ada di sana.</li>
+<li><b>Buka Catatan</b> membuka dokumen yang bisa ditulisi semua di kanal. Setiap anggota menyimpan salinan, dan yang ditulis terpisah digabung saat bertemu.</li>
+<li><b>Share "…" Here</b> membagikan dokumen saat ini dan menampilkannya ke kanal.</li>
+<li><b>Lainnya &gt; Masuk Saat NotepadEX Dimulai</b> masuk dengan sendirinya.</li>
+<li>Pembuat kanal bisa <b>Hapus</b> seorang anggota, juga yang sedang tidak ada. Yang lain tetap anggota.</li>
+</ul>
+<p>Undangan kedaluwarsa seperti milik sesi, dan hanya memberi kesempatan untuk meminta. Di samping nama di pertanyaan ada kode yang juga dilihat orang itu: mintalah kodenya untuk memastikan siapa dia.</p>
+<div class="callout"><p>Di kanal yang dibuat dengan versi sebelumnya, semua yang punya undangan bisa masuk tanpa pertanyaan. Bila Anda membuatnya, tekan <b>Tanya Sebelum Siapa Pun Bergabung…</b> dan kirim undangan baru kepada yang lain.</p></div>
+
+<h2>Siapa yang bisa terhubung</h2>
+<ul>
+<li><b>Di jaringan atau VPN yang sama</b> ini langsung berfungsi. Sistem mungkin bertanya sekali apakah NotepadEX boleh menerima koneksi.</li>
+<li><b>Lewat internet</b>, centang <b>Let people on the internet join</b>. NotepadEX meminta router membuka port dan menutupnya di akhir. Jendela menyebutkan apakah berhasil.</li>
+<li><b>Lewat relay</b> bila koneksi langsung tidak memungkinkan: server kecil yang dihubungi kedua pihak, yang tidak bisa membaca apa yang diteruskannya. Belum ada yang publik; <a href="{{repo}}/blob/main/docs/COLLABORATION.md">petunjuk</a> menjelaskan cara menjalankan milik sendiri.</li>
+</ul>
+<p>Koneksi dienkripsi dari satu peserta ke peserta lain dengan rahasia yang hanya ada di undangan.</p>

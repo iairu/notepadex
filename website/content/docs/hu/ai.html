@@ -1,0 +1,30 @@
+<!--
+title: MI
+seo: AI-ügynök, beépített segéd és kiegészítés
+description: Használjon MI-t a NotepadEX-ben saját gépén futó modellekkel vagy saját API-kulccsal: fájljain dolgozó ügynök, helyben szerkesztés és kiegészítés.
+-->
+<p>A NotepadEX-nek nincs saját MI-szolgáltatása, és semmit nem küld sehova, amíg be nem állít egyet. Ön dönti el, hol futnak a modellek: a saját gépén az <a href="https://ollama.com">Ollama</a> segítségével, a kiegészítéshez és a kereséshez <a href="/docs/ai/inline-assist-and-completions/#built-in">a NotepadEX-en belül</a>, vagy az Anthropicnál, az OpenAI-nál vagy az OpenRouternél a saját API-kulcsával.</p>
+<figure><img src="/docs-img/agent-panel.webp" alt="Az Agent Panel egy Rust-fájl mellett: az ügynök beolvasta a fájlt, és megkérdezi, szerkesztheti-e, az Allow, Always Allow és Deny gombokkal"><figcaption>Az Agent Panel kérdez, mielőtt módosítana egy fájlt.</figcaption></figure>
+<div class="cards">
+<a class="card" href="/docs/ai/agent-panel/"><b>Ügynökpanel</b><span>Kérdezzen a projektjéről, vagy hozasson létre és szerkesztessen fájlokat; minden módosítást Ön hagy jóvá.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist és kiegészítés</b><span>Írassa át a kijelölést a leírása szerint, és lássa a javaslatokat gépelés közben.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Keresés jelentés alapján</b><span>Találjon meg szövegrészeket a mondanivalójuk alapján.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Claude csatlakoztatása</b><span>Engedje, hogy egy NotepadEX-en kívüli MI-asszisztens olvassa és szerkessze a megnyitott dokumentumokat.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Diktálás</b><span>Beszéljen gépelés helyett, a gépen futó modellel.</span></a>
+</div>
+
+<h2>Az Ollama beállítása</h2>
+<ol class="steps">
+<li>Telepítse az Ollamát az <a href="https://ollama.com/download">ollama.com/download</a> oldalról, és indítsa el.</li>
+<li>Töltsön le egy modellt. Az ügynökben az eszközhasználatra képes modellek a legjobbak, például <code>ollama pull qwen3</code>.</li>
+<li>Nyissa meg ezt: <b>Nézet &gt; Ügynökpanel</b>. A panel megtalálja az ezen a gépen futó Ollamát, és felsorolja a modelljeit. Ha az Ollama másik gépen fut, adja meg a(z) <b>API URL-címe</b> beállítást a panel beállításaiban.</li>
+</ol>
+
+<h2>API-kulcs használata</h2>
+<p>Nyissa meg az Agent Panel <b>⚙ Settings</b> pontját, illessze be a kulcsot a(z) <b>Szolgáltatott modellek</b> résznél, és nyomja meg a(z) <b>Mentés</b> gombot. A modellválasztó ezután az Ollama modelljei mellett a szolgáltató modelljeit is felsorolja. A szolgáltató a használat alapján számláz Önnek.</p>
+<table>
+<thead><tr><th>Szolgáltató</th><th>Kulcs beszerzése</th><th>Vagy állítsa be a változót</th></tr></thead>
+<tbody>
+<tr><td>Anthropic (Claude)</td><td><a href="https://platform.claude.com/settings/keys">platform.claude.com</a></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>OpenAI</td><td><a href="https://platform.openai.com/api-keys">platform.openai.com</a></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+</tbody>
+</table>
+<p>A kulcsok a rendszer hitelesítőadat-tárában maradnak: a Windows Hitelesítőadat-kezelőben, a macOS Kulcskarikában vagy Linuxon a Secret Service szolgáltatásban. Ha a Linux-rendszeren nincs ilyen, egy csak Ön által olvasható fájlba kerülnek a beállítások mappájában. A webalkalmazás titkosítva tárolja őket a böngészőben. A titkosításhoz <code>https</code> szükséges, és egyes privát ablakokban nem érhető el. Ott a kulcs csak az oldal bezárásáig működik. A(z) <b>Eltávolítás</b> törli a mentett kulcsot.</p>
+<p>A webalkalmazásnál az Ollamának engedélyeznie kell az oldalt: indítsa így: <code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code>.</p>

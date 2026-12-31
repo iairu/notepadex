@@ -1,0 +1,25 @@
+<!--
+title: Berkas raksasa
+seo: Buka berkas berukuran banyak gigabyte
+description: Buka log dan dump berukuran banyak gigabyte seketika di NotepadEX, cari, sunting, dan simpan tanpa memuatnya ke memori.
+-->
+<p>Berkas 512 MB atau lebih langsung terbuka dan tetap di disk. NotepadEX hanya membaca baris di layar dan hanya menyimpan perubahan Anda di memori. Bilah di atas teks bertuliskan <b>Huge file</b>.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="Berkas CSV tiga juta baris dengan bilah Huge file di atasnya, yang memiliki kolom untuk menuju baris serta tombol Find dan Open in Editor"><figcaption>Berkas raksasa, dengan bilahnya di atas teks.</figcaption></figure>
+
+<h2>Yang berfungsi</h2>
+<ul>
+<li>Menggulir ke mana saja, nomor baris, bungkus kata, penyorotan, melipat satu blok sekaligus, dan <a href="/docs/files/monitoring/">pemantauan</a>.</li>
+<li><b>Temukan</b> (<kbd>Ctrl+F</kbd>) dengan cocokkan huruf besar-kecil, kata utuh, dan ekspresi reguler, serta hitungan temuan.</li>
+<li><b>Ganti</b> (<kbd>Ctrl+H</kbd>) dan Replace All, mengetik, potong, salin, tempel, urungkan, dan ulangi.</li>
+<li><b>Pergi ke</b> sebuah baris, <code>+n</code> atau <code>-n</code> baris dari sini, atau posisi seperti <code>50%</code>.</li>
+<li>Merekam dan memutar makro.</li>
+</ul>
+<p>Pencarian, Replace All, dan penyimpanan berjalan di latar belakang, dan bisa Anda batalkan. Menyimpan menulis berkas baru, jadi disk perlu ruang untuknya.</p>
+
+<h2 id="after-a-crash">Setelah crash</h2>
+<p>NotepadEX merekam setiap perubahan yang belum disimpan saat Anda membuatnya, terenkripsi seperti <a href="/docs/files/sessions-and-backup/#encryption">teks belum disimpan</a> lainnya. Setelah crash atau listrik padam, peluncuran berikutnya mengembalikan perubahan Anda, masih belum disimpan, dan Anda bisa mengurungkannya.</p>
+<p>Perubahan hanya cocok dengan berkas tempat ia dibuat. Bila program lain mengubah berkas sebelum peluncuran berikutnya, NotepadEX memberi tahu Anda dan membuka teks yang Anda masukkan sebagai dokumen baru. Teks yang ditambahkan di akhir berkas tidak mengganggu.</p>
+<p>Menutup NotepadEX tetap menanyakan apakah berkas raksasa akan disimpan.</p>
+
+<h2>Memuat seluruh berkas</h2>
+<p>Yang memerlukan seluruh teks, seperti Lipat Semua dan plugin, memerlukan <b>Buka di Editor</b>. Ini memuat berkas sampai 2 GB ke memori dengan semua fitur. Perintah <b>Berkas Raksasa: Buka Sesuai Kebutuhan / di Editor</b> di palet perintah beralih ke kedua arah, juga untuk berkas yang lebih kecil.</p>

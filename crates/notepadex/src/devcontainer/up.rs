@@ -271,7 +271,7 @@ impl Up {
 
     fn up(&self) -> Result<(), String> {
         if let Some(via) = &self.req.via {
-            self.step(format!("Connecting to {via}"));
+            self.step(crate::said!("Connecting to {via}"));
         }
         let host = &Host::reach(self.req.via.as_ref())?;
         self.check()?;
@@ -313,7 +313,7 @@ impl Up {
         let made = match &old {
             Some((name, labels, running)) if !self.req.rebuild => {
                 let server = named(host, kind, name)?;
-                self.step(format!("Opening container {name}"));
+                self.step(crate::said!("Opening container {name}"));
                 container::allow_start(&server);
                 if labels[container::LABEL_HASH]
                     .as_str()
@@ -425,7 +425,7 @@ impl Up {
                 serde_json::from_str::<Value>(&o)
                     .ok()
                     .and_then(|v| v.get(0).cloned())
-                    .ok_or_else(|| format!("{image}: no details"))
+                    .ok_or_else(|| crate::said!("{image}: no details"))
             })
     }
 
@@ -434,7 +434,7 @@ impl Up {
         if let Ok(d) = self.image_details(host, kind, image) {
             return Ok(d);
         }
-        self.step(format!("Pulling {image}"));
+        self.step(crate::said!("Pulling {image}"));
         self.engine(host, kind, &["pull", image])?;
         self.image_details(host, kind, image)
     }
@@ -487,7 +487,7 @@ impl Up {
         let dir = cache_dir().join("builds").join(tag);
         features::write_build(&list, base, user, &remote_user, container_user, &dir)
             .map_err(|e| format!("{}: {e}", dir.display()))?;
-        self.step(format!("Installing {} features", list.len()));
+        self.step(crate::said!("Installing {} features", list.len()));
         let image = format!("{tag}-features");
         let built = host.send_folder(&dir, tag).and_then(|sent| {
             let context = sent.to_string_lossy();
@@ -547,7 +547,7 @@ impl Up {
             }
             a.extend(texts(build.get("options")));
             a.push(config::plain_path(&context));
-            self.step(format!("Building {}", file.display()));
+            self.step(crate::said!("Building {}", file.display()));
             self.engine(host, kind, &a)?;
             default_name.clone()
         } else {
@@ -561,7 +561,7 @@ impl Up {
 
         // the old one goes when the new image is there
         if let Some(old) = old {
-            self.step(format!("Removing container {old}"));
+            self.step(crate::said!("Removing container {old}"));
             self.engine(host, kind, &["rm", "-f", old])?;
         }
         let name = old.unwrap_or(&default_name);
@@ -660,7 +660,7 @@ impl Up {
             .map(str::to_string)
             .unwrap_or_else(|| format!("{name}-{service}"));
         if of.get("build").is_some_and(|b| !b.is_null()) {
-            self.step(format!("Building service {service}"));
+            self.step(crate::said!("Building service {service}"));
             self.engine(host, kind, &with(&base, &["build", service]))?;
         }
         let details = self.pull(host, kind, &image)?;
@@ -831,7 +831,7 @@ impl Up {
                     } else {
                         format!("{stage} ({name})")
                     };
-                    self.step(format!("Running {what}: {script}"));
+                    self.step(crate::said!("Running {what}: {script}"));
                     s.spawn(move || {
                         self.inside(server, folder, script)
                             .map(|_| ())
@@ -926,9 +926,9 @@ fn git_script(host: &Host, root: &str, folder: &str) -> String {
 /// from, and what it does beyond the container, on server `via` or here.
 pub fn summary(cfg: &Value, via: Option<&Server>) -> (String, Vec<String>) {
     let what = if let Some(i) = text(cfg, "image") {
-        format!("Image {i}")
+        crate::said!("Image {i}")
     } else if let Some(d) = dockerfile(cfg) {
-        format!("Dockerfile {d}")
+        crate::said!("Dockerfile {d}")
     } else if cfg.get("dockerComposeFile").is_some() {
         format!(
             "Compose service {} of {}",
@@ -946,7 +946,7 @@ pub fn summary(cfg: &Value, via: Option<&Server>) -> (String, Vec<String>) {
             [_, flag, line] if flag == "-c" || flag == "/C" => line.clone(),
             all => all.join(" "),
         };
-        notes.push(format!("Runs on {host}: {line}"));
+        notes.push(crate::said!("Runs on {host}: {line}"));
     }
     let args = texts(cfg.get("runArgs"));
     if cfg.get("privileged") == Some(&json!(true)) || args.iter().any(|a| a == "--privileged") {
@@ -962,12 +962,12 @@ pub fn summary(cfg: &Value, via: Option<&Server>) -> (String, Vec<String>) {
     {
         let m = m.as_str().map(str::to_string).unwrap_or(m.to_string());
         if m.contains("bind") {
-            notes.push(format!("Mounts from {host}: {m}"));
+            notes.push(crate::said!("Mounts from {host}: {m}"));
         }
     }
     if let Some(f) = cfg.get("features").and_then(Value::as_object) {
         for k in f.keys() {
-            notes.push(format!("Feature {k}"));
+            notes.push(crate::said!("Feature {k}"));
         }
     }
     (what, notes)

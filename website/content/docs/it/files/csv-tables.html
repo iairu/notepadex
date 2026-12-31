@@ -1,0 +1,87 @@
+<!--
+title: Tabelle CSV e Markdown
+seo: CSV come foglio di calcolo e tabelle Markdown
+description: File CSV, TSV ed Excel come foglio di calcolo, con formule, filtri, grafici e tabelle pivot, e tabelle Markdown che formatti e ordini.
+-->
+<h2>File CSV come tabella</h2>
+<p><b>Visualizza &gt; Vista tabella CSV</b> mostra il file CSV o TSV attivo come foglio di calcolo, nella scheda stessa del file. Ogni scheda mantiene la sua scelta, anche dopo un riavvio. <b>Apri come testo</b>, o di nuovo lo stesso comando, torna al testo, con il cursore nella cella che avevi selezionato. Una modifica nella tabella è un solo passo di annullamento del documento. Vengono scritti solo i campi che modifichi; il resto del file resta com'è.</p>
+<figure><img src="/docs-img/csv-table.webp" alt="CSV Table View con un elenco di viaggi nella scheda del file, un blocco di celle selezionate e sotto la loro somma e media"><figcaption>Un file CSV come foglio di calcolo, nella sua scheda.</figcaption></figure>
+<ul>
+<li>I pulsanti freccia accanto alla lettera di una colonna ordinano in base a essa: crescente, decrescente e di nuovo come nel file. Il file mantiene il suo ordine finché non fai clic su <b>Applica ordinamento al file</b>.</li>
+<li><b>Filter</b> mostra solo le righe che contengono il testo digitato. Per filtrare <a href="#filters">una colonna</a>, usa l'imbuto accanto alla sua lettera.</li>
+<li>Il <b>Delimitatori</b> viene individuato da sé. Scegli virgola, punto e virgola, tabulazione o barra verticale quando l'ipotesi è sbagliata, e spunta <b>La prima riga è l'intestazione</b> se è così: l'intestazione resta allora in vista.</li>
+<li>Trascina il bordo della lettera di una colonna per ridimensionarla, o fai doppio clic per adattarla al testo.</li>
+<li>Trascina le barre di scorrimento a destra e in basso per raggiungere qualsiasi riga e colonna. Le lettere delle colonne, l'intestazione e i numeri di riga restano in vista.</li>
+<li><b>Ricerca &gt; Trova</b> cerca nel file e seleziona la cella con ciò che ha trovato.</li>
+<li>Per vedere testo e tabella affiancati, fai clic destro sulla scheda e scegli <b>Copia nell&apos;altra vista</b>: una delle due può mostrare la tabella e l'altra il testo.</li>
+</ul>
+
+<h3 id="cells">Selezionare e digitare</h3>
+<ul>
+<li>Trascina sulle celle, o tieni premuto <kbd>Shift</kbd> con un clic o un tasto freccia, per selezionare un blocco. Il numero di una riga e la lettera di una colonna la selezionano per intero.</li>
+<li>Digita per sostituire una cella. <kbd>F2</kbd> o un doppio clic ne modifica il testo, e lo fa anche il campo sopra la tabella. <kbd>Enter</kbd> va in basso, <kbd>Tab</kbd> a destra ed <kbd>Esc</kbd> lascia la cella com'era.</li>
+<li><kbd>Ctrl</kbd> con un tasto freccia salta alla fine delle celle compilate. <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd> e <kbd>Page Down</kbd> funzionano come negli altri fogli di calcolo, e <kbd>Ctrl+Space</kbd> e <kbd>Shift+Space</kbd> selezionano colonne e righe.</li>
+<li>La riga e la colonna contrassegnate con <b>+</b> sono vuote: scrivi lì per aggiungerne una.</li>
+</ul>
+
+<h3 id="blocks">Copiare, incollare e riempire</h3>
+<ul>
+<li>Taglia, copia e incolla blocchi di celle, anche da e verso Excel, LibreOffice e Fogli Google. La tabella cresce quando un blocco richiede più spazio.</li>
+<li>Incolla un valore in una selezione più grande per riempirla tutta. <kbd>Ctrl+D</kbd> ripete la prima riga selezionata in quelle sotto, e <kbd>Del</kbd> svuota le celle.</li>
+</ul>
+
+<h3 id="rows-and-columns">Righe e colonne</h3>
+<p>I pulsanti <b>Inserisci</b> e <b>Elimina</b>, e il menu del clic destro, aggiungono ed eliminano tante righe o colonne quante sono quelle selezionate. Le formule seguono le celle a cui fanno riferimento.</p>
+
+<h3 id="formulas">Somme e formule</h3>
+<p>La riga sotto la tabella mostra somma, media, minimo, massimo e conteggio delle celle selezionate. <b>Σ Sum</b> scrive questa somma sotto le celle selezionate, o sotto l'intera colonna quando è selezionata una sola cella.</p>
+<p>Una cella che inizia con <code>=</code> è una formula: <code>=B2*C2</code>, <code>=SUM(D2:D20)</code>, <code>=IF(C2&gt;10,"many","few")</code>. Il file conserva la formula, che anche Excel e LibreOffice calcolano quando lo aprono, e la tabella mostra il risultato. Mentre digiti una formula, fai clic o trascina sulle celle per inserirle. <code>$</code> mantiene fisso un riferimento quando la formula viene copiata, come in <code>$B$1</code>.</p>
+<ul>
+<li>Numeri: <code>SUM</code>, <code>AVERAGE</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>PRODUCT</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>COUNTBLANK</code>, <code>SUMIF</code>, <code>COUNTIF</code>, <code>AVERAGEIF</code>, <code>ROUND</code>, <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>TRUNC</code>, <code>INT</code>, <code>ABS</code>, <code>SQRT</code>, <code>POWER</code>, <code>MOD</code></li>
+<li>Condizioni: <code>IF</code>, <code>IFERROR</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code></li>
+<li>Testo: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code> e <code>&amp;</code> per unire testi</li>
+</ul>
+<p>In un file i cui numeri hanno la virgola decimale, come <code>2,5</code>, la usano anche le formule, con i punti e virgola tra gli argomenti: <code>=ROUND(A2*1,2;1)</code>.</p>
+<p>Per un programma che non legge le formule, seleziona le celle e scegli <b>Sostituisci formule con risultati</b> dal menu del clic destro.</p>
+
+<h2 id="filters">Filtrare per colonna</h2>
+<p>L'imbuto accanto alla lettera di una colonna apre il filtro di quella colonna. Scegli una condizione, come <b>Contiene</b>, <b>È maggiore di</b> o <b>È compreso tra</b>, o togli la spunta ai valori che non vuoi vedere. Una ricerca trova un valore in un elenco lungo, e il numero accanto a ciascuno dice quante righe lo hanno.</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="Il filtro della colonna Region, con il valore East deselezionato e le altre tre regioni selezionate"><figcaption>Le righe della regione East sono nascoste.</figcaption></figure>
+<p>Una riga compare quando supera i filtri di tutte le colonne. Un imbuto colorato è un filtro attivo, e <b>Rimuovi filtri</b> li rimuove tutti. I filtri nascondono le righe solo nella tabella: il file le conserva tutte.</p>
+
+<h2 id="pivot-tables">Tabelle pivot</h2>
+<p><b>Tabella pivot</b>, in cima alla tabella, raggruppa le righe in base ai valori di una colonna e ne somma un'altra. Scegli cosa forma le <b>Righe</b>, cosa forma le <b>Colonne</b> se le vuoi, e cosa calcolare sotto <b>Valori</b>: somma, conteggio, media, minimo, massimo o quanti valori diversi ci sono. Date come <code>2026-12-24</code> si possono raggruppare per mese, trimestre o anno.</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="Una tabella pivot con le unità vendute in ogni regione, una colonna per ogni prodotto, e i totali"><figcaption>Unità vendute, per regione e prodotto.</figcaption></figure>
+<p>Conta solo le righe che i filtri lasciano passare e segue ogni modifica della tabella. <b>Copia</b> la copia negli appunti, <b>Apri come CSV</b> la apre in una nuova scheda e <b>Crea grafico</b> la disegna.</p>
+
+<h2 id="charts">Grafici</h2>
+<p><b>Grafico</b> disegna le righe mostrate come grafico a colonne, a barre, a linee, ad area, a torta o a dispersione. Scegli la colonna che dà il nome ai gruppi e una o più colonne con i valori. Quando più righe hanno lo stesso nome, <b>Stesso nome</b> le somma, le conta o ne fa la media. Passa il puntatore su una parte del grafico per leggerne i numeri.</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="Un grafico con una colonna impilata per ogni regione, un colore per ogni prodotto e i numeri di una regione accanto al puntatore"><figcaption>Un grafico della tabella pivot.</figcaption></figure>
+<p><b>Copia immagine</b>, <b>Salva come PNG</b> e <b>Salva come SVG</b> forniscono il grafico su sfondo bianco, per un documento o una diapositiva. NotepadEX ricorda il grafico e la tabella pivot di ogni file.</p>
+
+<h2 id="excel">File Excel</h2>
+<p>Apri una cartella di lavoro <code>.xlsx</code> o <code>.xlsm</code> come qualsiasi altro file. La sua scheda mostra uno dei fogli come tabella, e <b>Foglio</b> porta agli altri. Modifica celle, righe e colonne come in un file CSV e salva con <kbd>Ctrl+S</kbd>. Nella cartella di lavoro vengono scritte solo le celle modificate: formattazione, grafici, macro e altri fogli restano.</p>
+<figure><img src="/docs-img/excel.webp" alt="Una cartella di lavoro con un budget: il foglio come tabella con date, importi e percentuali"><figcaption>Un foglio di una cartella di lavoro Excel.</figcaption></figure>
+<ul>
+<li><b>Apri come testo</b> mostra il foglio come CSV, con le formule come sono in Excel.</li>
+<li>Un risultato in grigio viene da Excel: NotepadEX non riesce a calcolare quella formula e mostra ciò che aveva Excel quando ha salvato il file. Excel ricalcola tutte le formule quando apre la cartella di lavoro.</li>
+<li><b>Salva come Excel</b> salva una copia di un file CSV come cartella di lavoro, e <b>Salva come CSV</b> salva ciò che mostra un foglio. <b>File &gt; Salva con nome</b> con l'estensione <code>.xlsx</code> o <code>.csv</code> fa lo stesso e prosegue con il nuovo file.</li>
+</ul>
+<p>Alcune cose da sapere prima di modificare una cartella di lavoro:</p>
+<ul>
+<li>Inserendo o eliminando righe e colonne si spostano le celle ma non la loro formattazione, e le formule di altri fogli non seguono.</li>
+<li>I grafici e le tabelle pivot che crei qui non vengono scritti nella cartella di lavoro.</li>
+<li>I vecchi file <code>.xls</code> e le cartelle di lavoro con password non si possono aprire.</li>
+<li>Nell'app web, salva prima di passare a un altro foglio.</li>
+</ul>
+<p>L'app desktop legge e modifica le cartelle di lavoro in un <a href="/docs/files/image-and-pdf-viewers/#protection">processo isolato</a>, così una cartella dannosa non può raggiungere gli altri tuoi file.</p>
+
+<h2>Tabelle Markdown</h2>
+<p>Con il cursore in una tabella Markdown, <b>Modifica &gt; Tabella Markdown</b> contiene i comandi per lavorarci:</p>
+<ul>
+<li><b>Formatta tabella</b> allinea le colonne.</li>
+<li>Inserisce ed elimina righe e colonne, e sposta una colonna a sinistra o a destra.</li>
+<li>Allinea una colonna a sinistra, al centro o a destra.</li>
+<li>Ordina le righe in base alla colonna del cursore, in ordine crescente o decrescente.</li>
+</ul>
+<p><kbd>Tab</kbd> e <kbd>Shift+Tab</kbd> passano da una cella all'altra. <b>Inserisci tabella</b> ne inizia una nuova, e <b>Converti selezione CSV/TSV in tabella</b> ne crea una dalle righe selezionate.</p>

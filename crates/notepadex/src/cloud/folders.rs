@@ -333,6 +333,7 @@ pub(super) fn ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
          are open or not. Closing a file changes nothing there."
     ));
     ui.add_space(4.0);
+    let paused = cloud.pause.on;
     let folders = &mut cloud.folders;
     egui::ScrollArea::vertical()
         .id_salt("synced-folders")
@@ -341,7 +342,7 @@ pub(super) fn ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
             for info in &folders.infos {
                 let confirm = folders.confirm.as_deref();
                 let asked = ui.push_id(&info.id, |ui| {
-                    icons::card(ui, |ui| folder_ui(ui, info, confirm))
+                    icons::card(ui, |ui| folder_ui(ui, info, confirm, paused))
                 });
                 intent = asked.inner.or(intent.take());
             }
@@ -380,7 +381,12 @@ pub(super) fn pose(cloud: &mut Cloud, roots: &[PathBuf]) {
     cloud.folders.infos = roots.iter().enumerate().map(info).collect();
 }
 
-fn folder_ui(ui: &mut egui::Ui, info: &FolderInfo, confirm: Option<&str>) -> Option<Intent> {
+fn folder_ui(
+    ui: &mut egui::Ui,
+    info: &FolderInfo,
+    confirm: Option<&str>,
+    paused: bool,
+) -> Option<Intent> {
     let mut intent = None;
     let id = || info.id.clone();
     let weak = ui.visuals().weak_text_color();
@@ -397,6 +403,10 @@ fn folder_ui(ui: &mut egui::Ui, info: &FolderInfo, confirm: Option<&str>) -> Opt
         }
     });
     match &info.here {
+        Some(_) if paused => {
+            let warn = ui.visuals().warn_fg_color;
+            icons::line(ui, Icon::Pause, warn, "Paused with the rest of the sync.");
+        }
         Some(here) => {
             let text = egui::RichText::new(state_text(&here.state, info));
             let red = ui.visuals().error_fg_color;
@@ -427,7 +437,7 @@ fn folder_ui(ui: &mut egui::Ui, info: &FolderInfo, confirm: Option<&str>) -> Opt
                 });
             }
             if !here.problems.is_empty() {
-                egui::CollapsingHeader::new(format!("Not synced: {}", here.problems.len()))
+                egui::CollapsingHeader::new(crate::said!("Not synced: {}", here.problems.len()))
                     .id_salt("problems")
                     .show(ui, |ui| {
                         for (path, why) in here.problems.iter().take(100) {
@@ -580,7 +590,7 @@ pub(super) fn show_versions(app: &mut App, ctx: &egui::Context) {
     }
     let mut open = true;
     let mut chosen = None;
-    let title = format!("Older Versions: {}", window.folder.name);
+    let title = crate::said!("Older Versions: {}", window.folder.name);
     crate::os_window::simple(ctx, "folder-versions", title, 700.0, &mut open, |ui| {
         let about = "The versions of the last 30 days, kept on this device each time a file \
                      was synced, replaced or deleted.";
@@ -715,7 +725,7 @@ fn version_ui(ui: &mut egui::Ui, v: &Version, there: bool) -> Option<Do> {
             ui.label(crate::file_prefs::when(v.at_ms as i64));
             ui.weak(match v.content {
                 Some(_) => format!("{}, {from}", size_text(v.size)),
-                None => format!("Deleted on {from}"),
+                None => crate::said!("Deleted on {from}"),
             });
         });
         if v.content.is_none() {
@@ -786,7 +796,7 @@ fn act(
             // What is there now may not have been synced yet.
             if file.is_file() {
                 if let Err(e) = crate::folder_ops::to_trash(&file) {
-                    app.notify(ctx, format!("Not restored: {e}"));
+                    app.notify(ctx, crate::said!("Not restored: {e}"));
                     return;
                 }
             }

@@ -1,0 +1,67 @@
+<!--
+title: UMLet 圖表
+seo: UMLet 圖表：繪製 UML 並開啟 .uxf 檔案
+description: 在 NotepadEX 中繪製類別圖、循序圖、狀態圖及其他圖表，以純文字描述元素，開啟和儲存 UMLet 的 .uxf 檔案，並匯出為 SVG、PDF 或 PNG。
+-->
+<p>NotepadEX 把 <a href="https://www.umlet.com">UMLet</a> 的 <code>.uxf</code> 檔案以圖表開啟，儲存後 UMLet 仍可開啟。<b>檔案 &gt; 新增 UMLet 圖表</b> 可建立新圖表。不需要 Java。</p>
+<p>讓 UMLet 快速的特色這裡也有：從元素面板取用元素，以純文字描述，不需對話方塊。</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="NotepadEX 中的類別圖，旁邊是元素面板和所選類別的文字" width="1400" height="860" loading="lazy"><figcaption>一張圖表、元素面板和所選元素的文字。</figcaption></figure>
+
+<h2>繪製圖表</h2>
+<table>
+<thead><tr><th>操作方式</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td>按兩下面板中的元素，或拖曳它</td><td>加到圖表中</td></tr>
+<tr><td>拖曳元素</td><td>在格線上移動；其上的關係線跟著移動，按住 <kbd>Shift</kbd> 則保持不動</td></tr>
+<tr><td>拖曳所選元素的邊或角</td><td>調整大小</td></tr>
+<tr><td>將關係線的一端拖到元素邊框</td><td>連接在該處</td></tr>
+<tr><td>拖曳關係線的線段</td><td>使其彎折；把彎折拉直即可移除</td></tr>
+<tr><td>拖曳關係線中央的方塊</td><td>移動整條線</td></tr>
+<tr><td>按兩下圖表中的元素，或按 <kbd>Ctrl+D</kbd></td><td>複製一份</td></tr>
+<tr><td><kbd>Ctrl</kbd> 加按一下，<kbd>Ctrl</kbd> 加在背景拖曳</td><td>加選，或以矩形框選</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>群組與取消群組</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>前往所選元素的文字</td></tr>
+<tr><td>方向鍵、<kbd>Delete</kbd></td><td>微移或刪除選取項目</td></tr>
+<tr><td>拖曳背景、<kbd>Ctrl</kbd> 加滾輪</td><td>移動檢視、縮放</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>在圖表中尋找文字</td></tr>
+</tbody>
+</table>
+<p>右鍵選單有色彩、對齊、圖層和剪貼簿。剪下、複製、貼上、復原和重做與編輯器相同。</p>
+
+<h2>用文字描述元素</h2>
+<p>右下角欄位保存所選元素的文字。每一行都顯示在元素中，有些行有特殊意義：</p>
+<table>
+<thead><tr><th>行</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>類別中的分隔線，位於名稱、屬性和操作之間</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>文字樣式</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>色彩，可用名稱或 <code>#RRGGBB</code></td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>關係線及其兩端：<code>&lt;-</code> 箭頭、<code>&lt;&lt;-</code> 繼承、<code>&lt;&lt;&lt;&lt;-</code> 聚合、<code>&lt;&lt;&lt;&lt;&lt;-</code> 組合、<code>&lt;.</code> 虛線</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>關係起點的多重性與角色；終點為 <code>m2</code> 和 <code>r2</code></td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>線寬、文字大小、對齊</td></tr>
+<tr><td><code>style=autoresize</code></td><td>元素大小等於其文字</td></tr>
+<tr><td><code>layer=2</code></td><td>較高圖層的元素在上層</td></tr>
+</tbody>
+</table>
+<p><b>+ 屬性</b> 列出所選元素的所有屬性，<kbd>Ctrl+Space</kbd> 可完成你正在輸入的屬性。未選取任何元素時，欄位保存圖表的備註；在那裡寫 <code>fontsize=</code> 會改變所有文字大小。</p>
+
+<h2>元素面板</h2>
+<p>面板上方的清單有 18 組：類別、使用案例、活動、循序、狀態、套件、部署、流程圖、繪圖等。選取圖表中的元素，在右鍵選單選 <b>加入我的元素選擇區</b> 即可留給其他圖表使用。桌面版中，NotepadEX 設定資料夾的 <code>umlet-palettes</code> 資料夾裡的 <code>.uxf</code> 檔案也會顯示為元素面板。</p>
+
+<h2>匯出與列印</h2>
+<p>圖表上方的 <b>匯出</b> 可儲存為 SVG、PDF、PNG、JPEG、GIF、BMP 或 EPS，<b>複製為圖片</b> 放到剪貼簿。<b>檔案 &gt; 列印</b> 列印圖表，縮放至頁面大小。在 Windows 上會以 PDF 開啟供列印。</p>
+<p>命令列可不開視窗轉換檔案，使用 UMLet 的參數：</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">轉換成其他格式</h2>
+<p>圖表上方的 <b>轉換</b> 在新頁籤中把它轉成 Excalidraw 繪圖、draw.io 圖表或畫布。那些格式中的同一按鈕可轉成 UMLet 圖表。參見<a href="/docs/files/excalidraw-and-drawio/#convert">哪些內容會保留</a>。</p>
+
+<h2>值得注意</h2>
+<ul>
+<li>圖表以你佈景主題的色彩顯示，即使元素有 <code>bg=yellow</code> 之類的色彩也一樣。檔案保留自己的色彩。圖表上方的 <b>白色</b> 以白底顯示，與匯出結果相同。</li>
+<li><b>以文字開啟</b> 顯示檔案的 XML。復原和儲存與其他檔案相同。</li>
+<li>文字可能比 UMLet 中略窄或略寬，因為 UMLet 用其他字型測量。</li>
+<li>帶自己 Java 程式碼的元素，只要程式碼僅使用 UMLet 的繪圖命令就能繪出。</li>
+</ul>
+<p>本編輯器以 UMLet 為靈感。程式碼是 NotepadEX 自有的；<b>? &gt; 關於 UMLet</b> 有致謝名單。</p>

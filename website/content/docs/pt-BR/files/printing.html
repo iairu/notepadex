@@ -2,12 +2,54 @@
 title: Imprimir e salvar como PDF
 nav: Impressão
 seo: Imprima um documento ou salve-o como PDF
-description: Imprima no NotepadEX com as cores da sintaxe, números de linha, margens, cabeçalho e rodapé, ou salve como PDF, no desktop e na web.
+description: Imprima código, prévia de Markdown, tabelas, imagens e PDFs com pré-visualização, ou salve como PDF, no Windows, macOS, Linux e na web.
 -->
-<p><b>Arquivo &gt; Imprimir...</b> (<kbd>Ctrl+P</kbd>) imprime o documento ativo com as cores da sintaxe, diagramado conforme as configurações de <b>Configurações &gt; Preferências &gt; Impressão</b>.</p>
+<p><b>Arquivo &gt; Imprimir...</b> (<kbd>Ctrl+P</kbd>) abre a janela Imprimir, com uma pré-visualização das páginas ao lado de tudo o que você pode escolher sobre elas. <b>Arquivo &gt; Imprimir em arquivo (PDF)...</b> salva as mesmas páginas como PDF.</p>
+
+<h2 id="print">Impressão</h2>
+<figure><img src="/docs-img/print-window.webp" alt="A janela Imprimir com uma caixa marcada para a prévia de Markdown, opções de páginas, papel e cores e uma pré-visualização da página impressa"><figcaption>A janela Imprimir com um documento Markdown.</figcaption></figure>
+<ul>
+<li><b>Páginas</b> todas, a seleção ou páginas como <code>1-3, 5</code>; só páginas ímpares ou pares; a última página primeiro.</li>
+<li><b>Papel</b> um tamanho ou um personalizado, retrato ou paisagem, até 16 páginas por folha, ou um <b>Livreto</b> para dobrar.</li>
+<li><b>Aparência</b> cores, números de linha, escala de cinza, cabeçalho e rodapé, números de página, escala, margens e uma marca d'água como “Draft”.</li>
+</ul>
+<p>A pré-visualização acompanha suas escolhas, e elas são guardadas para a próxima vez. <b>Arquivo &gt; Imprimir Agora</b> imprime na impressora padrão com as mesmas escolhas, sem perguntar.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Depois de <b>Imprimir...</b> na janela Imprimir, a caixa de diálogo Imprimir do Windows pergunta a impressora, as propriedades dela e o número de cópias.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS e Linux"><p>A janela Imprimir lista as impressoras do sistema, com as cópias e a impressão frente e verso.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicativo web"><p>As páginas abrem na caixa de diálogo de impressão do navegador, que lista as impressoras do dispositivo. Se nada abrir, permita pop-ups para o site e imprima de novo.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">Cores para o papel</h2>
+<p>Com um tema escuro, o texto é impresso nas cores do tema claro, e qualquer cor que ainda fique clara demais para papel branco é escurecida, para tudo ser legível. Escolha <b>Como na tela</b> ou <b>Invertido</b> em <b>Cores</b> para usar as cores do seu tema.</p>
+
+<h2 id="kinds">Prévia de Markdown, tabelas e outros arquivos</h2>
+<p>Para Markdown, <b>Imprimir a pré-visualização de Markdown</b> imprime títulos, listas, tabelas, imagens, destaques na cor deles, texto <code>==highlighted==</code>, matemática e diagramas Mermaid como a prévia os mostra. Desmarque para imprimir o código-fonte. Pode começar com um sumário, iniciar uma página a cada título principal e mostrar os endereços dos links.</p>
+<table>
+<thead><tr><th>Arquivo</th><th>O que é impresso</th></tr></thead>
+<tbody>
+<tr><td>CSV e Excel</td><td>Uma tabela ou o texto do arquivo</td></tr>
+<tr><td>Notebooks</td><td>Texto, código e resultados, ou só o código</td></tr>
+<tr><td>Páginas web</td><td>O código-fonte ou a página como texto formatado</td></tr>
+<tr><td>Word e EPUB</td><td>O documento como texto formatado</td></tr>
+<tr><td>Imagens, arquivos draw.io, Excalidraw, UMLet e canvas</td><td>A imagem ou o desenho</td></tr>
+<tr><td>PDF</td><td>As páginas dele: reduzidas, preenchendo o papel ou no tamanho real, com ou sem comentários e campos de formulário</td></tr>
+<tr><td>Arquivos que não são texto</td><td>Os bytes, como na visão hexadecimal</td></tr>
+</tbody>
+</table>
+<p>Arquivos grandes demais para o editor normal não podem ser impressos.</p>
+
+<h2 id="pdf-file">Imprimir em um arquivo PDF</h2>
+<p><b>Arquivo &gt; Imprimir em arquivo (PDF)...</b> funciona para todos os arquivos da tabela acima. Além das escolhas de papel, tem:</p>
+<ul>
+<li>Marcadores a partir dos títulos e links clicáveis, para texto formatado.</li>
+<li>A versão: PDF 1.4, 1.7 ou 2.0, ou PDF/A-2b e PDF/A-3b para arquivamento.</li>
+<li>O autor, a compressão e abrir o PDF quando ele for salvo.</li>
+</ul>
+<p>Imagens, desenhos e PDFs mantêm o tamanho das próprias páginas, a menos que você escolha um papel.</p>
 
 <h2>Configurações de impressão</h2>
-<p><b>Configurações &gt; Preferências &gt; Impressão</b> tem as mesmas opções do Notepad++:</p>
+<p><b>Configurações &gt; Preferências &gt; Imprimir</b> tem as mesmas opções do Notepad++. Números de linha, cores e margens também podem ser mudados na janela Imprimir:</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="A página Impressão das Preferências com números de linha, opções de cor, margens e as partes do cabeçalho e do rodapé"><figcaption>Preferências &gt; Impressão.</figcaption></figure>
 <ul>
 <li><b>Imprimir número da linha</b>: os números de linha à esquerda de cada linha.</li>

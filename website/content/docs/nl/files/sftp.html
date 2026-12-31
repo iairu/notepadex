@@ -1,0 +1,50 @@
+<!--
+title: Bestanden op een server (SFTP/SSH)
+nav: SFTP / SSH
+seo: Serverbestanden bewerken via SFTP en SSH
+description: Blader via SSH op een server, open bestanden en sla ze ter plaatse weer op, met je ssh-sleutels, agent en ~/.ssh/config.
+-->
+<p>NotepadEX opent en slaat bestanden op op elke server die je via SSH bereikt, zoals NppFTP voor Notepad++. Het werkt op Windows, macOS en Linux.</p>
+<figure><img src="/docs-img/sftp-open.webp" alt="Het venster Open from Server (SFTP) met velden voor de server en het wachtwoord"><figcaption>Open from Server (SFTP).</figcaption></figure>
+
+<h2>Een bestand openen</h2>
+<ol>
+<li>Kies <b>Bestand &gt; Openen vanaf server (SFTP)...</b> (of <b>File: Open from Server</b> in het opdrachtenpalet).</li>
+<li>Typ de server: <code>user@host</code>, <code>user@host:port</code> of de naam van een <code>Host</code> in je <code>~/.ssh/config</code>. Klik op <b>Verbinden</b>.</li>
+<li>Blader door de mappen (dubbelklik om er een te openen, ⬆ om omhoog te gaan, of typ een pad) en dubbelklik op een bestand om het te openen.</li>
+</ol>
+<p>De opdrachtregel accepteert ook URL's: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> is een bestand in je thuismap.</p>
+<p>De titelbalk van het tabblad toont het <code>sftp://</code>-adres van het bestand. De gebruikte servers, en de laatste map van elke, staan onder <b>Recent</b>.</p>
+
+<h2>Op te slaan</h2>
+<ul>
+<li><b>Opslaan</b> (Ctrl+S) schrijft het bestand terug naar de server. Het bestand houdt zijn eigenaar en rechten.</li>
+<li>Heeft iemand het bestand op de server gewijzigd sinds je het opende, dan vraagt NotepadEX bevestiging voordat het diens versie overschrijft.</li>
+<li>Is de server niet bereikbaar, dan krijg je een melding en blijft het document gewijzigd: sla opnieuw op om het nog eens te proberen.</li>
+<li><b>Bestand &gt; Opslaan op server (SFTP)...</b> slaat het huidige document (ook een nieuw) op in een map van een server.</li>
+</ul>
+
+<h2>Aanmelden</h2>
+<p>NotepadEX gebruikt het programma <code>ssh</code> van je systeem (OpenSSH, dat met Windows 10 en nieuwer, macOS en Linux wordt geleverd), dus je sleutels, de SSH-agent, <code>~/.ssh/config</code> (hostaliassen, gebruikers, poorten, jumphosts) en <code>known_hosts</code> werken allemaal zoals in een terminal.</p>
+<ul>
+<li><b>Sleutels en de agent</b> worden eerst geprobeerd. Heb je een wachtwoord nodig, of de wachtwoordzin van een sleutel die niet in de agent zit, typ die dan in het vak <b>Wachtwoord</b> en maak opnieuw verbinding. Het wordt in het geheugen bewaard tot NotepadEX afsluit, nooit op schijf. Wachtwoorden vereisen OpenSSH 8.4 of nieuwer (Windows 11, actuele macOS en Linux); gebruik bij een oudere een sleutel.</li>
+<li id="host-key"><b>NotepadEX vraagt bevestiging voordat het een nieuwe server vertrouwt.</b> Bij de eerste verbinding toont het de vingerafdruk van de hostsleutel van de server. Vergelijk die met die van je provider of beheerder en klik dan op <b>Vertrouwen en verbinden</b>, dat de sleutel aan <code>known_hosts</code> toevoegt, of op <b>Niet verbinden</b>. Je wachtwoord wordt niet verstuurd voordat je antwoordt. Externe mappen, git, devcontainers en via SSH bereikte databases vragen op dezelfde manier, en een terminal vraagt in de terminal.</li>
+<li>Verandert de sleutel van een server later, dan weigert NotepadEX verbinding te maken, net als <code>ssh</code>.</li>
+<li>De vraag vereist OpenSSH 8.4 of nieuwer. Maak bij een oudere één keer verbinding met <code>ssh</code> in een terminal om de sleutel te accepteren.</li>
+<li>Wordt er op Windows geen <code>ssh</code> gevonden, installeer het dan in Settings &gt; System &gt; Optional features &gt; OpenSSH Client.</li>
+</ul>
+
+<h2>Hoe het werkt</h2>
+<p>Een geopend bestand is een kopie op je computer, in de cachemap van NotepadEX (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> op Windows, <code>~/Library/Caches/NotepadEX/sftp</code> op macOS, <code>~/.cache/notepadex/sftp</code> op Linux). Alles wat op bestanden werkt, werkt erop: sessies, recente bestanden, syntaxismarkering. Opslaan schrijft de kopie en stuurt die daarna naar de server. Is de cache geleegd, dan wordt een bestand van je laatste sessie opnieuw van de server gehaald. Bestanden van elke grootte kunnen worden geopend: terwijl een groot bestand binnenkomt, wordt de voortgang getoond met een knop Cancel, en het wordt pas weer opgehaald als het op de server verandert.</p>
+
+<h2 id="shared-connection">Werken in een map op een server</h2>
+<p>Git en de bestandsopdrachten van een met <b>Bestand &gt; Externe map openen (SSH)</b> geopende map delen één verbinding, dus ze melden zich niet elke keer bij de server aan. Hoe verder de server weg is, hoe meer tijd dit scheelt.</p>
+<ul>
+<li><b>Wijzigingen op de server verschijnen vanzelf.</b> Als een ander programma daar bestanden maakt, wijzigt of verwijdert, volgen de Verkenner en het Git Panel na enkele seconden. In heel grote mappen duurt het langer. Wijzigingen in <code>node_modules</code>, op andere in de map gekoppelde schijven en in devcontainers verschijnen trager.</li>
+<li><b>Een verbroken verbinding wordt opnieuw gemaakt</b>, bijvoorbeeld nadat je laptop sliep. Brak ze terwijl er iets op de server werd gewijzigd, zoals bij een commit, dan meldt NotepadEX dat en herhaalt het niet: kijk of het is gedaan.</li>
+<li><b>Er wordt niets op de server geïnstalleerd.</b> NotepadEX stuurt een klein shellscript over de verbinding. Het script bewaart zijn bestanden in een eigen map in <code>/tmp</code>, die het verwijdert als de verbinding eindigt. Op een server waar het script niet kan draaien, meldt elke opdracht zich zelf aan.</li>
+</ul>
+<p>Terminals, taalservers en de overdracht van bestanden hebben eigen verbindingen.</p>
+
+<h2>In de web-app</h2>
+<p>Een browser kan geen SSH-verbindingen openen, dus de web-app toont deze opdrachten maar kan geen servers bereiken: gebruik de desktop-app voor bestanden op een server.</p>

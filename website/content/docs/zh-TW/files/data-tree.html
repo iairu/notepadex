@@ -1,0 +1,56 @@
+<!--
+title: 適用於 JSON、YAML、TOML 和 XML 的資料樹
+nav: 資料樹
+seo: 以樹狀方式編輯 JSON、YAML、TOML 和 XML
+description: 在文字旁以樹狀方式編輯 JSON、YAML、TOML 和 XML：支援 JSONPath 與 XPath 查詢、格式化、壓縮、排序、格式轉換，以及 JSON Schema 驗證檢查。
+-->
+<p>資料樹在文字旁以樹狀結構顯示 JSON、YAML、TOML 或 XML 文件。兩者保持同步：按一下樹中的值，游標會移到該處；移動游標，樹會跟著移動；變更其中一個，另一個也隨之變更。</p>
+<figure><img src="/docs-img/data-tree.webp" alt="一個 JSON 檔案，右側是它的資料樹，下方是 JSONPath 查詢結果"><figcaption>JSON 檔案、它的樹和查詢結果。</figcaption></figure>
+
+<h2>開啟樹狀檢視</h2>
+<ol class="steps" data-howto="在 NotepadEX 中開啟資料樹">
+<li>開啟 JSON、YAML、TOML 或 XML 檔案。</li>
+<li>選擇 <b>檢視 &gt; 資料樹</b>。</li>
+<li>若檔案是其他副檔名，請在面板左上角選擇它的格式。</li>
+</ol>
+
+<h2>在樹中編輯</h2>
+<table>
+<thead><tr><th>用途</th><th>操作方式</th></tr></thead>
+<tbody>
+<tr><td>變更值</td><td>按兩下，或按 <kbd>Enter</kbd></td></tr>
+<tr><td>重新命名索引鍵</td><td>按兩下，或按 <kbd>F2</kbd></td></tr>
+<tr><td>刪除</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>上移或下移</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> 或 <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>復原</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>新增、複製一份、變更型別、排序、複製路徑</td><td>按右鍵</td></tr>
+</tbody>
+</table>
+<p>一次編輯只變更它在文字中的那一處。註解、間距和其他一切的順序保持原樣。當無法安全地完成編輯時（例如含不尋常錨點的 YAML 檔案），面板會說明並保持文字不動。</p>
+
+<h2>用查詢尋找值</h2>
+<p>在樹上方的欄位輸入查詢：JSON、YAML 和 TOML 用 JSONPath，XML 用 XPath 1.0。結果列在下方並在樹中標示。<kbd>Enter</kbd> 前往第一個，<b>複製</b> 複製這些值。</p>
+<table>
+<thead><tr><th>查詢</th><th>找到的內容</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>第一本書的書名</td></tr>
+<tr><td><code>$..price</code></td><td>任何深度的所有價格</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>價格低於 10 的書名</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>在 XML 中，具有該 id 之書籍的書名</td></tr>
+<tr><td><code>count(//book)</code></td><td>在 XML 中，有多少本書</td></tr>
+</tbody>
+</table>
+
+<h2>格式化、壓縮、排序與轉換</h2>
+<p>這些是面板上的按鈕，也是 <b>編輯 &gt; 結構化資料</b> 中的命令，不開面板也能用。在任何文件中選取 JSON 或 XML（例如記錄檔中的一行）時，選單中的命令會作用於選取範圍。</p>
+<ul>
+<li><b>格式</b> 以其語言的縮排排版文件。註解保留。</li>
+<li><b>壓縮</b> 盡可能縮小並移除註解。</li>
+<li><b>排序</b> 將所有索引鍵排序。若要依值或某個欄位排序清單，請在清單上按右鍵。</li>
+<li><b>轉換</b> 在新頁籤中以 JSON、YAML、TOML 或 XML 開啟文件。訊息會說明另一種格式無法容納什麼，例如 TOML 中的 null。</li>
+</ul>
+
+<h2>依結構描述檢查</h2>
+<p><b>結構描述</b> 依 JSON Schema 檢查 JSON、YAML 和 TOML：文件指定的結構描述、某個檔案或開啟中的文件。問題列在樹下方，編輯時會再次檢查。</p>
+<p>為文件執行中的<a href="/docs/code/language-servers/">語言伺服器</a>本來就會檢查文件指定的結構描述，並在文字中標示問題。XML 請使用支援 XSD 和 DTD 的 XML 語言伺服器。</p>
+<div class="callout"><p>在網頁版中，結構描述必須在另一個頁籤中開啟，或位於允許存取的網站網址上。</p></div>

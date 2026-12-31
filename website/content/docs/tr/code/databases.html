@@ -1,0 +1,111 @@
+<!--
+title: Veritabanları
+nav: Veritabanları
+seo: NotepadEX'te SQL veritabanlarında sorgulama
+description: NotepadEX'te SQLite, PostgreSQL, MySQL ve SQL Server veritabanlarına göz atın, tasarlayın: satır ve tablo değiştirin, şema görün, SQL çalıştırın.
+-->
+<p><b>Görünüm &gt; Veritabanı</b> komutu, SQLite dosyaları ile PostgreSQL, MySQL, MariaDB ve Microsoft SQL Server için bir panel açar. Panel tablolarını listeler, satırlarını gösterir ve bir belgeye yazdığınız SQL'i çalıştırır. Ayrıca <a href="#design">SQL olmadan tablo oluşturup değiştirebilir</a> ve <a href="#diagram">tabloların nasıl bağlandığını</a> görebilirsiniz. Bu özellik masaüstü programındadır; tarayıcı veritabanlarına bağlanamaz.</p>
+<figure><img src="/docs-img/database-grid.webp" alt="Database paneli: solda bir SQLite dosyasının tabloları, ızgarada customers tablosunun satırları; bir hücre değiştirilmiş ve bir satır silinmek üzere işaretlenmiş"><figcaption>Henüz commit edilmemiş iki değişiklik içeren bir SQLite tablosu.</figcaption></figure>
+
+<h2>Veritabanı açma</h2>
+<ul>
+<li><b>SQLite dosyası:</b> onu başka herhangi bir dosya gibi açın ya da panelde <b>Yeni &gt; SQLite Dosyası Aç</b> seçin. <b>Yeni SQLite Dosyası</b> boş bir veritabanı dosyası oluşturur.</li>
+<li><b>Sunucu:</b> <b>Yeni &gt; Yeni Bağlantı</b> seçin, PostgreSQL, MySQL ya da SQL Server'ı seçin ve ana makine, kullanıcı, parola ve veritabanı adını doldurun.</li>
+</ul>
+<p><b>Encryption</b> otomatiktir: başka bir bilgisayara bağlantılar şifrelenir ve sunucunun sertifikası denetlenir, bu bilgisayara bağlantılar şifrelenmez. Özel bir sertifika yetkilisinden sertifikası olan sunucu için yetkilinin PEM dosyasını <b>CA sertifikası</b> altında seçin. <b>Salt okunur</b> açıkken bir şeyi değiştiren deyimler başarısız olur.</p>
+
+<h2 id="sql-server">SQL Server'a bağlanma</h2>
+<ul>
+<li>Sunucunun adını <b>Paylaşan</b> alanına yazın. Adlandırılmış bir örnek için <code>server\instance</code> yazın; NotepadEX bağlantı noktasını sunucunun SQL Server Browser hizmetinden ister.</li>
+<li>Bir SQL Server oturum açma hesabının kullanıcı adını ve parolasını girin. Windows'ta Windows hesabınızla oturum açmak için <b>Kullanıcı</b> alanını boş bırakın.</li>
+<li>Bir belgede tek başına bir satırdaki <code>GO</code>, Microsoft'un araçlarında olduğu gibi bir toplu işi bitirir.</li>
+</ul>
+
+<h2 id="ssh">SSH üzerinden bağlanma</h2>
+<p>Yalnızca başka bir sunucunun erişebildiği bir veritabanı için o sunucuyu bağlantı penceresindeki <b>SSH üzerinden</b> alanına yazın: <code>user@server</code>, <code>user@server:port</code> ya da <code>~/.ssh/config</code> dosyanızdaki bir ad. Bu durumda <b>Paylaşan</b>, SSH sunucusunun gördüğü veritabanı adresidir; veritabanı o sunucuda çalışıyorsa boş bırakın.</p>
+<ul>
+<li>NotepadEX sisteminizin <code>ssh</code> programını kullanır; bu yüzden anahtarlarınız, SSH aracınız ve bilinen ana makineleriniz terminaldeki gibi çalışır.</li>
+<li>Sunucu oturum açmayı reddederse NotepadEX parola ya da anahtarınızın parola ifadesini sorar. Bu, NotepadEX'i kapatana kadar bellekte tutulur.</li>
+<li>Başka bir ana makinedeki MySQL sunucusunun sertifikası SSH üzerinden denetlenemez. <b>Encryption</b> ayarını <b>Açık, her sertifikayı kabul et</b> ya da <b>Kapalı</b> yapın; SSH sunucusuna giden yol her durumda şifrelidir.</li>
+</ul>
+
+<h2>Parolalar</h2>
+<p>Parola her çalıştırmada bir kez sorulur ve bellekte tutulur. Windows Kimlik Bilgisi Yöneticisi, macOS Anahtar Zinciri ya da Linux anahtarlığında saklamak için <b>Sistemin kimlik bilgisi deposuna kaydet</b> kutusunu işaretleyin. NotepadEX parolayı hiçbir zaman bir dosyaya yazmaz; kimlik bilgisi deposu olmayan yerde parola kaydedilemez.</p>
+
+<h2>Tablolara göz atma</h2>
+<ul>
+<li>Bir tablonun sütunlarını, dizinlerini ve yabancı anahtarlarını görmek için okuna tıklayın.</li>
+<li>Satırlarını 200'er 200'er görmek için bir tabloya çift tıklayın. Sıralamak için bir sütunun adına tıklayın; süzmek için <b>WHERE</b> sözcüğünün ardından bir koşul yazın.</li>
+<li>Bir değeri ya da satırını kopyalamak veya <b>Değeri Göster</b> ile tamamını görmek için değere sağ tıklayın.</li>
+<li><b>Tanımı Göster</b> için bir tabloya sağ tıklayın; tablonun <code>CREATE</code> deyimi bir belge olarak açılır.</li>
+</ul>
+
+<h2>Satırları değiştirme</h2>
+<ol>
+<li>Bir tablo hücresine çift tıklayıp yazın. <kbd>Enter</kbd> yeni değeri alır, <kbd>Tab</kbd> sonraki hücreye geçer, <kbd>Esc</kbd> ise hücreyi olduğu gibi bırakır. Uzun ya da birkaç satırlı bir değer ayrı bir pencerede açılır.</li>
+<li><b>NULL Yap</b>, <b>Boş Metin Yap</b>, <b>Değişikliği Geri Al</b> ve <b>Satırı Sil</b> için bir hücreye sağ tıklayın. <b>Satır Ekle</b> yeni bir satır oluşturur; dokunmadığınız hücreler sütunun varsayılan değerini alır.</li>
+<li>SQL'i görmek için <b>Değişiklikleri İşle</b> seçin, sonra çalıştırmak için <b>İşle</b> düğmesine basın.</li>
+</ol>
+<figure><img src="/docs-img/database-review.webp" alt="DELETE ve UPDATE deyimleriyle, Commit, Copy, Open as Document ve Cancel düğmelerini gösteren Commit Changes penceresi"><figcaption>SQL'i çalışmadan önce görürsünüz.</figcaption></figure>
+<p>Siz commit etmeden hiçbir şey yazılmaz. Değişikliklerin ya tümü yapılır ya da hiçbiri: bir deyim başarısız olur ya da satırı artık yoksa diğerleri geri alınır ve değişiklikleriniz ızgarada kalır. Açık bir işlem varken değişiklikler onun parçası olur. Commit etmediğiniz değişiklikler NotepadEX'i kapattığınızda kaybolur.</p>
+<p>Satırlar birincil anahtarlarıyla bulunur; bu yüzden birincil anahtarı olmayan bir tabloya yalnızca satır ekleyebilirsiniz. Görünümler, üretilen sütunlar ve salt okunur bağlantılar değiştirilemez.</p>
+
+<h2 id="design">SQL olmadan tablo oluşturma ve değiştirme</h2>
+<ol>
+<li>Panelde <b>Design &gt; Yeni Tablo</b> seçin ya da <b>Tabloyu Tasarla</b> için bir tabloya sağ tıklayın.</li>
+<li>Sütunları doldurun: ad, tür, birincil anahtarın parçası olup olmadığı, zorunlu olup olmadığı, kendiliğinden artıp artmadığı ve varsayılan değeri. Altlarına yabancı anahtar ve dizin ekleyin.</li>
+<li>Deyimleri görmek için <b>SQL'i Gözden Geçir</b> seçin, sonra çalıştırın.</li>
+</ol>
+<figure><img src="/docs-img/database-design.webp" alt="orders tablosunun Design Table penceresi: sütunlar, customers tablosuna bir yabancı anahtar ve sütun, yabancı anahtar, dizin ekleme düğmeleri"><figcaption>Bir tablonun sütunları, yabancı anahtarları ve dizinleri.</figcaption></figure>
+<p>Deyimleri çalıştırmadan hiçbir şey değişmez. Biri başarısız olursa tümü geri alınır ve pencere hatayla birlikte açık kalır. MySQL bu tür değişiklikleri geri alamaz: bu durumda ileti kaç deyimin zaten uygulandığını söyler.</p>
+<p>SQLite yalnızca birkaç şeyi yerinde değiştirebilir. Diğerleri için NotepadEX tabloyu yeniden oluşturur ve satırlarını kopyalar. Tabloda pencerenin göstermediği ve kaybolacak bir şey, örneğin bir <code>CHECK</code> kuralı varsa bunu yapmayı reddeder.</p>
+<p>Sağ tık menüsündeki <b>Tabloyu Sil</b>, size SQL'i gösterdikten sonra bir tabloyu satırlarıyla birlikte siler. Salt okunur bağlantılarda tablolar değiştirilemez.</p>
+
+<h2 id="diagram">Tabloların bağlantılarını görme</h2>
+<p><b>Design &gt; Diyagramı Göster</b> komutu tabloları sütunlarıyla ve her yabancı anahtar için bir çizgiyle çizer. Dolu nokta birincil anahtarı gösterir. Üç uçlu çizgi sonu birçok satırın olabileceği taraf, düz çubuk ise tek satırlı taraftır.</p>
+<figure><img src="/docs-img/database-diagram.webp" alt="Bir mağazanın yedi tablosunun şeması; çizgiler müşterilerden siparişlere ve adreslere, siparişlerden sipariş kalemlerine ve tedarikçilerden ürünlere gidiyor"><figcaption>Bir mağazanın tabloları.</figcaption></figure>
+<ul>
+<li>Taşımak için bir tabloyu sürükleyin. Yeri hatırlanır; <b>Düzenle</b> hepsini yeniden yerleştirir.</li>
+<li>Gezinmek için arka planı sürükleyin ya da kaydırın; yakınlaştırmak için kaydırırken <kbd>Ctrl</kbd> tuşunu basılı tutun. <b>Tümünü Göster</b> her şeyi pencereye sığdırır.</li>
+<li>Bir tablonun bağlantılarını vurgulamak için üzerine, sütunlarını ve silmede ne olacağını görmek için bir çizginin üzerine gelin.</li>
+<li>İki sütunu bağlamak için bir sütunun noktasından başka bir tablonun sütununa sürükleyin. Tablonun penceresi yeni yabancı anahtarla açılır.</li>
+<li>Değiştirmek için bir tabloya çift tıklayın; satırlarını görmek ya da silmek için sağ tıklayın.</li>
+<li><b>SVG'ye Aktar</b> şemayı belgeler ve web siteleri için resim olarak kaydeder.</li>
+</ul>
+
+<h2>Bir belgeden SQL çalıştırma</h2>
+<p>Bağlantıyı panelin üstünden seçin. Bir SQL belgesinde <kbd>Ctrl+Shift+Enter</kbd> seçimi ya da imlecin bulunduğu deyimi çalıştırır. <b>Çalıştır &gt; SQL &gt; Tüm Deyimleri Çalıştır</b> tüm belgeyi çalıştırır ve ilk hatada durur.</p>
+<p>Satır döndüren her deyimin kendi sekmesi vardır. <b>İletiler</b> her deyimi süresi ve değiştirdiği satırlarla listeler; bir hataya tıklayınca ilgili yere gidersiniz. <b>Durdur</b> çok uzun süren bir deyimi sonlandırır. Açık bir işlem varken panel <b>İşle</b> ve <b>Geri Döndür</b> gösterir.</p>
+
+<h2 id="dangerous">NotepadEX çok şey silebilecek SQL'den önce sorar</h2>
+<p>NotepadEX bir belgenin SQL'ini çalıştırmadan önce kolayca pişman olunacak deyimleri gösterir ve <b>Çalıştır</b> düğmenize basmanızı bekler:</p>
+<ul>
+<li><code>DROP</code> ve bir sütunu ya da bölümü silen <code>ALTER TABLE</code>.</li>
+<li><code>TRUNCATE</code>.</li>
+<li><code>WHERE</code> olmadan <code>DELETE</code> ve <code>UPDATE</code>.</li>
+</ul>
+<p>Bir betik için, ilk deyimi çalışmadan önce bir kez sorulur. <b>İptal</b> seçerseniz hiçbir bölümü çalışmaz.</p>
+<p>Hataların pahalıya mal olacağı yerlerde bağlantı penceresinde <b>Üretim</b> kutusunu işaretleyin. NotepadEX bu bağlantıyı panelde işaretler ve <code>INSERT</code> ya da <code>CREATE</code> gibi bir şeyi değiştiren her deyimden önce sorar.</p>
+<p>NotepadEX deyimin sözcüklerine bakar. Çağırdığınız bir saklı yordamın ya da fonksiyonun ne yaptığını veya bir betiğin çalışırken oluşturduğu SQL'i görmez. Değişiklikleri kesin olarak engellemek için bunun yerine <b>Salt okunur</b> kutusunu işaretleyin.</p>
+
+<h2 id="names">Yazarken tablo ve sütun adları</h2>
+<p>Bir SQL belgesinde otomatik tamamlama listesi, bağlı olduğunuz veritabanının adlarını anahtar sözcüklerin üstünde sunar:</p>
+<ul>
+<li><code>FROM</code>, <code>JOIN</code>, <code>UPDATE</code> ya da <code>INTO</code> sonrasında: tablolar ve görünümler.</li>
+<li>Deyimin diğer bölümlerinde: deyimin kullandığı tabloların sütunları. İki tabloda birden bulunan sütun tablosuyla birlikte yazılır.</li>
+<li><code>o.</code> sonrasında: deyimde <code>o</code> adı verilen tablonun sütunları. Alt sorgular ve <code>WITH</code> sorguları da çalışır.</li>
+</ul>
+<p>Tırnak gerektiren adlar tırnaklanır. Liste siz yazarken ya da <kbd>Ctrl+Space</kbd> ile açılır. Panelin üstünde seçilen bağlantıyı izler ve yalnızca bağlantı açıkken çalışır. Başka biri tabloları değiştirdikten sonra bağlantının sağ tık menüsündeki <b>Yenile</b> komutunu kullanın.</p>
+
+<h2 id="plans">Bir sorgunun neden yavaş olduğunu görme</h2>
+<p>Paneldeki <b>Explain &gt; Planı Göster</b> ya da <b>Çalıştır &gt; SQL &gt; Deyimi Açıkla</b>, imlecin bulunduğu deyimi çalıştırmadan veritabanının izleyeceği adımları gösterir. Bir tablonun tamamını okuyan adımlar işaretlenir: orada bir dizin yardımcı olabilir.</p>
+<p><b>Explain &gt; Çalıştır ve Ölç</b> sorguyu çalıştırır ve her adımın süresiyle satır sayısını gösterir. Veritabanının çok farklı bir sayı beklediği yerlerde satırlar vurgulanır. Bir şeyi değiştiren deyim reddedilir ve SQLite adımlarını ölçemez. MySQL 8.0.18 sürümünden itibaren ölçebilir.</p>
+<p>Her plan kendi sekmesinde kalır; böylece sonrakiyle karşılaştırabilirsiniz. <b>Belge Olarak Aç</b> planı veritabanının yazdığı biçimde verir.</p>
+
+<h2>Sonuçları dışa aktarma</h2>
+<p><b>Dışa Aktar</b> satırları CSV, TSV, JSON, Markdown tablosu ya da SQL <code>INSERT</code> deyimleri olarak bir dosyaya, panoya veya yeni bir belgeye yazar. Bir tablo için <b>Tüm Satırları Dosyaya</b> yalnızca gösterilen sayfayı değil, süzgeçle eşleşen tüm satırları dışa aktarır.</p>
+
+<h2 id="protection">Zararlı veritabanı dosyalarına karşı koruma</h2>
+<p>Tanımadığınız birinden gelen bir veritabanı dosyası, kendisini açan programa saldıracak biçimde hazırlanmış olabilir. Bu yüzden masaüstü uygulaması SQLite dosyalarını, <a href="/docs/files/image-and-pdf-viewers/#protection">resimlerde ve PDF'lerde</a> olduğu gibi ayrı ve kısıtlanmış bir işlemde okur. Bu işlemde yalnızca açtığınız veritabanının dosyaları bulunur; internete ya da başka programlara erişimi yoktur. Zararlı bir dosya onu çökertirse NotepadEX ve belgeleriniz çalışmaya devam eder.</p>
+<p>SQL'de kullandığınız başka bir veritabanı, ifade dosyasının adını verdiğinde açılır; örneğin <code>ATTACH 'other.db' AS other</code>. Parçalardan birleştirilen bir ad reddedilir.</p>
+<p>Sisteminiz NotepadEX'in kısıtlanmış işlemi başlatmasına izin vermezse panel bunu bildirir ve <b>Koruma Olmadan Aç</b> seçeneğini sunar. Bundan sonra veritabanı dosyaları NotepadEX'i kapatana kadar bu işlem olmadan okunur. Bunu yalnızca güvendiğiniz dosyalar için kullanın.</p>

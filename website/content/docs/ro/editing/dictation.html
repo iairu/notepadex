@@ -1,0 +1,55 @@
+<!--
+title: Dictare și transcriere audio
+seo: Dictare vocală și transcriere audio offline
+description: Dictează text la cursor și transformă înregistrări în documente sau subtitrări în NotepadEX, cu un model de vorbire Whisper pe calculatorul tău.
+-->
+<p>NotepadEX scrie la cursor ce spui și transformă fișierele audio în documente sau subtitrări. Un model de vorbire Whisper face treaba <b>pe calculatorul tău</b>: nu se trimite nicăieri sunet sau text, iar după descărcarea modelului funcționează fără internet. Dictarea face parte din aplicația de desktop. Aplicația web nu o are.</p>
+<figure><img src="/docs-img/dictation.webp" alt="Dictare într-un document în NotepadEX, cu bara de dictare în partea de jos a ferestrei"><figcaption>Bara de jos arată că microfonul e pornit.</figcaption></figure>
+
+<h2 id="set-up">Configurează dictarea</h2>
+<ol class="steps" data-howto="Configurează dictarea în NotepadEX">
+<li>Alege <b>Editare &gt; Dictare &gt; Setări de dictare</b>.</li>
+<li>Clic pe <b>Descarcă</b> lângă un model de vorbire. <b>Base</b> este un început bun.</li>
+<li>Alege <b>Limbaj</b> pe care o vorbești. NotepadEX o poate afla singur, dar alegerea ei e mai rapidă și mai precisă.</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="Fereastra Dictation Settings a NotepadEX cu patru modele de vorbire"><figcaption>Nu se descarcă nimic până nu dai clic pe Download.</figcaption></figure>
+<table>
+<thead><tr><th>Model</th><th>Descărcare</th><th>Bun pentru</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>Calculatoare lente, mai ales în engleză.</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>Engleza și alte limbi larg vorbite.</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>Majoritatea limbilor. Cam de trei ori mai lent decât Base.</td></tr>
+<tr><td>Large v3 Turbo</td><td>1,1 GB</td><td>Cea mai bună precizie în orice limbă, pentru fișiere audio. Lent și are nevoie de 2 GB de memorie.</td></tr>
+</tbody>
+</table>
+<p>Modelele cunosc circa 100 de limbi. Pentru limbi mai mici, precum slovaca sau ceha, folosește Small sau Large v3 Turbo.</p>
+
+<h2 id="dictate">Dictează</h2>
+<p>Pune cursorul unde trebuie să ajungă textul și apasă <kbd>Ctrl+F9</kbd> sau alege <b>Editare &gt; Dictare &gt; Dictează la cursor</b>. Vorbește și fă o scurtă pauză: textul este scris după fiecare pauză. Apasă <kbd>Ctrl+F9</kbd> din nou ca să te oprești. Dictarea se oprește și singură după un minut de liniște, durată pe care o poți schimba în setări.</p>
+<p>Modelul scrie punctuația singur. O poți și rosti, în 19 limbi:</p>
+<table>
+<thead><tr><th>Spune</th><th>Ca să obții</th></tr></thead>
+<tbody>
+<tr><td>virgulă, punct, semn de întrebare, două puncte</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>deschide ghilimele, închide ghilimele, deschide paranteză, închide paranteză</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>linie nouă, paragraf nou</td><td>Un sfârșit de linie, o linie goală</td></tr>
+<tr><td>virgulă literal</td><td>Cuvântul „virgulă” (în engleză)</td></tr>
+<tr><td>anulează asta</td><td>Retrage ce s-a scris ultima dată</td></tr>
+<tr><td>oprește dictarea</td><td>Încheie dictarea</td></tr>
+</tbody>
+</table>
+<p>Spune <b>undo that</b> și <b>stop dictation</b> separat, cu o pauză înainte și după. <b>What you can say</b> din setări listează cuvintele limbii tale. La <b>Punctuație</b> poți alege să primești doar semnele pe care le spui sau doar cele scrise de model.</p>
+<p>Adaugă nume și cuvinte rare la <b>Nume și cuvinte</b>, ca modelul să le scrie corect.</p>
+
+<h2 id="audio-files">Transformă un fișier audio în text</h2>
+<ol class="steps" data-howto="Transcrie un fișier audio în NotepadEX">
+<li>Alege <b>Editare &gt; Dictare &gt; Transcrie un fișier audio</b> și selectează o înregistrare sau un video.</li>
+<li>Alege limba și ce să scrie: text, text cu timpi sau subtitrări (SRT sau WebVTT).</li>
+<li>Clic pe <b>Transcrie</b>. Textul apare într-un document nou pe măsură ce e scris.</li>
+</ol>
+<p>NotepadEX citește fișiere MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF și CAF și sunetul videoclipurilor MP4, MOV, MKV și WebM. <b>Tradu în engleză</b> scrie în engleză orice s-ar vorbi, cu orice model în afară de Large v3 Turbo.</p>
+
+<p>Ca să păstrezi o înregistrare într-o notiță, cu o transcriere pe care poți da clic ca să reasculți un loc, vezi <a href="/docs/notes/handwriting-and-recordings/">Scris de mână și înregistrări</a>.</p>
+
+<h2 id="problems">Dacă nu te aude</h2>
+<p>Pe Windows, permite aplicațiilor desktop să folosească microfonul în <b>Setări &gt; Privacy &amp; security &gt; Microfon</b>. Pe macOS, permite NotepadEX în <b>System Settings &gt; Privacy &amp; Security &gt; Microfon</b>. Pe Linux, NotepadEX înregistrează cu <code>parec</code>, <code>pw-record</code> sau <code>arecord</code>, iar unul dintre ele trebuie instalat. Dacă ai mai multe microfoane, alege-l pe cel potrivit în setările de dictare.</p>

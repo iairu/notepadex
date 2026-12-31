@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: modificări, stage, commit, push, blame
-description: Folosește git în NotepadEX: liniile modificate în margine, ramura în bara de stare, panoul Git pentru stage, commit, pull și push, plus diff și blame.
+seo: Git: blame, graf de commituri și rebase
+description: Git în NotepadEX: blame în linie, stage pe bucăți, ramuri, graf de commituri, rebase interactiv, etichete, worktree-uri, anulare și stash.
 -->
 <p>Când un fișier se află într-un depozit git, NotepadEX îți arată ce s-a modificat și te lasă să faci commit fără să părăsești editorul. Rulează programul <code>git</code> instalat pe calculatorul tău, în fundal, așa că editorul nu îl așteaptă niciodată.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="Panoul Git în stânga, cu ramura main, butoanele Pull, Push și Fetch, o casetă pentru mesajul de commit și listele de fișiere pregătite și modificate, plus marcajele de modificare în marginea editorului"><figcaption>Panoul Git și marcajele de modificare din margine.</figcaption></figure>
@@ -9,43 +9,76 @@ description: Folosește git în NotepadEX: liniile modificate în margine, ramur
 <h2>În margine și în bara de stare</h2>
 <ul>
 <li>Liniile adăugate de la ultimul commit sunt marcate cu verde în margine, cele modificate cu albastru, iar un marcaj roșu arată unde s-au șters linii.</li>
-<li><b>Git &gt; Next Change</b> și <b>Previous Change</b> sar de la una la alta.</li>
+<li><b>Git &gt; Modificarea următoare</b> și <b>Modificarea anterioară</b> sar de la una la alta.</li>
 <li>Bara de stare afișează ramura.</li>
-<li><b>Blame în linie</b>: după sfârșitul liniei cursorului, într-o culoare palidă, cine a schimbat-o ultima dată, acum cât timp și rezumatul commitului („Ada, 3 days ago • Fix the parser”). La trecerea mouse-ului apar id-ul commitului, e-mailul autorului și data. Liniile schimbate și necomise spun „You, uncommitted changes”. Se dezactivează din <b>Afișare &gt; Git &gt; Inline Blame</b>.</li>
+<li><b>Blame în linie</b>: după sfârșitul liniei cu cursorul, cu o culoare ștearsă, apare cine a modificat-o ultima dată, acum cât timp și rezumatul commitului („Ada, 3 days ago • Fix the parser”). Ține mouse-ul deasupra pentru id-ul commitului, e-mailul autorului și dată. Liniile modificate de tine și încă fără commit spun „You, uncommitted changes”. Dezactivează cu <b>Afișare &gt; Git &gt; Blame în linie</b> sau cu <b>Afișează cine a modificat ultimul linia curentă (Git blame)</b> în <b>Preferințe &gt; Editing 1</b>.</li>
 <li>În panoul Folder ca spațiu de lucru, fișierele sunt colorate după starea lor în git.</li>
 </ul>
 
 <h2>Panoul Git</h2>
-<p><b>Afișare &gt; Git &gt; Git Panel</b> deschide panoul:</p>
+<p><b>Afișare &gt; Git &gt; Panoul Git</b> deschide panoul:</p>
 <ul>
 <li><b>Pull</b>, <b>Push</b> și <b>Fetch</b> sus, lângă numele ramurii.</li>
-<li><b>Changes</b>: fișierele modificate, marcate cu M (modificat), A (adăugat), D (șters) sau R (redenumit). Folosește <b>Stage</b> pentru unul sau <b>Stage all</b> pentru toate. Dă clic pe un fișier ca să-l deschizi.</li>
-<li><b>Staged Changes</b>: ce va conține următorul commit. <b>Unstage</b> scoate unul, <b>Unstage all</b> pe toate.</li>
-<li>Clic pe săgeata din fața unui fișier îi arată modificările una câte una (hunk-uri). <b>+ Stage</b> pune în stage doar acea modificare, iar în Staged Changes <b>− Unstage</b> o scoate, astfel încât un commit poate conține doar o parte din modificările unui fișier. Clic pe numerele de linie ale unei modificări duce la ea.</li>
-<li>Scrie un mesaj și dă clic pe <b>Commit</b> ca să faci commit cu modificările pregătite, sau pe <b>Commit All</b> ca să pregătești toate modificările, inclusiv fișierele noi, și să faci commit.</li>
+<li><b>Modificări</b>: fișierele modificate, marcate cu M (modificat), A (adăugat), D (șters) sau R (redenumit). Folosește <b>Adaugă în stage</b> pentru unul sau <b>Adaugă tot în stage</b> pentru toate. Dă clic pe un fișier ca să-l deschizi.</li>
+<li><b>Modificări în stage</b>: ce va conține următorul commit. <b>Scoate din stage</b> scoate unul, <b>Scoate tot din stage</b> pe toate.</li>
+<li>Clic pe săgeata din fața unui fișier îi arată modificările una câte una (hunk-uri). <b>+ Adaugă în stage</b> pune în stage doar acea modificare, iar în Staged Changes <b>− Scoate din stage</b> o scoate, astfel încât un commit poate conține doar o parte din modificările unui fișier. Clic pe numerele de linie ale unei modificări duce la ea.</li>
+<li>Scrie un mesaj și dă clic pe <b>Commit</b> ca să faci commit cu modificările pregătite, sau pe <b>Commit la tot</b> ca să pregătești toate modificările, inclusiv fișierele noi, și să faci commit.</li>
+</ul>
+<p>Sub butoane, <b>Modificări</b>, <b>Istoric</b>, <b>Stash-uri</b>, <b>Etichete</b> și <b>Worktree-uri</b> schimbă ce afișează panoul.</p>
+<p>Panoul arată depozitul fișierului activ. Dacă acel fișier nu e în niciunul, o notă mică sus spune asta, iar panoul arată depozitul folderului deschis în Explorer. Dacă niciunul nu e într-un depozit, panoul oferă să inițializeze unul pentru folder. Pentru un fișier din afara acelui folder, te avertizează și oferă și folderul fișierului.</p>
+
+<h2>Istoric, stash și permalinkuri</h2>
+<p><b>Istoric.</b> <b>Istoric</b> din panoul Git sau <b>Afișare &gt; Git &gt; Graful commit-urilor</b> listează commiturile tuturor ramurilor, cele mai noi primele, cu un graf al ramificărilor și îmbinărilor. Ramurile și etichetele apar ca etichete înaintea rezumatului commitului, commitul activ are un punct încercuit, iar un commit de îmbinare unul gol. Bifează <b>Numai ramura curentă</b> ca să lași deoparte celelalte ramuri.</p>
+<ul>
+<li>Clic pe un commit ca să îl deschizi, cu fișierele și modificările lui, într-o filă nouă. Ține mouse-ul deasupra pentru id-ul complet, autor și dată.</li>
+<li>Clic dreapta pe un commit pentru <b>Copiază hash-ul commit-ului</b>, <b>Copiază legătura permanentă la commit</b>, <b>Checkout (detașat)</b>, <b>Cherry-Pick</b> și <b>Inversează</b>, precum și pentru comenzile de rebase, reset, ramură, etichetă și worktree de mai jos.</li>
+<li>Ctrl+clic pe commituri sau Shift+clic pe un interval ca să faci cherry-pick sau revert la mai multe odată. Cherry-pick începe cu cel mai vechi, revert cu cel mai nou.</li>
 </ul>
 
-<h2>Istoric, stash-uri și permalink-uri</h2>
-<p><b>History</b> din panoul Git (<b>Afișare &gt; Git &gt; Commit Graph</b>) arată commiturile tuturor ramurilor ca un graf, cu numele ramurilor și etichetelor; clic pe un commit îl deschide, iar clic dreapta copiază hash-ul sau linkul, face checkout, cherry-pick sau revert. <b>Stashes</b> pune deoparte modificările cu un mesaj (inclusiv fișierele noi, sau doar cele din index) și oferă <b>Apply</b>, <b>Pop</b> și ștergere. <b>Copy Permalink to Line</b> copiază un link către linia cursorului sau liniile selectate pe GitHub, GitLab sau Bitbucket la commitul curent; <b>Open Line on Remote</b> îl deschide în browser.</p>
+<p><b>Stashes.</b> <b>Stash-uri</b> din panoul Git sau <b>Afișare &gt; Git &gt; Stash-uri</b> pune modificările deoparte ca să lucrezi la altceva și le aduce înapoi mai târziu.</p>
+<ul>
+<li>Scrie un mesaj dacă vrei și dă clic pe <b>Stash</b>: modificările sunt puse deoparte, iar fișierele revin la ultimul commit. <b>Și fișierele noi</b> pune în stash și fișierele pe care git nu le urmărește încă. <b>Stash din stage</b> pune deoparte doar modificările din stage.</li>
+<li>Fiecare stash arată mesajul, ramura pe care a fost creat și acum cât timp. Clic pe el ca să-i vezi modificările într-o filă nouă.</li>
+<li><b>Aplică</b> readuce modificările și păstrează stash-ul, <b>Pop</b> le readuce și îl șterge, iar <b>🗑</b>, apăsat de două ori, îl șterge.</li>
+<li><b>Afișare &gt; Git &gt; Pune modificările în stash</b> și <b>Aplică și elimină ultimul stash</b> fac același lucru fără panou.</li>
+</ul>
+
+<p><b>Permalinkuri.</b> <b>Afișare &gt; Git &gt; Copiază legătura permanentă la linie</b> copiază un link către linia cursorului sau către liniile selectate, pe GitHub, GitLab sau Bitbucket, la commitul curent, astfel încât linkul arată mereu același text și după ce fișierul se schimbă. <b>Deschide linia pe depozitul la distanță</b> îl deschide în schimb în browser. Linkul folosește remote-ul urmărit de ramură, altfel <code>origin</code>. Serverele GitHub Enterprise, GitLab și Bitbucket găzduite de tine funcționează când adresa lor le numește (de exemplu <code>gitlab.example.com</code>). NotepadEX te anunță când commitul nu a fost încă trimis sau când fișierul are modificări fără commit, pentru că liniile de pe remote pot diferi atunci.</p>
+<p>Ambele comenzi sunt în paletă ca <b>Git: …</b> și pot primi scurtături sau pot fi adăugate în meniul contextual al editorului.</p>
 
 <h2>Ramuri</h2>
-<p>Faceți clic pe numele ramurii din partea de sus a panoului Git sau folosiți <b>Afișare &gt; Git &gt; Switch Branch…</b> pentru a deschide selectorul de ramuri. Listează ramurile locale, cele schimbate recent primele, apoi pe cele de la distanță. Tastați pentru a filtra și faceți clic pe o ramură (sau apăsați Enter) pentru a trece pe ea; o ramură de la distanță devine o ramură locală care o urmărește. Pentru o ramură nouă, tastați numele și faceți clic pe <b>Create branch</b>: pornește de la commitul curent și devine activă. Dacă schimbarea v-ar suprascrie modificările, git refuză și panoul arată motivul.</p>
+<p>Faceți clic pe numele ramurii din partea de sus a panoului Git sau folosiți <b>Afișare &gt; Git &gt; Schimbă ramura…</b> pentru a deschide selectorul de ramuri. Listează ramurile locale, cele schimbate recent primele, apoi pe cele de la distanță. Tastați pentru a filtra și faceți clic pe o ramură (sau apăsați Enter) pentru a trece pe ea; o ramură de la distanță devine o ramură locală care o urmărește. Pentru o ramură nouă, tastați numele și faceți clic pe <b>Creează ramura</b>: pornește de la commitul curent și devine activă. Dacă schimbarea v-ar suprascrie modificările, git refuză și panoul arată motivul.</p>
 
 <h2>Rescrierea istoricului</h2>
-<p>Faceți clic dreapta pe un commit în <b>History</b> și alegeți <b>Interactive Rebase from Here…</b>. Trageți commiturile pentru a le reordona sau mutați-le cu <b>Alt+Up</b>/<b>Alt+Down</b>, și alegeți pentru fiecare <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: păstrare, schimbarea mesajului, oprire la el, unire cu cel dinainte (cu sau fără mesaj) ori eliminare.</p>
-<p><b>Reset … to Here…</b> mută ramura la un commit: <b>Soft</b> lasă modificările pregătite, <b>Mixed</b> le lasă în fișiere, iar <b>Hard</b> le aruncă. Fereastra spune mai întâi ce se va pierde.</p>
-<p><b>Undo…</b> din panoul Git anulează ultima acțiune făcută în NotepadEX, de exemplu un commit, un rebase sau un reset. Modificările necomise se păstrează. <b>Force Push…</b> înlocuiește ramura de pe serverul la distanță după rescriere.</p>
+<p><b>Rebase interactiv.</b> Clic dreapta pe un commit în <b>Istoric</b> și alege <b>Rebase interactiv de aici…</b> ca să modifici acel commit și cele de după el. <b>Afișare &gt; Git &gt; Rebase interactiv…</b> ia commiturile netrimise încă sau ultimele zece. Commiturile sunt listate cel mai vechi primul. Trage unul de <b>☰</b> ca să îl muți sau apasă <b>Alt+Up</b> și <b>Alt+Down</b>, și alege ce se întâmplă cu fiecare:</p>
+<table>
+<thead><tr><th>Alegere</th><th>Tastă</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>Păstrează commitul</td></tr>
+<tr><td>Reword</td><td>R</td><td>Îl păstrează cu un mesaj nou, scris sub listă</td></tr>
+<tr><td>Edit</td><td>E</td><td>Se oprește după el. Pune în stage modificările de adăugat la el, apoi dă clic pe <b>Continuă</b></td></tr>
+<tr><td>Squash</td><td>S</td><td>Îl unește cu commitul de deasupra și unește mesajele, pe care le poți edita</td></tr>
+<tr><td>Fixup</td><td>F</td><td>Îl unește cu commitul de deasupra și păstrează doar mesajul aceluia</td></tr>
+<tr><td>Drop</td><td>D</td><td>Omite commitul</td></tr>
+</tbody>
+</table>
+<p>Modificările fără commit pot fi puse deoparte cât rulează rebase-ul. Fereastra te avertizează când unele commituri au fost deja trimise, când se elimină commituri și când se vor omite commituri de îmbinare. <b>Rebase … onto This…</b> din meniul unui commit așază commiturile proprii ale ramurii curente peste acel commit.</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> mută ramura la un commit. <b>Soft</b> păstrează modificările în stage, <b>Mixed</b> le păstrează în fișiere, iar <b>Hard</b> le elimină. Fereastra spune câte commituri părăsesc ramura și câte fișiere pierd modificări fără commit.</p>
+<p><b>Anulare.</b> <b>Anulare…</b> din partea de sus a panoului Git sau <b>Afișare &gt; Git &gt; Anulează ultima acțiune Git…</b> anulează ultima acțiune făcută în NotepadEX: un commit, rebase, cherry-pick, revert, reset, pull sau schimbare de ramură, o etichetă nouă sau ștearsă, o ramură nouă, un stash sau un worktree. Întâi spune ce va face. Clic din nou pentru acțiunea dinaintea ei. Modificările fără commit sunt păstrate, iar cele eliminate de un reset hard revin. Refuză când depozitul a fost modificat între timp de alt program. Lista începe goală la fiecare pornire a NotepadEX, iar un push nu poate fi anulat.</p>
+<p><b>Push forțat…</b> din <b>Afișare &gt; Git</b> înlocuiește ramura de pe remote după ce istoricul ei s-a schimbat. Git refuză dacă altcineva a trimis commituri pe care nu le-ai descărcat.</p>
 
 <h2>Etichete și worktree-uri</h2>
-<p><b>Tags</b> afișează etichetele, pe care le puteți crea, trimite sau șterge. <b>Worktrees</b> afișează folderele în care este extras depozitul. <b>New Worktree…</b> deschide o ramură în propriul folder, iar <b>Remove…</b> șterge folderul și păstrează ramura.</p>
+<p><b>Etichete</b> listează etichetele, cele mai noi primele. Clic pe una ca să o vezi, <b>Push</b> ca să o trimiți la remote sau șterge-o de aici cu <b>🗑</b>. <b>Etichetă nouă…</b> etichetează commitul activ, iar <b>Etichetă nouă aici…</b> din meniul unui commit îl etichetează pe acela. Cu un mesaj, eticheta devine adnotată.</p>
+<p><b>Worktree-uri</b> listează folderele în care e extras depozitul, ca să lucrezi pe două ramuri deodată. <b>Worktree nou…</b> extrage o ramură nouă, una existentă sau un singur commit într-un folder de lângă depozit și îl deschide în Folder as Workspace. <b>Eliminare…</b> șterge folderul și păstrează ramura; te avertizează mai întâi dacă fișierele de acolo nu au commit. <b>Blochează</b> împiedică eliminarea unui worktree, iar <b>Curăță</b> uită de cele ale căror foldere au dispărut.</p>
 
 <h2>Conflicte de îmbinare</h2>
-<p>Când un merge, rebase, cherry-pick sau revert se oprește din cauza conflictelor, panoul Git o spune, listează fișierele sub <b>Merge Conflicts</b> și oferă <b>Continue</b> și <b>Abort</b>. Deschideți un fișier pentru a-l rezolva:</p>
+<p>Când un merge, rebase, cherry-pick sau revert se oprește din cauza conflictelor, panoul Git spune asta, listează fișierele sub <b>Merge Conflicts</b> și oferă <b>Continuă</b>, <b>Omite…</b> (omite acest commit) și <b>Abandonează…</b>. Deschide un fișier ca să îl rezolvi:</p>
 <ul>
 <li>Fiecare conflict e colorat: modificarea dvs. curentă cu verde, cea care vine cu albastru și baza comună (cu stilul de conflict diff3) cu gri.</li>
-<li>După linia <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, faceți clic pe <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> sau <b>Accept Neither</b>. Anularea readuce conflictul.</li>
-<li><b>Afișare &gt; Git</b> are și <b>Next Conflict</b>, <b>Previous Conflict</b> și cele trei comenzi Accept pentru conflictul de la cursor, cărora le puteți da scurtături.</li>
-<li>Salvați fișierul și faceți clic pe <b>✓</b> lângă el în panou (sau pe <b>Mark File as Resolved</b>) pentru a-l pune în stage. Când nu mai rămân conflicte, <b>Continue</b> încheie îmbinarea.</li>
+<li>După linia <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, faceți clic pe <b>Acceptă curentă</b>, <b>Acceptă primită</b>, <b>Acceptă ambele</b> sau <b>Nu accepta niciuna</b>. Anularea readuce conflictul.</li>
+<li><b>Afișare &gt; Git</b> are și <b>Conflictul următor</b>, <b>Conflictul anterior</b> și cele trei comenzi Accept pentru conflictul de la cursor, cărora le puteți da scurtături.</li>
+<li>Pentru o vedere cu baza comună și ambele părți, dă clic pe <b>Îmbinare</b> lângă fișier în panou sau folosește <b>Deschide în editorul de îmbinare</b>; vezi <a href="/docs/code/compare/#merge-three-ways">Îmbinare din trei versiuni</a>.</li>
+<li>Salvați fișierul și faceți clic pe <b>✓</b> lângă el în panou (sau pe <b>Marchează fișierul ca rezolvat</b>) pentru a-l pune în stage. Când nu mai rămân conflicte, <b>Continuă</b> încheie îmbinarea.</li>
 </ul>
 
 <h2>Istoricul unui fișier</h2>
@@ -61,9 +94,10 @@ description: Folosește git în NotepadEX: liniile modificate în margine, ramur
 <tr><td>Refresh</td><td>Citește din nou depozitul</td></tr>
 </tbody>
 </table>
-<p>Pentru a vedea modificările una lângă alta, folosește <b>Afișare &gt; Compare &gt; Compare with Last Commit</b>; vezi <a href="/docs/code/compare/">Compare</a>.</p>
+<p>Pentru a vedea modificările una lângă alta, folosește <b>Afișare &gt; Compară &gt; Compară cu ultimul commit</b>; vezi <a href="/docs/code/compare/">Compare</a>.</p>
 
 <h2>De ce ai nevoie</h2>
+<p>Într-un folder în care nu ai <a href="/docs/files/workspace-and-projects/#trust">încredere</a>, git doar citește: hook-urile și setările depozitului pot porni programe.</p>
 <div class="os">
 <div data-os="windows">
 <p>Instalează <a href="https://git-scm.com/download/win">Git for Windows</a>. Pentru depozitele dintr-o distribuție WSL, NotepadEX folosește git-ul acelei distribuții; vezi <a href="/docs/code/wsl/">WSL</a>.</p>

@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: perubahan, stage, commit, push, blame
-description: Pakai git di NotepadEX: baris yang berubah di margin, cabang di bilah status, panel Git untuk stage, commit, pull, dan push, serta diff dan blame.
+seo: Git: blame, grafik commit, rebase, dan worktree
+description: Git di NotepadEX: blame inline, stage hunk, cabang, grafik commit, rebase interaktif, tag, worktree, urungkan, stash, dan konflik merge.
 -->
 <p>Bila sebuah berkas berada di dalam repositori git, NotepadEX menunjukkan apa yang berubah dan membiarkan Anda meng-commit tanpa meninggalkan editor. NotepadEX menjalankan program <code>git</code> yang terpasang di komputer Anda di latar belakang, sehingga editor tidak pernah menunggunya.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="Panel Git di kiri dengan cabang main, tombol Pull, Push, dan Fetch, kotak pesan commit, daftar berkas staged dan berubah, serta penanda perubahan di margin editor"><figcaption>Panel Git dan penanda perubahan di margin.</figcaption></figure>
@@ -9,43 +9,76 @@ description: Pakai git di NotepadEX: baris yang berubah di margin, cabang di bil
 <h2>Di margin dan bilah status</h2>
 <ul>
 <li>Baris yang ditambahkan sejak commit terakhir ditandai hijau di margin, baris yang berubah biru, dan tanda merah menunjukkan tempat baris dihapus.</li>
-<li><b>Git &gt; Next Change</b> dan <b>Previous Change</b> melompat di antaranya.</li>
+<li><b>Git &gt; Perubahan Selanjutnya</b> dan <b>Perubahan Sebelumnya</b> melompat di antaranya.</li>
 <li>Bilah status menampilkan cabangnya.</li>
-<li><b>Blame sebaris</b>: setelah akhir baris kursor, dengan warna samar, siapa yang terakhir mengubahnya, berapa lama lalu, dan ringkasan commit (“Ada, 3 days ago • Fix the parser”). Arahkan penunjuk untuk melihat id commit, email penulis, dan tanggal. Baris yang Anda ubah dan belum di-commit bertuliskan “You, uncommitted changes”. Matikan lewat <b>Tampilan &gt; Git &gt; Inline Blame</b>.</li>
+<li><b>Blame inline</b>: setelah akhir baris karet, dengan warna samar, siapa yang terakhir mengubahnya, sudah berapa lama, dan ringkasan commit-nya (“Ada, 3 days ago • Fix the parser”). Arahkan penunjuk ke sana untuk melihat id commit, email penulis, dan tanggalnya. Baris yang Anda ubah dan belum di-commit bertuliskan “You, uncommitted changes”. Matikan dengan <b>Tampilan &gt; Git &gt; Blame Sebaris</b>, atau dengan <b>Tampilkan siapa yang terakhir mengubah baris ini (Git blame)</b> di <b>Preferensi &gt; Pengeditan</b>.</li>
 <li>Di panel Folder sebagai Ruang Kerja, berkas diwarnai menurut status git-nya.</li>
 </ul>
 
 <h2>Panel Git</h2>
-<p><b>Tampilan &gt; Git &gt; Git Panel</b> membuka panelnya:</p>
+<p><b>Tampilan &gt; Git &gt; Panel Git</b> membuka panelnya:</p>
 <ul>
 <li><b>Pull</b>, <b>Push</b>, dan <b>Fetch</b> di bagian atas, beserta nama cabang.</li>
-<li><b>Changes</b>: berkas yang berubah, ditandai M (diubah), A (ditambahkan), D (dihapus), atau R (diganti nama). <b>Stage</b> satu berkas, atau <b>Stage all</b>. Klik sebuah berkas untuk membukanya.</li>
-<li><b>Staged Changes</b>: isi commit berikutnya. <b>Unstage</b> satu berkas atau <b>Unstage all</b>.</li>
+<li><b>Perubahan</b>: berkas yang berubah, ditandai M (diubah), A (ditambahkan), D (dihapus), atau R (diganti nama). <b>Stage</b> satu berkas, atau <b>Stage semua</b>. Klik sebuah berkas untuk membukanya.</li>
+<li><b>Perubahan yang Di-stage</b>: isi commit berikutnya. <b>Unstage</b> satu berkas atau <b>Unstage semua</b>.</li>
 <li>Klik panah di depan file untuk melihat perubahannya satu per satu (hunk). <b>+ Stage</b> men-stage perubahan itu saja, dan di Staged Changes <b>− Unstage</b> mengeluarkannya lagi, sehingga sebuah commit bisa memuat sebagian perubahan file. Klik nomor baris suatu perubahan untuk melompat ke sana.</li>
-<li>Ketik pesan lalu klik <b>Commit</b> untuk meng-commit perubahan yang sudah di-stage, atau <b>Commit All</b> untuk men-stage setiap perubahan, termasuk berkas baru, lalu meng-commit.</li>
+<li>Ketik pesan lalu klik <b>Commit</b> untuk meng-commit perubahan yang sudah di-stage, atau <b>Commit Semua</b> untuk men-stage setiap perubahan, termasuk berkas baru, lalu meng-commit.</li>
 </ul>
+<p>Di bawah tombol, <b>Perubahan</b>, <b>Riwayat</b>, <b>Stash</b>, <b>Tag</b>, dan <b>Worktree</b> mengganti apa yang ditampilkan panel.</p>
+<p>Panel menampilkan repositori milik berkas aktif. Bila berkas itu tidak ada di repositori mana pun, catatan kecil di atas memberitahukannya dan panel menampilkan repositori folder yang terbuka di Explorer. Bila keduanya tidak ada di repositori, panel menawarkan untuk menginisialisasi satu untuk folder itu. Untuk berkas di luar folder tersebut, panel memperingatkan Anda dan juga menawarkan folder milik berkas itu.</p>
 
 <h2>Riwayat, stash, dan permalink</h2>
-<p><b>History</b> di panel Git (<b>Tampilan &gt; Git &gt; Commit Graph</b>) menampilkan commit semua branch sebagai graf dengan label branch dan tag; klik commit untuk membukanya, atau klik kanan untuk menyalin hash atau tautannya, checkout, cherry-pick, atau revert. <b>Stashes</b> menyimpan perubahan dengan pesan (termasuk file baru, atau hanya perubahan yang di-stage) dan menyediakan <b>Apply</b>, <b>Pop</b>, dan hapus. <b>Copy Permalink to Line</b> menyalin tautan ke baris kursor atau baris terpilih di GitHub, GitLab, atau Bitbucket pada commit saat ini; <b>Open Line on Remote</b> membukanya di browser.</p>
+<p><b>Riwayat.</b> <b>Riwayat</b> di panel Git, atau <b>Tampilan &gt; Git &gt; Graf Commit</b>, mendaftar commit semua cabang, yang terbaru di atas, dengan grafik percabangan dan penggabungannya. Cabang dan tag ditampilkan sebagai label sebelum ringkasan commit, commit yang di-check out memiliki titik bercincin dan commit merge titik berongga. Centang <b>Hanya branch saat ini</b> untuk mengecualikan cabang lain.</p>
+<ul>
+<li>Klik sebuah commit untuk membukanya, beserta berkas dan perubahannya, di tab baru. Arahkan penunjuk ke sana untuk melihat id lengkap, penulis, dan tanggal.</li>
+<li>Klik kanan commit untuk <b>Salin Hash Commit</b>, <b>Salin Tautan Permanen Commit</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b>, dan <b>Revert</b>, serta perintah rebase, reset, cabang, tag, dan worktree di bawah ini.</li>
+<li>Ctrl+klik beberapa commit, atau Shift+klik sebuah rentang, untuk cherry-pick atau revert beberapa sekaligus. Cherry-pick dimulai dari yang terlama, revert dari yang terbaru.</li>
+</ul>
+
+<p><b>Stashes.</b> <b>Stash</b> di panel Git, atau <b>Tampilan &gt; Git &gt; Stash</b>, menyisihkan perubahan agar Anda bisa mengerjakan hal lain, lalu mengembalikannya nanti.</p>
+<ul>
+<li>Ketik pesan bila mau lalu klik <b>Stash</b>: perubahan disisihkan dan berkas kembali ke commit terakhir. <b>Berkas baru juga</b> juga men-stash berkas yang belum dilacak git. <b>Stash yang Di-stage</b> hanya menyisihkan perubahan yang sudah di-stage.</li>
+<li>Setiap stash menampilkan pesannya, cabang tempat ia dibuat, dan sudah berapa lama. Klik untuk melihat perubahannya di tab baru.</li>
+<li><b>Terapkan</b> mengembalikan perubahan dan mempertahankan stash, <b>Pop</b> mengembalikan dan menghapusnya, dan <b>🗑</b>, diklik dua kali, menghapusnya.</li>
+<li><b>Tampilan &gt; Git &gt; Stash Perubahan</b> dan <b>Pop Stash Terbaru</b> melakukan hal yang sama tanpa panel.</li>
+</ul>
+
+<p><b>Permalink.</b> <b>Tampilan &gt; Git &gt; Salin Tautan Permanen ke Baris</b> menyalin tautan ke baris karet, atau ke baris yang dipilih, di GitHub, GitLab, atau Bitbucket, pada commit saat ini, sehingga tautan tetap menunjuk teks yang sama setelah berkas berubah. <b>Buka Baris di Remote</b> membukanya di browser. Tautan memakai remote yang dilacak cabang, atau <code>origin</code> bila tidak ada. Server GitHub Enterprise, GitLab, dan Bitbucket yang dihosting sendiri berfungsi bila alamatnya menyebut namanya (misalnya <code>gitlab.example.com</code>). NotepadEX memberi tahu Anda bila commit belum di-push, atau bila berkas memiliki perubahan yang belum di-commit, karena baris di remote bisa jadi berbeda.</p>
+<p>Kedua perintah ada di palet sebagai <b>Git: …</b>, dan bisa diberi pintasan atau ditambahkan ke menu konteks editor.</p>
 
 <h2>Cabang</h2>
-<p>Klik nama cabang di bagian atas panel Git, atau gunakan <b>Tampilan &gt; Git &gt; Switch Branch…</b>, untuk membuka pemilih cabang. Daftarnya berisi cabang lokal, yang paling baru diubah lebih dulu, lalu cabang remote. Ketik untuk menyaring daftar, lalu klik cabang (atau tekan Enter) untuk pindah ke sana; cabang remote dibuat sebagai cabang lokal yang melacaknya. Untuk membuat cabang, ketik namanya dan klik <b>Create branch</b>: cabang dimulai dari commit saat ini dan langsung aktif. Jika perpindahan akan menimpa perubahan Anda, git menolak dan panel menunjukkan alasannya.</p>
+<p>Klik nama cabang di bagian atas panel Git, atau gunakan <b>Tampilan &gt; Git &gt; Beralih Branch…</b>, untuk membuka pemilih cabang. Daftarnya berisi cabang lokal, yang paling baru diubah lebih dulu, lalu cabang remote. Ketik untuk menyaring daftar, lalu klik cabang (atau tekan Enter) untuk pindah ke sana; cabang remote dibuat sebagai cabang lokal yang melacaknya. Untuk membuat cabang, ketik namanya dan klik <b>Buat branch</b>: cabang dimulai dari commit saat ini dan langsung aktif. Jika perpindahan akan menimpa perubahan Anda, git menolak dan panel menunjukkan alasannya.</p>
 
 <h2>Menulis ulang riwayat</h2>
-<p>Klik kanan sebuah commit di <b>History</b> dan pilih <b>Interactive Rebase from Here…</b>. Seret commit untuk mengubah urutannya, atau pindahkan dengan <b>Alt+Up</b>/<b>Alt+Down</b>, lalu pilih <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b> untuk masing-masing: pertahankan, ubah pesannya, berhenti di sana, gabungkan dengan yang sebelumnya (dengan atau tanpa pesannya), atau buang.</p>
-<p><b>Reset … to Here…</b> memindahkan branch ke sebuah commit: <b>Soft</b> membiarkan perubahan tetap di-stage, <b>Mixed</b> membiarkannya di dalam file, dan <b>Hard</b> membuangnya. Jendelanya memberi tahu dulu apa yang akan hilang.</p>
-<p><b>Undo…</b> di panel Git membatalkan tindakan terakhir yang dilakukan di NotepadEX, misalnya commit, rebase, atau reset. Perubahan yang belum di-commit tetap ada. <b>Force Push…</b> mengganti branch di remote setelah riwayat ditulis ulang.</p>
+<p><b>Rebase interaktif.</b> Klik kanan commit di <b>Riwayat</b> lalu pilih <b>Rebase Interaktif dari Sini…</b> untuk mengubah commit itu dan sesudahnya. <b>Tampilan &gt; Git &gt; Rebase Interaktif…</b> mengambil commit yang belum Anda push, atau sepuluh terakhir. Commit didaftar dari yang terlama. Seret lewat <b>☰</b> untuk memindahkannya, atau tekan <b>Alt+Up</b> dan <b>Alt+Down</b>, lalu pilih nasib tiap commit:</p>
+<table>
+<thead><tr><th>Pilihan</th><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>Mempertahankan commit</td></tr>
+<tr><td>Reword</td><td>R</td><td>Mempertahankannya dengan pesan baru, diketik di bawah daftar</td></tr>
+<tr><td>Edit</td><td>E</td><td>Berhenti setelahnya. Stage perubahan yang akan ditambahkan ke dalamnya, lalu klik <b>Lanjutkan</b></td></tr>
+<tr><td>Squash</td><td>S</td><td>Menggabungkannya dengan commit di atasnya dan menggabungkan pesannya, yang bisa Anda sunting</td></tr>
+<tr><td>Fixup</td><td>F</td><td>Menggabungkannya dengan commit di atasnya dan hanya mempertahankan pesan commit itu</td></tr>
+<tr><td>Drop</td><td>D</td><td>Tidak menyertakan commit</td></tr>
+</tbody>
+</table>
+<p>Perubahan yang belum di-commit bisa disisihkan selama rebase berjalan. Jendela memperingatkan Anda bila sebagian commit sudah di-push, bila ada commit yang dibuang, dan bila commit merge akan ditinggalkan. <b>Rebase … onto This…</b> di menu commit menaruh commit milik cabang saat ini di atas commit itu.</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> memindahkan cabang ke sebuah commit. <b>Soft</b> menjaga perubahan tetap di-stage, <b>Mixed</b> menjaganya di berkas, dan <b>Hard</b> membuangnya. Jendela menyebutkan berapa commit yang keluar dari cabang dan berapa berkas yang kehilangan perubahan belum di-commit.</p>
+<p><b>Urungkan.</b> <b>Urungkan…</b> di atas panel Git, atau <b>Tampilan &gt; Git &gt; Urungkan Tindakan Git Terakhir…</b>, membatalkan aksi terakhir yang dilakukan di NotepadEX: commit, rebase, cherry-pick, revert, reset, pull atau pindah cabang, tag baru atau yang dihapus, cabang baru, stash, atau worktree. Sebelumnya ia memberi tahu apa yang akan dilakukan. Klik lagi untuk aksi sebelumnya. Perubahan yang belum di-commit dipertahankan, dan perubahan yang dibuang oleh hard reset kembali. Ia menolak bila repositori sejak itu diubah program lain. Daftarnya kosong setiap kali NotepadEX dijalankan, dan push tidak bisa diurungkan.</p>
+<p><b>Push Paksa…</b> di <b>Tampilan &gt; Git</b> mengganti cabang di remote setelah riwayatnya berubah. Git menolak bila orang lain sudah mem-push commit yang belum Anda fetch.</p>
 
 <h2>Tag dan worktree</h2>
-<p><b>Tags</b> menampilkan tag, yang dapat Anda buat, push, atau hapus. <b>Worktrees</b> menampilkan folder tempat repositori di-checkout. <b>New Worktree…</b> membuka branch di foldernya sendiri, dan <b>Remove…</b> menghapus folder itu tetapi menyimpan branch-nya.</p>
+<p><b>Tag</b> mendaftar tag, yang terbaru di atas. Klik salah satu untuk melihatnya, <b>Push</b> ke remote, atau hapus di sini dengan <b>🗑</b>. <b>Tag Baru…</b> menandai commit yang di-check out, dan <b>Tag Baru di Sini…</b> di menu commit menandai commit itu. Dengan pesan, tag menjadi tag beranotasi.</p>
+<p><b>Worktree</b> mendaftar folder tempat repositori di-check out, sehingga Anda bisa mengerjakan dua cabang sekaligus. <b>Worktree Baru…</b> men-check out cabang baru, cabang yang ada, atau satu commit di folder di samping repositori, dan membukanya di Folder sebagai Ruang Kerja. <b>Hapus…</b> menghapus folder dan mempertahankan cabang; ia memperingatkan Anda dulu bila ada berkas di sana yang belum di-commit. <b>Kunci</b> mencegah worktree dihapus, dan <b>Pangkas</b> melupakan worktree yang foldernya sudah tidak ada.</p>
 
 <h2>Konflik merge</h2>
-<p>Saat merge, rebase, cherry-pick, atau revert berhenti karena konflik, panel Git memberitahukannya, mendaftar file di bawah <b>Merge Conflicts</b>, dan menawarkan <b>Continue</b> serta <b>Abort</b>. Buka file untuk menyelesaikannya:</p>
+<p>Saat merge, rebase, cherry-pick, atau revert berhenti karena konflik, panel Git memberitahukannya, mendaftar berkas di bawah <b>Merge Conflicts</b>, dan menawarkan <b>Lanjutkan</b>, <b>Lewati…</b> (tinggalkan commit ini), dan <b>Batalkan…</b>. Buka berkas untuk menyelesaikannya:</p>
 <ul>
 <li>Setiap konflik diberi warna: perubahan Anda saat ini hijau, perubahan yang masuk biru, dan basis bersama (dengan gaya konflik diff3) abu-abu.</li>
-<li>Setelah baris <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, klik <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b>, atau <b>Accept Neither</b>. Undo mengembalikan konfliknya.</li>
-<li><b>Tampilan &gt; Git</b> juga punya <b>Next Conflict</b>, <b>Previous Conflict</b>, dan tiga perintah Accept untuk konflik di kursor, yang bisa Anda beri pintasan.</li>
-<li>Simpan file lalu klik <b>✓</b> di sampingnya pada panel (atau <b>Mark File as Resolved</b>) untuk men-stage-nya. Bila tidak ada konflik tersisa, <b>Continue</b> menyelesaikan merge.</li>
+<li>Setelah baris <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, klik <b>Terima Saat Ini</b>, <b>Terima Masuk</b>, <b>Terima Keduanya</b>, atau <b>Jangan Terima</b>. Undo mengembalikan konfliknya.</li>
+<li><b>Tampilan &gt; Git</b> juga punya <b>Konflik Selanjutnya</b>, <b>Konflik Sebelumnya</b>, dan tiga perintah Accept untuk konflik di kursor, yang bisa Anda beri pintasan.</li>
+<li>Untuk tampilan dengan dasar bersama dan kedua sisi, klik <b>Gabung</b> di samping berkas di panel, atau pakai <b>Buka di Editor Merge</b>; lihat <a href="/docs/code/compare/#merge-three-ways">Menggabungkan tiga arah</a>.</li>
+<li>Simpan file lalu klik <b>✓</b> di sampingnya pada panel (atau <b>Tandai Berkas sebagai Terselesaikan</b>) untuk men-stage-nya. Bila tidak ada konflik tersisa, <b>Lanjutkan</b> menyelesaikan merge.</li>
 </ul>
 
 <h2>Riwayat satu berkas</h2>
@@ -61,9 +94,10 @@ description: Pakai git di NotepadEX: baris yang berubah di margin, cabang di bil
 <tr><td>Refresh</td><td>Membaca ulang repositori</td></tr>
 </tbody>
 </table>
-<p>Untuk melihat perubahan berdampingan, gunakan <b>Tampilan &gt; Compare &gt; Compare with Last Commit</b>; lihat <a href="/docs/code/compare/">Compare</a>.</p>
+<p>Untuk melihat perubahan berdampingan, gunakan <b>Tampilan &gt; Bandingkan &gt; Bandingkan dengan Commit Terakhir</b>; lihat <a href="/docs/code/compare/">Compare</a>.</p>
 
 <h2>Yang Anda perlukan</h2>
+<p>Di folder yang belum Anda <a href="/docs/files/workspace-and-projects/#trust">percayai</a>, git hanya membaca: hook dan pengaturan repositori bisa menjalankan program.</p>
 <div class="os">
 <div data-os="windows">
 <p>Pasang <a href="https://git-scm.com/download/win">Git for Windows</a>. Untuk repositori di dalam distro WSL, NotepadEX memakai git milik distro itu sendiri; lihat <a href="/docs/code/wsl/">WSL</a>.</p>

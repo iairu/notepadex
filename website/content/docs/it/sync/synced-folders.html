@@ -1,0 +1,37 @@
+<!--
+title: Cartelle sincronizzate
+seo: Sincronizza intere cartelle tra computer
+description: Tieni intere cartelle uguali su ogni computer tramite Dropbox, Google Drive o OneDrive, con modifiche unite e versioni precedenti conservate.
+-->
+<p>Cloud Sync mantiene su ogni dispositivo i documenti che hai <i>aperti</i>, e chiuderne uno lo rimuove dal cloud. Le <b>cartelle sincronizzate</b> sono per i file che vuoi ovunque sempre: una cartella di note, una serie di script. Vengono sincronizzate che siano aperte o no. Funziona nel programma desktop, non nell'app web.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="La finestra Cloud Sync con due cartelle sincronizzate: Notes, aggiornata su questo dispositivo, e Shapes, condivisa da un altro computer e ottenibile qui con Sync Here"><figcaption>Due cartelle sincronizzate nella finestra Cloud Sync.</figcaption></figure>
+
+<h2 id="add">Sincronizzare una cartella</h2>
+<ol class="steps" data-howto="Sincronizzare una cartella tra computer con NotepadEX">
+<li>Collega un servizio in <b>Configurazione &gt; Sincronizzazione cloud...</b>, come descritto in <a href="/docs/sync/dropbox-sync/">Sincronizzazione Dropbox</a> o <a href="/docs/sync/google-drive-onedrive/">Google Drive e OneDrive</a>.</li>
+<li>Sotto <b>Cartelle sincronizzate</b>, fai clic su <b>Aggiungi cartella...</b> e scegli la cartella.</li>
+<li>Sugli altri computer, collegati allo stesso account, la cartella è elencata nella stessa finestra. Fai clic su <b>Sincronizza qui...</b> e scegli dove va. Se in quel posto ci sono altri file, la cartella vi ottiene una nuova cartella propria.</li>
+</ol>
+<p>I file vengono sincronizzati mentre NotepadEX è in esecuzione. Una cartella grande richiede un po' la prima volta; la finestra dice quanti file restano.</p>
+
+<h2 id="both">Modifiche su due computer</h2>
+<p>Le modifiche in righe diverse di un testo vengono unite. Quando entrambi i computer hanno modificato le stesse righe, non si perde nulla: una versione mantiene il nome e l'altra è accanto come <code>name (conflicted copy, computer)</code>. Un file modificato su un computer ed eliminato su un altro resta.</p>
+<p>Se il file è aperto, la sua scheda prende il nuovo testo senza chiedere e lo unisce a ciò che non hai ancora salvato.</p>
+
+<h2 id="versions">Versioni precedenti</h2>
+<p><b>Versioni precedenti...</b> elenca i file della cartella, anche quelli eliminati. Scegline uno per aprire una versione precedente, confrontarla con il file o ripristinarla. Le versioni sono conservate su ogni computer per 30 giorni, fino a 50 per file. I file oltre 4 MB e quelli non di testo vengono conservati solo prima di essere sostituiti o eliminati.</p>
+
+<h2 id="left-out">Cosa resta fuori</h2>
+<ul>
+<li>Le cartelle <code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> e <code>node_modules</code>, e tutto ciò che il <code>.gitignore</code> della cartella indica.</li>
+<li>I file oltre il limite di dimensione impostato nella finestra e i nomi che non tutti i sistemi consentono, come <code>a:b.txt</code>. La finestra li elenca sotto <b>Not synced</b>.</li>
+<li>Cartelle vuote e collegamenti.</li>
+</ul>
+
+<h2 id="stop">Smettere di sincronizzare</h2>
+<ul>
+<li><b>Interrompi sincronizzazione</b> la termina su questo computer. I file restano qui e nel cloud.</li>
+<li><b>Rimuovi...</b> toglie la cartella dal cloud. Ogni computer mantiene i suoi file e smette di sincronizzarli.</li>
+<li><b>Scollega</b> ferma tutte le cartelle sincronizzate di questo computer.</li>
+</ul>
+<p>Se un'unità non è collegata, non viene eliminato nulla. Se tutti i file di una cartella spariscono all'improvviso, NotepadEX chiede se ripristinarli o eliminarli ovunque.</p>

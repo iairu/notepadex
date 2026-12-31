@@ -1,0 +1,46 @@
+<!--
+title: Szyfrowanie end-to-end
+seo: Szyfrowanie synchronizowanych plików w chmurze
+description: Szyfruj dokumenty, ustawienia i foldery synchronizowane przez NotepadEX hasłem, które znasz tylko ty, by Dropbox, Google i Microsoft ich nie czytały.
+-->
+<p>Bez szyfrowania pliki synchronizowane przez NotepadEX są czytelne dla usługi, która je przechowuje, i dla każdego, kto dostanie się tam na twoje konto. Przy <b>Szyfrowanie end-to-end</b> urządzenie szyfruje je przed wysłaniem i tylko twoje urządzenia mogą je odczytać. Obejmuje wszystko, co przechowuje Cloud Sync: otwarte dokumenty, sesje, ustawienia i synchronizowane foldery, razem z nazwami. Jest wyłączone, dopóki go nie włączysz.</p>
+<div class="note warn"><p>Jeśli zgubisz hasło i nie zostanie żadne synchronizujące urządzenie, <b>wszystko w chmurze przepada</b>. Nikt nie zresetuje hasła. Pliki na urządzeniach zostają bez zmian.</p></div>
+
+<h2 id="turn-on">Włączanie</h2>
+<ol class="steps" data-howto="Szyfrowanie plików synchronizowanych przez NotepadEX">
+<li>Zaktualizuj NotepadEX na wszystkich urządzeniach. <a href="#older">Starsze wersje</a> nie czytają zaszyfrowanych plików.</li>
+<li>Otwórz <b>Ustawienia &gt; Synchronizacja w chmurze...</b> na powiązanym urządzeniu i kliknij <b>Włącz...</b> w sekcji <b>Szyfrowanie end-to-end</b>.</li>
+<li>Wybierz hasło o co najmniej 10 znakach. Dobre jest kilka losowych słów. Zapisz je w bezpiecznym miejscu, na przykład w menedżerze haseł.</li>
+<li>Kliknij <b>Włącz</b>. To, co już jest w chmurze, jest teraz szyfrowane. Okno podaje, ile plików zostało.</li>
+</ol>
+<p>Czytelne pliki są usuwane dopiero po zaszyfrowaniu wszystkich i sprawdzeniu kopii. Do tego czasu synchronizacja jest wstrzymana. Możesz pracować dalej i zamknąć NotepadEX: dokończy przy następnym uruchomieniu.</p>
+<p>Dropbox i OneDrive przez jakiś czas trzymają usunięte pliki. Usuń je na dobre na stronie usługi: pod <b>Deleted files</b> w Dropbox, w <b>Recycle bin</b> w OneDrive.</p>
+
+<h2 id="devices">Pozostałe urządzenia</h2>
+<p>Każde z nich przestaje synchronizować i raz pyta o hasło, w <b>Ustawienia &gt; Synchronizacja w chmurze...</b>. Program na komputer trzyma klucz w systemowym magazynie poświadczeń albo, gdy go nie ma, w pliku czytelnym tylko dla ciebie. Aplikacja webowa trzyma go w przeglądarce. <b>Odłącz</b> go usuwa.</p>
+
+<h2 id="password">Zmiana hasła</h2>
+<p>Kliknij <b>Zmień hasło...</b> na synchronizującym urządzeniu. Nie pyta o stare hasło, więc można z tego skorzystać także po jego zapomnieniu. Urządzenia już synchronizujące nie są pytane ponownie.</p>
+<p>Nowe hasło nie zmienia samego klucza. Jeśli ktoś zna stare hasło i mógł skopiować twoje pliki, wyłącz szyfrowanie i włącz je ponownie.</p>
+
+<h2 id="older">Urządzenia ze starszą wersją</h2>
+<p>Dla wersji sprzed 0.6.8 zaszyfrowane pliki wyglądają, jakby zniknęły. Zamyka ona synchronizowane karty bez niezapisanego tekstu i przestaje synchronizować foldery, których pliki zostają. To, co później tam zmienisz, trafi do chmury czytelne. Okno na innych urządzeniach podaje wtedy, ile plików nadal można czytać: zaktualizuj stare urządzenie i kliknij <b>Zaszyfruj je</b>.</p>
+
+<h2 id="visible">Co usługa nadal widzi</h2>
+<ul>
+<li>Ile jest dokumentów, sesji i folderów, jak duże są pliki, czy dwa z nich są takie same i kiedy się zmieniają.</li>
+<li>Pliki, które sam umieścisz w folderze NotepadEX w chmurze, w podfolderach innych folderów.</li>
+</ul>
+<p>Może usuwać pliki lub przywracać starsze, ale nie zmieniać ich zawartości, a NotepadEX <a href="#old-files">to zauważa</a>. Plików na twoich urządzeniach to nie szyfruje. Do pojedynczych plików użyj <b>Plik &gt; Ochrona hasłem</b>.</p>
+
+<h2 id="old-files">Gdy chmura zwraca stare pliki</h2>
+<p>Każde urządzenie pamięta najnowszą wersję każdego widzianego pliku, a urządzenia trzymają w chmurze zaszyfrowany zapis swoich zmian. Jeśli brakuje tam pliku lub ma starą wersję, a żadne urządzenie takiej zmiany nie zapisało, NotepadEX zostawia twoje pliki bez zmian: żadna karta się nie zamyka, nic nie jest usuwane ani zastępowane. Po dwóch minutach informuje cię i wyświetla pliki w <b>Ustawienia &gt; Synchronizacja w chmurze...</b>:</p>
+<ul>
+<li><b>Zachowaj pliki z tego urządzenia</b> wysyła ponownie do chmury to, co ma to urządzenie. Użyj, jeśli nie wiesz, dlaczego pliki się zmieniły.</li>
+<li><b>Użyj zawartości chmury</b> przyjmuje zmianę na wszystkich urządzeniach. Użyj, jeśli sam przywróciłeś lub usunąłeś pliki, na przykład na stronie usługi.</li>
+</ul>
+<p>Urządzenie z wersją NotepadEX, która nie prowadzi tego zapisu, wywołuje to samo ostrzeżenie, gdy coś zamyka lub usuwa: zaktualizuj je. Jeśli nie znajdujesz powodu, zmień hasło konta w usłudze i sprawdź, kto ma do niego dostęp.</p>
+<p>NotepadEX nie zauważy zmiany, którą usługa całkiem ukryje przed urządzeniem wraz z jej zapisem. Nowe pliki w synchronizowanym folderze są zapisywane dopiero po zmianie, więc taki, który nigdy nie dotrze na drugie urządzenie, nie jest tam zgłaszany.</p>
+
+<h2 id="turn-off">Wyłączanie</h2>
+<p>Kliknij <b>Wyłącz...</b>. Wszystko w chmurze jest odszyfrowywane. Pozostałe urządzenia zatrzymują się i pytają, zanim zsynchronizują bez szyfrowania. Jeśli to nie ty je wyłączyłeś, nie zgadzaj się: ktoś mógł usunąć klucz, aby twoje pliki stały się czytelne.</p>

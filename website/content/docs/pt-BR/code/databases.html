@@ -1,0 +1,111 @@
+<!--
+title: Bancos de dados
+nav: Bancos de dados
+seo: Navegue e consulte bancos SQL no NotepadEX
+description: Navegue e projete bancos SQLite, PostgreSQL, MySQL e SQL Server no NotepadEX: altere linhas e tabelas, veja um diagrama, execute SQL e planos.
+-->
+<p><b>Visualizar &gt; Banco de dados</b> abre um painel para arquivos SQLite e para PostgreSQL, MySQL, MariaDB e Microsoft SQL Server. Ele lista as tabelas, mostra as linhas e executa o SQL que você escreve em um documento. Você também pode <a href="#design">criar e alterar tabelas sem SQL</a> e ver <a href="#diagram">como elas se ligam</a>. Ele está no programa para desktop; um navegador não consegue se conectar a bancos de dados.</p>
+<figure><img src="/docs-img/database-grid.webp" alt="O painel Database com as tabelas de um arquivo SQLite à esquerda e as linhas da tabela customers em uma grade, com uma célula alterada e uma linha marcada para exclusão"><figcaption>Uma tabela de um arquivo SQLite, com duas alterações ainda não confirmadas com commit.</figcaption></figure>
+
+<h2>Abrir um banco de dados</h2>
+<ul>
+<li><b>Um arquivo SQLite:</b> abra-o como qualquer outro arquivo ou escolha <b>Novo &gt; Abrir arquivo SQLite</b> no painel. <b>Novo arquivo SQLite</b> cria um vazio.</li>
+<li><b>Um servidor:</b> escolha <b>Novo &gt; Nova conexão</b>, selecione PostgreSQL, MySQL ou SQL Server e preencha o host, o usuário, a senha e o nome do banco.</li>
+</ul>
+<p><b>Criptografia</b> é automática: conexões com outro computador são criptografadas e o certificado do servidor é verificado; conexões com este computador não são criptografadas. Para um servidor com certificado de uma autoridade privada, escolha o arquivo PEM da autoridade em <b>Certificado da CA</b>. Com <b>Somente leitura</b> ativado, instruções que alteram algo falham.</p>
+
+<h2 id="sql-server">Conectar ao SQL Server</h2>
+<ul>
+<li>Escreva o nome do servidor em <b>Anfitrião</b>. Para uma instância nomeada, escreva <code>server\instance</code>; o NotepadEX pergunta a porta ao SQL Server Browser do servidor.</li>
+<li>Informe o usuário e a senha de um login do SQL Server. No Windows, deixe <b>Usuário</b> vazio para entrar com a sua conta do Windows.</li>
+<li>Em um documento, <code>GO</code> em uma linha própria encerra um lote, como nas ferramentas da Microsoft.</li>
+</ul>
+
+<h2 id="ssh">Conectar por SSH</h2>
+<p>Para um banco que só outro servidor alcança, escreva esse servidor em <b>Por SSH</b> na janela da conexão: <code>user@server</code>, <code>user@server:port</code> ou um nome do seu <code>~/.ssh/config</code>. <b>Anfitrião</b> passa a ser o endereço do banco como o servidor SSH o vê; deixe vazio quando o banco roda nesse servidor.</p>
+<ul>
+<li>O NotepadEX usa o programa <code>ssh</code> do seu sistema, então suas chaves, o agente SSH e os known hosts funcionam como em um terminal.</li>
+<li>Se o servidor recusar o login, o NotepadEX pede uma senha ou a frase secreta da sua chave. Ela fica na memória até você fechar o NotepadEX.</li>
+<li>O certificado de um servidor MySQL em outro host não pode ser verificado por SSH. Defina <b>Criptografia</b> como <b>Ativada, aceitar qualquer certificado</b> ou <b>Desativada</b>; o caminho até o servidor SSH é criptografado de qualquer forma.</li>
+</ul>
+
+<h2>Senhas</h2>
+<p>A senha é pedida uma vez a cada execução e fica na memória. Marque <b>Salvá-la no repositório de credenciais do sistema</b> para guardá-la no Gerenciador de Credenciais do Windows, no Keychain do macOS ou no keyring do Linux. O NotepadEX nunca a grava em um arquivo e, onde não há um repositório de credenciais, ela não pode ser salva.</p>
+
+<h2>Navegar pelas tabelas</h2>
+<ul>
+<li>Clique na seta de uma tabela para ver as colunas, os índices e as chaves estrangeiras.</li>
+<li>Dê um clique duplo em uma tabela para ver as linhas, 200 por vez. Clique no nome de uma coluna para ordenar e digite uma condição depois de <b>WHERE</b> para filtrar.</li>
+<li>Clique com o botão direito em um valor para copiá-lo ou copiar a linha, ou para vê-lo por inteiro com <b>Mostrar valor</b>.</li>
+<li>Clique com o botão direito em uma tabela para <b>Mostrar definição</b>, que abre a instrução <code>CREATE</code> dela como um documento.</li>
+</ul>
+
+<h2>Alterar linhas</h2>
+<ol>
+<li>Dê um clique duplo em uma célula de uma tabela e digite. <kbd>Enter</kbd> aceita o novo valor, <kbd>Tab</kbd> passa para a próxima célula e <kbd>Esc</kbd> deixa a célula como estava. Um valor longo ou com várias linhas abre em uma janela.</li>
+<li>Clique com o botão direito em uma célula para <b>Definir como NULL</b>, <b>Definir como texto vazio</b>, <b>Desfazer alteração</b> e <b>Excluir linha</b>. <b>Adicionar linha</b> cria uma linha nova; as células que você não preenche recebem o padrão da coluna.</li>
+<li>Escolha <b>Fazer commit das alterações</b> para ver o SQL e depois <b>Commit</b> para executá-lo.</li>
+</ol>
+<figure><img src="/docs-img/database-review.webp" alt="A janela Commit Changes com uma instrução DELETE e uma UPDATE e os botões Commit, Copy, Open as Document e Cancel"><figcaption>Você vê o SQL antes que ele seja executado.</figcaption></figure>
+<p>Nada é gravado antes do commit. Todas as alterações são feitas, ou nenhuma: se uma instrução falhar, ou a linha dela tiver sumido, as outras são desfeitas e suas alterações continuam na grade. Enquanto uma transação está aberta, as alterações passam a fazer parte dela. Alterações sem commit são perdidas quando você fecha o NotepadEX.</p>
+<p>As linhas são encontradas pela chave primária, então em uma tabela sem ela só é possível adicionar linhas. Views, colunas geradas e conexões somente leitura não podem ser alteradas.</p>
+
+<h2 id="design">Criar e alterar tabelas sem SQL</h2>
+<ol>
+<li>Escolha <b>Design &gt; Nova tabela</b> no painel ou clique com o botão direito em uma tabela para <b>Projetar tabela</b>.</li>
+<li>Preencha as colunas: nome, tipo, se faz parte da chave primária, se é obrigatória, se incrementa sozinha e o valor padrão. Abaixo delas, adicione chaves estrangeiras e índices.</li>
+<li>Escolha <b>Revisar SQL</b> para ver as instruções e depois execute-as.</li>
+</ol>
+<figure><img src="/docs-img/database-design.webp" alt="A janela Design Table da tabela orders com as colunas, uma chave estrangeira para customers e botões para adicionar colunas, chaves estrangeiras e índices"><figcaption>As colunas, chaves estrangeiras e índices de uma tabela.</figcaption></figure>
+<p>Nada muda antes de você executar as instruções. Se uma falhar, todas são desfeitas, e a janela continua aberta com o erro. O MySQL não consegue desfazer esse tipo de alteração: a mensagem informa então quantas instruções já foram feitas.</p>
+<p>O SQLite consegue alterar poucas coisas no próprio lugar. Para as outras, o NotepadEX recria a tabela e copia as linhas. Ele se recusa quando a tabela tem algo que a janela não mostra e que seria perdido, como uma regra <code>CHECK</code>.</p>
+<p><b>Excluir tabela</b> no menu do botão direito exclui uma tabela com as linhas, depois de mostrar o SQL. Em conexões somente leitura, as tabelas não podem ser alteradas.</p>
+
+<h2 id="diagram">Ver como as tabelas se ligam</h2>
+<p><b>Design &gt; Mostrar diagrama</b> desenha as tabelas com as colunas e uma linha para cada chave estrangeira. Um ponto cheio marca uma chave primária. A ponta de uma linha com três dedos é o lado que pode ter muitas linhas, e a barra é o lado com uma.</p>
+<figure><img src="/docs-img/database-diagram.webp" alt="Um diagrama de sete tabelas de uma loja, com linhas de customers para orders e addresses, de orders para order items e de suppliers para products"><figcaption>As tabelas de uma loja.</figcaption></figure>
+<ul>
+<li>Arraste uma tabela para movê-la. A posição é lembrada; <b>Organizar</b> posiciona todas novamente.</li>
+<li>Arraste o fundo ou role para se deslocar, e segure <kbd>Ctrl</kbd> enquanto rola para dar zoom. <b>Mostrar tudo</b> encaixa tudo na janela.</li>
+<li>Aponte para uma tabela para destacar as ligações dela, ou para uma linha para ver as colunas e o que acontece na exclusão.</li>
+<li>Arraste do ponto de uma coluna até uma coluna de outra tabela para ligá-las. A janela da tabela se abre com a nova chave estrangeira.</li>
+<li>Dê um clique duplo em uma tabela para alterá-la, ou clique com o botão direito para ver as linhas ou excluí-la.</li>
+<li><b>Exportar SVG</b> salva o diagrama como imagem para documentos e sites.</li>
+</ul>
+
+<h2>Executar SQL de um documento</h2>
+<p>Escolha a conexão no topo do painel. Em um documento SQL, <kbd>Ctrl+Shift+Enter</kbd> executa a seleção ou a instrução no cursor. <b>Executar &gt; SQL &gt; Executar todas as instruções</b> executa o documento inteiro e para no primeiro erro.</p>
+<p>Cada instrução que retorna linhas tem uma aba própria. <b>Mensagens</b> lista todas as instruções com o tempo e as linhas que alteraram; clique em um erro para ir ao trecho a que ele se refere. <b>Parar</b> encerra uma instrução que demora demais. Enquanto uma transação está aberta, o painel mostra <b>Commit</b> e <b>Rollback</b>.</p>
+
+<h2 id="dangerous">O NotepadEX pergunta antes de um SQL que pode apagar muito</h2>
+<p>Antes de executar o SQL de um documento, o NotepadEX mostra as instruções das quais é fácil se arrepender e aguarda o seu <b>Executar</b>:</p>
+<ul>
+<li><code>DROP</code> e <code>ALTER TABLE</code> que remove uma coluna ou uma partição.</li>
+<li><code>TRUNCATE</code>.</li>
+<li><code>DELETE</code> e <code>UPDATE</code> sem <code>WHERE</code>.</li>
+</ul>
+<p>Um script é perguntado uma vez, antes de a primeira instrução ser executada. Se você escolher <b>Cancelar</b>, nada dele é executado.</p>
+<p>Marque <b>Produção</b> na janela de uma conexão quando os erros ali custam caro. O NotepadEX passa a marcar a conexão no painel e a perguntar antes de toda instrução que altera algo, como um <code>INSERT</code> ou um <code>CREATE</code>.</p>
+<p>O NotepadEX se guia pelas palavras de uma instrução. Ele não vê o que um procedimento armazenado ou uma função faz quando você o chama, nem o SQL que um script monta enquanto é executado. Para descartar alterações, marque <b>Somente leitura</b> em vez disso.</p>
+
+<h2 id="names">Nomes de tabelas e colunas enquanto você digita</h2>
+<p>Em um documento SQL, a lista de autocompletar oferece os nomes do banco ao qual você está conectado, acima das palavras-chave:</p>
+<ul>
+<li>Depois de <code>FROM</code>, <code>JOIN</code>, <code>UPDATE</code> ou <code>INTO</code>: as tabelas e views dele.</li>
+<li>Nas outras partes de uma instrução: as colunas das tabelas que a instrução usa. Uma coluna que duas tabelas têm é escrita com o nome da tabela.</li>
+<li>Depois de <code>o.</code>: as colunas da tabela chamada <code>o</code> na instrução. Subconsultas e consultas <code>WITH</code> também funcionam.</li>
+</ul>
+<p>Nomes que precisam de aspas as recebem. A lista abre enquanto você digita ou com <kbd>Ctrl+Space</kbd>. Ela segue a conexão escolhida no topo do painel, e só enquanto essa conexão está ativa. Use <b>Atualizar</b> no menu do botão direito de uma conexão depois que outra pessoa alterar as tabelas.</p>
+
+<h2 id="plans">Ver por que uma consulta está lenta</h2>
+<p><b>Explain &gt; Mostrar plano</b> no painel, ou <b>Executar &gt; SQL &gt; Explicar instrução</b>, mostra os passos que o banco de dados faz para a instrução no cursor, sem executá-la. Os passos que leem uma tabela inteira são marcados: um índice pode ajudar ali.</p>
+<p><b>Explain &gt; Executar e medir</b> executa a consulta e mostra o tempo e as linhas de cada passo. As linhas são destacadas onde o banco esperava um número muito diferente. Uma instrução que altera algo é recusada, e o SQLite não consegue medir os passos. O MySQL consegue a partir da versão 8.0.18.</p>
+<p>Cada plano fica em uma aba própria, para você compará-lo com o seguinte. <b>Abrir como documento</b> mostra o plano como o banco o escreveu.</p>
+
+<h2>Exportar resultados</h2>
+<p><b>Exportar</b> grava as linhas como CSV, TSV, JSON, uma tabela Markdown ou instruções SQL <code>INSERT</code>, em um arquivo, na área de transferência ou em um novo documento. Para uma tabela, <b>Todas as linhas para arquivo</b> exporta todas as linhas que correspondem ao filtro, não apenas a página exibida.</p>
+
+<h2 id="protection">Proteção contra arquivos de banco de dados nocivos</h2>
+<p>Um arquivo de banco de dados de um desconhecido pode ser feito para atacar o programa que o abre. Por isso, o aplicativo para desktop lê os arquivos SQLite em um processo separado e isolado, como faz com <a href="/docs/files/image-and-pdf-viewers/#protection">imagens e PDFs</a>. Esse processo só tem os arquivos do banco de dados que você abriu e não tem acesso à internet nem a outros programas. Se um arquivo nocivo o derrubar, o NotepadEX e seus documentos continuam.</p>
+<p>Outro banco de dados que você usa em SQL é aberto quando a instrução informa o nome do arquivo, como em <code>ATTACH 'other.db' AS other</code>. Um nome montado a partir de partes é recusado.</p>
+<p>Se o seu sistema não deixar o NotepadEX iniciar o processo isolado, o painel avisa e oferece <b>Abrir sem proteção</b>. A partir daí, os arquivos de banco de dados são lidos sem esse processo até você fechar o NotepadEX. Use isso só com arquivos em que confia.</p>

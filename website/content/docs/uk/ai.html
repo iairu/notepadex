@@ -1,0 +1,30 @@
+<!--
+title: ШІ
+seo: ШІ-агент, inline assist і автодоповнення
+description: ШІ в NotepadEX з моделями на вашому комп’ютері або з вашими ключами API: агент для роботи з файлами, редагування в тексті та автодоповнення.
+-->
+<p>NotepadEX не має власного ШІ-сервісу й нікуди нічого не надсилає, доки ви його не налаштуєте. Ви обираєте, де працюють моделі: на вашому комп’ютері через <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">усередині NotepadEX</a> для автодоповнення й пошуку або в Anthropic, OpenAI чи OpenRouter з вашим власним ключем API.</p>
+<figure><img src="/docs-img/agent-panel.webp" alt="Панель Agent Panel біля файлу Rust: агент прочитав файл і запитує, чи можна його редагувати, із кнопками Allow, Always Allow і Deny"><figcaption>Панель Agent Panel питає дозволу, перш ніж змінити файл.</figcaption></figure>
+<div class="cards">
+<a class="card" href="/docs/ai/agent-panel/"><b>Панель агента</b><span>Ставте запитання про проєкт або доручайте створювати й редагувати файли, схвалюючи кожну зміну.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist і автодоповнення</b><span>Переписуйте виділений текст за своїм описом і бачте підказки під час введення.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Пошук за змістом</b><span>Знаходьте уривки за тим, про що в них ідеться.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Підключити Claude</b><span>Дозвольте ШІ-помічнику поза NotepadEX читати й редагувати відкриті документи.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Диктування</b><span>Говоріть замість набирати, з моделлю на цьому комп’ютері.</span></a>
+</div>
+
+<h2>Налаштуйте Ollama</h2>
+<ol class="steps">
+<li>Установіть Ollama з <a href="https://ollama.com/download">ollama.com/download</a> і запустіть її.</li>
+<li>Завантажте модель. В агенті найкраще працюють моделі, які вміють користуватися інструментами, наприклад <code>ollama pull qwen3</code>.</li>
+<li>Відкрийте <b>Подання &gt; Панель агента</b>. Панель знайде Ollama на цьому комп’ютері й покаже її моделі. Для Ollama на іншому комп’ютері вкажіть <b>URL API</b> у налаштуваннях панелі.</li>
+</ol>
+
+<h2>Використайте ключ API</h2>
+<p>Відкрийте <b>⚙ Settings</b> на панелі Agent Panel, вставте ключ у розділі <b>Хмарні моделі</b> і натисніть <b>Зберегти</b>. Тоді список вибору моделей покаже моделі цього провайдера поруч із моделями Ollama. Провайдер виставляє вам рахунок за те, що ви використали.</p>
+<table>
+<thead><tr><th>Провайдер</th><th>Отримати ключ</th><th>Або задайте змінну</th></tr></thead>
+<tbody>
+<tr><td>Anthropic (Claude)</td><td><a href="https://platform.claude.com/settings/keys">platform.claude.com</a></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>OpenAI</td><td><a href="https://platform.openai.com/api-keys">platform.openai.com</a></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+</tbody>
+</table>
+<p>Ключі зберігаються в системному сховищі облікових даних: Диспетчер облікових даних Windows, «В’язка ключів» macOS або Secret Service у Linux. У Linux без такого сховища вони записуються у файл у теці налаштувань, який можете читати лише ви. Вебзастосунок зберігає їх у браузері в зашифрованому вигляді. Для шифрування потрібен <code>https</code>, а в деяких приватних вікнах його немає. Там ключ діє лише до закриття сторінки. <b>Вилучити</b> видаляє збережений ключ.</p>
+<p>У вебзастосунку Ollama має дозволити доступ сторінці: запустіть її командою <code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code>.</p>

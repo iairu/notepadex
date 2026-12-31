@@ -12,9 +12,17 @@ description: Jak NotepadEX odczytuje i zapisuje UTF-8, UTF-8 z BOM, UTF-16 i sta
 <li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> i podmenu <b>Zestaw znaków</b> <i>wczytują plik ponownie</i> w danym kodowaniu. Używaj ich, gdy plik otworzył się z błędnymi znakami, na przykład <code>Ã©</code> zamiast <code>é</code>.</li>
 <li><b>Konwertuj na format ANSI, Konwertuj na format UTF-8</b> i inne polecenia <b>Konwertuj na</b> <i>zachowują tekst</i> i zmieniają kodowanie, w którym jest zapisywany. Używaj ich, aby zamienić plik na UTF-8.</li>
 </ul>
-<p>Podmenu <b>Zestaw znaków</b> wymienia starsze strony kodowe według regionów, na przykład Windows-1250 dla Europy Środkowej, Windows-1251 dla cyrylicy, Shift-JIS dla japońskiego, GB2312 i Big5 dla chińskiego oraz strony kodowe OEM z DOS.</p>
+<p>Podmenu <b>Zestawy znaków</b> zawiera starsze strony kodowe według regionów, na przykład Windows-1250 dla języków środkowoeuropejskich, Windows-1251 dla cyrylicy, Shift-JIS dla japońskiego, GB2312 i Big5 dla chińskiego oraz strony kodowe OEM systemu DOS. Plik ze znacznikiem kolejności bajtów (UTF-8-BOM lub UTF-16) sam mówi, w jakim jest kodowaniu, więc zestaw znaków nie ma na niego wpływu.</p>
 <p>Nowe dokumenty używają kodowania ustawionego w <b>Ustawienia &gt; Nowy dokument</b>, domyślnie UTF-8. Na tej samej stronie opcja <b>Stosuj do otwartych plików ANSI</b> traktuje pliki bez znaków specjalnych jako UTF-8.</p>
 <div class="callout"><p>NotepadEX niezawodnie rozpoznaje UTF-8, UTF-16 i pliki ze znacznikiem kolejności bajtów (BOM). Odgadnięcie, której starszej strony kodowej używa stary plik, jest trudniejsze; jeśli znaki wyglądają źle, wybierz właściwą w <b>Format &gt; Zestaw znaków</b>.</p></div>
+
+<h2 id="lost-characters">Znaki, których kodowanie nie pomieści</h2>
+<p>ANSI i zestawy znaków mieszczą tylko niektóre znaki: Windows-1252 nie ma <code>ł</code>, <code>→</code> ani <code>日</code>. Jeśli dokument ma znaki, których jego kodowanie nie pomieści, NotepadEX pyta przed zapisem:</p>
+<ul>
+<li><b>Zapisz jako UTF-8</b> zmienia dokument na UTF-8, który zachowuje każdy znak.</li>
+<li><b>Zapisz mimo to</b> zachowuje kodowanie, a każdy z tych znaków staje się w pliku <code>?</code>. NotepadEX nie pyta ponownie o te same znaki, dopóki dokument jest otwarty.</li>
+<li><b>Pokaż pierwszy</b> nie zapisuje i zaznacza pierwszy z tych znaków.</li>
+</ul>
 
 <h2>Znaki końca linii</h2>
 <table>
@@ -32,4 +40,13 @@ description: Jak NotepadEX odczytuje i zapisuje UTF-8, UTF-8 z BOM, UTF-16 i sta
 <p>Plik może zawierać więcej niż jeden rodzaj znaku końca linii, na przykład po skopiowaniu tekstu między systemami. <b>Edycja &gt; Konwersja znaku końca linii</b> ujednolica je wszystkie. Aby je znaleźć, szukaj <code>\r\n</code> lub <code>\n</code> w trybie <b>Rozszerzony</b>.</p>
 
 <h2>Duże pliki</h2>
-<p><b>Ustawienia &gt; Wydajność</b> określa rozmiar, powyżej którego plik jest uznawany za duży: NotepadEX wyłącza wtedy funkcje, które na dużych plikach zabierają czas, takie jak inteligentne wyróżnianie, dopasowywanie nawiasów i zawijanie wierszy, dzięki czemu nawet log o rozmiarze setek megabajtów otwiera się i przewija szybko.</p>
+<p><b>Ustawienia &gt; Wydajność</b> ustawia rozmiar, powyżej którego plik jest duży: NotepadEX wyłącza wtedy funkcje kosztujące czas przy dużych plikach, takie jak inteligentne wyróżnianie, dopasowywanie nawiasów i zawijanie wierszy, dzięki czemu dziennik o rozmiarze setek megabajtów nadal otwiera się i przewija szybko.</p>
+<p>Plik o rozmiarze 512 MB lub większym, także wielu gigabajtów, otwiera się na żądanie: NotepadEX czyta z dysku część, na którą patrzysz, zamiast wczytywać cały plik do pamięci. Dziennik o rozmiarze 5 GB jest na ekranie od razu, a jego linie są liczone w tle. Pasek nad tekstem pokazuje rozmiar pliku i liczbę linii.</p>
+<ul>
+<li><b>Przejdź do:</b> naciśnij <kbd>Ctrl+G</kbd> i wpisz numer linii, <code>+100</code> lub <code>-100</code>, aby przesunąć się względem bieżącej linii, albo miejsce takie jak <code>50%</code>.</li>
+<li><b>Szukanie i zamiana:</b> <kbd>Ctrl+F</kbd> i <kbd>Ctrl+H</kbd> otwierają pasek wyszukiwania, który przeszukuje cały plik, z uwzględnianiem wielkości liter, całymi słowami i wyrażeniami regularnymi. Długie wyszukiwanie pokazuje postęp i można je anulować. Wyrażenie regularne znajduje dopasowania do 64 KB.</li>
+<li><b>Edycja i zapis:</b> pisz, wklejaj, cofaj i ponawiaj jak zwykle. W pamięci są tylko twoje zmiany. Zapis tworzy nowy plik obok starego, a potem zajmuje jego miejsce, więc na dysku musi być miejsce na oba.</li>
+<li><b>Monitorowanie:</b> <b>Widok &gt; Monitorowanie pliku (tail -f)</b> czyta tylko to, co dopisano do pliku.</li>
+</ul>
+<p>Język pliku jest podświetlany, blok zwija się kliknięciem jego znacznika obok numeru linii (do 16 MB bloku), a makra można nagrywać i odtwarzać. Funkcje wymagające całego tekstu, takie jak Zwiń wszystko, sortowanie linii, kilka kursorów i porównywanie, są w tym widoku wyłączone. <b>Otwórz w edytorze</b> wczytuje w całości plik do 2 GB, ze wszystkimi funkcjami. Aby otworzyć mniejszy plik na żądanie, wybierz <b>Ogromny plik: Otwórz na żądanie / w edytorze</b> w palecie poleceń.</p>
+<div class="callout"><p>Aplikacja webowa wczytuje każdy plik w całości.</p></div>

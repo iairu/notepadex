@@ -1,0 +1,46 @@
+<!--
+title: Uçtan uca şifreleme
+seo: Buluttaki eşitlenen dosyaları şifreleyin
+description: NotepadEX'in eşitlediği belge, ayar ve klasörleri yalnızca sizin bildiğiniz parolayla şifreleyin; Dropbox, Google ya da Microsoft okuyamasın.
+-->
+<p>Şifreleme olmadan NotepadEX'in eşitlediği dosyalar onları saklayan hizmet ve oradaki hesabınıza giren herkes için okunabilir. <b>Uçtan Uca Şifreleme</b> ile cihazınız onları göndermeden önce şifreler ve yalnızca cihazlarınız okuyabilir. Cloud Sync'in sakladığı her şeyi kapsar: açık belgeler, oturumlar, ayarlar ve eşitlenen klasörler, adlar dahil. Siz açana kadar kapalıdır.</p>
+<div class="note warn"><p>Parolayı kaybeder ve eşitleyen bir cihazınız kalmazsa <b>buluttaki her şey kaybolur</b>. Parolayı kimse sıfırlayamaz. Cihazlarınızdaki dosyalar olduğu gibi kalır.</p></div>
+
+<h2 id="turn-on">Açma</h2>
+<ol class="steps" data-howto="NotepadEX ile eşitlenen dosyaları şifreleyin">
+<li>Tüm cihazlarınızda NotepadEX'i güncelleyin. <a href="#older">Eski sürümler</a> şifreli dosyaları okuyamaz.</li>
+<li>Bağlı bir cihazda <b>Ayarlar &gt; Bulut Eşitleme...</b> açın ve <b>Uçtan Uca Şifreleme</b> altındaki <b>Aç...</b> düğmesine tıklayın.</li>
+<li>En az 10 karakterlik bir parola seçin. Birkaç rastgele sözcük iyi bir parola olur. Parola yöneticisi gibi güvenli bir yerde saklayın.</li>
+<li><b>Aç</b> düğmesine tıklayın. Bulutta zaten olanlar artık şifrelenir. Pencere kaç dosya kaldığını söyler.</li>
+</ol>
+<p>Okunabilir dosyalar ancak tümü şifrelendikten ve kopyalar denetlendikten sonra silinir. O zamana kadar eşitleme duraklar. Çalışmaya devam edip NotepadEX'i kapatabilirsiniz: sonraki açılışta sürer.</p>
+<p>Dropbox ve OneDrive silinen dosyaları bir süre tutar. Onları hizmetin web sitesinden kalıcı silin: Dropbox'ta <b>Deleted files</b>, OneDrive'da <b>Recycle bin</b> altından.</p>
+
+<h2 id="devices">Diğer cihazlarınız</h2>
+<p>Her biri eşitlemeyi durdurur ve <b>Ayarlar &gt; Bulut Eşitleme...</b> içinde parolayı bir kez sorar. Masaüstü programı anahtarı sisteminizin kimlik bilgisi deposunda, yoksa yalnızca sizin okuyabileceğiniz bir dosyada tutar. Web uygulaması tarayıcıda tutar. <b>Bağlantıyı Kaldır</b> onu kaldırır.</p>
+
+<h2 id="password">Parolayı değiştirme</h2>
+<p>Eşitleyen bir cihazda <b>Parolayı Değiştir...</b> düğmesine tıklayın. Eski parolayı sormaz; bu yüzden unuttuğunuzda da kullanabilirsiniz. Zaten eşitleyen cihazlara yeniden sorulmaz.</p>
+<p>Yeni parola anahtarın kendisini değiştirmez. Biri eski parolayı biliyor ve dosyalarınızı kopyalamış olabiliyorsa şifrelemeyi kapatıp yeniden açın.</p>
+
+<h2 id="older">Eski sürümlü cihazlar</h2>
+<p>0.6.8 öncesi bir sürüme şifreli dosyalar gitmiş gibi görünür. Kaydedilmemiş metni olmayan eşitlenmiş sekmeleri kapatır ve klasörleri eşitlemeyi bırakır; dosyaları kalır. Sonradan orada değiştirdikleriniz buluta okunabilir gider. Diğer cihazlarınızdaki pencere o zaman kaç dosyanın hâlâ okunabildiğini söyler: eski cihazı güncelleyip <b>Bunları Şifrele</b> düğmesine tıklayın.</p>
+
+<h2 id="visible">Hizmetin yine gördükleri</h2>
+<ul>
+<li>Kaç belge, oturum ve klasör olduğu, dosyaların büyüklüğü, ikisinin aynı olup olmadığı ve ne zaman değiştikleri.</li>
+<li>Buluttaki NotepadEX klasörüne, alt klasörlerin içine kendiniz koyduğunuz dosyalar.</li>
+</ul>
+<p>Dosyaları silebilir ya da eskilerini geri getirebilir ama içlerindekini değiştiremez ve NotepadEX <a href="#old-files">bunu fark eder</a>. Kendi cihazlarınızdaki dosyalar bununla şifrelenmez. Tek dosyalar için <b>Dosya &gt; Parola Koruması</b> kullanın.</p>
+
+<h2 id="old-files">Bulut eski dosyalar döndürdüğünde</h2>
+<p>Her cihaz gördüğü her dosyanın en yeni sürümünü hatırlar ve cihazlarınız değişikliklerinin şifreli bir kaydını bulutta tutar. Orada bir dosya eksikse ya da eski sürümü varsa ve cihazlarınızdan hiçbiri böyle bir değişiklik kaydetmediyse NotepadEX dosyalarınızı olduğu gibi bırakır: hiçbir sekme kapanmaz, hiçbir şey silinmez ya da değiştirilmez. İki dakika sonra size söyler ve dosyaları <b>Ayarlar &gt; Bulut Eşitleme...</b> içinde listeler:</p>
+<ul>
+<li><b>Bu Cihazın Dosyalarını Koru</b> bu cihazdakileri yeniden buluta gönderir. Dosyaların neden değiştiğini bilmiyorsanız bunu kullanın.</li>
+<li><b>Buluttakileri Kullan</b> değişikliği tüm cihazlarınızda kabul eder. Dosyaları hizmetin web sitesinden kendiniz geri yüklediyseniz ya da sildiyseniz kullanın.</li>
+</ul>
+<p>Bu kaydı tutmayan NotepadEX sürümlü bir cihaz bir şeyi kapattığında ya da sildiğinde aynı uyarıya neden olur: onu güncelleyin. Neden bulamazsanız hizmetteki hesap parolanızı değiştirip kimlerin erişebildiğini denetleyin.</p>
+<p>Hizmet bir cihazdan bir değişikliği kaydıyla birlikte tümüyle gizlerse NotepadEX fark edemez. Eşitlenen klasördeki yeni dosyalar ancak değişince kaydedilir; bu yüzden ikinci cihaza hiç ulaşmayan bir tanesi orada bildirilmez.</p>
+
+<h2 id="turn-off">Kapatma</h2>
+<p><b>Kapat...</b> düğmesine tıklayın. Buluttaki her şeyin şifresi çözülür. Diğer cihazlarınız durur ve şifreleme olmadan eşitlemeden önce sorar. Kendiniz kapatmadıysanız onaylamayın: biri dosyalarınızı okunabilir yapmak için anahtarı silmiş olabilir.</p>

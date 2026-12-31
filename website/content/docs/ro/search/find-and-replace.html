@@ -9,7 +9,7 @@ description: Căutare și înlocuire în NotepadEX: dialogul Căutare și opțiu
 <ol class="steps" data-howto="Caută text în NotepadEX">
 <li>Apasă <kbd>Ctrl+F</kbd>.</li>
 <li>Scrie ce cauți în <b>Căutare:</b>. Căutările anterioare se află în lista câmpului.</li>
-<li>Dă clic pe <b>Caută următorul</b> sau apasă <kbd>Enter</kbd>. Fiecare apăsare te duce la potrivirea următoare.</li>
+<li>Clic pe <b>Caută următorul</b> sau apasă <kbd>Enter</kbd>. Fiecare apăsare merge la potrivirea următoare, iar <kbd>Ctrl+Enter</kbd> la cea anterioară.</li>
 <li>Închide dialogul cu <kbd>Esc</kbd>, apoi continuă cu <kbd>F3</kbd> (următoarea) și <kbd>Shift+F3</kbd> (anterioara).</li>
 </ol>
 <p>Alte butoane din fila Căutare:</p>
@@ -27,6 +27,7 @@ description: Căutare și înlocuire în NotepadEX: dialogul Căutare și opțiu
 <tr><td>Potrivește literele</td><td>Face diferența între majuscule și minuscule</td></tr>
 <tr><td>În tot documentul</td><td>Continuă de la celălalt capăt al documentului</td></tr>
 <tr><td>În selecție</td><td>Caută și înlocuiește doar în interiorul selecției</td></tr>
+<tr><td>Highlight all matches</td><td>Marchează fiecare potrivire în text, în timp ce scrii, cât e deschisă fila Căutare sau Înlocuire. Activată implicit</td></tr>
 <tr><td>Transparență</td><td>Face dialogul transparent, mereu sau când pierde focalizarea</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: Căutare și înlocuire în NotepadEX: dialogul Căutare și opțiu
 <p><b>Înlocuire totală în toate documentele deschise</b> face același lucru în toate filele. Fiecare Înlocuire totală este un singur pas de anulare: <kbd>Ctrl+Z</kbd> o anulează în întregime.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="Dialogul Înlocuire care caută Hello și îl înlocuiește, cu butoanele Înlocuire, Înlocuire totală și Înlocuire totală în toate documentele deschise" loading="lazy"><figcaption>Înlocuire, cu opțiunile și modurile de căutare jos.</figcaption></figure>
 
+<h2 id="inline">Căutare și înlocuire în linie</h2>
+<p>Bifează <b>Preferințe &gt; Căutare &gt; Find and Replace inline</b> ca să ai o bară mică în colțul din dreapta sus al textului în locul dialogului, ca în VS Code. <kbd>Ctrl+F</kbd> o deschide pentru căutare, <kbd>Ctrl+H</kbd> pentru înlocuire, iar săgeata din stânga afișează sau ascunde câmpul de înlocuire. Merge la prima potrivire în timp ce scrii și spune la care ești, de exemplu <b>2 of 17</b>. Textul se derulează de sub bară când o potrivire ar fi în spatele ei.</p>
+<table>
+<thead><tr><th>Taste în bară</th><th>Ce fac</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> sau <kbd>Shift+Enter</kbd></td><td>Potrivirea următoare / anterioară. În câmpul de înlocuire, <kbd>Enter</kbd> înlocuiește potrivirea și merge la următoarea</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Replace All</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Selectează toate potrivirile, ca să le editezi împreună</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Potrivire de majuscule, cuvânt întreg, expresie regulată, modul Extended</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Caută și înlocuiește doar în textul selectat acum, până apeși din nou</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Închide bara</td></tr>
+</tbody>
+</table>
+<p>Butonul <b>…</b> deschide dialogul Căutare, pentru Count, Find All și celelalte butoane. Find in Files și Mark folosesc mereu dialogul.</p>
+
 <h2>Căutări rapide fără dialog</h2>
 <table>
 <thead><tr><th>Comandă (meniul Căutare)</th><th>Taste</th><th>Ce face</th></tr></thead>
@@ -62,4 +78,4 @@ description: Căutare și înlocuire în NotepadEX: dialogul Căutare și opțiu
 <p>În <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a>, <code>:</code> urmat de un număr te duce și el la acea linie.</p>
 
 <h2>Setările căutării</h2>
-<p><b>Preferințe &gt; Căutare</b> stabilește cum se comportă dialogul: dacă completează <b>Căutare:</b> din selecție și până la câte caractere, dacă o selecție mare bifează singură <b>În selecție</b>, dacă rămâne deschis după Caută următorul, dacă Înlocuire se oprește după ultima potrivire și cum listează potrivirile fereastra cu rezultatele căutării.</p>
+<p><b>Preferințe &gt; Căutare</b> stabilește cum se poartă dialogul: dacă umple <b>Căutare</b> din selecție și până la câte caractere, dacă o selecție mare bifează singură <b>În selecție</b>, dacă se evidențiază toate potrivirile, dacă Căutare și Înlocuire se deschid <a href="#inline">în linie</a>, dacă rămâne deschis după Find Next, dacă Replace se oprește după ultima potrivire și cum listează fereastra Search results potrivirile.</p>

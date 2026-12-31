@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper : pages web en notes Markdown
+description: Enregistrez une page web, ou la partie sélectionnée, depuis Chrome, Edge ou Firefox en note Markdown dans un dossier de votre ordinateur.
+-->
+<p>Le NotepadEX Web Clipper est une extension de navigateur pour Chrome, Edge, Firefox et d’autres navigateurs Chromium. Il enregistre une page web, ou la partie que vous en avez sélectionnée, en note Markdown dans un dossier de votre ordinateur.</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="Les réglages du Web Clipper avec le port, le dossier des captures et la clé d’appairage"><figcaption>Les réglages du Web Clipper dans NotepadEX.</figcaption></figure>
+
+<h2>L’installer</h2>
+<ol class="steps">
+<li>Dans NotepadEX, ouvrez <b>Outils &gt; Intégrations &gt; Capture web...</b> et cochez <b>Recevoir des extraits de l’extension de navigateur</b>.</li>
+<li>Choisissez un dossier si vous ne voulez pas <code>Documents/NotepadEX/Clippings</code>. Copiez la clé d’appairage et cliquez sur <b>Enregistrer</b>.</li>
+<li>Récupérez le <a href="{{repo}}/tree/main/clipper">dossier <code>clipper</code></a> du projet. Dans Chrome ou Edge, ouvrez <code>chrome://extensions</code>, activez le <b>Developer mode</b>, cliquez sur <b>Load unpacked</b> et choisissez ce dossier. Dans Firefox, ouvrez <code>about:debugging#/runtime/this-firefox</code>, cliquez sur <b>Load Temporary Add-on...</b> et choisissez son <code>manifest.json</code>.</li>
+<li>Ouvrez les options de l’extension, collez la clé d’appairage et cliquez sur <b>Test Connection</b>.</li>
+</ol>
+
+<h2>Capturer une page</h2>
+<ul>
+<li>Le bouton de la barre d’outils (<kbd>Alt+Shift+K</kbd>) ouvre une fenêtre où vous pouvez changer le titre, choisir <b>Article</b>, <b>Whole page</b> ou <b>Sélection</b>, et ajouter des tags.</li>
+<li>Un clic droit sur une page ou une sélection offre les mêmes choix.</li>
+<li><kbd>Alt+Shift+J</kbd> capture aussitôt : la sélection s’il y en a une, sinon l’article. Le bouton affiche ✓ quand la note est enregistrée.</li>
+</ul>
+<p><b>Article</b> garde le texte principal et écarte menus, barres latérales et pied de page. Chaque capture est un nouveau fichier nommé d’après son titre, avec l’adresse, la date et les tags en tête. Aucune note n’est jamais écrasée.</p>
+
+<h2>Est-ce sûr ?</h2>
+<p>Le récepteur ne tourne que tant que la case est cochée, et seulement sur votre ordinateur : les autres du réseau ne peuvent pas le joindre, et les pages web sont refusées. L’extension doit envoyer la clé d’appairage, et <b>Nouvelle clé</b> la remplace. Les notes ne sont écrites que dans le dossier choisi.</p>

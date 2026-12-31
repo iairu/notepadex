@@ -1,0 +1,49 @@
+<!--
+title: Profilerare
+seo: Hitta långsam kod med en flamgraf
+description: Spela in ett program eller test i NotepadEX och se de långsamma raderna och en flamgraf, för Python, JavaScript, Ruby, Java, Go, Rust, C och C++.
+-->
+<p><b>Kör &gt; Profilerare &gt; Profilera programmet vid markören</b> kör programmet i den aktiva filen och registrerar vart tiden går. När det är klart visar varje långsam rad i redigeraren hur stor del av tiden den tog, och panelen Profiler visar en flamgraf. Ingenting i koden behöver ändras.</p>
+<figure><img src="/docs-img/profiler.webp" alt="Ett Python-program vars långsamma rader är tonade i orange och visar sin andel av tiden, och under det panelen Profiler med en flamgraf"><figcaption>De långsamma raderna bredvid koden, och flamgrafen.</figcaption></figure>
+<table>
+<thead><tr><th>Språk</th><th>Registreras av</th><th>Kräver</th></tr></thead>
+<tbody>
+<tr><td>Python 3</td><td>Sig själv, ungefär varannan ms</td><td>Ingenting</td></tr>
+<tr><td>JavaScript och TypeScript (Node.js)</td><td>Sig själv (V8), varje ms</td><td>Ingenting</td></tr>
+<tr><td>Ruby</td><td>Sig själv, var 10:e ms (var 100:e ms före Ruby 3.4)</td><td>Ingenting</td></tr>
+<tr><td>Java och andra JVM-språk</td><td>Sig själv (Flight Recorder), var 10:e ms</td><td>En JDK 11 eller nyare</td></tr>
+<tr><td>Tester för Go</td><td><code>go test -cpuprofile</code></td><td>Ingenting</td></tr>
+<tr><td>Rust, C, C++, Go och andra kompilerade program</td><td>Linux: <code>perf</code>. Windows: NotepadEX självt. macOS: <code>sample</code></td><td>Linux: <code>perf</code> och behörighet att använda det</td></tr>
+</tbody>
+</table>
+<p>När något saknas i Linux säger panelen det och har en knapp som kör kommandot i terminalen.</p>
+
+<h2>Vad du kan spela in</h2>
+<ul>
+<li><b>Profilera programmet vid markören</b> kör det som ▶ vid markören skulle köra, eller filen.</li>
+<li><b>Profilera uppgift…</b> spelar in vilken uppgift som helst i listan, även de i <a href="/docs/code/tasks/"><code>tasks.json</code></a>. Uppgifterna den beror på körs först och spelas inte in.</li>
+<li><b>Profilera senaste programmet igen</b> är till för efter en ändring. De tio senaste inspelningarna finns kvar i panelen för jämförelse.</li>
+<li><b>Kör &gt; Tester &gt; Profilera testet vid markören</b>, eller Profile Test i <a href="/docs/code/test-explorer/">testutforskarens</a> högerklicksmeny, spelar in tester.</li>
+<li><b>Öppna profil…</b> läser det ett annat verktyg har skrivit: en <code>.cpuprofile</code> från Node.js eller Chrome, en <code>pprof</code>-fil, texten från <code>perf script</code> eller hopslagna stackar.</li>
+</ul>
+<p><b>Stoppa</b> avslutar ett program som fortsätter köra, till exempel en server, som Ctrl+C gör, och visar det som har spelats in. Ett andra klick avslutar det direkt; då kan Python och Ruby ha skrivit ingenting.</p>
+
+<h2>Tolka resultatet</h2>
+<ul>
+<li><b>I redigeraren:</b> <code>38% · 1.2 s</code> är andelen av tiden som lagts på raden, inklusive biblioteken den anropade. <code>100% · 3.1 s in calls</code> är en rad som mest väntade på projektets andra funktioner. Ju djupare ton, desto långsammare är raden själv. Markeringarna följer dina ändringar, en rad som du ändrar förlorar sin markering och <b>Visa långsamma rader i redigeraren</b> döljer dem.</li>
+<li><b>Flamdiagram:</b> varje stapel är en funktion, under den som anropade den, och lika bred som dess tid. Orange staplar är din kod, djupare ju mer tid i själva funktionen; grå är bibliotek. Klicka på en stapel för att ge den hela bredden, dubbelklicka för att gå till källkoden och sök för att rama in träffarna. <b>Min kod</b> utelämnar det som en körmiljö eller testkörare gör innan din kod nås.</li>
+<li><b>Långsamma rader</b> och <b>Långsamma funktioner</b> listar samma tider. Klicka på en kolumnrubrik för att sortera efter den, och på en rad för att gå dit.</li>
+</ul>
+<p>Tiderna är uppskattningar från många stickprov av programmet, så det som bara körde några millisekunder kan saknas. För Python och Ruby ingår väntan, på en disk, ett nätverk eller <code>sleep</code>; för alla andra räknas bara beräkning. Panelen anger vilket det är.</p>
+<p>Rust, C och C++ är mycket långsammare utan optimering, och då kan andra rader vara de långsamma: spela in <code>cargo run --release</code> för det dina användare får. NotepadEX får Cargo att behålla radnumren i releasebyggen. För egna C- och C++-byggen lägger du till <code>-g</code>.</p>
+
+<h2>Begränsningar</h2>
+<ul>
+<li>Program i .NET och PHP kan inte spelas in.</li>
+<li>Program och tester på servrar, i containrar och i WSL kan inte spelas in än.</li>
+<li>Python låter profileraren titta bara vid vissa punkter, så en slingas tid kan visas på en av dess rader i stället för på varje. Funktionernas tider är rätt.</li>
+<li>Det som körs i <b>Begränsat läge</b>, som koden i mappar du inte har litat på gör, kan inte spelas in. Om du litar på projektet tillåter du det i <b>Kör &gt; Begränsat läge</b>.</li>
+<li>För JavaScript har en rad bara sin egen tid, eftersom V8 inte anger på vilken rad ett anrop gjordes.</li>
+<li>Gradle körs utan sin demon medan det spelas in, vilket gör att det tar längre tid att starta.</li>
+<li>Webbappen har ingen profilerare, eftersom den inte kan starta program.</li>
+</ul>

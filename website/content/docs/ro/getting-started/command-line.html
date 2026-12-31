@@ -9,16 +9,21 @@ description: Pornește NotepadEX dintr-un terminal: deschide fișiere la o linie
 <h2>Comanda notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Comenzile <code>notepadex</code> și <code>nex</code> sunt opționale: bifează <b>Install the notepadex and nex commands</b> pe ultima pagină a programului de instalare sau activează-le și dezactivează-le mai târziu în Preferințe, pe pagina <b>MISC.</b> Aceasta adaugă <code>C:\Program Files\NotepadEX\bin</code> în <code>PATH</code>-ul tău, așa că <code>notepadex</code> funcționează în Command Prompt, PowerShell și Windows Terminal (deschide un terminal nou după instalare). Funcționează și în shell-urile WSL, unde căile Linux sunt transformate automat în căi Windows; vezi <a href="/docs/code/wsl/">WSL</a>.</p>
-<p>Cu .zip-ul portabil, adaugă singur folderul său <code>bin</code> în <code>PATH</code> sau rulează <code>notepadex.exe</code> cu calea completă.</p>
+<p>Comenzile <code>notepadex</code> și <code>nex</code> sunt opționale: bifează <b>Instalează comenzile notepadex și nex</b> pe ultima pagină a programului de instalare sau activează-le ori dezactivează-le mai târziu în Preferințe, pe pagina <b>MISC.</b>. Aceasta adaugă <code>C:\Program Files\NotepadEX\bin</code> în <code>PATH</code>, deci <code>notepadex</code>, și <code>nex</code> pe scurt, funcționează în Linia de comandă, PowerShell și Windows Terminal (deschide un terminal nou după instalare). Funcționează și în shellurile WSL, unde căile Linux sunt transformate în căi Windows pentru tine; vezi <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Cu .zip-ul portabil, activează comenzile în Preferințe, pe pagina <b>MISC.</b>, sau rulează <code>notepadex.exe</code> cu calea completă.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Programul din pachetul aplicației primește opțiunile. Adaugă un nume scurt pentru el în profilul shell-ului tău:</p>
-<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Mută NotepadEX în folderul Applications, apoi activează <b>Instalează comenzile notepadex și nex</b> în Preferințe, pe pagina <b>MISC.</b>. Aceasta pune <code>notepadex</code>, și <code>nex</code> pe scurt, în <code>/usr/local/bin</code>, unde le găsește Terminal; macOS poate cere parola unui administrator. Aceeași setare le elimină.</p>
+<p>În 0.6.14 și mai vechi, setarea e gri pe Mac. Acolo adaugă în schimb un nume scurt în profilul shellului:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
+alias nex=notepadex</code></pre>
 <p>Sau deschide fișiere cu aplicația, ca de obicei: <code>open -a NotepadEX file.txt</code>.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>Pachetul .deb instalează <code>/usr/bin/notepadex</code>. Cu .tar.gz, rulează <code>./notepadex</code> din folderul lui sau creează o legătură într-un folder din <code>PATH</code>, de exemplu <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p>Pachetul .deb instalează <code>/usr/bin/notepadex</code>, și <code>nex</code> pe scurt, dacă nu folosește acel nume alt program (nvi are unul).</p>
+<p>Cu AppImage sau .tar.gz, activează <b>Instalează comenzile notepadex și nex</b> în Preferințe, pe pagina <b>MISC.</b>. Aceasta pune ambele comenzi în <code>~/.local/bin</code> dacă <code>PATH</code> are acel folder, altfel în <code>/usr/local/bin</code>, ceea ce cere parola unui administrator. Aceeași setare le elimină. După ce muți sau redenumești fișierul, activează din nou setarea.</p>
+<p>În versiunile unde setarea e gri, leagă în schimb fișierul într-un folder din <code>PATH</code>, de exemplu <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p><kbd data-fixed="">Ctrl+C</kbd> în terminal închide un NotepadEX pornit acolo. Poți folosi terminalul din nou imediat: NotepadEX își stochează sesiunea în fundal, iar fereastra întreabă despre documentele nesalvate dacă nu sunt păstrate în sesiune. Se închide la fel când închizi terminalul.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>Aplicația web nu are linie de comandă. Poți deschide fișiere în ea din meniul <b>Deschide cu</b> al calculatorului, după ce o instalezi; vezi <a href="/docs/getting-started/web-app/">Aplicația web</a>.</p>
@@ -31,7 +36,7 @@ description: Pornește NotepadEX dintr-un terminal: deschide fișiere la o linie
 <tbody>
 <tr><td><code>notepadex notes.txt todo.md</code></td><td>Deschide fișierele, în NotepadEX-ul care rulează, dacă există unul</td></tr>
 <tr><td><code>nex .</code></td><td>Deschide folderul curent ca proiect. <code>nex</code> este forma scurtă a lui <code>notepadex</code></td></tr>
-<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Deschide folderul în panoul Folder ca spațiu de lucru</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Adaugă folderul la cele din panoul Folder as Workspace</td></tr>
 <tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Deschide <code>main.rs</code> la linia 120, coloana 5</td></tr>
 <tr><td><code>notepadex --diff old.json new.json</code></td><td>Compară cele două fișiere unul lângă altul (și <code>-compare</code>)</td></tr>
 <tr><td><code>notepadex -lpython script</code></td><td>Deschide un fișier cu evidențiere Python</td></tr>
@@ -56,6 +61,7 @@ description: Pornește NotepadEX dintr-un terminal: deschide fișiere la o linie
 <tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Așază fereastra pe ecran</td></tr>
 <tr><td><code>-monitor</code></td><td>Deschide fișierele cu monitorizarea (tail -f) activă</td></tr>
 <tr><td><code>-nosession</code></td><td>Nici nu citește, nici nu scrie sesiunea</td></tr>
+<tr><td><code>-safeStart</code></td><td>Pornește <a href="/docs/help/troubleshooting/#safe-start">fără pluginuri, extensii și sesiune</a></td></tr>
 <tr><td><code>-notabbar</code></td><td>Ascunde bara de file</td></tr>
 <tr><td><code>-ro</code></td><td>Deschide fișierele doar în citire</td></tr>
 <tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Deschide toate fișierele doar în citire; a doua opțiune interzice și salvarea</td></tr>
@@ -67,14 +73,18 @@ description: Pornește NotepadEX dintr-un terminal: deschide fișiere la o linie
 <tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Tastare fantomă: tastează un easter egg, un text sau conținutul unui fișier</td></tr>
 <tr><td><code>-quickPrint</code></td><td>Tipărește fișierul și se închide</td></tr>
 <tr><td><code>-settingsDir="folder"</code></td><td>Păstrează toate fișierele de setări ale acestei rulări în acel folder</td></tr>
-<tr><td><code>-openFoldersAsWorkspace</code></td><td>Deschide foldere în panoul Folder ca spațiu de lucru</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Adaugă foldere în panoul Folder as Workspace; fără ea, un folder ia locul celor de acolo</td></tr>
 <tr><td><code>-titleAdd="text"</code></td><td>Adaugă text în bara de titlu</td></tr>
 <tr><td><code>-pluginMessage="text"</code></td><td>Transmite textul modulelor</td></tr>
 <tr><td><code>-z</code></td><td>Ignoră argumentul următor (pentru înlocuirea Notepad din Windows)</td></tr>
 <tr><td><code>-notepadStyleCmdline</code></td><td>Citește restul liniei ca un singur nume de fișier, ca Notepad</td></tr>
-<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Deschide <code>new</code> comparat cu <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Deschide <code>new</code> comparat cu <code>old</code>, două fișiere sau două foldere (NotepadEX)</td></tr>
+<tr><td><code>--merge current incoming base result</code></td><td>Deschide editorul de îmbinare din trei versiuni; <code>base</code> și <code>result</code> pot fi omise (NotepadEX)</td></tr>
+<tr><td><code>--wait</code></td><td>Rulează într-o fereastră proprie până e închisă, pentru programe care o așteaptă, precum git (NotepadEX)</td></tr>
 <tr><td><code>--session id</code></td><td>Deschide sesiunea stocată cu acest id (NotepadEX)</td></tr>
 <tr><td><code>--new-window</code></td><td>Deschide o fereastră goală, cu o sesiune proprie (NotepadEX)</td></tr>
+<tr><td><code>-graphics=opengl|directx|software</code></td><td>Desenează fereastra cu OpenGL, DirectX sau fără placă grafică și încearcă următoarea dacă una eșuează; <code>directx</code> și <code>software</code> sunt pentru Windows (NotepadEX)</td></tr>
+<tr><td><code>-action=convert -format=pdf -filename=file.uxf</code></td><td>Convertește o <a href="/docs/files/umlet-diagrams/">diagramă UMLet</a> în SVG, PDF, PNG, JPG, GIF, BMP sau EPS fără să deschidă o fereastră; <code>-output=</code> numește rezultatul, <code>-action=convertoverwrite</code> îl înlocuiește (NotepadEX)</td></tr>
 <tr><td><code>--mcp-stdio</code></td><td>Rulează ca punte MCP pentru asistenții AI (NotepadEX)</td></tr>
 </tbody>
 </table>

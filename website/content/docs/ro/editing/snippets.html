@@ -1,0 +1,55 @@
+<!--
+title: Fragmente de cod (snippets)
+seo: Fragmente: blocuri de text dintr-un cuvânt scurt
+description: Scrie un cuvânt scurt, apasă Tab și primești un bloc de text cu locuri de completat. Creează fragmente pentru toate fișierele sau un limbaj.
+-->
+<p>Un fragment este un bloc de text în spatele unui cuvânt scurt: o funcție, un răspuns la e-mail, un tabel. Scrie cuvântul, apasă <kbd>Tab</kbd> și blocul îi ia locul. <kbd>Tab</kbd> trece apoi de la un loc de completat la următorul.</p>
+<figure><img src="/docs-img/snippets.webp" alt="Fereastra Snippets cu lista de fragmente în stânga și cuvântul scurt, numele, limbajul și textul unuia în dreapta"><figcaption>Setări &gt; Snippets.</figcaption></figure>
+
+<h2>Creează un fragment</h2>
+<ol>
+<li>Deschide <b>Setări &gt; Fragmente de cod...</b> și apasă <b>Nou</b>. Dacă e selectat text în document, fragmentul începe cu el.</li>
+<li>Scrie un <b>Cuvânt scurt</b> sau mai multe, separate prin virgule.</li>
+<li>Alege un <b>Limbaj</b> sau <b>Toate limbajele</b>. Un fragment nou este pentru limbajul documentului.</li>
+<li>Scrie <b>Text</b>. Selectează o parte din el și apasă <b>Adaugă un loc</b> ca să o faci loc de completat și apasă <b>Adaugă sfârșitul</b> unde trebuie să ajungă cursorul la final.</li>
+</ol>
+<p>Modificările se salvează pe măsură ce le faci. <b>Importare...</b> adaugă fragmentele dintr-un fișier de fragmente VS Code sau Zed; nu există în aplicația web.</p>
+
+<h2>Inserează-l</h2>
+<table>
+<thead><tr><th>Tastă</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> după un cuvânt scurt</td><td>Inserează fragmentul, indentat ca linia pe care se află</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>Merge la locul următor și, în final, la sfârșit</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Se întoarce la locul anterior</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Părăsește fragmentul; la fel face și mutarea cursorului în afara locurilor lui</td></tr>
+</tbody>
+</table>
+<p>Un singur <b>Anulare</b> retrage tot blocul. Fragmentele sunt și în <a href="/docs/editing/auto-completion/">lista de completare</a> și, ca <b>Snippet: name</b>, în paleta de comenzi, care poate pune unul în jurul textului selectat.</p>
+<p>În rest, <kbd>Tab</kbd> face ce făcea. Când lista de completare e deschisă, <kbd>Tab</kbd> preia intrarea la care ai ajuns cu săgețile. Dacă nu ai ajuns la una, un cuvânt scurt complet devine fragmentul lui. O completare AI afișată la cursor are prioritate.</p>
+<p>Dacă mai multe fragmente au același cuvânt, al tău are prioritate față de al unei extensii, iar cel pentru limbaj față de cel pentru toate.</p>
+
+<h2 id="text">Ce poate conține textul</h2>
+<table>
+<thead><tr><th>Write</th><th>Ca să obții</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Locuri de completat, în această ordine</td></tr>
+<tr><td><code>${1:name}</code></td><td>Un loc cu un text de păstrat sau de suprascris</td></tr>
+<tr><td><code>$1</code> din nou</td><td>Ce se tastează în primul, repetat în timp ce scrii</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>Un loc cu o listă din care alegi</td></tr>
+<tr><td><code>$0</code></td><td>Unde ajunge cursorul; fără el, la final</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>Numele fișierului documentului, cu și fără extensie, folderul și calea lui</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>Textul care era selectat sau se află în clipboard</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>Linia, cuvântul de la cursor și numărul liniei de la 1 sau de la 0</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>Data și ora în cifre; și <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, formele lor <code>_SHORT</code>, <code>$CURRENT_YEAR_SHORT</code> și <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>Un identificator nou, șase cifre aleatorii, șase cifre hexazecimale aleatorii</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>Un semn dolar, o acoladă sau o bară oblică inversă așa cum sunt</td></tr>
+</tbody>
+</table>
+<p>Alte nume după un semn dolar, cum ar fi <code>$this</code>, rămân cum sunt. Modificările aduse unei valori, cum ar fi <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> din VS Code, sunt omise: se inserează valoarea însăși.</p>
+
+<h2>Fragmente din extensii</h2>
+<p><a href="/docs/extensions/zed-extensions/">Extensiile Zed</a> pot aduce fragmente, care funcționează la fel imediat ce extensia e instalată. Fereastra le listează sub numele extensiei. <b>Copiază în fragmentele mele</b> face unul al tău pe care îl poți modifica.</p>
+
+<h2>Unde sunt păstrate</h2>
+<p>În <code>snippets.json</code> din folderul de setări, în formatul fișierelor <code>.code-snippets</code> din VS Code. <a href="/docs/sync/settings-sync/">Settings Sync</a> le duce împreună cu scurtăturile de tastatură, iar o copie de rezervă le are și ea. Toate profilurile le împart.</p>

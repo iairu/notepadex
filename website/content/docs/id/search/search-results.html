@@ -27,14 +27,22 @@ description: Pakai panel Hasil pencarian NotepadEX: lompat antartemuan dengan F4
 <tr><td>Open Selected Pathname(s)</td><td>Membuka berkas dari hasil yang dipilih</td></tr>
 <tr><td>Kemas kata baris panjang</td><td>Mengemas baris hasil yang panjang</td></tr>
 <tr><td>Hapus untuk tiap pencarian</td><td>Mengganti hasil lama dengan setiap pencarian baru alih-alih menambahkannya</td></tr>
+<tr><td>Menyunting hasil pencarian (<kbd>Ctrl+E</kbd>)</td><td>Mengubah pencarian menjadi cuplikan berkas yang bisa disunting; lihat di bawah</td></tr>
 </tbody>
 </table>
 
-<h2>Sunting hasil di tempat</h2>
-<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> di panel) menampilkan pencarian baris yang dipilih sebagai cuplikan berkasnya: setiap hasil dengan dua baris di atas dan di bawahnya. Ketik di cuplikan mana pun, lalu tekan <b>Save all</b> atau <kbd>Ctrl+S</kbd>: berkas yang terbuka menerima perubahan sebagai satu langkah urungkan dan disimpan; yang tidak terbuka diubah di disk, dengan pengodean dan akhir barisnya tetap. <b>Discard edits</b> mengembalikan cuplikan, dan <b>Back to results</b> kembali ke daftar.</p>
+<h2>Menyunting hasil di tempat</h2>
+<p><b>Edit hasil pencarian</b> (<kbd>Ctrl+E</kbd> di panel) menampilkan pencarian baris terpilih sebagai cuplikan berkasnya: setiap temuan dengan dua baris di atas dan bawah, di bawah jalur berkasnya. Ketik di cuplikan mana pun untuk mengubah baris itu, di berapa banyak berkas pun, lalu tekan <b>Simpan semua</b> atau <kbd>Ctrl+S</kbd>:</p>
+<ul>
+<li>Berkas yang terbuka di tab menerima suntingan sebagai satu langkah urungkan dan disimpan.</li>
+<li>Berkas yang tidak terbuka diubah di disk, dengan mempertahankan pengodean dan akhir barisnya.</li>
+<li>Bila ada baris yang ditambah atau dihapus di atas cuplikan sejak pencarian, suntingan tetap mengenai baris yang benar. Bila baris cuplikan itu sendiri berubah, berkas itu dibiarkan dan suntingannya tetap di panel.</li>
+</ul>
+<p>Klik jalur berkas untuk membukanya di temuan pertama. <b>Buang suntingan</b> mengembalikan cuplikan, dan <b>Kembali ke hasil</b> kembali ke daftar.</p>
 
 <h2>Server bahasa juga memakainya</h2>
-<p>Perintah seperti <b>Find All References</b>, <b>Go to Implementation</b>, dan <b>Show Problems</b> dari <a href="/docs/code/language-servers/">server bahasa</a> mencantumkan hasilnya di panel yang sama, sehingga tombol dan menu yang sama juga berlaku untuknya.</p>
+<p>Perintah seperti <b>Temukan Semua Referensi</b>, <b>Pergi ke Implementasi</b>, dan <b>Tampilkan Masalah</b> dari <a href="/docs/code/language-servers/">server bahasa</a> mendaftar hasilnya di panel yang sama, jadi tombol dan menu yang sama berlaku untuknya.</p>
+<p><b>Temukan Semua Referensi</b> dan <b>Tampilkan Masalah</b> langsung terbuka sebagai cuplikan yang bisa disunting, seperti yang ditampilkan Zed: setiap tempat dengan dua baris di sekitarnya, siap disunting dan disimpan seperti di atas. Nomor baris tiap masalah memakai warnanya, rentangnya digarisbawahi, dan pesannya tampil di bawah cuplikan; klik pesan untuk menuju ke sana. <b>Kembali ke hasil</b> menampilkan daftar biasa. Bila hasil lain sedang disunting dengan perubahan belum disimpan, itu tetap di depan dan daftar baru hanya ditambahkan ke panel.</p>
 
 <h2>Pengaturan dan penambatan</h2>
 <p><b>Preferensi &gt; Pencarian</b> bisa menampilkan satu entri per baris meskipun sebuah baris punya beberapa temuan. Seperti panel lain, panel Hasil pencarian bisa diseret ke sisi lain jendela atau dibuat mengambang; lihat <a href="/docs/files/workspace-and-projects/">Ruang kerja dan proyek</a>.</p>

@@ -1,0 +1,60 @@
+<!--
+title: Mode Vim dan Helix
+seo: Mode Vim, mode Helix, dan preset keymap
+description: Sunting dengan tombol Vim atau Helix di NotepadEX, lihat tombol yang bisa menyusul awalan, atau pakai pintasan VS Code, Zed, JetBrains, atau Emacs.
+-->
+<p>NotepadEX dimulai dengan tombol Notepad++. <b>Pengaturan &gt; Preferensi &gt; Peta tombol</b> memiliki yang lain: penyuntingan bermode seperti di Vim atau Helix, dan pintasan editor lain. Semuanya bekerja sama di Windows, macOS, Linux, dan di aplikasi web.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="Mode Vim setelah tombol g: bilah status bertuliskan NORMAL, dan sebuah kotak di bawah mendaftar tombol yang bisa menyusul"><figcaption>Mode Vim. Setelah tombol seperti g, sebuah kotak mendaftar apa yang bisa menyusul.</figcaption></figure>
+
+<h2>Mode Vim</h2>
+<p>Nyalakan di <b>Preferensi &gt; Peta tombol</b>, atau dengan perintah Vim di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>. Bilah status menampilkan modenya, dan <kbd>Esc</kbd> atau <kbd>Ctrl+[</kbd> kembali ke mode Normal. Fiturnya:</p>
+<ul>
+<li>Mode Normal, Insert, Replace, Visual, Visual Line, dan Visual Block, dengan hitungan (<code>3dd</code>) dan <code>.</code> untuk mengulang perubahan terakhir.</li>
+<li>Operator dengan motion dan text object: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code>, dan <code>&gt;</code>.</li>
+<li>Register (<code>"a</code> sampai <code>"z</code>, <code>"0</code>, <code>"+</code> untuk papan klip, <code>"_</code>), tanda (<code>ma</code>, <code>'a</code>), dan makro (<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li><code>/</code> dan <code>?</code> untuk mencari, <code>*</code> dan <code>#</code> untuk kata di karet, dan lipatan dengan <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code>, dan <code>zM</code>.</li>
+</ul>
+<p>Tombol yang tidak dipakai Vim, seperti <kbd>Ctrl+S</kbd>, <kbd>F3</kbd>, dan <kbd>Alt</kbd> dengan sebuah huruf, tetap melakukan yang biasa di NotepadEX.</p>
+
+<h3>Baris perintah</h3>
+<table>
+<thead><tr><th>Perintah</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Menyimpan dokumen, semua dokumen, atau dengan nama lain</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Menutup tab, menyimpan dan menutupnya, atau keluar</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Membuka berkas, atau dokumen baru</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Menampilkan dokumen di tampilan kedua juga</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>Tab berikutnya dan sebelumnya</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Mengganti di baris, atau di dokumen</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Menjalankan perintah pada baris yang cocok, atau yang tidak</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Menjalankan tombol mode Normal, mengurutkan, menghapus, memindahkan, menyalin, dan menggabung baris</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Bungkus kata, simbol, mengabaikan huruf besar-kecil, dan smart case; dengan <code>no</code> sebelum nama untuk mematikannya</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Menghilangkan tanda pencarian, mendaftar register</td></tr>
+</tbody>
+</table>
+
+<h2>Mode Helix</h2>
+<p>Centang <b>Enable Helix mode</b>. Di Helix Anda memilih dulu, lalu bertindak: <code>w</code> memilih kata berikutnya dan <code>x</code> barisnya, lalu <code>d</code> menghapus, <code>c</code> mengubah, <code>y</code> menyalin, dan <code>p</code> menempel. Beberapa pilihan berarti beberapa karet: <code>C</code> menambah satu di baris bawah, dan <code>s</code> memilih yang cocok dengan pola di dalam pilihan.</p>
+<p>Empat tombol membuka menu berisi tombol lain:</p>
+<table>
+<thead><tr><th>Tombol</th><th>Menu</th><th>Contoh</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Perintah editor</td><td><code>f</code> ke berkas, <code>b</code> tab terbuka, <code>s</code> simbol, <code>r</code> ganti nama, <code>a</code> aksi kode, <code>/</code> cari di berkas, <code>g</code> Git, <code>t</code> terminal, <code>?</code> palet perintah</td></tr>
+<tr><td><kbd>g</kbd></td><td>Pergi ke</td><td><code>g</code> baris pertama, <code>e</code> baris terakhir, <code>d</code> definisi, <code>r</code> referensi, <code>n</code> dan <code>p</code> tab berikutnya dan sebelumnya</td></tr>
+<tr><td><kbd>m</kbd></td><td>Match</td><td><code>m</code> kurung pasangan, <code>i</code> dan <code>a</code> di dalam dan di sekitar, <code>s</code>, <code>r</code>, dan <code>d</code> menambah, mengganti, dan menghapus pasangan yang mengelilingi</td></tr>
+<tr><td><kbd>z</kbd></td><td>View</td><td><code>z</code> menengahkan baris, <code>t</code> dan <code>b</code> menaruhnya di atas atau di bawah</td></tr>
+</tbody>
+</table>
+
+<h2>Tombol yang menyusul awalan</h2>
+<p>Bila <b>Show the keys that can follow a prefix</b> dicentang, kotak di kanan bawah mendaftar apa yang bisa menyusul saat sebuah tombol menunggu tombol lain: <code>g</code>, <code>z</code>, dan <code>d</code> di Vim, menu Helix, atau <kbd>Ctrl+X</kbd> di keymap Emacs.</p>
+
+<h2>Pengaturan lain</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> memberi mereka <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd>, dan lainnya. Tanpanya, tombol-tombol itu tetap bermakna seperti di NotepadEX.</li>
+<li><b>Yank dan put memakai papan klip sistem</b> membuat <code>y</code> dan <code>p</code> berbagi papan klip dengan program lain.</li>
+</ul>
+
+<h2>Preset keymap</h2>
+<p>Di bawah <b>Prasetel Peta Tombol</b>, pilih <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b>, atau <b>Emacs</b> untuk memberi perintah tombol yang Anda kenal. <b>Notepad++ (baku)</b> mengembalikan tombolnya. Makro dan perintah Jalankan Anda mempertahankan tombolnya. Setiap tombol masih bisa diubah satu per satu di <a href="/docs/customize/keyboard-shortcuts/">Peta Pintasan</a>.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="Halaman Keymap di Preferensi, dengan opsi mode Vim dan Helix serta daftar preset keymap"><figcaption>Pengaturan &gt; Preferensi &gt; Keymap.</figcaption></figure>

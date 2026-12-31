@@ -1,7 +1,7 @@
 title: Özellik karşılaştırması
 summary: NotepadEX; Notepad++, VS Code, Zed, Sublime Text, Windows Not Defteri, Obsidian, OneNote, Typora ve Logseq ile özellik özellik karşılaştırıldı.
 seotitle: NotepadEX ile VS Code, Zed, Obsidian ve OneNote karşılaştırması
-updated: 2026-12-23
+updated: 2026-12-30
 wide: yes
 ---
 <style>
@@ -112,57 +112,90 @@ wide: yes
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX %98 ile birinci, VS Code ve Zed'in önünde</h1>
-<p class="lede">Karşılaştırılan 72 özelliğin 70'i NotepadEX'te yerleşiktir. Yeni gelenler: SSH üzerinden ve geliştirme kapsayıcılarında klasörler, gerçek zamanlı ortak çalışma, eksiksiz bir hata ayıklayıcı, grafik görünümü, not etiketleri ve sorguları, tuvaller ve web kırpıcı. Hâlâ geride olduğu yerler: telefon için kendi uygulaması yok, yalnızca açık belgeler eşitlenir ve ekran okuyucu yalnızca ekrandaki satırları alır.</p>
+<h1 id="top-title">NotepadEX bu listenin %90'ını kapsıyor, buradaki diğer her üründen fazla, ama her zaman en iyisi kadar iyi değil</h1>
+<p class="lede">Buradakilerden yalnızca o aynı anda hem kod düzenleyici hem not uygulaması olmayı hedefliyor; bu yüzden diğerlerinin denemediği alanlarda puan alıyor. Alan alan bakıldığında çoğu zaman birinci değil: kod araçları ve yapay zekâda Zed ve VS Code, notlarda Obsidian, dosya ve eşitlemede OneNote, özelleştirmede Notepad++ önde. Aracısı Zed'inki gibi komut çalıştıramaz, onun için yapılan eklenti azdır, tüm klasörler web'e ya da telefona eşitlenmez ve kendine ait telefon ya da tablet uygulaması yoktur.</p>
+<p class="lede">Yüzde özellikleri sayar. Ne kadar olgun olduklarını söylemez: NotepadEX'in çoğu, VS Code ya da Notepad++'taki aynı özellikten çok daha gençtir.</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="Ürüne göre her alanın yerleşik olarak sunulan payı"></table></div>
-<div class="key"><span>Her hücre: o alandaki özelliklerin yerleşik olarak sunulan payı (kısmi olanlar yarım sayılır; eklentiler hiç sayılmaz). Bir alana gitmek için üzerine tıklayın.</span></div>
+<div class="key"><span>Her hücre: o alanın özelliklerinden yerleşik olanların oranı (kısmi, yani satırdaki en iyinin açıkça gerisinde olan, yarım sayılır; eklentiler sayılmaz). Atlamak için bir alana tıklayın.</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Yazma hızı</h2>
-<p>Tuşa basıldığı andan ekrandaki piksel değişene kadar geçen süre; düşük olan iyidir. NotepadEX iki bilgisayarda da her testte Zed'den hızlıdır. VS Code yalnızca ilkinde ölçüldü ve orada en hızlısıdır.</p>
+<p>Tuşa basmaktan ekrandaki pikselin değişmesine kadar geçen süre; düşük olan iyidir. NotepadEX, başka bir düzenleyicinin ölçüldüğü her testte iki bilgisayarda da en hızlıdır. VS Code yalnızca ilkinde ölçüldü; 50 MB'lık dosyada 1 ms'den az geride. Diğer düzenleyicilerle karşılaştırılan en yeni sürüm v0.6.11'dir; v0.6.19 onlara karşı ölçülmedi.</p>
 <h3>Ekran kartı olmayan Linux bilgisayar</h3>
+<p><b>Bu sayılar v0.6.8+ için günceldir.</b> Önceki sürümlerde daha hızlı çizim yoktur.</p>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">Dosya</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<thead><tr><th scope="col">Dosya</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Otomatik tamamlama açık</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td><td>+3,1 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Otomatik tamamlama kapalı</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td><td>+3,2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Otomatik tamamlama açık</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td><td>+17,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Otomatik tamamlama kapalı</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td><td>+20,6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Otomatik tamamlama açık</small></th><td class="ex w">4,4 ms</td><td>7,7 ms</td><td>18,6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Otomatik tamamlama kapalı</small></th><td class="ex w">4,5 ms</td><td>8,1 ms</td><td>19,4 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Otomatik tamamlama açık</small></th><td class="ex w">6,5 ms</td><td>7,0 ms</td><td>kararlı değil</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Otomatik tamamlama kapalı</small></th><td class="ex w">6,3 ms</td><td>6,6 ms</td><td>kararlı değil</td></tr>
 </tbody></table></div>
 <ul>
-<li>50 tuşun ortanca değerleri, her değer için bir ölçüm, 23 Aralık 2026'da ölçüldü. Her satırın en hızlısı kalındır.</li>
+<li>Her sayı, 24 Aralık 2026'da ölçülen 50 tuşluk üç çalıştırmanın ortancasıdır. Her satırdaki en hızlı kalın yazılmıştır.</li>
 <li>Bilgisayarda 4 çekirdek vardı, ekran kartı yoktu.</li>
 <li>VS Code 50 MB'lık dosyayı sözdizimi renkleri olmadan gösterdi.</li>
-<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>Zed 50 MB'lık dosyada kararlı bir sayı vermedi: biten çalıştırmaların ortancaları 293 ile 473 ms arasındaydı, bazılarında 3 saniyeden uzun süren tuşlar vardı, diğerleri bitmedi. Önceki gün tek çalıştırmalar 31 ve 34 ms vermişti.</li>
+<li>NotepadEX <code>21d09a4</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 <h3>Windows dizüstü bilgisayar</h3>
+<p>Aynı dizüstünün iki ekran kartında da NotepadEX v0.6.11, animasyonlar kapalı. Zed sayıları 23 Aralık'tandır ve aynı yolla ölçülmüştür.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">Dosya</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Otomatik tamamlama açık · Intel UHD</small></th><td class="ex w">21,7 ms</td><td>31,0 ms</td><td>+9,3 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Otomatik tamamlama kapalı · Intel UHD</small></th><td class="ex w">21,8 ms</td><td>31,5 ms</td><td>+9,7 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Otomatik tamamlama açık · Intel UHD</small></th><td class="ex w">73,2 ms</td><td>409,8 ms</td><td>+336,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Otomatik tamamlama kapalı · Intel UHD</small></th><td class="ex w">24,6 ms</td><td>549,3 ms</td><td>+524,7 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Otomatik tamamlama açık · NVIDIA T1200</small></th><td class="ex w">25,3 ms</td><td>30,2 ms</td><td>+4,9 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Otomatik tamamlama kapalı · NVIDIA T1200</small></th><td class="ex w">24,9 ms</td><td>31,5 ms</td><td>+6,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Otomatik tamamlama açık · NVIDIA T1200</small></th><td class="ex w">76,7 ms</td><td>400,9 ms</td><td>+324,2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Otomatik tamamlama kapalı · NVIDIA T1200</small></th><td class="ex w">25,4 ms</td><td>536,8 ms</td><td>+511,4 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Otomatik tamamlama açık · Intel UHD</small></th><td class="ex">22,0 ms</td><td>ölçülmedi</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Otomatik tamamlama açık · Intel UHD</small></th><td class="ex w">20,6 ms</td><td>31,0 ms</td><td>+10,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Otomatik tamamlama kapalı · Intel UHD</small></th><td class="ex w">20,2 ms</td><td>31,5 ms</td><td>+11,3 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Otomatik tamamlama açık · Intel UHD</small></th><td class="ex">27,9 ms</td><td>ölçülmedi</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Otomatik tamamlama açık · Intel UHD</small></th><td class="ex w">24,2 ms</td><td>409,8 ms</td><td>+385,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Otomatik tamamlama kapalı · Intel UHD</small></th><td class="ex w">22,8 ms</td><td>549,3 ms</td><td>+526,5 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Otomatik tamamlama açık · NVIDIA T1200</small></th><td class="ex">27,1 ms</td><td>ölçülmedi</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Otomatik tamamlama açık · NVIDIA T1200</small></th><td class="ex w">25,0 ms</td><td>30,2 ms</td><td>+5,2 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Otomatik tamamlama kapalı · NVIDIA T1200</small></th><td class="ex w">25,0 ms</td><td>31,5 ms</td><td>+6,5 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Otomatik tamamlama açık · NVIDIA T1200</small></th><td class="ex">27,6 ms</td><td>ölçülmedi</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Otomatik tamamlama açık · NVIDIA T1200</small></th><td class="ex w">26,2 ms</td><td>400,9 ms</td><td>+374,7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Otomatik tamamlama kapalı · NVIDIA T1200</small></th><td class="ex w">27,1 ms</td><td>536,8 ms</td><td>+509,7 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Her sayı, 23 Aralık 2026'da 50'şer tuşla yapılan üç ölçümün ortadaki değeridir.</li>
-<li>60 Hz ekran yalnızca 16,7 ms'de bir değişir, bu yüzden Rust dosyasındaki fark zor fark edilir.</li>
+<li>Her sayı 50 tuşluk üç çalıştırmanın ortancasıdır. NotepadEX 26 Aralık 2026'da, Zed 23 Aralık 2026'da ölçüldü.</li>
+<li>60 Hz ekran yalnızca her 16,7 ms'de değişir; bu yüzden birkaç ms'lik farkları fark etmek zordur.</li>
 <li>50 MB'lık dosyada Zed'in ölçümleri çok değişti: 265 ile 593 ms arasında.</li>
-<li>Bu NotepadEX'te büyük dosyalar için hızlandırılmış otomatik tamamlama henüz yoktu; Linux'ta ölçülende vardı.</li>
-<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+<li>v0.6.11'de animasyonlar varsayılan olarak açıktır. Açıkken yazma ortancaları bunların 1,5 ms yakınındaydı.</li>
+<li>NotepadEX v0.6.11, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+</ul>
+<h3>Dizüstünde açılış, imleç ve kapanış</h3>
+<p>Yalnızca NotepadEX v0.6.11; burada başka düzenleyici ölçülmedi. Açılış, pencere görünene kadar, sonra görüntüsü değişmeyi bırakana kadar geçen süredir.</p>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Şununla açılış</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">Dosyasız</th><td>0,20 s; 0,33 s</td><td>1,24 s; 1,66 s</td></tr>
+<tr><th scope="row">Rust, 8 KB</th><td>0,17 s; 0,34 s</td><td>0,87 s; 1,26 s</td></tr>
+<tr><th scope="row">Rust, 227 KB</th><td>0,18 s; 0,34 s</td><td>0,86 s; 1,26 s</td></tr>
+<tr><th scope="row">JSON, 5 MB</th><td>0,18 s; 0,85 s</td><td>0,80 s; 1,66 s</td></tr>
+<tr><th scope="row">JSON, 50 MB</th><td>0,18 s; 0,89 s</td><td>0,84 s; 1,73 s</td></tr>
+</tbody></table></div>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Eylem</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">İmleci taşıma<small>Sola ve aşağı, tüm dosyalar</small></th><td>17-21 ms</td><td>22-29 ms</td></tr>
+<tr><th scope="row">Page Down, sayfa durana kadar<small>Animasyonlar kapalı</small></th><td>yaklaşık 50 ms</td><td>yaklaşık 65 ms</td></tr>
+<tr><th scope="row">Page Down, sayfa durana kadar<small>Animasyonlar açık</small></th><td>yaklaşık 350 ms</td><td>yaklaşık 415 ms</td></tr>
+<tr><th scope="row">Kapatma, pencere kaybolana kadar<small>Tüm dosyalar</small></th><td>25 ms altı</td><td>25 ms altı</td></tr>
+</tbody></table></div>
+<ul>
+<li>Açılış: yeni ayarlarla ve eklentisiz beş açılışın ortancası. NotepadEX kısa süre önce başlatılmıştı; bu yüzden bilgisayarı açtıktan sonraki ilk açılış daha yavaş olabilir.</li>
+<li>Dosyasız açılışlar T1200'de 0,8 ile 1,8 saniye arasında değişti.</li>
+<li>İmleç: her dosya için üç çalıştırmada 30 basışın ortancaları. Page Down: 227 KB'lık dosyada her sayı için 40 basış.</li>
+<li>NotepadEX burada aksi söylenmedikçe Intel grafiklerini kullanır ve dizüstünün ekranı ona bağlıdır.</li>
 </ul>
 </section>
 
 <section class="sec" id="matrix">
 <h2>Tam tablo</h2>
-<div class="key"><span><i class="g y"></i>Yerleşik</span><span><i class="g p"></i>Kısmi</span><span><i class="g x"></i>Eklenti ya da uzantıyla</span><span><i class="g n"></i>Yok</span></div>
+<div class="key"><span><i class="g y"></i>Yerleşik</span><span><i class="g p"></i>Kısmi: var, ama satırdaki en iyinin açıkça gerisinde</span><span><i class="g x"></i>Eklenti ya da uzantı ile</span><span><i class="g n"></i>Yok</span></div>
 <div class="ctl" role="group" aria-label="Filtreler">
 <button data-k="grp" data-v="" aria-pressed="true">Tüm ürünler</button>
 <button data-k="grp" data-v="code" aria-pressed="false">Kod düzenleyicileri</button>
@@ -176,33 +209,29 @@ wide: yes
 
 <section class="sec" id="register">
 <h2>NotepadEX'in açık eksikleri</h2>
-<p>NotepadEX'te hâlâ eksik olan ya da yalnızca kısmen yapılmış her özellik; Notepad++ ve Zed ile karşılaştırmalı olarak, durumu ve kabaca gereken emekle: S bir güne kadar, M birkaç gün, L bir ila üç hafta, XL bir ay ya da daha fazla.</p>
-<div class="cols">
-<div><div class="ctl" role="group" aria-label="Liste filtresi">
-<button data-r="" aria-pressed="true">İkisi de</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
-<div class="cnt" id="rcnt"></div></div>
-</div>
+<p>NotepadEX'in Zed'e kıyasla hâlâ eksik ya da yalnızca kısmen yaptığı şeyler, durumu ve kabaca emeğiyle: S bir güne kadar, M birkaç gün, L bir ila üç hafta, XL bir ay ya da daha fazla. v0.6.19 itibarıyla; bu listede Notepad++'a karşı hiçbir şey kalmadı.</p>
+<div class="cnt" id="rcnt"></div>
 <div id="reg"></div>
 </section>
 </div></div>
 
 <div class="band foot"><div class="wrap">
-<h2>Neden bu ürünler ve bu nasıl denetlendi</h2>
+<h2>Neden bu ürünler ve nasıl denetlendi</h2>
 <ul>
-<li><b>Notepad++ ve Zed</b>, NotepadEX'in aktarım yaptığı iki üründür; sütunları ve açık eksikler listesi, bunların ve NotepadEX'in kaynak kodundan gelir.</li>
-<li><b>VS Code</b>, çoğu kişinin NotepadEX'i karşılaştıracağı düzenleyicidir; <b>Sublime Text</b> ise ruhen en yakın olanıdır: yerel, hızlı ve ücretli. <b>Windows Not Defteri</b>'nde artık sekmeler, Markdown biçimlendirme, tablolar ve yapay zekâ metin araçları var.</li>
-<li><b>Obsidian</b> ve <b>OneNote</b> en bilinen not uygulamalarıdır. <b>Typora</b> Markdown'ı görsel olarak yazmanın ölçütüdür; <b>Logseq</b> ise bağlantılar ve bir grafik sunan açık kaynak ana hat (outliner) uygulamasıdır.</li>
-<li>Dışarıda bırakılanlar: Notion (dosya düzenleyicisi değil, bir web veritabanı), Joplin (burada Obsidian'a yakın), Cursor ve diğer VS Code çatalları, JetBrains IDE'leri, Vim, Helix ve Kate.</li>
-<li>NotepadEX sütunu, 23 Aralık 2026'da PR 380 sonrasındaki <code>develop</code> kaynak kodundan okundu; en yeni değişiklikler henüz bir sürümde olmayabilir. Diğer sütunlar, Aralık 2026 itibarıyla üreticilerin sürüm notlarından ve belgelerinden gelir; ekran okuyucu işaretleri ve yalnızca eklentiyle sunulan birkaç özellik test değil, en iyi tahmindir.</li>
-<li>Sürümler: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Windows 11 için Not Defteri, Obsidian 1.14, Microsoft 365 için OneNote, Typora 1.14, Logseq 0.10 ve işaretlenen yerlerde 2.0 veritabanı betası.</li>
-<li>Kaynaklar: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
+<li><b>Notepad++ ve Zed</b>, NotepadEX'in aktarım yaptığı iki üründür; sütunları ve açık eksiklerin listesi onların ve NotepadEX'in kaynak kodundan gelir.</li>
+<li><b>VS Code</b>, çoğu kişinin NotepadEX'i kıyaslayacağı düzenleyicidir; <b>Sublime Text</b> ruhça en yakını: yerel, hızlı ve ücretli. <b>Windows Notepad</b> artık sekmeler, Markdown biçimlendirme, tablolar ve yapay zekâ metin araçlarına sahip.</li>
+<li><b>Obsidian</b> ve <b>OneNote</b> en bilinen not uygulamalarıdır. <b>Typora</b> Markdown'ı görsel yazmanın ölçütü, <b>Logseq</b> ise bağlantılı ve grafikli açık kaynak ana hat düzenleyicisidir.</li>
+<li>Dışarıda bırakılanlar: Notion (dosya düzenleyici değil, web veritabanı), Joplin (burada Obsidian'a yakın), Cursor ve diğer VS Code çatalları, JetBrains IDE'leri, Vim, Helix ve Kate.</li>
+<li>NotepadEX sütunu, v0.6.19 için 30 Aralık 2026'da kaynak kodundan ve belgelerinden okunmuştur. 72 puanın 65'ine sahiptir; VS Code 49,5'e, Zed 47,5'e. Daha önceki bir sayım 71 vermişti. 29 Aralık'ta tablo daha sıkı puanlandı: var olan ama satırdaki en iyi ürünün açıkça gerisinde olan özellik artık kısmi sayılıyor; bu NotepadEX için 13 satırı ve diğer ürünlerin dört işaretini değiştirdi. Liste ayrıca NotepadEX'i kayırır: Notepad++'ta olanlarla başladı ve NotepadEX'in eklediklerine göre büyüdü; bu yüzden tüm düzenleme satırları onun sahip olduğu şeylerdir. Diğer sütunlar Aralık 2026 itibarıyla satıcıların sürüm notları ve belgelerinden gelir; ekran okuyucu işaretleri ve yalnızca eklentiyle gelen birkaç özellik bir test değil, en iyi tahmindir.</li>
+<li>Sürümler: VS Code 1.150, Sublime Text yapı 4213, Zed 1.x, Windows 11 için Notepad, Obsidian 1.14, Microsoft 365 için OneNote, Typora 1.14, Logseq 0.10 ve işaretlendiği yerde 2.0 veritabanı betası.</li>
+<li>Kaynaklar: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://zed.dev/docs/ai/tools.html">Zed agent tools</a>, <a href="https://zed.dev/docs/remote-development">Zed remote development</a>, <a href="https://zed.dev/docs/debugger">Zed debugger</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
 </ul>
 </div></div>
 <noscript><p class="band">Karşılaştırma tabloları JavaScript gerektirir.</p></noscript>
 </div>
 <script>
 {
-const P=[["ex","NotepadEX","23 Ara 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Not Defteri","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const P=[["ex","NotepadEX","0.6.19","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
 const K=P.map(p=>p[0]);
 // codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
 const M=[
@@ -218,73 +247,73 @@ const M=[
 
 ["Düzenleme","Sekmeler","yyyyyyyppx",{on:"Bölüm sekmeleri; bir seferde bir sayfa",ty:"Pencere sekmeleri yalnızca macOS'ta",lq:"Tabs eklentisi"}],
 ["Düzenleme","Bölünmüş görünümler","ypyyynynnp",{ex:"İstenen sayıda görünüm, yan yana ve üst üste",np:"İki görünüm",lq:"Sayfalar sağ kenar çubuğunda açılır"}],
-["Düzenleme","Sözdizimi vurgulaması","yyyyynpnpp",{ex:"Notepad++'ın 92 dilinin tamamı ve uzantı dilbilgileri",ob:"Yalnızca kod blokları",ty:"Yalnızca kod blokları",lq:"Yalnızca kod blokları"}],
+["Düzenleme","Sözdizimi vurgulama","yyyyynpnpp",{ex:"Notepad++'ın 92 dilinin tamamı ve uzantı dilbilgileri",ob:"Yalnızca kod blokları",ty:"Yalnızca kod blokları",lq:"Yalnızca kod blokları"}],
 ["Düzenleme","Çoklu imleç","yyyyynynnn",{ob:"Alt+tıklama"}],
 ["Düzenleme","Sütun (kutu) seçimi","yyyyynnnnn",{}],
 ["Düzenleme","Düzenli ifadeyle bul ve değiştir","yyyyynpnyn",{ex:"Boost'un değiştirme biçimi: \\U \\L \\E harf değişimleri ve (?1yes:no) koşulları",nt:"Düz bul ve değiştir",ob:"Aramada regex var, regex ile değiştirme yok"}],
 ["Düzenleme","Dosyalarda ya da notlar arasında bul","yyyyynyyyy",{}],
-["Düzenleme","Katlama","yyyyynypny",{ob:"Başlıklar ve listeler",on:"Ana hat düzeylerini daraltma",lq:"Blokları daraltma"}],
+["Düzenleme","Katlama","yyyyynypny",{ex:"Her dilin kendi blokları, yorumlar, #region ve girintiye göre",ob:"Başlıklar ve listeler",on:"Ana hat düzeylerini daraltma",lq:"Blokları daraltma"}],
 ["Düzenleme","Makro kaydı","yynxynnnnn",{st:"Makro kaydetme ve saklama"}],
-["Düzenleme","Vim tuş atamaları","ynyxynynnn",{st:"Vintage modu, yerleşik",ob:"Ayarlarda Vim modu"}],
-["Düzenleme","Yazım denetimi","yxxxyyyyyy",{np:"Kurucunun önerdiği DSpellCheck eklentisi",zd:"Yazım denetimi dil sunucusu uzantıları"}],
-["Düzenleme","Kodlamalar ve satır sonları","yypyypnnpn",{nt:"ANSI, UTF-8 ve UTF-16",ob:"Yalnızca UTF-8 Markdown"}],
-["Düzenleme","İki dosyayı karşılaştırma","yxyypnnnnn",{np:"ComparePlus eklentisi",zd:"Fark görünümü",st:"Kenar boşluğunda git farkları; tam fark Sublime Merge'de"}],
+["Düzenleme","Vim tuş atamaları","ynyxynynnn",{ex:"İşleçler, metin nesneleri, yazmaçlar, makrolar ve : komut satırıyla Vim kipi; Helix kipi de",st:"Vintage modu, yerleşik",ob:"Ayarlarda Vim modu"}],
+["Düzenleme","Yazım denetimi","yxxxyyyyyy",{ex:"Plugins > DSpellCheck olarak yerleşik, 70 dilde Hunspell sözlükleriyle; İngilizcenin dilbilgisi ve üslubu çevrimdışı denetlenir",np:"Kurucunun önerdiği DSpellCheck eklentisi",zd:"Yazım denetimi dil sunucusu uzantıları"}],
+["Düzenleme","Kodlamalar ve satır sonları","yypyypnnpn",{ex:"Eski kod sayfalarını algılayan tam Encoding menüsü",nt:"ANSI, UTF-8 ve UTF-16",ob:"Yalnızca UTF-8 Markdown"}],
+["Düzenleme","İki dosyayı karşılaştırma","yxyypnnnnn",{ex:"View > Compare: iki tarafa da yazın, sözcük düzeyinde değişiklikler ve taşınan bloklar; başka belge, kayıtlı dosya, pano ya da son commit ile; klasörler ve üç yönlü birleştirme de",np:"ComparePlus eklentisi",zd:"Fark görünümü",st:"Kenar boşluğunda git farkları; tam fark Sublime Merge'de"}],
 ["Düzenleme","Mini harita ya da belge haritası","yyyyynnnnn",{}],
 ["Düzenleme","Komut paleti","ynyyynynny",{ex:"Her Tercihler denetimini de bulur"}],
 ["Düzenleme","Büyüyen bir dosyayı izleme (tail -f)","yynnnnnnnn",{}],
 
 ["Kod araçları","Sözcük ve fonksiyon tamamlama","yyyyynnnnn",{}],
-["Kod araçları","Dil sunucuları: tanım, başvurular, yeniden adlandırma, üzerine gelince bilgi","yxyyxnnnnn",{np:"Topluluk LSP eklentisi",st:"LSP paketi"}],
-["Kod araçları","Tanılamalar ve hızlı düzeltmeler","yxyyxnnnnn",{ex:"Dil sunucuları üzerinden"}],
-["Kod araçları","Ana hat ya da fonksiyon listesi","yyyyynynyp",{ob:"Başlıkların ana hattı",ty:"Ana hat paneli",lq:"Sayfanın kendisi bir ana hattır"}],
-["Kod araçları","İçerik haritası (breadcrumbs)","ynyynnnnnn",{ex:"Her görünümün üstünde yol ve imlecin çevresindeki ana hat öğeleri"}],
+["Kod araçları","Dil sunucuları: tanım, başvurular, yeniden adlandırma, üzerine gelince bilgi","yxyyxnnnnn",{ex:"Zed gibi kurulan 70 bilinen sunucu ve sunucusu olmayan 38 dil için yerleşik motor; web uygulamasında 18 sunucu ve diğer dilleri adlarla okuyan bir tane",np:"Topluluk LSP eklentisi",st:"LSP paketi"}],
+["Kod araçları","Tanılamalar ve hızlı düzeltmeler","yxyyxnnnnn",{ex:"Dil sunucuları ve yerleşik motor ile"}],
+["Kod araçları","Ana hat ya da fonksiyon listesi","yyyyynynyp",{ex:"Notepad++'ın Function List ayrıştırıcıları, gezinti izleri ve paletteki @, sözdizimi ağacından ya da dil sunucularından",ob:"Başlıkların ana hattı",ty:"Ana hat paneli",lq:"Sayfanın kendisi bir ana hattır"}],
+["Kod araçları","Gezinti yolu","ynyynnnnnn",{ex:"Her görünümün üstünde yol ve imlecin çevresindeki ana hat öğeleri"}],
 ["Kod araçları","Biçimlendirme","yxyyxnnnnn",{ex:"Prettier, settings.json'daki biçimlendirici komutları, dil sunucuları, kaydederken biçimlendirme"}],
 ["Kod araçları","Komut çalıştırma ve derleme görevleri","ypyyynnnnn",{ex:"tasks.json, testler ve main yanında ▶, Çalıştır menüsü",np:"Çalıştır menüsü",st:"Derleme sistemleri"}],
-["Kod araçları","Hata ayıklayıcı","ynyynnnnnn",{}],
-["Kod araçları","Tümleşik terminal","yxyyxnnnnn",{np:"NppExec konsolu",st:"Terminus paketi"}],
-["Kod araçları","Git","ynyypnxnnp",{st:"Kenar boşluğu farkları ve durum; gerisi için Sublime Merge",ob:"Obsidian Git eklentisi",lq:"İsteğe bağlı otomatik commit"}],
-["Kod araçları","Uzak geliştirme (SSH, konteynerler)","ynyynnnnnn",{}],
+["Kod araçları","Hata ayıklayıcı","pnyynnnnnn",{ex:"Koşullu kesme noktaları, günlük noktaları, istisnalar, izleme ifadeleri, bellek ve bir değer değişince duraklama. Ancak her dilin hata ayıklama bağdaştırıcısı önce Zed uzantısı olarak kurulmalı, başlatmak çoğu zaman JSON düzenlemek demektir ve Java için hata ayıklayıcı yoktur"}],
+["Kod araçları","Tümleşik terminal","yxyyxnnnnn",{ex:"View > Terminal: sekmeli, bölünmüş bölmeli, aramalı, tıklanabilir yollar ve resimli kabuğunuz; yalnızca masaüstü",np:"NppExec konsolu",st:"Terminus paketi"}],
+["Kod araçları","Git","ynyypnxnnp",{ex:"Kenar boşluğunda değişen satırlar, satır içi blame, dosya ya da tek parça hazırlamak için Git paneli, commit grafiği, stash'ler, etkileşimli rebase, worktree'ler, birleştirme çakışması çözücü ve GitHub ile GitLab çekme istekleri ve sorunları",st:"Kenar boşluğu farkları ve durum; gerisi için Sublime Merge",ob:"Obsidian Git eklentisi",lq:"İsteğe bağlı otomatik commit"}],
+["Kod araçları","Uzak geliştirme (SSH, konteynerler)","pnyynnnnnn",{ex:"SSH üzerinden, WSL'de ve geliştirme kapsayıcılarında klasörler; terminal, görevler, git, dil sunucuları ve hata ayıklayıcı orada çalışır. Windows çalıştıran sunucular desteklenmez ve profil çıkarıcı orada çalışmaz"}],
 
-["Yapay zekâ","Yazarken tamamlama","ynyynnxnnn",{zd:"Edit predictions",vs:"GitHub Copilot",ob:"Topluluk eklentileri"}],
-["Yapay zekâ","Sohbet ve ajanlar","ynyynnxynx",{zd:"Agent paneli ve harici ajanlar",vs:"Copilot ajan modu",on:"OneNote'ta Copilot"}],
-["Yapay zekâ","Metni yeniden yazma ve özetleme","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) seçimi yeniden yazar ve değişikliği diff olarak gösterir",nt:"Write, Rewrite ve Summarize",on:"Copilot"}],
-["Yapay zekâ","Yerel modeller (Ollama)","yxyyxpxnnx",{ex:"Ajan paneli ve Inline Assist yerel Ollama modelleriyle çalışır",np:"Üçüncü taraf yapay zekâ eklentileri",zd:"Model sağlayıcıları olarak Ollama ve LM Studio",vs:"Manage Models üzerinden Ollama",st:"Üçüncü taraf paketler",nt:"Copilot+ bilgisayarlarda cihaz üzerinde modeller; model seçimi yok",ob:"Topluluk eklentileri",lq:"Eklentiler"}],
+["Yapay zekâ","Yazarken tamamlama","ynyynnxnnn",{ex:"GitHub Copilot, Zed'in açık Zeta 2.1'i ya da başka bir yerel Ollama modeli veya kendi anahtarınızla barındırılan Claude, OpenAI, Gemini ya da OpenRouter modeliyle AI Completion",zd:"Edit predictions",vs:"GitHub Copilot",ob:"Topluluk eklentileri"}],
+["Yapay zekâ","Sohbet ve ajanlar","pnyynnxpnx",{ex:"View > Agent Panel, Ollama, Claude, OpenAI, Gemini ya da OpenRouter modelleriyle: denetim noktaları, aynı anda birkaç iş ve MCP araçlarıyla dosya okur ve düzenler. Zed'inkinin gerisinde: kendi aracısı komut çalıştıramaz, dil sunucularının hatalarını göremez, web sayfası açamaz ya da işi başka aracılara devredemez. Claude Code gibi harici aracılar masaüstünde yapabilir",zd:"Agent paneli ve harici ajanlar",vs:"Copilot ajan modu",on:"OneNote'ta Copilot: aracı değil, sohbet"}],
+["Yapay zekâ","Metni yeniden yazma ve özetleme","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) seçimi yeniden yazar ya da imlece yazar; belgede kabul ya da reddedilecek bir değişiklik olarak gösterilir",nt:"Write, Rewrite ve Summarize",on:"Copilot"}],
+["Yapay zekâ","Yerel modeller (Ollama)","yxyyxpxnnx",{ex:"Aracı paneli ve satır içi yardım Ollama ile çalışır; her yerel modeli boyutu, bağlam penceresi ve araç desteğiyle listeler; tamamlamalar NotepadEX içindeki küçük bir modeli de kullanabilir, isteğe bağlı indirme",np:"Üçüncü taraf yapay zekâ eklentileri",zd:"Model sağlayıcıları olarak Ollama ve LM Studio",vs:"Manage Models üzerinden Ollama",st:"Üçüncü taraf paketler",nt:"Copilot+ bilgisayarlarda cihaz üzerinde modeller; model seçimi yok",ob:"Topluluk eklentileri",lq:"Eklentiler"}],
 ["Yapay zekâ","Yapay zekâ yeni dosyalar oluşturur","ynyynnxnnn",{ex:"Ajan paneli izin verdiğinizde dosya oluşturur ve düzenler; MCP ajanlarının create_file aracı var",zd:"Ajan dosya oluşturur ve düzenler",vs:"Ajan modu dosya oluşturur ve düzenler",ob:"Topluluk eklentileri"}],
 
-["Notlar ve belgeler","Zengin metin ya da canlı Markdown","ynnnnpyyyy",{nt:"Araç çubuğuyla Markdown biçimlendirme",ob:"Live Preview",ty:"Kesintisiz WYSIWYG Markdown"}],
-["Notlar ve belgeler","Markdown önizlemesi","yxyyxyynyy",{np:"MarkdownViewer++ eklentisi",zd:"Önizleme sekmesi",vs:"Önizleme sekmesi"}],
-["Notlar ve belgeler","Tablolar","ynnnnyyyyy",{nt:"Ocak 2026'dan beri tablo ekleme",ob:"Live Preview'da tablo düzenleme",lq:"2.0'da etiketli blokların tablo görünümleri"}],
-["Notlar ve belgeler","Belge içinde resimler","ynpppnyyyy",{zd:"Resim görüntüleyici sekmesi",vs:"Resim görüntüleyici sekmesi",st:"Resim görüntüleyici sekmesi"}],
-["Notlar ve belgeler","Matematik ve diyagramlar","ynppnnypyp",{zd:"Markdown önizlemesinde Mermaid",vs:"Önizlemede matematik; uzantıyla Mermaid",ob:"LaTeX ve Mermaid",on:"Denklem düzenleyici ve mürekkeple matematik",ty:"MathJax 4 ve Mermaid 11",lq:"LaTeX; eklentiyle diyagramlar"}],
-["Notlar ve belgeler","Notlar arası bağlantılar ve geri bağlantılar","ynnnnnypny",{on:"[[Page]] bağlantıları, geri bağlantı yok"}],
-["Notlar ve belgeler","Grafik görünümü","ynnnnnynny",{}],
-["Notlar ve belgeler","Etiketler, özellikler ve sorgular","ynnnnnypny",{ob:"Properties ve Bases (veritabanı görünümleri)",on:"Not etiketleri ve etiket özeti",lq:"Etiketler, özellikler ve sorgular"}],
-["Notlar ve belgeler","Günlük notlar ve şablonlar","ynnnnnyyny",{on:"Sayfa şablonları",lq:"Günlükler (Journals)"}],
-["Notlar ve belgeler","Tuval ya da serbest biçimli sayfa","ynnnnnyynp",{ob:"Canvas",on:"Her sayfa serbest biçimlidir",lq:"Dosya tabanlı sürümde beyaz tahtalar"}],
-["Notlar ve belgeler","Mürekkep, ses kaydı ve OCR","pnnnnnxynn",{on:"Kalem ve mürekkep oynatma, ses, resimlerden metin"}],
-["Notlar ve belgeler","Web kırpıcı","ynnnnnyynn",{}],
-["Notlar ve belgeler","Yazdırma ya da PDF'ye aktarma","yynxxyyyyy",{np:"Yerel yazdırma ve NppExport",ty:"PDF, HTML, Word ve daha fazlası"}],
+["Notlar ve belgeler","Zengin metin ya da canlı Markdown","ynnnnpyyyy",{ex:"View > Live Markdown Editing, düzenlenen satır dışındaki her satırı resimler dahil işler",nt:"Araç çubuğuyla Markdown biçimlendirme",ob:"Live Preview",ty:"Kesintisiz WYSIWYG Markdown"}],
+["Notlar ve belgeler","Markdown önizlemesi","yxyyxyynyy",{ex:"Canlı önizleme paneli, masaüstü ve web uygulaması, resim, matematik ve Mermaid ile; görev kutuları işaretlenebilir",np:"MarkdownViewer++ eklentisi",zd:"Önizleme sekmesi",vs:"Önizleme sekmesi"}],
+["Notlar ve belgeler","Tablolar","ynnnnpyyyy",{ex:"Formüller, her sütun için süzgeç, özet tablolar ve grafiklerle hesap tablosu olarak CSV ve Excel dosyaları; hücreler arası Tab ile Markdown tablo araçları",nt:"Ocak 2026'dan beri basit tablolar ekler",ob:"Live Preview'da tablo düzenleme",lq:"2.0'da etiketli blokların tablo görünümleri"}],
+["Notlar ve belgeler","Belge içinde resimler","ynpppnyyyy",{ex:"Resimler Live Markdown Editing ile notta görünür; yapıştırılan ve bırakılanlar yanına kaydedilir. Resim görüntüleyici sekmesi de",zd:"Resim görüntüleyici sekmesi",vs:"Resim görüntüleyici sekmesi",st:"Resim görüntüleyici sekmesi"}],
+["Notlar ve belgeler","Matematik ve diyagramlar","ynppnnypyp",{ex:"Markdown önizlemesinde LaTeX matematik ve Mermaid",zd:"Markdown önizlemesinde Mermaid",vs:"Önizlemede matematik; uzantıyla Mermaid",ob:"LaTeX ve Mermaid",on:"Denklem düzenleyici ve mürekkeple matematik",ty:"MathJax 4 ve Mermaid 11",lq:"LaTeX; eklentiyle diyagramlar"}],
+["Notlar ve belgeler","Notlar arası bağlantılar ve geri bağlantılar","ynnnnnypny",{ex:"[[wiki links]] ve Backlinks paneli",on:"[[Page]] bağlantıları, geri bağlantı yok"}],
+["Notlar ve belgeler","Grafik görünümü","ynnnnnynny",{ex:"[[wiki links]] için View > Graph View, tümü ya da tek notun çevresi"}],
+["Notlar ve belgeler","Etiketler, özellikler ve sorgular","pnnnnnypny",{ex:"Tags paneli, alan olarak düzenlenen özellikler, Dataview sorguları ve Obsidian Bases. Görev ve takvim sorguları, satır içi alanlar, JavaScript sorguları ve Bases özetleri eksik",ob:"Properties ve Bases (veritabanı görünümleri)",on:"Not etiketleri ve etiket özeti",lq:"Etiketler, özellikler ve sorgular"}],
+["Notlar ve belgeler","Günlük notlar ve şablonlar","ynnnnnyyny",{ex:"Günlük notlar, karalama defteri ve New from Template",on:"Sayfa şablonları",lq:"Günlükler (Journals)"}],
+["Notlar ve belgeler","Tuval ya da serbest biçimli sayfa","ynnnnnyynp",{ex:"Obsidian'ın .canvas biçiminde panolar; kartlar, notlar, bağlantılar, gruplar ve oklar",ob:"Canvas",on:"Her sayfa serbest biçimlidir",lq:"Dosya tabanlı sürümde beyaz tahtalar"}],
+["Notlar ve belgeler","Mürekkep, ses kaydı ve OCR","pnnnnnxynn",{ex:"Markdown notlarında kalem basınçlı el yazısı, tıklanabilir dökümlü kayıtlar, resimlerden metin. Mürekkep yeniden oynatma yok; kayıt, oynatma ve resimden metin masaüstü uygulaması gerektirir",on:"Kalem ve mürekkep oynatma, ses, resimlerden metin"}],
+["Notlar ve belgeler","Web kırpıcı","pnnnnnyynn",{ex:"Sayfaları Markdown olarak kaydeden Chrome, Edge ve Firefox uzantısı; tarayıcı mağazalarında olmadığı için elle kurulmalı"}],
+["Notlar ve belgeler","Yazdırma ya da PDF'ye aktarma","yynxxyyyyy",{ex:"Önizlemeli yazdırma penceresi, Print Now ve Export to PDF",np:"Yerel yazdırma ve NppExport",ty:"PDF, HTML, Word ve daha fazlası"}],
 
 ["Dosyalar, eşitleme ve geçmiş","Klasör ya da proje ağacı","yyyyynyyyp",{ex:"Çalışma Alanı Olarak Klasör ve Proje panelleri",on:"Not defterleri ve bölümler",lq:"Tüm sayfalar listesi"}],
-["Dosyalar, eşitleme ve geçmiş","Ağaçta oluşturma, yeniden adlandırma ve silme","ynyyynyyyy",{np:"Çalışma Alanı Olarak Klasör yalnızca gezinir"}],
+["Dosyalar, eşitleme ve geçmiş","Ağaçta oluşturma, yeniden adlandırma ve silme","ynyyynyyyy",{ex:"Folder as Workspace: yeni dosya ya da klasör, yeniden adlandırma, Geri Dönüşüm Kutusu'na silme, git renkleri; SSH sunucularında da",np:"Çalışma Alanı Olarak Klasör yalnızca gezinir"}],
 ["Dosyalar, eşitleme ve geçmiş","Kaydedilmemiş çalışmayı açılışlar arasında korur","yyyyyyyypy",{ty:"Otomatik kaydetme bir ayardır"}],
-["Dosyalar, eşitleme ve geçmiş","Belgeleri cihazlar arasında eşitleme","pnnnnnyynp",{vs:"Yalnızca Settings Sync",ob:"Obsidian Sync (ücretli) ya da herhangi bir klasör eşitleme",on:"OneDrive",lq:"2.0 betasında eşitleme"}],
-["Dosyalar, eşitleme ve geçmiş","Gerçek zamanlı ortak çalışma","ynyxnnnynp",{zd:"Paylaşılan projeler ve kanallar",vs:"Live Share uzantısı",on:"Paylaşılan not defterleri",lq:"2.0 betasında"}],
-["Dosyalar, eşitleme ve geçmiş","Sürüm geçmişi","ynpynnyypp",{ex:"Her kaydın yerel geçmişi (karşılaştırma, geri yükleme) ve git: son commit'ten beri değişiklikler, bir dosyanın geçmişi ve blame",zd:"Git üzerinden",vs:"Timeline yerel geçmişi",ob:"Dosya kurtarma; Sync sürümleri tutar",on:"Sayfa sürümleri",ty:"İşletim sisteminden",lq:"Git ya da eşitleme üzerinden"}],
-["Dosyalar, eşitleme ve geçmiş","Şifreli notlar","yxnnnnpynp",{np:"NppCrypt eklentisi",ob:"Sync uçtan uca şifrelidir",on:"Parola korumalı bölümler",lq:"2.0'da şifreli eşitleme"}],
+["Dosyalar, eşitleme ve geçmiş","Belgeleri cihazlar arasında eşitleme","pnnnnnyynp",{ex:"Dropbox, Google Drive ya da OneDrive: masaüstü ve web'de açık belgeler, farklı satırlardaki düzenlemeler birleştirilir. Tüm klasörler yalnızca masaüstleri arasında eşitlenir; web uygulamasına ya da telefona değil",vs:"Yalnızca Settings Sync",ob:"Obsidian Sync (ücretli) ya da herhangi bir klasör eşitleme",on:"OneDrive",lq:"2.0 betasında eşitleme"}],
+["Dosyalar, eşitleme ve geçmiş","Gerçek zamanlı ortak çalışma","pnyxnnnynp",{ex:"File > Collaborate: şifreli, herkesin imleci, sesli aramalar ve ekran paylaşımıyla. Doğrudan bağlantı mümkün değilse kendi rölenizi çalıştırmalısınız ve web uygulamasında paylaşılan terminal ya da kanal yoktur",zd:"Paylaşılan projeler ve kanallar",vs:"Live Share uzantısı",on:"Paylaşılan not defterleri",lq:"2.0 betasında"}],
+["Dosyalar, eşitleme ve geçmiş","Sürüm geçmişi","pnpynnyypp",{ex:"git ile ve eşitlenen klasörlerde 30 gün: bir komut klasörü depo yapar; son commit'ten beri değişiklikler, dosya geçmişi ve blame",zd:"Git üzerinden",vs:"Timeline yerel geçmişi",ob:"Dosya kurtarma; Sync sürümleri tutar",on:"Sayfa sürümleri",ty:"İşletim sisteminden",lq:"Git ya da eşitleme üzerinden"}],
+["Dosyalar, eşitleme ve geçmiş","Şifreli notlar","yxnnnnpynp",{ex:"age biçiminde parola korumalı dosyalar",np:"NppCrypt eklentisi",ob:"Sync uçtan uca şifrelidir",on:"Parola korumalı bölümler",lq:"2.0'da şifreli eşitleme"}],
 
 ["Özelleştirme ve erişilebilirlik","Temalar","yyyyypypyy",{nt:"Açık ve koyu",on:"Açık ve koyu"}],
-["Özelleştirme ve erişilebilirlik","Eklentiler ya da uzantılar","yyyyynyppy",{on:"COM eklentileri, yalnızca Windows masaüstü",ty:"Yalnızca temalar ve CSS"}],
-["Özelleştirme ve erişilebilirlik","Kısayolları yeniden atama","yyyyynynpy",{ty:"Yapılandırma dosyası üzerinden"}],
-["Özelleştirme ve erişilebilirlik","Çevrilmiş arayüz","yynynyyyyy",{ex:"Notepad++'ın çevirileriyle yaklaşık 90 dil",zd:"Yalnızca İngilizce",st:"Yalnızca İngilizce"}],
-["Özelleştirme ve erişilebilirlik","Ekran okuyucular","pypynypypp",{}],
+["Özelleştirme ve erişilebilirlik","Eklentiler ya da uzantılar","pypyynyppy",{ex:"Windows'ta Notepad++ eklentileri, Zed uzantılarının çoğu, WebAssembly eklentileri ve Lua betikleri. Ama başka düzenleyicilerin kataloglarıyla yaşıyor: NotepadEX için yapılan eklenti azdır ve VS Code eklentileri çalışmaz",on:"COM eklentileri, yalnızca Windows masaüstü",ty:"Yalnızca temalar ve CSS",zd:"Diller, temalar, sunucular ve hata ayıklayıcılar; uzantılar panel ekleyemez"}],
+["Özelleştirme ve erişilebilirlik","Kısayolları yeniden atama","yyyyynynpy",{ex:"Kısayol Eşleyici ile VS Code, Sublime Text, JetBrains ve Emacs tuş eşlemeleri",ty:"Yapılandırma dosyası üzerinden"}],
+["Özelleştirme ve erişilebilirlik","Çevrilmiş arayüz","pynynyyyyy",{ex:"22 dilde eksiksiz; yaklaşık 70 dil daha Notepad++'ın menülerini ve iletişim kutularını çevirir",zd:"Yalnızca İngilizce",st:"Yalnızca İngilizce"}],
+["Özelleştirme ve erişilebilirlik","Ekran okuyucular","pypynypypp",{ex:"Tüm belge, iletişim kutuları, menüler ve terminal ile web uygulaması için yapıldı, ama ekran okuyucu kullanan hiç kimse ne kadar iyi çalıştığını henüz doğrulamadı"}],
 ["Özelleştirme ve erişilebilirlik","Sistem tepsisi simgesi","yynnnnnnnn",{}],
 ["Özelleştirme ve erişilebilirlik","Komut satırı seçenekleri","yyyyynynpn",{ex:"Tüm Notepad++ seçenekleri ve --diff",ob:"1.12'den beri CLI"}],
 
-["Yardım ve tümleştirmeler","Aramalı çevrimiçi belgeler","yyyyppyyyy",{ex:"notepadex.com/docs: arama, platform seçici ve ekran görüntüleriyle 70 sayfa; önce İngilizce, çeviriler ardından gelecek",np:"npp-user-manual.org",st:"Arama kutusu olmayan başvuru sayfaları",nt:"Microsoft Destek makaleleri"}],
-["Yardım ve tümleştirmeler","Birçok dilde belgeler","ynnnnyyypn",{ex:"İngilizce ve 22 çeviri",np:"Yalnızca İngilizce",zd:"Yalnızca İngilizce",vs:"Yalnızca İngilizce; arayüz çevrilmiştir",nt:"Birçok dilde Microsoft Destek",ob:"Topluluk tarafından çevrilmiş yardım",on:"Birçok dilde Microsoft Destek",ty:"İngilizce ve Çince"}],
+["Yardım ve tümleştirmeler","Aramalı çevrimiçi belgeler","yyyyppyyyy",{ex:"notepadex.com/docs: her özellik; arama çubuğu, her sayfada içindekiler listesi ve Windows, macOS, Linux ve web uygulamasının ayrıldığı yerde platform seçici ile",np:"npp-user-manual.org",st:"Arama kutusu olmayan başvuru sayfaları",nt:"Microsoft Destek makaleleri"}],
+["Yardım ve tümleştirmeler","Birçok dilde belgeler","ynnnnyyypn",{ex:"İngilizce ve 22 çeviri; yalnızca komut, kısayol ve ayar başvuru listeleri yalnızca İngilizcedir",np:"Yalnızca İngilizce",zd:"Yalnızca İngilizce",vs:"Yalnızca İngilizce; arayüz çevrilmiştir",nt:"Birçok dilde Microsoft Destek",ob:"Topluluk tarafından çevrilmiş yardım",on:"Birçok dilde Microsoft Destek",ty:"İngilizce ve Çince"}],
 ["Yardım ve tümleştirmeler","Uygulamadan sorun bildirme","ynyynynynn",{ex:"? > Submit Feedback... sürümü doldurulmuş yeni bir GitHub sorun kaydı açar; destek GitHub sorun kayıtlarıdır",np:"Bir bildirime yapıştırmak için Derleme Bilgileri",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Geri Bildirim Merkezi üzerinden geri bildirim gönderme",on:"Help > Feedback"}],
-["Yardım ve tümleştirmeler","Diğer uygulama ve hizmetlere bağlantılar","ynyynnxynx",{ex:"Tercihler > Integrations: Claude ve diğer yedi MCP istemcisi, GitHub Gist, Slack, Discord, Mattermost ve Google Chat webhook'ları, Dropbox; uzantıların bağlam sunucuları",zd:"MCP bağlam sunucuları, yapay zekâ sağlayıcıları ve git barındırıcıları",vs:"MCP sunucuları ve uzantılar",ob:"Topluluk eklentileri",on:"Outlook, Teams ve Power Automate",lq:"Eklentiler"}],
+["Yardım ve tümleştirmeler","Diğer uygulama ve hizmetlere bağlantılar","pnpynnxynx",{ex:"Claude ve Cursor gibi MCP istemcileri, GitHub Gist, Slack, Discord, Mattermost ve Google Chat için webhook'lar ile Dropbox, Google Drive ve OneDrive; VS Code uzantılarının ulaştığından çok daha az",zd:"MCP bağlam sunucuları, yapay zekâ sağlayıcıları ve git barındırıcıları",vs:"MCP sunucuları ve uzantılar",ob:"Topluluk eklentileri",on:"Outlook, Teams ve Power Automate",lq:"Eklentiler"}],
 ];
 const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
 const cats=[...new Set(R.map(r=>r.a))];
@@ -298,15 +327,15 @@ const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
 const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
 const nr=R.filter(r=>r.a==="Notlar ve belgeler"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
 document.getElementById("figs").innerHTML=[
- ["hi",`%${Math.round(tot[0]*100)}`,"tüm özelliklerin NotepadEX'te yerleşik olan oranı"],
+["hi",`${Math.round(tot[0]*100)}%`,"Kısmi özellikler yarım sayılarak NotepadEX'in listedeki payı"],
  ["",`10 üründe ${rank}.`,"bu ölçüye göre sırası"],
  ["",R.length,"özellik karşılaştırıldı, "+cats.length+" alanda"],
- ["",lacks,"başka bir üründe olup NotepadEX'te olmayan"],
+["",lacks,"başka bir ürünün NotepadEX'ten iyi olduğu yer"],
  ["",`${nr.length} özellikten ${notesOnly}`,"not ve belge özelliğinin hiçbiri NotepadEX'te yok"]
 ].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
 // heat grid
 const shade=v=>`background:color-mix(in srgb,var(--ink) ${Math.round(v*78)}%,transparent);color:${v>.55?"var(--bg)":"var(--ink)"}`;
-const hrow=(lab,rs,cls,btn)=>`<tr class="${cls}"><th class="ar" scope="row">${btn?`<button data-cat="${esc(lab)}">${esc(lab)}</button>`:esc(lab)}</th>`+K.map((k,j)=>{const v=score(rs,j);return `<td class="${k==="ex"?"ex":""}"><span class="hc" style="${shade(v)}" title="${esc(P[j][1])}: %${Math.round(v*100)}">${Math.round(v*100)}</span></td>`}).join("")+`</tr>`;
+const hrow=(lab,rs,cls,btn)=>`<tr class="${cls}"><th class="ar" scope="row">${btn?`<button data-cat="${esc(lab)}">${esc(lab)}</button>`:esc(lab)}</th>`+K.map((k,j)=>{const v=score(rs,j);return `<td class="${k==="ex"?"ex":""}"><span class="hc" style="${shade(v)}" title="${esc(P[j][1])}: ${Math.round(v*100)}%">${Math.round(v*100)}</span></td>`}).join("")+`</tr>`;
 document.getElementById("heat").innerHTML=`<thead><tr><th class="ar">Alan</th>${P.map(p=>`<th class="${p[0]==="ex"?"ex":""}">${esc(p[1])}</th>`).join("")}</tr></thead><tbody>`+
  cats.map(c=>hrow(c,R.filter(r=>r.a===c),"",1)).join("")+hrow("Tüm özellikler",R,"all",0)+`</tbody>`;
 // matrix
@@ -333,8 +362,8 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
  if(t)w.scrollTop=t.offsetTop-40}));
 sync();render();
 
-// gap register, updated on 23 December 2026 on develop after PR 380
-const D=[["np", "Görünüm ve paneller", "Yerleştirme yöneticisi", "p", "S", "Notepad++ eklentilerinin panelleri kendi yuvalarını kullanır ve NotepadEX panelleriyle yuva paylaşamaz.", ""], ["np", "Eklentiler", "Notepad++ eklenti API'si", "p", "M", "Eklentilerin çoğu çalışır, ancak Notepad++'ın kendi pencerelerine çizenler çalışmayabilir.", ""], ["zed", "Dil sunucuları", "Web uygulamasında dil sunucuları", "p", "L", "Python, kabuk betikleri, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma ve Elm için de sunucu vardır. C, C++, C#, Java, Go, Rust ve yaklaşık 50 dil daha türler olmadan, adlara göre okunur: kendi sunucuları masaüstü programını gerektirir, çünkü bir tarayıcı program başlatamaz.", ""], ["zed", "Uzantılar", "Dokuz türün ötesindeki uzantı ayrıntıları", "p", "M", "Uzantıların kod parçacıkları şimdilik yalnızca listelenir ve web uygulamasında uzantı yoktur.", ""], ["zed", "Düzenleme", "Temel tuş haritaları ve tuş haritası düzenleyicisi", "p", "M", "VS Code, Sublime Text, JetBrains ve Emacs tuş düzenleri var, ancak bir kısayol bir bağlamla sınırlandırılamaz.", ""], ["zed", "Düzenleme", "Edit predictions ve Copilot", "p", "L", "GitHub Copilot'tan veya Ollama, Claude, OpenAI, OpenRouter modellerinden tamamlama. Zed'in kendi tahminleri yok.", ""], ["zed", "Yapay zekâ ve ortak çalışma", "Gerçek zamanlı ortak çalışma", "p", "XL", "Açık belgeler paylaşılır. Paylaşılan proje, kanal veya görüşme yok; henüz herkese açık bir aktarıcı da yok.", ""], ["zed", "Çalışma alanı ve arayüz", "Ayar dosyaları ve ayarlar arayüzü", "p", "M", "settings.json düzenleme ayarlarını kapsar; gerisi yalnızca Tercihler'dedir.", ""], ["zed", "Çalışma alanı ve arayüz", "Uzak geliştirme", "p", "M", "Hata ayıklayıcı sunucuda veya kapsayıcıda çalışmaz.", ""]];
+// gap register, updated on 30 December 2026 for v0.6.19
+const D=[["zed", "Yapay zekâ ve birlikte çalışma", "Yerleşik aracının araçları", "p", "L", "Dosyaları okur, arar ve düzenler. Terminalde komut çalıştıramaz, dil sunucularının hatalarını okuyamaz, web sayfası açamaz ya da işin bir bölümü için başka aracı başlatamaz ve onu dosyalar boyunca izleyen bir görünüm yoktur. Claude Code gibi harici aracılar masaüstünde kendi araçlarını getirir.", ""], ["zed", "Uzaktan geliştirme", "Windows çalıştıran sunucular", "m", "L", "Uzak klasörler ve geliştirme kapsayıcıları Linux ya da macOS'lu bir sunucu gerektirir.", ""], ["zed", "Hata ayıklayıcı", "Programla gelen hata ayıklama bağdaştırıcıları", "p", "M", "Zed; C, C++, Go, JavaScript, PHP, Python ve Rust'ı uzantısız hata ayıklar. NotepadEX'te her dilin bağdaştırıcısı önce uzantı olarak kurulur ve Java için yoktur.", ""], ["zed", "Dil sunucuları", "Web uygulamasında dil sunucuları", "p", "L", "Açılan klasör üzerinde JavaScript ve TypeScript, Python, shell, Vue, Svelte, Astro, JSON, CSS, HTML, XML, Markdown, YAML, TOML, GraphQL, Dockerfile, Prisma ve Elm için gerçek dil sunucuları. C, C++, C#, Java, Go, Rust ve yaklaşık 50 dil daha türler olmadan adlarla okunur: kendi sunucuları hiçbir tarayıcının başlatamayacağı programlardır.", ""], ["zed", "Uzantılar", "Uzantı ayrıntıları", "p", "M", "Hepsi masaüstünde çalışır. Web uygulamasında uzantıların dil sunucuları ve bağlam sunucuları yalnızca Node.js gerektirdiğinde çalışır. Rust ya da Go ile yazılanlar gibi tek sisteme yönelik programlar, hata ayıklama bağdaştırıcıları ve bir uzantının dillerini renklendiren dilbilgileri masaüstü programını gerektirir.", ""], ["zed", "Yapay zekâ ve birlikte çalışma", "Gerçek zamanlı ortak çalışma", "p", "S", "Açık belgeler, proje klasörleri, terminal ve ekran imleçler ve takip ile paylaşılır. Sesli aramalar ve ortak notlu kanallar. Web uygulaması bunu kendi röleniz üzerinden yapar; terminal ve kanal paylaşımı hariç. Herkese açık bir röle planlanmıyor.", ""]];
 const SL={m:"Eksik",p:"Kısmi",s:"Taslak"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

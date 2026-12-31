@@ -1,0 +1,46 @@
+<!--
+title: End-to-end-versleuteling
+seo: Gesynchroniseerde bestanden versleutelen
+description: Versleutel de documenten, instellingen en mappen die NotepadEX synchroniseert, zodat Dropbox, Google of Microsoft ze niet kunnen lezen.
+-->
+<p>Zonder versleuteling zijn de bestanden die NotepadEX synchroniseert leesbaar voor de dienst die ze opslaat, en voor iedereen die daar in je account komt. Met <b>End-to-end-versleuteling</b> versleutelt je apparaat ze voordat ze worden verzonden, en alleen jouw apparaten kunnen ze lezen. Het geldt voor alles wat Cloud Sync opslaat: geopende documenten, sessies, instellingen en gesynchroniseerde mappen, inclusief namen. Het staat uit totdat je het aanzet.</p>
+<div class="note warn"><p>Als je het wachtwoord kwijtraakt en geen apparaat meer hebt dat synchroniseert, <b>is alles in de cloud verloren</b>. Niemand kan het wachtwoord opnieuw instellen. De bestanden op je apparaten blijven zoals ze zijn.</p></div>
+
+<h2 id="turn-on">Aanzetten</h2>
+<ol class="steps" data-howto="Met NotepadEX gesynchroniseerde bestanden versleutelen">
+<li>Werk NotepadEX op al je apparaten bij. <a href="#older">Oudere versies</a> kunnen versleutelde bestanden niet lezen.</li>
+<li>Open <b>Instellingen &gt; Cloudsynchronisatie...</b> op een gekoppeld apparaat en klik op <b>Inschakelen...</b> onder <b>End-to-end-versleuteling</b>.</li>
+<li>Kies een wachtwoord van minstens 10 tekens. Een paar willekeurige woorden vormen een goed wachtwoord. Bewaar het op een veilige plek, zoals een wachtwoordbeheerder.</li>
+<li>Klik op <b>Inschakelen</b>. Wat al in de cloud staat, wordt nu versleuteld. Het venster zegt hoeveel bestanden er nog zijn.</li>
+</ol>
+<p>De leesbare bestanden worden pas verwijderd nadat ze allemaal zijn versleuteld en de kopieën zijn gecontroleerd. Tot dan is de synchronisatie gepauzeerd. Je kunt doorwerken en NotepadEX sluiten: het gaat bij de volgende start door.</p>
+<p>Dropbox en OneDrive bewaren verwijderde bestanden een tijdje. Verwijder ze definitief op de website van de dienst: onder <b>Deleted files</b> in Dropbox, in de <b>Recycle bin</b> in OneDrive.</p>
+
+<h2 id="devices">Je andere apparaten</h2>
+<p>Elk ervan stopt met synchroniseren en vraagt één keer om het wachtwoord, in <b>Instellingen &gt; Cloudsynchronisatie...</b>. Het desktopprogramma bewaart de sleutel in de referentieopslag van je systeem, of als die er niet is in een bestand dat alleen jij kunt lezen. De web-app bewaart hem in de browser. <b>Ontkoppelen</b> verwijdert hem.</p>
+
+<h2 id="password">Het wachtwoord wijzigen</h2>
+<p>Klik op <b>Wachtwoord wijzigen...</b> op een apparaat dat synchroniseert. Er wordt niet om het oude wachtwoord gevraagd, dus je kunt dit ook gebruiken als je het bent vergeten. Apparaten die al synchroniseren, worden niet opnieuw gevraagd.</p>
+<p>Een nieuw wachtwoord verandert de sleutel zelf niet. Als iemand het oude wachtwoord kent en je bestanden kan hebben gekopieerd, zet de versleuteling dan uit en weer aan.</p>
+
+<h2 id="older">Apparaten met een oudere versie</h2>
+<p>Voor een versie vóór 0.6.8 lijken versleutelde bestanden verdwenen. Ze sluit gesynchroniseerde tabbladen zonder niet-opgeslagen tekst, en stopt met het synchroniseren van mappen, waarvan de bestanden blijven. Wat je daar later wijzigt, gaat leesbaar naar de cloud. Het venster op je andere apparaten zegt dan hoeveel bestanden nog te lezen zijn: werk het oude apparaat bij en klik op <b>Versleutelen</b>.</p>
+
+<h2 id="visible">Wat de dienst nog ziet</h2>
+<ul>
+<li>Hoeveel documenten, sessies en mappen er zijn, hoe groot de bestanden zijn, of er twee gelijk zijn en wanneer ze wijzigen.</li>
+<li>Bestanden die je zelf in de map van NotepadEX in de cloud zet, in mappen onder andere mappen.</li>
+</ul>
+<p>Hij kan bestanden verwijderen of oudere terugzetten, maar niet veranderen wat erin staat, en NotepadEX <a href="#old-files">merkt dat</a>. Bestanden op je eigen apparaten worden hiermee niet versleuteld. Gebruik voor losse bestanden <b>Bestand &gt; Wachtwoordbeveiliging</b>.</p>
+
+<h2 id="old-files">Als de cloud oude bestanden teruggeeft</h2>
+<p>Elk apparaat onthoudt de nieuwste versie van elk bestand dat het heeft gezien, en je apparaten houden in de cloud een versleuteld logboek van hun wijzigingen bij. Ontbreekt een bestand daar of heeft het een oude versie, en heeft geen van je apparaten zo'n wijziging vastgelegd, dan laat NotepadEX je bestanden zoals ze zijn: geen tabblad sluit en niets wordt verwijderd of vervangen. Na twee minuten meldt het je dit en toont de bestanden in <b>Instellingen &gt; Cloudsynchronisatie...</b>:</p>
+<ul>
+<li><b>Bestanden van dit apparaat behouden</b> stuurt wat dit apparaat heeft weer naar de cloud. Gebruik dit als je niet weet waarom de bestanden zijn gewijzigd.</li>
+<li><b>Inhoud van de cloud gebruiken</b> neemt de wijziging over op al je apparaten. Gebruik dit als je de bestanden zelf hebt hersteld of verwijderd, bijvoorbeeld op de website van de dienst.</li>
+</ul>
+<p>Een apparaat met een versie van NotepadEX die dit logboek niet bijhoudt, veroorzaakt dezelfde waarschuwing als het iets sluit of verwijdert: werk het bij. Vind je geen reden, wijzig dan het wachtwoord van je account bij de dienst en controleer wie er toegang toe heeft.</p>
+<p>NotepadEX kan een wijziging niet opmerken die de dienst volledig voor een apparaat verbergt, samen met de vastlegging ervan. Nieuwe bestanden in een gesynchroniseerde map worden pas vastgelegd als ze wijzigen, dus een bestand dat nooit op een tweede apparaat aankomt, wordt daar niet gemeld.</p>
+
+<h2 id="turn-off">Uitzetten</h2>
+<p>Klik op <b>Uitschakelen...</b>. Alles in de cloud wordt ontsleuteld. Je andere apparaten stoppen en vragen het voordat ze zonder versleuteling synchroniseren. Heb je het niet zelf uitgezet, stem dan niet in: iemand kan de sleutel hebben verwijderd om je bestanden leesbaar te maken.</p>

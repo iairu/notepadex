@@ -24,6 +24,20 @@ description: Cara NotepadEX menyadari berkas yang diubah program lain, memuatnya
 <figure><img src="/docs-img/prefs-misc.webp" alt="Halaman Lain-lain di Preferensi dengan Deteksi Otomatis Status Berkas dan opsinya di antara pengaturan lain"><figcaption>Preferensi &gt; Lain-lain.</figcaption></figure>
 <p>Dokumen dengan perubahan yang belum disimpan tidak pernah dimuat ulang tanpa bertanya, karena memuat ulang akan membuang perubahan Anda.</p>
 
+<h2>Saat Anda menyimpan di atas berkas yang berubah</h2>
+<p>Tepat sebelum aplikasi desktop menyimpan, ia melihat berkas sekali lagi, bahkan bila File Status Auto-Detection dimatikan. Bila program lain mengubah berkas sejak Anda membuka atau terakhir menyimpannya, tidak ada yang ditulis sampai Anda memilih:</p>
+<table>
+<thead><tr><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td>Compare</td><td>Belum menyimpan, dan menampilkan teks Anda di samping berkas di disk</td></tr>
+<tr><td>Merge...</td><td>Membuka editor merge dengan kedua set perubahan. Hanya baris yang diubah Anda berdua yang tersisa untuk Anda putuskan. <b>Selesaikan Merge</b> menyimpan hasilnya</td></tr>
+<tr><td>Timpa</td><td>Menyimpan teks Anda. Perubahan program lain hilang</td></tr>
+<tr><td>Save As...</td><td>Menyimpan teks Anda ke berkas lain</td></tr>
+<tr><td>Batal</td><td>Tidak menyimpan</td></tr>
+</tbody>
+</table>
+<p>Berkas yang hanya disentuh, dengan teks sama seperti sebelumnya, disimpan tanpa bertanya. Compare dan Merge tidak ditawarkan untuk workbook Excel, berkas berkata sandi, dan berkas di atas 16 MB.</p>
+
 <h2>Mengikuti berkas log</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="Berkas log dalam mode pemantauan, tabnya menampilkan ikon pemantauan dan baris terbaru di bagian bawah"><figcaption>Berkas log yang diikuti dengan Tampilan &gt; Pemantauan.</figcaption></figure>
 <ol class="steps" data-howto="Mengikuti berkas log di NotepadEX">
@@ -32,5 +46,6 @@ description: Cara NotepadEX menyadari berkas yang diubah program lain, memuatnya
 <li>Dokumen menjadi hanya-baca dan memuat ulang sendiri setiap kali berkas bertambah, tetap berada di baris terakhir.</li>
 <li>Pilih perintah itu lagi untuk berhenti.</li>
 </ol>
+<p>Untuk melihat levelnya berwarna, menyaring barisnya, atau menggabungkannya dengan log lain, pakai <a href="/docs/files/log-viewer/">penampil log</a>.</p>
 <p>Pemantauan memerlukan dokumen yang tersimpan di sebuah berkas. Untuk memulai dengan berkas yang langsung diikuti, jalankan <code>notepadex -monitor app.log</code>.</p>
-<div class="callout"><p>Aplikasi web hanya melihat salinan berkas yang Anda buka, bukan berkas di disk, jadi aplikasi web tidak menyadari perubahan dan tidak memantau berkas.</p></div>
+<div class="callout"><p>Di Chrome, Edge, dan browser Chromium lain, aplikasi web menyadari dalam beberapa detik saat berkas yang Anda buka berubah di disk. Di browser lain ia hanya punya salinan yang Anda buka.</p></div>

@@ -1,0 +1,25 @@
+<!--
+title: Enorme bestanden
+seo: Bestanden van vele gigabytes openen
+description: Open logbestanden en dumps van vele gigabytes direct, en doorzoek, bewerk en sla ze op zonder ze in het geheugen te laden.
+-->
+<p>Een bestand van 512 MB of meer opent meteen en blijft op de schijf. NotepadEX leest alleen de regels op het scherm en houdt alleen je wijzigingen in het geheugen. Een balk boven de tekst zegt <b>Huge file</b>.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="Een CSV-bestand van drie miljoen regels met erboven de balk Huge file, met een veld om naar een regel te gaan en de knoppen Find en Open in Editor"><figcaption>Een enorm bestand, met de balk boven de tekst.</figcaption></figure>
+
+<h2>Wat werkt</h2>
+<ul>
+<li>Overal naartoe scrollen, regelnummers, regelterugloop, syntaxismarkering, één blok tegelijk inklappen en <a href="/docs/files/monitoring/">monitoring</a>.</li>
+<li><b>Zoeken</b> (<kbd>Ctrl+F</kbd>) met hoofdlettergevoeligheid, hele woorden en reguliere expressies, en een telling van de overeenkomsten.</li>
+<li><b>Vervangen</b> (<kbd>Ctrl+H</kbd>) en Replace All, typen, knippen, kopiëren, plakken, ongedaan maken en opnieuw.</li>
+<li><b>Ga naar</b> een regel, <code>+n</code> of <code>-n</code> regels vanaf hier, of een plek zoals <code>50%</code>.</li>
+<li>Macro's opnemen en afspelen.</li>
+</ul>
+<p>Zoeken, Replace All en opslaan lopen op de achtergrond, en je kunt ze annuleren. Opslaan schrijft een nieuw bestand, dus de schijf heeft er ruimte voor nodig.</p>
+
+<h2 id="after-a-crash">Na een crash</h2>
+<p>NotepadEX legt elke niet-opgeslagen wijziging vast terwijl je die maakt, versleuteld zoals andere <a href="/docs/files/sessions-and-backup/#encryption">niet-opgeslagen tekst</a>. Na een crash of stroomstoring brengt de volgende start je wijzigingen terug, nog niet opgeslagen, en je kunt ze ongedaan maken.</p>
+<p>De wijzigingen passen alleen bij het bestand waarin ze zijn gemaakt. Heeft een ander programma het bestand vóór de volgende start gewijzigd, dan meldt NotepadEX dat en opent het de tekst die je had ingevoerd als nieuw document. Aan het eind van het bestand toegevoegde tekst doet geen kwaad.</p>
+<p>Bij het sluiten van NotepadEX wordt nog steeds gevraagd of een enorm bestand moet worden opgeslagen.</p>
+
+<h2>Het hele bestand laden</h2>
+<p>Wat de hele tekst nodig heeft, zoals Alles inklappen en plug-ins, vereist <b>Openen in editor</b>. Dat laadt een bestand tot 2 GB met alle functies in het geheugen. De opdracht <b>Enorm bestand: Op aanvraag openen / in editor</b> in het opdrachtenpalet schakelt beide kanten op, ook voor kleinere bestanden.</p>

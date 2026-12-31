@@ -10,8 +10,16 @@ description: Cara NotepadEX membuka kembali berkas dan menjaga perubahan belum d
 
 <h2 id="remember">Mengingat sesi</h2>
 <p><b>Ingat sesi saat ini untuk peluncuran berikutnya</b> (aktif secara bawaan) membuka kembali berkas yang terbuka saat Anda menutup NotepadEX, dalam urutan yang sama, dengan pengodean, akhir baris, dan posisi kursornya.</p>
-<p><b>Remember inaccessible files from past session</b> mempertahankan tab untuk berkas yang hilang saat program dimulai, misalnya di drive yang tidak tercolok, alih-alih membuangnya.</p>
+<p><b>Ingat berkas yang tidak dapat diakses dari sesi sebelumnya</b> mempertahankan tab untuk berkas yang hilang saat program dimulai, misalnya di drive yang tidak tercolok, alih-alih membuangnya.</p>
 <p>Untuk sekali memulai tanpa sesi terakhir, jalankan <code>notepadex -nosession</code>.</p>
+
+<h2 id="layout-and-views">Tata letak terbagi dan tampilan dokumen</h2>
+<p>Tampilan terbagi kembali ke tempatnya, berdampingan atau bertumpuk dan sebesar saat ditinggalkan, masing-masing dengan tabnya sendiri. Bila semua berkas sebuah tampilan sudah tidak ada, tetangganya mengambil ruang itu.</p>
+<p>Setiap dokumen juga kembali seperti terakhir Anda lihat: log di <a href="/docs/files/log-viewer/">penampil log</a> atau sebagai teks, catatan dengan <a href="/docs/notes/live-markdown/">Penyuntingan Markdown Langsung</a> menyala atau mati, berkas dalam heksa, serta lukisan, board, gambar, atau PDF sebagai dirinya atau sebagai teksnya.</p>
+
+<h2 id="panels">Panel tiap ruang kerja</h2>
+<p>NotepadEX mengingat panel mana yang terbuka untuk tiap <a href="/docs/files/workspace-and-projects/">ruang kerja</a>, termasuk terminal, Panel Agen, konsol skrip, Debugger, dan Hasil pencarian, beserta tempat dan ukurannya. Panel kembali saat Anda menjalankan NotepadEX dan saat membuka folder itu lagi. Bekerja tanpa folder dihitung sebagai ruang kerja tersendiri. Folder yang dibuka pertama kali mempertahankan panel yang sedang terbuka. Untuk menyimpan lebih dari satu tata letak, juga tanpa folder, <a href="/docs/files/workspace-and-projects/#saved-workspaces">simpan ruang kerja</a>.</p>
+<p>Ini hanya disimpan di komputer Anda dan tidak disinkronkan. Dalam mode multijendela dan dengan <code>-nosession</code>, hanya panel yang dicentang di <b>Preferensi &gt; Multijendela &amp; Tanggal &gt; Panel State</b> yang kembali saat mulai. Panel plugin Notepad++ sama di setiap ruang kerja.</p>
 
 <h2 id="snapshot">Jepretan sesi dan pencadangan berkala</h2>
 <p>Dengan <b>Aktifkan jepret sesi dan pencadangan berkala</b> menyala (bawaan), NotepadEX juga menyimpan perubahan yang belum disimpan, serta dokumen yang sama sekali belum pernah disimpan, setiap beberapa detik (7 secara bawaan, diatur di samping kotak centang). Keluar dari program pun tidak menanyakan apakah akan menyimpan: semuanya kembali seperti semula, tetap belum disimpan, bahkan setelah crash atau listrik padam.</p>
@@ -22,6 +30,108 @@ description: Cara NotepadEX membuka kembali berkas dan menjaga perubahan belum d
 <div data-os="web" data-label="Aplikasi web"><p>Aplikasi web selalu bekerja dengan cara ini: tab dan teks yang belum disimpan disimpan di penyimpanan peramban untuk situs ini. Menghapus data situs di peramban akan menghapusnya.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Matikan jepretan dan NotepadEX kembali berperilaku seperti editor klasik: ia menanyakan setiap dokumen yang belum disimpan saat Anda menutupnya.</p>
+
+<h2 id="automatic-saving">Penyimpanan otomatis</h2>
+<p>Snapshot menyimpan perubahan Anda, tetapi berkas Anda tetap seperti semula sampai Anda menyimpannya. Bila Anda ingin NotepadEX juga menyimpan berkas, buka <b>Berkas &gt; Penyimpanan Otomatis...</b> di desktop. Fitur ini mati sampai Anda menyalakannya di sana.</p>
+<ul>
+<li><b>Simpan berkas secara otomatis di semua folder</b> menyalakannya untuk semua berkas, kecuali di folder yang punya pilihan sendiri.</li>
+<li><b>Setelah jeda</b> menyimpan setelah Anda tidak mengetik selama itu (bawaannya 1 detik).</li>
+<li><b>Saat saya beralih ke tab atau program lain</b> menyimpan dokumen yang Anda tinggalkan, atau semuanya saat Anda beralih ke program lain. Dengan salah satu pilihan, menutup tab menyimpannya tanpa bertanya.</li>
+<li><b>Folder</b> bisa punya pilihan sendiri: <b>Disimpan otomatis</b> atau <b>Disimpan manual</b>. Itu berlaku untuk semua di folder, dan folder terdekat yang menang.</li>
+</ul>
+<p>Yang perlu diketahui:</p>
+<ul>
+<li>Bila program lain mengubah berkas, NotepadEX bertanya sebelum menimpa perubahan itu. Bila Anda menekan <b>Batal</b>, berkas tidak menyimpan dirinya lagi sampai Anda menyimpannya. Berkas yang dihapus tidak dibuat lagi.</li>
+<li>Bila berkas tidak bisa disimpan, atau karakter akan hilang dalam pengodeannya, bilah status memberitahukannya. Simpan berkas sendiri untuk melanjutkan.</li>
+<li>Berkas tidak diformat saat menyimpan sendiri, dan setelah jeda, baris yang sedang Anda ketik mempertahankan spasi di akhirnya.</li>
+<li><b>Cadangkan saat disimpan</b> menyalin versi sebelum simpanan otomatis pertama, bukan tiap versi.</li>
+<li>Berkas di server dikirim saat Anda beralih, bukan setelah tiap jeda, kecuali jeda adalah satu-satunya pilihan yang Anda centang.</li>
+<li>Dokumen tanpa berkas, workbook, berkas PDF, dan berkas yang terlalu besar untuk dimuat disimpan secara manual.</li>
+</ul>
+
+<h2 id="undo-after-restart">Urungkan setelah mulai ulang</h2>
+<p>Di desktop, <kbd>Ctrl+Z</kbd> juga membatalkan yang Anda lakukan sebelum menutup NotepadEX, atau sebelum ia crash. Ini berfungsi di dokumen yang belum disimpan dan di berkas tersimpan yang tadinya terbuka.</p>
+<ul>
+<li>Langkah urungkan berisi teks yang Anda hapus, jadi hanya disimpan terenkripsi. Tanpa keyring, atau di folder pengaturan yang dipilih dengan <code>-settingsDir</code>, atur <a href="#master-password">kata sandi utama</a> agar tersedia setelah mulai ulang.</li>
+<li>Bila program lain mengubah berkas saat NotepadEX tertutup, berkas itu terbuka tanpa langkah urungkannya.</li>
+<li><a href="/docs/files/password-protected-files/">Dokumen berkata sandi</a> mendapatkan kembali langkah urungkannya saat Anda membuka kunci perubahan yang belum disimpan. Tanpa perubahan belum disimpan, ia mulai tanpanya.</li>
+<li>Dokumen yang disunting orang lain bersama Anda mulai tanpa langkah urungkan.</li>
+<li>Menutup tab melupakan langkah urungkannya.</li>
+</ul>
+<p>Untuk mematikannya, hapus centang <b>Preferensi &gt; Pencadangan &gt; Simpan riwayat urungkan dokumen terbuka setelah dimulai ulang, terenkripsi</b>. Yang sudah disimpan akan dihapus.</p>
+
+<h2 id="closed-without-saving">Dokumen yang ditutup tanpa disimpan</h2>
+<p>Bila Anda menutup dokumen dan menjawab <b>Tidak</b> saat NotepadEX menanyakan apakah akan disimpan, Anda masih bisa mengambil teksnya selama 7 hari:</p>
+<ul>
+<li><b>Berkas &gt; Pulihkan Berkas Yang Baru Ditutup</b> (<kbd>Ctrl+Shift+T</kbd>) mengembalikan yang terakhir Anda tutup, beserta perubahan yang belum disimpan.</li>
+<li><b>Berkas &gt; Ditutup Tanpa Disimpan</b> mendaftar semua dokumen ini beserta waktu ditutupnya. <b>Hapus Semua</b> di akhir daftar menghapusnya untuk selamanya.</li>
+</ul>
+<p>Teks dan namanya disimpan terenkripsi di komputer ini. Bila NotepadEX tidak bisa mengenkripsinya, misalnya tanpa keyring di Linux dan tanpa <a href="#master-password">kata sandi utama</a>, tidak ada yang ditulis ke disk dan dokumen hanya bisa kembali sampai Anda menutup jendela. Di aplikasi web, bisa kembali sampai Anda meninggalkan halaman. <a href="/docs/files/password-protected-files/">Dokumen berkata sandi</a> dan berkas yang terlalu besar untuk dimuat tidak disimpan.</p>
+<p>Untuk mematikannya, hapus centang <b>Preferensi &gt; Pencadangan &gt; Simpan dokumen yang ditutup tanpa disimpan selama 7 hari, terenkripsi</b>. Dokumen yang sudah disimpan tetap ada sampai waktunya habis atau Anda menghapusnya.</p>
+
+<h2 id="encryption">Teks belum disimpan dienkripsi</h2>
+<p>Di desktop, teks dalam snapshot dienkripsi. Kuncinya ada di Windows Credential Manager, macOS Keychain, atau keyring Linux. Pengguna lain komputer, cadangan, dan program yang menelusuri berkas Anda tidak melihat apa pun yang terbaca. Program yang berjalan di bawah akun Anda sendiri masih bisa meminta kuncinya, seperti NotepadEX.</p>
+<ul>
+<li>Yang disimpan NotepadEX untuk <a href="/docs/search/find-in-files/#undo">mengurungkan Replace in Files setelah mulai ulang</a> dienkripsi dengan cara yang sama.</li>
+<li>Teks yang disimpan versi sebelumnya terbuka seperti biasa, dan dienkripsi saat NotepadEX menyimpannya lagi.</li>
+<li>Bila kunci tidak bisa dibaca saat NotepadEX dimulai, misalnya karena keyring terkunci, NotepadEX memberitahukannya dan membiarkan teks di tempatnya. Teks terbuka pada peluncuran berikutnya saat kunci bisa dibaca.</li>
+<li>Nama berkas Anda, dan yang Anda simpan sendiri ke berkas, tidak dienkripsi. Untuk itu ada <a href="/docs/files/password-protected-files/">berkas berkata sandi</a>.</li>
+<li>Tanpa keyring (di Linux: <code>secret-tool</code> dan keyring yang berjalan), dan di folder pengaturan yang dipilih dengan <code>-settingsDir</code>, yang mungkin berpindah antarkomputer, teks tidak dienkripsi kecuali Anda mengatur <a href="#master-password">kata sandi utama</a>.</li>
+</ul>
+<p>Teks terenkripsi hanya terbuka di komputer yang menyimpannya. Untuk membawanya ke komputer baru, atau mempertahankannya saat memasang ulang sistem, <a href="#move">buat cadangan</a>.</p>
+
+<h2 id="move">Pindah ke komputer baru</h2>
+<p><b>Pengaturan &gt; Cadangkan NotepadEX...</b> menulis semua yang disimpan NotepadEX untuk Anda ke satu berkas, terenkripsi dengan kata sandi pilihan Anda. Anda memilih isinya:</p>
+<ul>
+<li><b>Pengaturan:</b> preferensi, pintasan, makro, tema, bahasa, profil, skrip, obrolan agen, dan kanal.</li>
+<li><b>Sesi, teks yang belum disimpan, dan catatan:</b> jendela dan tab Anda, teks yang belum pernah disimpan, dan catatan di folder pengaturan.</li>
+<li><b>Plugin dan ekstensi</b>, beserta pengaturannya.</li>
+<li><b>Kata sandi dan kunci API</b> model AI, basis data, GitHub, GitLab, Jupyter, dan server MCP.</li>
+</ul>
+<p>Di komputer baru, pasang NotepadEX, pilih <b>Pengaturan &gt; Pulihkan Cadangan...</b>, lalu mulai ulang. Sesi ditambahkan ke yang sudah ada. Pengaturan diganti, dan yang lama disimpan di <code>before-restore</code> dalam folder pengaturan.</p>
+<ul>
+<li>Berkas Anda sendiri tidak ada di cadangan, hanya mana yang terbuka. Salin sendiri, ke tempat yang sama di folder beranda Anda, sebelum memulai ulang.</li>
+<li>Tanpa kata sandi tidak ada yang bisa membuka cadangan.</li>
+<li>Masuk lagi ke <a href="/docs/sync/dropbox-sync/">Cloud Sync</a> di komputer baru. Server bahasa dan model suara diunduh lagi, begitu pula model AI bawaan setelah Anda memilih Download.</li>
+<li>Pulihkan hanya cadangan buatan Anda sendiri: cadangan membawa skrip dan plugin yang berjalan.</li>
+</ul>
+<p>Aplikasi web tidak punya cadangan.</p>
+
+<h2 id="automatic-backups">Membuat cadangan otomatis</h2>
+<p><b>Pengaturan &gt; Pencadangan Otomatis...</b> membuat cadangan semacam itu setiap hari atau setiap minggu, di latar belakang:</p>
+<ol>
+<li>Pilih <b>Setiap hari</b> atau <b>Setiap minggu</b>, dan sebuah folder. Paling baik di drive lain, atau yang disinkronkan ke awan.</li>
+<li>Pilih berapa cadangan yang disimpan. Yang lebih lama dihapus, tetapi hanya yang dibuat dengan cara ini.</li>
+<li>Ketik kata sandi dua kali lalu tekan <b>Simpan</b>. Cadangan pertama langsung dibuat.</li>
+</ol>
+<p>Bila NotepadEX tidak berjalan saat jadwal cadangan tiba, ia membuatnya setelah peluncuran berikutnya. Bila drive tidak terhubung, ia mencoba lagi tiap jam dan memberi tahu Anda. Anda memerlukan kata sandi untuk memulihkan cadangan: NotepadEX tidak menyimpannya, dan tidak ada yang bisa memulihkannya.</p>
+
+<h2 id="master-password">Kata sandi utama</h2>
+<p>Dengan kata sandi utama, NotepadEX mengenkripsi yang disimpannya untuk Anda di komputer mana pun, juga di Linux tanpa keyring dan di folder pengaturan portabel (<code>-settingsDir</code>) yang Anda bawa di stik USB. Ini mencakup teks belum disimpan, dokumen yang ditutup tanpa disimpan, API key, dan kata sandi lain yang tersimpan di pengaturan.</p>
+<ol>
+<li>Buka <b>Preferensi &gt; Pencadangan</b> lalu tekan <b>Kata Sandi Utama...</b></li>
+<li>Ketik kata sandi dua kali lalu tekan <b>Atur Kata Sandi</b>. Yang tadinya tersimpan tanpa enkripsi kini dienkripsi.</li>
+</ol>
+<p>Sejak itu, NotepadEX meminta kata sandi saat dimulai. <b>Lanjutkan Tanpanya</b> membuka NotepadEX tanpa sesi terakhir, dan teks belum disimpan tidak disimpan sampai Anda memasukkan kata sandi pada peluncuran berikutnya. Tombol yang sama di Preferensi mengubah atau menghapus kata sandi.</p>
+<p><b>Tidak ada yang bisa memulihkan kata sandi yang terlupa.</b> <b>Forgot the password?</b> membiarkan Anda memulai dari awal: berkas Anda tidak terpengaruh, tetapi teks belum disimpan dan kata sandi yang dienkripsi dengannya tidak bisa dibuka lagi.</p>
+<p>Aplikasi web tidak punya kata sandi utama.</p>
+
+<h2 id="lock">Mengunci NotepadEX saat Anda pergi</h2>
+<p>Dengan kata sandi utama, NotepadEX mengunci setelah 10 menit tanpa tombol atau tetikus, atau seketika dengan <b>Berkas &gt; Kunci NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Ia menyembunyikan berkas Anda, namanya, dan semua jendelanya sampai Anda memasukkan kata sandi. Semua jendela NotepadEX mengunci dan membuka bersama.</p>
+<p>Untuk mengubah waktunya atau mematikannya, buka <b>Preferensi &gt; Pencadangan &gt; Kata Sandi Utama...</b>. Bila Anda belum punya kata sandi utama, <b>Kunci NotepadEX</b> meminta Anda mengaturnya.</p>
+<p>Tidak ada yang Anda ketik yang hilang, dan pekerjaan berlanjut di balik kunci: agen AI, tugas, sinkronisasi, dan dokumen bersama. Selagi terkunci:</p>
+<ul>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Catatan Cepat</a> tidak terbuka. Yang Anda ketik di dalamnya ada setelah Anda membuka kunci.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Pengingat</a> tetap datang, tetapi hanya menyebutkan berapa tugas yang jatuh tempo.</li>
+<li><a href="/docs/files/live-preview/">Pratinjau langsung</a> berhenti sejenak dan berlanjut sendiri. Halaman yang terbuka di browser tetap di layar, dan ponsel harus diizinkan lagi.</li>
+<li>Berkas dengan <a href="#automatic-saving">penyimpanan otomatis</a> disimpan saat mengunci.</li>
+<li>Asisten AI yang terhubung lewat <a href="/docs/integrations/claude-mcp/">server MCP</a> tidak bisa membaca dokumen Anda.</li>
+<li>Anda bisa keluar. Bila ada perubahan belum disimpan yang tidak bisa dipertahankan untuk peluncuran berikutnya, NotepadEX tetap terbuka dan memberitahukannya.</li>
+</ul>
+<p>Kunci ini untuk orang yang lewat di dekat komputer Anda. Ia tidak melindungi berkas dari program lain, jadi kunci juga Windows, macOS, atau Linux saat Anda pergi.</p>
+
+<h2 id="background-save">Menyimpan di latar belakang</h2>
+<p>Saat Anda menyimpan, NotepadEX mengambil teks seperti pada saat itu dan menulisnya sementara Anda terus mengetik, sehingga berkas besar atau drive jaringan lambat tidak menahan Anda. Tab tetap ditandai berubah sampai berkas tertulis. Bila sementara itu Anda menutup tab atau jendela, ia tertutup setelah berkas disimpan; bila penyimpanan gagal, ia tetap terbuka dan memberi tahu sebabnya.</p>
 
 <h2 id="session-files">Menyimpan dan memuat berkas sesi</h2>
 <p>Berkas sesi mencantumkan sekumpulan berkas yang terbuka, sehingga Anda bisa berpindah antarproyek secara utuh. <b>Berkas &gt; Simpan Sesi...</b> menulis tab yang terbuka ke sebuah berkas, dan <b>Berkas &gt; Muat Sesi...</b> membuka berkas-berkas dari sebuah sesi. Formatnya sama dengan Notepad++, jadi sesi dari Notepad++ juga bisa dimuat.</p>
@@ -37,9 +147,9 @@ description: Cara NotepadEX membuka kembali berkas dan menjaga perubahan belum d
 <tr><td>Cadangan terperinci</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> di samping berkas, satu yang baru untuk setiap penyimpanan</td></tr>
 </tbody>
 </table>
-<p>Centang <b>Direktori Cadangan Kustom</b> dan pilih folder untuk menyimpan salinannya di sana. Untuk riwayat simpanan yang bisa Anda telusuri dan bandingkan, <a href="/docs/files/local-history/">riwayat lokal</a> biasanya lebih praktis.</p>
+<p>Centang <b>Direktori Cadangan Kustom</b> dan pilih folder untuk menyimpan salinannya di sana. Untuk riwayat yang bisa ditelusuri dan dibandingkan, simpan berkas Anda <a href="/docs/files/local-history/">di git</a>.</p>
 
 <h2 id="network-paths">Jalur jaringan</h2>
-<p>Di Windows, membuka berkas di share jaringan (<code>\\server\share\...</code>) membuat Windows masuk ke server tersebut dengan akun Anda, yang bisa membocorkan kredensial Anda ke server yang tidak Anda percayai. Karena itu, seperti Notepad++, NotepadEX bertanya lewat <b>Network Path Warning</b> sebelum membuka berkas seperti itu dengan sendirinya: dari sesi terakhir saat program dimulai, dari <b>Berkas &gt; Muat Sesi</b>, dari ruang kerja Panel Proyek, atau dari tautan <code>file://</code>. Berkas yang Anda buka sendiri lewat <b>Berkas &gt; Buka</b> atau dari baris perintah terbuka tanpa bertanya.</p>
+<p>Di Windows, membuka berkas di berbagi jaringan (<code>\\server\share\...</code>) membuat Windows masuk ke server itu dengan akun Anda, yang bisa membocorkan kredensial Anda ke server yang tidak Anda percayai. Jadi, seperti Notepad++, NotepadEX bertanya dengan <b>Network Path Warning</b> sebelum membuka berkas semacam itu dengan sendirinya: dari sesi terakhir saat mulai, dari <b>Berkas &gt; Muat Sesi</b>, dari ruang kerja Project Panel, atau dari tautan <code>file://</code>. Berkas yang Anda buka sendiri dengan <b>Berkas &gt; Buka</b> atau di baris perintah terbuka tanpa bertanya. Gambar yang disebut dokumen di server semacam itu <a href="/docs/files/markdown-preview/#web-pictures">tidak disertakan sampai Anda memintanya</a>.</p>
 <figure><img src="/docs-img/network-path-warning.webp" alt="Dialog Network Path Warning yang menanyakan apakah akan memuat berkas dari share jaringan"><figcaption>Network Path Warning.</figcaption></figure>
 <p>Jawaban Anda, termasuk server yang selalu Anda izinkan, disimpan di <code>serverWhiteList.xml</code> di folder pengaturan.</p>

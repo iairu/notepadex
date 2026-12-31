@@ -27,14 +27,22 @@ description: El panel de resultados de búsqueda de NotepadEX: salta entre coinc
 <tr><td>Abrir ruta(s) seleccionada(s)</td><td>Abre los archivos de los resultados seleccionados</td></tr>
 <tr><td>Ajustar longitud del texto</td><td>Ajusta las líneas de resultado largas</td></tr>
 <tr><td>Depurar para cada búsqueda</td><td>Sustituye los resultados anteriores con cada nueva búsqueda en lugar de añadirlos</td></tr>
+<tr><td>Edit search results (<kbd>Ctrl+E</kbd>)</td><td>Convierte la búsqueda en fragmentos editables de sus archivos; consulta más abajo</td></tr>
 </tbody>
 </table>
 
-<h2>Editar los resultados en su sitio</h2>
-<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> en el panel) muestra la búsqueda de la línea elegida como fragmentos de sus archivos: cada coincidencia con dos líneas por encima y por debajo. Escriba en cualquier fragmento y pulse <b>Save all</b> o <kbd>Ctrl+S</kbd>: los archivos abiertos reciben los cambios como un solo paso de deshacer y se guardan; los que no están abiertos se cambian en disco, conservando su codificación y sus finales de línea. <b>Discard edits</b> restaura los fragmentos y <b>Back to results</b> vuelve a la lista.</p>
+<h2>Editar los resultados en el sitio</h2>
+<p><b>Editar resultados de búsqueda</b> (<kbd>Ctrl+E</kbd> en el panel) muestra la búsqueda de la línea seleccionada como fragmentos de sus archivos: cada resultado con dos líneas por encima y por debajo, bajo la ruta de su archivo. Escribe en cualquier fragmento para cambiar esas líneas, en tantos archivos como quieras, y pulsa <b>Guardar todo</b> o <kbd>Ctrl+S</kbd>:</p>
+<ul>
+<li>Los archivos abiertos en una pestaña reciben las ediciones como un solo paso de deshacer y se guardan.</li>
+<li>Los archivos no abiertos se cambian en el disco, conservando su codificación y sus finales de línea.</li>
+<li>Si desde la búsqueda se han añadido o quitado líneas por encima de un fragmento, la edición sigue cayendo en las líneas correctas. Si han cambiado las propias líneas del fragmento, ese archivo se deja como está y sus ediciones se quedan en el panel.</li>
+</ul>
+<p>Haz clic en la ruta de un archivo para abrirlo en su primer resultado. <b>Descartar cambios</b> restaura los fragmentos, y <b>Volver a los resultados</b> vuelve a la lista.</p>
 
 <h2>Los servidores de lenguaje también lo usan</h2>
-<p>Comandos como <b>Find All References</b>, <b>Go to Implementation</b> y <b>Show Problems</b> de los <a href="/docs/code/language-servers/">servidores de lenguaje</a> muestran sus resultados en el mismo panel, así que las mismas teclas y el mismo menú funcionan con ellos.</p>
+<p>Los comandos como <b>Buscar todas las referencias</b>, <b>Ir a la implementación</b> y <b>Mostrar problemas</b> de los <a href="/docs/code/language-servers/">servidores de lenguaje</a> listan sus resultados en el mismo panel, así que funcionan las mismas teclas y el mismo menú.</p>
+<p><b>Buscar todas las referencias</b> y <b>Mostrar problemas</b> se abren directamente como fragmentos editables, como los muestra Zed: cada lugar con dos líneas alrededor, listo para editar y guardar como arriba. El número de línea de cada problema toma su color, su intervalo se subraya y su mensaje aparece bajo el fragmento; haz clic en el mensaje para ir allí. <b>Volver a los resultados</b> muestra la lista simple. Si se están editando otros resultados con cambios sin guardar, esos se quedan delante y la lista nueva solo se añade al panel.</p>
 
 <h2>Ajustes y acoplamiento</h2>
 <p><b>Preferencias &gt; Buscar</b> permite mostrar una sola entrada por línea aunque una línea tenga varias coincidencias. Como los demás paneles, el de resultados de búsqueda se puede arrastrar a otro lado de la ventana o dejar flotando; consulta <a href="/docs/files/workspace-and-projects/">Espacio de trabajo y proyectos</a>.</p>

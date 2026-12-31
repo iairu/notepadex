@@ -7,7 +7,7 @@ description: Herhangi bir komutu çalıştırmak, bir ayarı açmak, bir satıra
 <figure><img src="/docs-img/title-bar.webp" alt="Solda logo, ortada dosya adını gösteren bir arama kutusu ve sağda pencere düğmeleri bulunan NotepadEX başlık çubuğu"><figcaption>NotepadEX'in başlık çubuğu.</figcaption></figure>
 
 <h2 id="palette">Komut paleti</h2>
-<p><kbd>Ctrl+Shift+P</kbd> tuşlarına basın (Mac'te <kbd>Cmd+Shift+P</kbd>) ya da başlık çubuğundaki arama kutusuna tıklayın. Yazdığınız ilk karakter paletin ne yapacağını seçer:</p>
+<p><kbd data-fixed="">Ctrl+Shift+P</kbd> (Mac'te <kbd>Cmd+Shift+P</kbd>) tuşlarına basın ya da başlık çubuğundaki arama kutusuna tıklayın. Yazdığınız ilk karakter paletin ne yapacağını belirler:</p>
 <table>
 <thead><tr><th>Yazın</th><th>Amaç</th></tr></thead>
 <tbody>
@@ -21,7 +21,8 @@ description: Herhangi bir komutu çalıştırmak, bir ayarı açmak, bir satıra
 <tr><td><code>?</code></td><td>Bu kipleri listelemek</td></tr>
 </tbody>
 </table>
-<p><kbd>Ctrl+Shift+P</kbd>, paleti <code>&gt;</code> zaten yazılmış olarak açar. Komutlar menü yollarıyla listelenir; bu yüzden <code>&gt;view wrap</code>, <b>View: Word wrap</b> komutunu bulur.</p>
+<p><kbd>Ctrl+Shift+P</kbd>, paleti <code>&gt;</code> zaten yazılmış olarak açar. Komutlar menü yollarıyla listelenir; bu yüzden <code>&gt;view wrap</code>, <b>Görünüm: Sözcük Kaydır</b> komutunu bulur.</p>
+<p>Paletin tüm listeleri aynı şekilde sıralanır: önce bir sonucun yazdığınıza ne kadar uyduğu, sonra daha önce kullandıklarınız (en yeni ve en sık olanlar önde), ardından ne kadar önemli olduğu sayılır. <b>Dosya: Kaydet</b> gibi sık komutlar nadir olanlardan önce, ayarlar ve bağlam menüsü girdileri en sonda gelir. Siz bir şey yazmadan önce <code>&gt;</code> son kullandığınız komutları, sonra sık olanları listeler. NotepadEX bunları açılışlar arasında hatırlar; web uygulamasında ise yalnızca sayfa kapanana kadar.</p>
 <figure><img src="/docs-img/system-title-bar.webp" alt="syn yazılmış komut paleti; Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling ve eşleşen diğer komutları listeliyor"><figcaption><code>syn</code> ile eşleşen komutlar.</figcaption></figure>
 <figure><img src="/docs-img/help-about-palette.webp" alt="help: about yazılmış komut paleti; About NotepadEX, About Notepad++ ve About Zed öğelerini listeliyor"><figcaption>Hakkında kutularına kadar her menü girdisi oradadır.</figcaption></figure>
 <p>Ayarlar <b>Preferences: Sayfa: ayar</b> olarak listelenir; birini seçmek Tercihler'i o denetimde açar. Bkz. <a href="/docs/customize/preferences/#find">Bir ayar bulma</a>.</p>
@@ -29,7 +30,8 @@ description: Herhangi bir komutu çalıştırmak, bir ayarı açmak, bir satıra
 <h2 id="title-bar-page">Tercihler &gt; Title Bar</h2>
 <figure><img src="/docs-img/prefs-title-bar.webp" alt="Tercihler'in Title Bar sayfası: Use the system's title bar ve Command Palette altında Disable"><figcaption>Tercihler &gt; Title Bar.</figcaption></figure>
 <ul>
-<li><b>Use the system's title bar</b>: başlığı, çerçeveyi ve düğmeleri NotepadEX yerine Windows, macOS ya da Linux masaüstünüz çizer. Palet yine <kbd>Ctrl+Shift+P</kbd> ile açılır.</li>
+<li><b>Sistemin başlık çubuğunu kullan</b>: başlığı, çerçeveyi ve düğmeleri NotepadEX yerine Windows, macOS ya da Linux masaüstünüz çizer. Palet yine <kbd>Ctrl+Shift+P</kbd> ile açılır.</li>
 <li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> ve başlık çubuğunun arama kutusu artık paleti açmaz; <kbd>Ctrl+Shift+P</kbd> yeniden Notepad++'ın <b>Makrolar &gt; Oynat</b> komutuna döner. Go to Symbol ve Slash Commands listelerini korur ve tüm komutlar menülerde kalır.</li>
+<li><b>Command Palette: Move to an icon in the title bar</b>: pencere düğmelerinin solundaki bir büyüteç, arama kutusu yerine paleti açar ve başlık çubuğunun ortasında yalnızca başlık görünür.</li>
 </ul>
-<p>Pencereyi taşımak için NotepadEX'in başlık çubuğunu sürükleyin, büyütmek için ona çift tıklayın; pencerenin kenarları ve köşeleri onu yeniden boyutlandırır. Web uygulamasında başlık çubuğunun yerini tarayıcının sekmesi ve adres çubuğu alır; palet aynı şekilde çalışır.</p>
+<p>Pencereyi taşımak için NotepadEX'in başlık çubuğunu sürükleyin, büyütmek için çift tıklayın; pencerenin kenarları ve köşeleri boyutunu değiştirir. Mac'te başlık çubuğunun solunda sistemin kendi pencere düğmeleri, arama kutusunun yanında logo bulunur ve çift tıklama Sistem Ayarları'nın dediğini yapar. Web uygulamasında tarayıcının sekme ve adres çubuğu başlık çubuğunun yerini alır; palet aynı şekilde çalışır.</p>

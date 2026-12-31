@@ -13,7 +13,7 @@ description: Billentyűleütések és parancsok rögzítése makróként a Notep
 <li>Válassza a <b>Makró &gt; Felvétel megállítása</b> parancsot, vagy nyomja meg ismét a <kbd>Ctrl+Shift+R</kbd> billentyűket.</li>
 <li>Válassza a <b>Makró &gt; Lejátszás</b> parancsot, vagy az eszköztár lejátszás gombját, hogy egyszer lefuttassa.</li>
 </ol>
-<div class="callout"><p>A <kbd>Ctrl+Shift+P</kbd>, amely a Notepad++-ban a Lejátszás billentyűparancsa, a NotepadEX-ben a parancspalettát nyitja meg. Használja a menüt vagy az eszköztár gombját, vagy kapcsolja ki a palettát a <b>Gépház &gt; Title Bar</b> oldalon, hogy a billentyűparancs ismét a Lejátszásé legyen.</p></div>
+<div class="callout"><p>A <kbd>Ctrl+Shift+P</kbd>, amely a Notepad++-ban a Lejátszás billentyűparancsa, a NotepadEX-ben a parancspalettát nyitja meg. Használja a menüt vagy az eszköztár gombját, vagy kapcsolja ki a palettát a <b>Gépház &gt; Címsor</b> oldalon, hogy a billentyűparancs ismét a Lejátszásé legyen.</p></div>
 <figure><img src="/docs-img/macro-save.webp" alt="A Makró menü a Felvétel indítása, Felvétel megállítása, Lejátszás, Az aktuális makrófelvétel mentése és Makró többszöri futtatása elemekkel, alatta a Billentyűparancs párbeszédablak, amelyben egy makrót Bullet list névvel neveznek el a Ctrl, Alt és Shift jelölőnégyzetekkel"><figcaption>A Makró menü és a párbeszédablak, amely egy makrót névvel és billentyűparanccsal ment el.</figcaption></figure>
 
 <h2>Makró futtatása többször</h2>
@@ -21,7 +21,7 @@ description: Billentyűleütések és parancsok rögzítése makróként a Notep
 <figure><img src="/docs-img/macro-run.webp" alt="Gyümölcsök listája, amelyben egy rögzített makró a fájl végéig futtatva minden sor elé felsorolásjelet tett"><figcaption>Felsorolásjelet hozzáadó makró a fájl végéig futtatva.</figcaption></figure>
 
 <h2>Makró mentése</h2>
-<p>A <b>Makró &gt; Az aktuális makrófelvétel mentése</b> nevet kér, és ha szeretné, billentyűparancsot. A mentett makrók a Makró menü alján és a <a href="/docs/customize/title-bar-and-palette/">parancspalettán</a> jelennek meg, és a beállításmappa <code>shortcuts.xml</code> fájljában tárolódnak, a Notepad++-éval azonos formátumban, így a Notepad++-ból átmásolt makrók is működnek.</p>
+<p>A(z) <b>Makró &gt; Az aktuális makrófelvétel mentése</b> egy nevet és, ha akarja, billentyűparancsot kér. A mentett makrók a Makró menü alján és a <a href="/docs/customize/title-bar-and-palette/">parancspalettán</a> szerepelnek, és a beállítások mappájának <code>shortcuts.xml</code> fájljában tárolódnak, a Notepad++-éval azonos formátumban, így a Notepad++-ból másolt makrók is működnek, a kereséseikkel együtt.</p>
 <p>Egy makró átnevezéséhez, billentyűparancsának módosításához vagy törléséhez nyissa meg a <b>Beállítások &gt; Billentyűparancs-összerendelések</b> ablak <b>Makrók</b> fülét, vagy válassza a Makró menü alján a <b>Billentyűparancs módosítása / makró törlése</b> parancsot.</p>
 
 <h2>Mit tud rögzíteni egy makró</h2>
@@ -29,6 +29,8 @@ description: Billentyűleütések és parancsok rögzítése makróként a Notep
 <li>Gépelést, törlést, a kurzor mozgatását és kijelölést billentyűzettel.</li>
 <li>Kivágást, másolást és beillesztést.</li>
 <li>Menüparancsokat, például egy sorműveletet vagy kis- és nagybetű-átalakítást.</li>
-<li>Keresést és cserét a Keresés párbeszédablakban, a szöveggel és a beállításokkal együtt.</li>
+<li>A Keresés párbeszédablak keresései: Find Next, Count, Find All, Replace, Replace All, Find in Files, Mark és a többi, mind a szövegével és beállításaival. A(z) <b>Keresés &gt; Következő keresése</b> (<kbd>F3</kbd>) megtartja a keresett szöveget, kivéve a(z) <b>Kijelölés és következő keresése</b> után, amely minden alkalommal a kurzornál lévő szót veszi.</li>
 </ul>
-<p>Az egérkattintások a szövegben és a többi párbeszédablakba beírt beállítások nem kerülnek rögzítésre: rögzítés közben billentyűzettel mozogjon.</p>
+<p>A makró lejátszása nem változtatja meg a Keresés párbeszédablak tartalmát. A fájlokban, projektekben vagy az összes megnyitott dokumentumban cserélő makró futás előtt egyszer rákérdez. A fájl végéig való futtatáskor a keresés nem fordul körbe, és a makró véget ér, ha a keresés nem talál többet.</p>
+<p>A szövegben végzett egérkattintások és a más párbeszédablakokba beírt beállítások nem kerülnek rögzítésre: rögzítés közben a billentyűzettel mozogjon.</p>
+<p>A(z) <b>Makró &gt; Makró átalakítása szkriptté</b> (az asztali programban) egy rögzített vagy mentett makrót <a href="/docs/extensions/lua-scripts/">Lua-szkriptként</a> nyit meg. Egy szkript megteheti, amit egy makró nem: dönthet, számolhat és kérdezhet Öntől.</p>

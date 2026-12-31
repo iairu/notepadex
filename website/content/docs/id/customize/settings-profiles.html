@@ -1,0 +1,32 @@
+<!--
+title: Profil pengaturan
+seo: Profil pengaturan, dan impor dari VS Code
+description: Beralih antara set preferensi, pintasan, tema, dan panel di NotepadEX, ikat ke folder, dan impor pengaturan dari VS Code atau Notepad++.
+-->
+<p>Profil adalah kumpulan pengaturan bernama: preferensi, pintasan keyboard, tema, ekstensi, dan tata letak panel. Berpindah profil mengubah semuanya sekaligus, tanpa memulai ulang. Semuanya ada di <b>Pengaturan &gt; Profil</b>, dan di bilah status setelah ada profil kedua.</p>
+<figure><img src="/docs-img/settings-profiles.webp" alt="Jendela Profiles dengan profil Default dan tombol New Profile, Import, Add Folder, Duplicate, dan Export"><figcaption>Jendela Profiles.</figcaption></figure>
+
+<h2>Membuat profil</h2>
+<p><b>Profil Baru...</b> mulai dari salinan profil lain, dari bawaan NotepadEX, atau dari templat: Writing, Presentation, atau Code Review. <b>Baku</b> adalah pengaturan yang selama ini Anda pakai.</p>
+<p>Untuk tiap bagian, Anda memilih apakah profil punya sendiri atau memakai milik Default:</p>
+<table>
+<thead><tr><th>Bagian</th><th>Isinya</th></tr></thead>
+<tbody>
+<tr><td>Preferensi</td><td>Jendela Preferensi, menu Tampilan, dan <code>settings.json</code></td></tr>
+<tr><td>Pintasan</td><td>Peta Pintasan, keymap, makro, dan perintah Jalankan</td></tr>
+<tr><td>Tema</td><td>Terang atau gelap, tema, dan Konfigurator Gaya</td></tr>
+<tr><td>Ekstensi Zed</td><td>Ekstensi terpasang mana yang aktif</td></tr>
+<tr><td>Tata letak panel</td><td>Panel mana yang terbuka, dan di mana</td></tr>
+</tbody>
+</table>
+
+<h2>Profil untuk sebuah folder</h2>
+<p>Ikat folder ke profil di <b>Pengaturan &gt; Profil</b>, dan jendela yang membuka folder itu memakai profil tersebut sampai meninggalkannya. <code>notepadex -profile="Name"</code> memulai dengan sebuah profil.</p>
+
+<h2>Ekspor dan impor</h2>
+<p><b>Ekspor Profil...</b> menulis satu berkas <code>.nexprofile</code> berisi bagian yang Anda centang. Token, akun, dan folder komputer ini tidak disertakan. <b>Impor Profil...</b> menampilkan isi berkas lebih dulu, dan selalu membuat profil baru.</p>
+<ul>
+<li><b>Impor dari VS Code...</b> menemukan sendiri VS Code, VSCodium, Cursor, dan Windsurf, lalu mengambil pengaturan editor, font, tema bila ada yang sama di sini, dan pintasan yang Anda ubah. Yang tidak bisa diambil didaftar.</li>
+<li><b>Impor dari Notepad++...</b> mengambil preferensi, pintasan, makro, gaya, tema, dan bahasa buatan pengguna.</li>
+</ul>
+<p>Agar profil Anda ada di setiap perangkat, centang <b>Profil</b> di <a href="/docs/sync/settings-sync/">sinkronisasi pengaturan</a>.</p>

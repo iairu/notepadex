@@ -1,0 +1,45 @@
+title: Polityka prywatności
+summary: Co NotepadEX i notepadex.com wysyłają przez internet, kiedy i do kogo. Nie ma konta, telemetrii ani reklam.
+seotitle: Polityka prywatności NotepadEX
+updated: 2026-12-30
+---
+<h1 class="title">Polityka prywatności</h1>
+<p>NotepadEX nie zbiera danych o tobie. Nie ma konta, telemetrii ani reklam, a projekt nie prowadzi serwera, który otrzymywałby twoje dokumenty. Twoje pliki, ustawienia i raporty o awariach zostają na twoim komputerze, chyba że użyjesz funkcji, która gdzieś je wysyła.</p>
+
+<h2 class="heading" id="by-itself">Co program robi sam</h2>
+<p><b>Sprawdza aktualizacje.</b> Program na komputer pyta GitHub o najnowsze wydanie przy uruchomieniu i co sześć godzin, dopóki jest otwarty, i pobiera nowsze (kopia zainstalowana przez winget tylko o nim informuje). Żądanie mówi, że pochodzi od aktualizatora NotepadEX. Nowe wydanie trafia na niektóre komputery wcześniej niż na inne; każdy komputer sam o tym decyduje na podstawie losowej liczby, której nie wysyła. Jak każdy serwer, z którym się łączysz, GitHub widzi też twój adres IP. Aby to wyłączyć, ustaw <b>Ustawienia &gt; Inne &gt; Auto aktualizacja</b> na <b>Wyłącz</b>.</p>
+
+<h2 class="heading" id="on-request">Co wysyła, gdy używasz funkcji</h2>
+<p>Te funkcje łączą się z siecią, bo je uruchamiasz, konfigurujesz lub na nie zezwalasz. Usługa, z którą się łączysz, otrzymuje to, czego funkcja potrzebuje, i obowiązuje jej własna polityka prywatności.</p>
+<ul>
+  <li><b>AI.</b> Agent, edycje w linii, uzupełnianie i wyszukiwanie według znaczenia wysyłają twoje polecenia i potrzebny im tekst, który może zawierać części twoich plików, do wybranego przez ciebie modelu. Z Ollama na własnym komputerze tekst zostaje na nim. Z hostowanym modelem, np. od <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> lub <a href="https://openrouter.ai/privacy">OpenRouter</a>, trafia do tego dostawcy. Nic nie jest wysyłane, zanim skonfigurujesz model.</li>
+  <li><b>Synchronizacja w chmurze.</b> To, co wybierzesz do synchronizacji, trafia do twojego <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a> lub <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a>.</li>
+  <li><b>Współpraca.</b> Udostępniane przez ciebie dokumenty, głos, ekrany i terminale trafiają do zaproszonych osób, z szyfrowaniem end-to-end. Jeśli używasz przekaźnika, przekazuje dane i nie może ich czytać.</li>
+  <li><b>Wyszukaj w Internecie</b> otwiera przeglądarkę z zaznaczonym tekstem w wybranej wyszukiwarce.</li>
+  <li><b>Git, GitHub, GitLab, bazy danych, SSH, klient HTTP i webhooki</b> łączą się z serwerami, które wskażesz.</li>
+  <li><b>Pobieranie.</b> Serwery języka, rozszerzenia, wtyczki, słowniki pisowni oraz modele do dyktowania, do odczytu tekstu z obrazów i do wbudowanej AI pochodzą od ich wydawców, takich jak GitHub, npm, Zed, jsDelivr czy Hugging Face.</li>
+  <li><b>Obrazy z sieci</b> w twoich notatkach są wczytywane dopiero po twojej zgodzie.</li>
+</ul>
+<p>Serwery języka, rozszerzenia, wtyczki i agenci AI to programy innych osób. Po zainstalowaniu mogą samodzielnie łączyć się z siecią. Na przykład serwer języka JSON pobiera opisy popularnych formatów plików ze schemastore.org. Obowiązują ich własne zasady.</p>
+
+<h2 class="heading" id="crashes">Raporty o awariach</h2>
+<p>Gdy część NotepadEX ulegnie awarii lub jego okno się zawiesi, zapisuje raport w folderze ustawień na twoim komputerze. Raport nigdy nie jest wysyłany sam. Możesz go obejrzeć i samodzielnie dołączyć do zgłoszenia na GitHubie.</p>
+<p>Okno Crash Reports ma też przycisk <b>Policz tę awarię</b>. Każde naciśnięcie wysyła do notepadex.com jeden wiersz, który okno wcześniej ci pokazuje: wersję NotepadEX, system (na przykład „windows x86_64”) i funkcję, która zawiodła. Witryna przechowuje ten wiersz i czas jego otrzymania w usłudze <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, ale nie twój adres IP ani nic innego o tobie. Dopóki go nie naciśniesz, nic nie jest wysyłane.</p>
+
+<h2 class="heading" id="community">Gdy bierzesz udział w projekcie</h2>
+<p>NotepadEX jest rozwijany publicznie w GitHub. Aby używać programu, nie potrzebujesz konta, ale potrzebujesz go tam, by zgłosić błąd lub wysłać zmianę. Obowiązuje <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">oświadczenie GitHub o prywatności</a>.</p>
+<ul>
+  <li><b>Zgłoszenia, dyskusje i pull requesty</b> są publiczne, z twoją nazwą w GitHub i wszystkim, co załączysz. Najpierw przejrzyj raporty o awariach, informacje debugowania, zrzuty ekranu i pliki przykładowe: mogą zawierać nazwy folderów, twoją nazwę użytkownika lub prywatny tekst.</li>
+  <li><b>Commity</b> zawierają nazwę i adres e-mail ustawione w twoim Git. Po scaleniu zmiany zostają w publicznej historii i w każdej jej kopii i nie da się ich naprawdę cofnąć. Aby adres pozostał prywatny, użyj <a href="https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address">adresu no-reply</a>, który daje ci GitHub.</li>
+  <li><b>Zgłoszenia bezpieczeństwa</b> wysłane przez <a href="{{repo}}/security/policy">politykę bezpieczeństwa</a> są prywatne między tobą a opiekunem projektu. Opublikowana porada dziękuje ci z nazwy, chyba że wolisz nie być wymieniany.</li>
+</ul>
+<p>Projekt używa tego tylko do pracy nad NotepadEX i nie sprzedaje tego ani nie tworzy z tego profili. Możesz edytować lub usuwać swoje komentarze w GitHub albo poprosić o usunięcie zgłoszenia. <a href="/terms/#contribute">Warunki korzystania</a> mówią, jaką licencję otrzymuje twój wkład.</p>
+
+<h2 class="heading" id="website">Ta witryna i aplikacja webowa</h2>
+<p>notepadex.com nie ma analityki ani reklam. Nie ustawia plików cookie. Zapamiętuje tylko w twojej przeglądarce wybrany motyw dzienny lub nocny, a w dokumentacji twój system. Witrynę hostuje <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, który przetwarza dane techniczne, takie jak adresy IP, aby ją dostarczać. Aplikacja webowa działa w przeglądarce i trzyma dokumenty i ustawienia w jej pamięci.</p>
+
+<h2 class="heading" id="remove">Usuwanie swoich danych</h2>
+<p>Odinstaluj NotepadEX, a potem usuń jego folder ustawień. <a href="/docs/getting-started/install/">Instalacja NotepadEX</a> mówi, jak i gdzie jest ten folder w każdym systemie. Dane w podłączonej usłudze usuń w tej usłudze.</p>
+
+<h2 class="heading" id="contact">Pytania i zmiany</h2>
+<p>Opiekunem NotepadEX jest <a href="https://github.com/iairu">iairu</a>. We wszystkim, co dotyczy twoich danych osobowych, pisz na <a href="mailto:hello@iairu.com">hello@iairu.com</a>. Inne pytania można kierować do <a href="{{repo}}/issues">systemu zgłoszeń</a>, gdzie każdy może je przeczytać. Zmiany tej strony są zapisane w <a href="{{repo}}/commits/develop/website/content/pages/privacy.html">historii jej pliku</a>.</p>

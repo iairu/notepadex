@@ -1,0 +1,25 @@
+<!--
+title: Fichiers énormes
+seo: Ouvrir des fichiers de plusieurs Go
+description: Ouvrez d’un coup des journaux et des dumps de plusieurs gigaoctets, cherchez, modifiez et enregistrez-les sans les charger en mémoire.
+-->
+<p>Un fichier de 512 Mo ou plus s’ouvre aussitôt et reste sur le disque. NotepadEX ne lit que les lignes à l’écran et ne garde en mémoire que vos changements. Une barre au-dessus du texte indique <b>Huge file</b>.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="Un fichier CSV de trois millions de lignes avec la barre Huge file au-dessus, qui a un champ pour aller à une ligne et les boutons Find et Open in Editor"><figcaption>Un fichier énorme, avec sa barre au-dessus du texte.</figcaption></figure>
+
+<h2>Ce qui fonctionne</h2>
+<ul>
+<li>Défiler n’importe où, numéros de ligne, retour à la ligne, coloration, pliage d’un bloc à la fois et <a href="/docs/files/monitoring/">surveillance</a>.</li>
+<li><b>Rechercher</b> (<kbd>Ctrl+F</kbd>) avec respect de la casse, mot entier et expressions régulières, et un compte des occurrences.</li>
+<li><b>Remplacer</b> (<kbd>Ctrl+H</kbd>) et Replace All, saisie, couper, copier, coller, annuler et rétablir.</li>
+<li><b>Atteindre</b> une ligne, <code>+n</code> ou <code>-n</code> lignes depuis ici, ou une position comme <code>50%</code>.</li>
+<li>Enregistrer et rejouer des macros.</li>
+</ul>
+<p>La recherche, Replace All et l’enregistrement s’exécutent en arrière-plan, et vous pouvez les annuler. Enregistrer écrit un nouveau fichier : le disque a donc besoin de place.</p>
+
+<h2 id="after-a-crash">Après un plantage</h2>
+<p>NotepadEX note chaque changement non enregistré au moment où vous le faites, chiffré comme le reste du <a href="/docs/files/sessions-and-backup/#encryption">texte non enregistré</a>. Après un plantage ou une coupure de courant, le démarrage suivant ramène vos changements, toujours non enregistrés, et vous pouvez les annuler.</p>
+<p>Les changements ne s’appliquent qu’au fichier dans lequel ils ont été faits. Si un autre programme a modifié le fichier avant le démarrage suivant, NotepadEX vous le dit et ouvre le texte que vous aviez saisi comme nouveau document. Du texte ajouté à la fin du fichier ne pose pas de problème.</p>
+<p>Fermer NotepadEX demande toujours s’il faut enregistrer un fichier énorme.</p>
+
+<h2>Charger tout le fichier</h2>
+<p>Ce qui nécessite tout le texte, comme Fold All et les plugins, demande <b>Ouvrir dans l’éditeur</b>. Il charge en mémoire un fichier jusqu’à 2 Go avec toutes les fonctions. La commande <b>Fichier énorme : Ouvrir à la demande / dans l’éditeur</b> dans la palette de commandes bascule dans les deux sens, aussi pour les petits fichiers.</p>

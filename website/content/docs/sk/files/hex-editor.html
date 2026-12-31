@@ -1,0 +1,30 @@
+<!--
+title: Hex editor
+seo: Úpravy súborov ako hex bajtov
+description: Prezerajte a meňte bajty súboru hexadecimálne či binárne v NotepadEX, hľadajte ich, porovnávajte dva súbory po bajtoch a vypĺňajte vzory.
+-->
+<p>NotepadEX má vstavaný plugin HEX-Editor z Notepad++. <b>Doplnky &gt; HEX-Editor &gt; Zobraziť v HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) zobrazí bajty dokumentu namiesto textu a ten istý príkaz sa vráti.</p>
+<figure><img src="/docs-img/hex-editor.webp" alt="Súbor PNG v hex editore: posuny vľavo, bajty v strede a znaky vpravo"><figcaption>Bajty súboru PNG.</figcaption></figure>
+<p>Každý riadok má adresu, bajty hexadecimálne a bajty ako znaky.</p>
+
+<h2>Úpravy bajtov</h2>
+<ul>
+<li>Píšte hexadecimálne číslice v hex časti alebo znaky v textovej. <kbd>Tab</kbd> medzi nimi prepína.</li>
+<li>Písanie prepisuje. <kbd>Insert</kbd> prepne na vkladanie.</li>
+<li>Vystrihnutie, kopírovanie, vloženie, mazanie, výber všetkého, Späť a Znova fungujú ako v editore a každá zmena je zmenou dokumentu.</li>
+</ul>
+<p>Bajty sú tie, v akých sa dokument ukladá, v jeho kódovaní. Ak zmena zanechá bajty, ktoré kódovanie neudrží, dokument sa stane ANSI, ktoré udrží každý bajt.</p>
+
+<h2>Hľadanie a prechod</h2>
+<p><kbd>Ctrl+F</kbd> hľadá bajty, napríklad <code>4D 5A</code>, alebo text. <kbd>F3</kbd> a <kbd>Shift+F3</kbd> pokračujú. <b>Prejsť na posun...</b> prijíma číslo, napríklad <code>26</code>, <code>0x1A</code> alebo <code>1Ah</code>.</p>
+
+<h2>Ďalšie príkazy</h2>
+<table>
+<thead><tr><th>Príkaz</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td><b>Porovnať HEX</b></td><td>Označí bajty, ktoré sa líšia od súboru v druhom pohľade</td></tr>
+<tr><td><b>Vložiť stĺpce...</b></td><td>Vloží na miesto kurzora opakovaný vzor bajtov</td></tr>
+<tr><td><b>Nahradiť vzorom</b></td><td>Vyplní vybrané bajty opakujúcim sa vzorom</td></tr>
+<tr><td><b>Možnosti</b></td><td>Stĺpce, skupiny po 8 až 64 bitoch, binárne zobrazenie, little alebo big endian, veľké písmená a typy súborov, ktoré sa otvárajú ako hex</td></tr>
+</tbody>
+</table>

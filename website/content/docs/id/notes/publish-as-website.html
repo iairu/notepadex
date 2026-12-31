@@ -1,0 +1,46 @@
+<!--
+title: Menerbitkan catatan sebagai situs web
+nav: Terbitkan sebagai situs web
+seo: Ubah folder catatan menjadi situs web
+description: Buat situs web dari catatan Markdown di NotepadEX, dengan tautan berfungsi, pencarian, graf, dan diagram, sebagai berkas biasa untuk host web.
+-->
+<p>NotepadEX mengubah folder catatan menjadi situs web: setiap catatan menjadi halaman, dengan tautan, gambar, rumus, kode, dan diagramnya. Situs memiliki pencarian, pohon catatan, dan graf. Ia berupa folder berkas biasa, jadi host web mana pun bisa memuatnya, dan juga berfungsi dari disk Anda.</p>
+<figure><img src="/docs-img/published-notes.webp" alt="Situs web dari catatan: pohon catatan di kiri, catatan Garden, dan hasil pencarian untuk compost"><figcaption>Catatan yang diterbitkan, dengan pencarian “compost”.</figcaption></figure>
+
+<h2>Membuat situs web</h2>
+<ol>
+<li>Pilih <b>Berkas &gt; Terbitkan Catatan sebagai Situs Web...</b></li>
+<li>Periksa folder catatan dan folder untuk situs web. Tanpa diubah, situs dari <code>Field notes</code> masuk ke <code>Field notes website</code> di sampingnya.</li>
+<li>Klik <b>Terbitkan</b>, lalu <b>Buka Situs Web</b> untuk melihatnya.</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="Jendela Publish Notes as Website dengan folder catatan, folder situs web, judul, halaman depan, dan tombol Publish"><figcaption>Berkas &gt; Publish Notes as Website.</figcaption></figure>
+<p>Tidak ada yang dikirim ke mana pun. Untuk menaruh situs secara online, unggah foldernya ke host web, misalnya GitHub Pages, Netlify, atau server Anda sendiri.</p>
+<p>Setelah Anda mengubah catatan, terbitkan lagi ke folder yang sama. NotepadEX memperbarui halaman dan menghapus yang catatannya sudah tidak ada. Ia tidak pernah mengubah atau menghapus berkas yang tidak dibuatnya.</p>
+<p>Di aplikasi web, <b>Unduh</b> menyimpan situs sebagai arsip zip.</p>
+
+<h2 id="choose">Memilih apa yang diterbitkan</h2>
+<p>Semua catatan di folder diterbitkan, kecuali yang punya <a href="/docs/files/note-properties-and-queries/">properti</a> ini:</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>Untuk menerbitkan sebagian catatan saja, nyalakan <b>Hanya catatan dengan properti publish: true</b> dan tambahkan properti itu ke catatan tersebut.</p>
+<p>Ini tetap bersama Anda:</p>
+<ul>
+<li>gambar dan berkas lain, kecuali ada catatan terbit yang menautkannya</li>
+<li>teks di antara <code>%%</code> dan <code>%%</code></li>
+<li>properti catatan, kecuali title, date, description, authors, dan tags</li>
+<li>berkas dan folder tersembunyi.</li>
+</ul>
+<p>Tautan ke catatan yang tidak diterbitkan menjadi teks biasa, sehingga namanya atau kata-kata tautannya masih bisa dibaca.</p>
+
+<h2 id="contents">Apa yang dimiliki situs web</h2>
+<ul>
+<li><b>Tautan</b>: <code>[[wiki links]]</code>, tautan ke judul, dan catatan tersemat berfungsi, dan setiap halaman mendaftar catatan yang menautkan kepadanya.</li>
+<li><b>Cari</b> di teks semua catatan, saat Anda mengetik.</li>
+<li><b>Graf</b>: semua catatan dan tautannya. Klik catatan untuk membukanya.</li>
+<li><b>Tag</b>, dan daftar semua catatan.</li>
+<li><b>Diagram</b>: Mermaid di catatan, serta berkas <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a>, dan <a href="/docs/files/umlet-diagrams/">UMLet</a>. <a href="/docs/notes/canvas/">Board canvas</a> menjadi halaman yang tautannya berfungsi.</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="Halaman Graph situs web: titik berwarna untuk catatan, dihubungkan garis untuk tautannya"><figcaption>Graf situs web.</figcaption></figure>
+<p>Halaman terang atau gelap mengikuti sistem pembaca, dan pas di ponsel. Situs tidak memuat apa pun dari tempat lain, selain gambar web yang ditampilkan catatan Anda sendiri.</p>
+<p>Halaman depan adalah catatan yang Anda pilih di <b>Halaman depan</b>. <b>Otomatis</b> mengambil catatan bernama <code>index</code>, <code>Home</code>, atau <code>README</code>, jika tidak menampilkan daftar semua catatan.</p>

@@ -2,12 +2,54 @@
 title: Tlač a uloženie ako PDF
 nav: Tlač
 seo: Tlač dokumentu alebo uloženie ako PDF
-description: Vytlačte dokument z NotepadEX s farbami syntaxe, číslami riadkov, okrajmi, hlavičkou a pätou, alebo ho uložte ako PDF, na Windowse, macOS, Linuxe aj na webe.
+description: Tlačte kód, náhľad Markdownu, tabuľky, obrázky a PDF s náhľadom alebo uložte súbor ako PDF na Windowse, macOS, Linuxe i na webe.
 -->
-<p><b>Súbor &gt; Tlačiť...</b> (<kbd>Ctrl+P</kbd>) vytlačí aktívny dokument s farbami syntaxe a rozložením podľa nastavení v <b>Nastavenia &gt; Predvoľby &gt; Tlač</b>.</p>
+<p><b>Súbor &gt; Tlačiť...</b> (<kbd>Ctrl+P</kbd>) otvorí okno Tlač s náhľadom strán vedľa všetkého, čo o nich môžete zvoliť. <b>Súbor &gt; Tlačiť do súboru (PDF)...</b> uloží tie isté strany ako PDF.</p>
+
+<h2 id="print">Tlač</h2>
+<figure><img src="/docs-img/print-window.webp" alt="Okno Tlač so zaškrtnutým náhľadom Markdownu, voľbami strán, papiera a farieb a náhľadom tlačenej strany"><figcaption>Okno Tlač s dokumentom Markdown.</figcaption></figure>
+<ul>
+<li><b>Strany</b> všetky, výber, alebo strany ako <code>1-3, 5</code>; len nepárne alebo párne strany; posledná strana prvá.</li>
+<li><b>Papier</b> veľkosť alebo vlastná, na výšku či na šírku, až 16 strán na hárok, alebo <b>Brožúra</b> na zloženie.</li>
+<li><b>Vzhľad</b> farby, čísla riadkov, odtiene sivej, hlavička a päta, čísla strán, mierka, okraje a vodotlač ako „Draft“.</li>
+</ul>
+<p>Náhľad sa mení s vašimi voľbami a voľby si program pamätá nabudúce. <b>Súbor &gt; Tlačiť okamžite</b> tlačí na predvolenej tlačiarni s rovnakými voľbami bez pýtania.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Po <b>Tlačiť...</b> v okne Tlač sa dialóg tlače Windowsu spýta na tlačiareň, jej vlastnosti a počet kópií.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS a Linux"><p>Okno Tlač vypisuje tlačiarne systému s počtom kópií a obojstrannou tlačou.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia"><p>Strany sa otvoria v dialógu tlače prehliadača, ktorý vypisuje tlačiarne zariadenia. Ak sa nič neotvorí, povoľte stránke vyskakovacie okná a tlačte znova.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">Farby pre papier</h2>
+<p>Pri tmavom motíve sa text tlačí vo farbách svetlého motívu a každá farba, ktorá je pre biely papier stále príliš bledá, sa stmaví, aby sa všetko dalo prečítať. Pre farby svojho motívu zvoľte v <b>Farby</b> <b>Ako na obrazovke</b> alebo <b>Invertované</b>.</p>
+
+<h2 id="kinds">Náhľad Markdownu, tabuľky a iné súbory</h2>
+<p>Pri Markdowne <b>Tlačiť ukážku Markdownu</b> vytlačí nadpisy, zoznamy, tabuľky, obrázky, zvýraznené bloky v ich farbe, text <code>==highlighted==</code>, matematiku a diagramy Mermaid tak, ako ich ukazuje náhľad. Zrušením zaškrtnutia vytlačíte zdroj. Môže začínať obsahom, začať stranu pri každom hlavnom nadpise a zobraziť adresy odkazov.</p>
+<table>
+<thead><tr><th>Súbor</th><th>Čo sa vytlačí</th></tr></thead>
+<tbody>
+<tr><td>CSV a Excel</td><td>Tabuľka, alebo text súboru</td></tr>
+<tr><td>Notebooky</td><td>Text, kód a výsledky, alebo iba kód</td></tr>
+<tr><td>Webové stránky</td><td>Zdroj, alebo stránka ako naformátovaný text</td></tr>
+<tr><td>Word a EPUB</td><td>Dokument ako naformátovaný text</td></tr>
+<tr><td>Obrázky, súbory draw.io, Excalidraw, UMLet a canvas</td><td>Obrázok alebo kresba</td></tr>
+<tr><td>PDF</td><td>Jeho strany: zmenšené, vyplňujúce papier alebo v skutočnej veľkosti, s komentármi a poľami formulárov alebo bez nich</td></tr>
+<tr><td>Súbory, ktoré nie sú textom</td><td>Ich bajty ako v hex zobrazení</td></tr>
+</tbody>
+</table>
+<p>Súbory priveľké pre bežný editor sa tlačiť nedajú.</p>
+
+<h2 id="pdf-file">Tlač do súboru PDF</h2>
+<p><b>Súbor &gt; Tlačiť do súboru (PDF)...</b> funguje pre každý súbor z tabuľky vyššie. Okrem volieb papiera má:</p>
+<ul>
+<li>Záložky z nadpisov a klikateľné odkazy pri naformátovanom texte.</li>
+<li>Verziu: PDF 1.4, 1.7 alebo 2.0, alebo PDF/A-2b a PDF/A-3b na archiváciu.</li>
+<li>Autora, kompresiu a otvorenie PDF po uložení.</li>
+</ul>
+<p>Obrázky, kresby a PDF si ponechajú veľkosť vlastných strán, pokiaľ nezvolíte papier.</p>
 
 <h2>Nastavenia tlače</h2>
-<p><b>Nastavenia &gt; Predvoľby &gt; Tlač</b> má rovnaké možnosti ako v Notepad++:</p>
+<p><b>Nastavenia &gt; Predvoľby &gt; Tlačiť</b> má rovnaké voľby ako v Notepad++. Čísla riadkov, farby a okraje sa dajú zmeniť aj v okne Tlač:</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="Stránka Tlač v Predvoľbách s číslami riadkov, možnosťami farieb, okrajmi a časťami hlavičky a päty"><figcaption>Predvoľby &gt; Tlač.</figcaption></figure>
 <ul>
 <li><b>Tlačiť čísla riadkov</b>: čísla riadkov vľavo od každého riadka.</li>

@@ -1,0 +1,32 @@
+<!--
+title: Perfiles de ajustes
+seo: Perfiles de ajustes e importación de VS Code
+description: Cambia entre conjuntos de preferencias, atajos, temas y paneles en NotepadEX, vincúlalos a carpetas e importa ajustes de VS Code o Notepad++.
+-->
+<p>Un perfil es un conjunto de ajustes con nombre: preferencias, atajos de teclado, tema, extensiones y disposición de paneles. Al cambiar de perfil cambian todos a la vez, sin reiniciar. Todo está en <b>Configuración &gt; Perfiles</b>, y en la barra de estado cuando hay un segundo perfil.</p>
+<figure><img src="/docs-img/settings-profiles.webp" alt="La ventana Profiles con el perfil Default y los botones New Profile, Import, Add Folder, Duplicate y Export"><figcaption>La ventana Profiles.</figcaption></figure>
+
+<h2>Crear un perfil</h2>
+<p><b>Nuevo perfil...</b> empieza a partir de una copia de otro perfil, de los valores predeterminados de NotepadEX o de una plantilla: Writing, Presentation o Code Review. <b>Predeterminado</b> son los ajustes que siempre has tenido.</p>
+<p>Para cada parte eliges si el perfil tiene la suya o usa la de Default:</p>
+<table>
+<thead><tr><th>Parte</th><th>Qué es</th></tr></thead>
+<tbody>
+<tr><td>Preferencias</td><td>La ventana Preferencias, el menú Vista y <code>settings.json</code></td></tr>
+<tr><td>Atajos</td><td>El configurador de accesos directos, el keymap, las macros y los comandos de Ejecutar</td></tr>
+<tr><td>Tema</td><td>Claro u oscuro, el tema y el Configurador de estilos</td></tr>
+<tr><td>Extensiones de Zed</td><td>Qué extensiones instaladas están activadas</td></tr>
+<tr><td>Disposición de paneles</td><td>Qué paneles están abiertos y dónde</td></tr>
+</tbody>
+</table>
+
+<h2>Un perfil para una carpeta</h2>
+<p>Vincula una carpeta a un perfil en <b>Configuración &gt; Perfiles</b>, y una ventana que abra la carpeta usa ese perfil hasta que salga de ella. <code>notepadex -profile="Name"</code> inicia con un perfil.</p>
+
+<h2>Exportar e importar</h2>
+<p><b>Exportar perfil...</b> escribe un solo archivo <code>.nexprofile</code> con las partes que marques. Los tokens, las cuentas y las carpetas de este equipo se omiten. <b>Importar perfil...</b> muestra antes lo que hay en el archivo y siempre crea un perfil nuevo.</p>
+<ul>
+<li><b>Importar de VS Code...</b> encuentra por sí solo VS Code, VSCodium, Cursor y Windsurf y toma los ajustes del editor, la fuente, el tema cuando aquí existe el mismo y tus atajos cambiados. Lo que no se puede tomar se enumera.</li>
+<li><b>Importar de Notepad++...</b> toma las preferencias, atajos, macros, estilos, temas y lenguajes definidos por el usuario.</li>
+</ul>
+<p>Para tener tus perfiles en todos tus dispositivos, marca <b>Perfiles</b> en la <a href="/docs/sync/settings-sync/">sincronización de ajustes</a>.</p>

@@ -1,0 +1,46 @@
+<!--
+title: Enkripsi ujung ke ujung
+seo: Enkripsi berkas tersinkron di awan
+description: Enkripsi dokumen, pengaturan, dan folder yang disinkronkan NotepadEX dengan kata sandi Anda, agar Dropbox, Google, atau Microsoft tak membacanya.
+-->
+<p>Tanpa enkripsi, berkas yang disinkronkan NotepadEX terbaca oleh layanan penyimpannya, dan oleh siapa pun yang masuk ke akun Anda di sana. Dengan <b>Enkripsi Ujung ke Ujung</b>, perangkat Anda mengenkripsinya sebelum dikirim, dan hanya perangkat Anda yang bisa membacanya. Ini mencakup semua yang disimpan Cloud Sync: dokumen terbuka, sesi, pengaturan, dan folder tersinkron, termasuk namanya. Mati sampai Anda menyalakannya.</p>
+<div class="note warn"><p>Bila Anda kehilangan kata sandi dan tidak ada lagi perangkat yang tersinkron, <b>semua yang ada di awan hilang</b>. Tidak ada yang bisa mengatur ulang kata sandi. Berkas di perangkat Anda tetap apa adanya.</p></div>
+
+<h2 id="turn-on">Menyalakannya</h2>
+<ol class="steps" data-howto="Mengenkripsi berkas yang disinkronkan dengan NotepadEX">
+<li>Perbarui NotepadEX di semua perangkat Anda. <a href="#older">Versi lama</a> tidak bisa membaca berkas terenkripsi.</li>
+<li>Buka <b>Pengaturan &gt; Sinkronisasi Awan...</b> di perangkat yang tertaut, lalu klik <b>Aktifkan...</b> di bawah <b>Enkripsi Ujung ke Ujung</b>.</li>
+<li>Pilih kata sandi minimal 10 karakter. Beberapa kata acak adalah pilihan yang bagus. Simpan di tempat aman, seperti pengelola kata sandi.</li>
+<li>Klik <b>Aktifkan</b>. Yang sudah ada di awan dienkripsi sekarang. Jendela menyebutkan berapa berkas tersisa.</li>
+</ol>
+<p>Berkas yang terbaca baru dihapus setelah semuanya dienkripsi dan salinannya diperiksa. Sinkronisasi berhenti sampai saat itu. Anda bisa terus bekerja, dan menutup NotepadEX: ia berlanjut pada peluncuran berikutnya.</p>
+<p>Dropbox dan OneDrive menyimpan berkas yang dihapus selama beberapa waktu. Hapus permanen di situs web layanan: di <b>Deleted files</b> di Dropbox, di <b>Recycle bin</b> di OneDrive.</p>
+
+<h2 id="devices">Perangkat Anda yang lain</h2>
+<p>Masing-masing berhenti sinkron dan meminta kata sandi sekali, di <b>Pengaturan &gt; Sinkronisasi Awan...</b>. Program desktop menyimpan kunci di penyimpanan kredensial sistem, atau di berkas yang hanya bisa Anda baca bila tidak ada. Aplikasi web menyimpannya di browser. <b>Putuskan Tautan</b> menghapusnya.</p>
+
+<h2 id="password">Mengubah kata sandi</h2>
+<p>Klik <b>Ubah Kata Sandi...</b> di perangkat yang tersinkron. Ia tidak meminta kata sandi lama, jadi bisa juga dipakai saat Anda lupa. Perangkat yang sudah tersinkron tidak ditanya lagi.</p>
+<p>Kata sandi baru tidak mengubah kunci itu sendiri. Bila seseorang tahu kata sandi lama dan mungkin telah menyalin berkas Anda, matikan lalu nyalakan lagi enkripsi.</p>
+
+<h2 id="older">Perangkat dengan versi lama</h2>
+<p>Bagi versi sebelum 0.6.8, berkas terenkripsi tampak seolah hilang. Ia menutup tab tersinkron yang tidak punya teks belum disimpan, dan berhenti menyinkronkan folder, yang berkasnya tetap ada. Yang Anda ubah di sana kemudian pergi ke awan dalam keadaan terbaca. Jendela di perangkat lain lalu menyebutkan berapa berkas yang masih terbaca: perbarui perangkat lama lalu klik <b>Enkripsi Berkasnya</b>.</p>
+
+<h2 id="visible">Apa yang masih dilihat layanan</h2>
+<ul>
+<li>Berapa banyak dokumen, sesi, dan folder yang ada, seberapa besar berkasnya, apakah dua di antaranya sama, dan kapan berubah.</li>
+<li>Berkas yang Anda taruh sendiri di folder NotepadEX di awan, di folder di bawah folder lain.</li>
+</ul>
+<p>Ia bisa menghapus berkas atau mengembalikan yang lebih lama, tetapi tidak mengubah isinya, dan NotepadEX <a href="#old-files">menyadari itu</a>. Berkas di perangkat Anda sendiri tidak dienkripsi oleh fitur ini. Untuk berkas tunggal, pakai <b>Berkas &gt; Perlindungan Kata Sandi</b>.</p>
+
+<h2 id="old-files">Bila awan mengembalikan berkas lama</h2>
+<p>Tiap perangkat mengingat versi terbaru setiap berkas yang dilihatnya, dan perangkat Anda menyimpan catatan terenkripsi tentang perubahannya di awan. Bila sebuah berkas hilang di sana, atau berversi lama, dan tidak ada perangkat Anda yang mencatat perubahan itu, NotepadEX membiarkan berkas Anda apa adanya: tidak ada tab yang tertutup, dan tidak ada yang dihapus atau diganti. Setelah dua menit ia memberi tahu Anda, dan mendaftar berkas di <b>Pengaturan &gt; Sinkronisasi Awan...</b>:</p>
+<ul>
+<li><b>Pertahankan Berkas Perangkat Ini</b> mengirim lagi ke awan apa yang dimiliki perangkat ini. Pakai bila Anda tidak tahu mengapa berkas berubah.</li>
+<li><b>Gunakan yang Ada di Awan</b> menerapkan perubahan itu di semua perangkat Anda. Pakai bila Anda sendiri yang memulihkan atau menghapus berkas, misalnya di situs web layanan.</li>
+</ul>
+<p>Perangkat dengan versi NotepadEX yang tidak menyimpan catatan ini memicu peringatan yang sama saat menutup atau menghapus sesuatu: perbarui. Bila Anda tidak menemukan sebabnya, ubah kata sandi akun Anda di layanan dan periksa siapa yang punya akses.</p>
+<p>NotepadEX tidak bisa menyadari perubahan yang disembunyikan layanan sepenuhnya dari sebuah perangkat, beserta catatannya. Berkas baru di folder tersinkron dicatat hanya setelah berubah, sehingga yang tidak pernah sampai di perangkat kedua tidak dilaporkan di sana.</p>
+
+<h2 id="turn-off">Mematikannya</h2>
+<p>Klik <b>Nonaktifkan...</b>. Semua yang ada di awan didekripsi. Perangkat Anda yang lain berhenti dan bertanya sebelum sinkron tanpa enkripsi. Bila Anda tidak mematikannya sendiri, jangan setuju: seseorang mungkin telah menghapus kunci agar berkas Anda terbaca.</p>

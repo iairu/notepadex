@@ -1,0 +1,89 @@
+<!--
+title: 笔记本和 REPL
+seo: Jupyter 笔记本和按单元格运行代码
+description: 在 NotepadEX 中打开 Jupyter 笔记本，在 Jupyter 内核、Python 或 Node.js 中逐单元格运行代码，输出和图表显示在代码下方。脚本也可以按单元格运行。
+-->
+<p>运行一段代码，在编辑器中代码下方查看输出。代码在内核中运行，内核在多次运行之间保持存活，因此后面的单元格能看到前面单元格的变量。</p>
+<figure><img src="/docs-img/notebook.webp" alt="一个笔记本，含一个文本单元格和三个代码单元格，其中一个下方是打印结果，另一个下方是柱状图"><figcaption>Jupyter 笔记本，每个单元格下方显示输出。</figcaption></figure>
+
+<h2>运行代码</h2>
+<p><b>运行 &gt; 运行单元格或选中内容</b>（<kbd>Ctrl+Shift+Enter</kbd>）运行：</p>
+<ul>
+<li>如果有选中内容，运行选中内容；</li>
+<li>否则当脚本由以 <code># %%</code> 开头的行分割成单元格时，运行光标所在单元格；</li>
+<li>否则运行光标所在行。</li>
+</ul>
+<p>光标随后移到下一个单元格或行，因此可以再次按该键继续。<b>运行所有单元格</b> 运行整个文档。</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>笔记本的单元格</h2>
+<p>在笔记本（<code>.ipynb</code>）中，每个单元格是一个带有独立运行按钮的字段。它仍然是一个文档：可在任意位置输入，并跨单元格搜索、撤消和选择。</p>
+<ul>
+<li>点击单元格旁的 <b>&#9654;</b> 运行它。运行期间，同一按钮可中断内核。</li>
+<li>按 <kbd>Enter</kbd> 添加行：字段随文本增长。</li>
+<li>指向某个单元格，点击其字段上方的 <b>+ 代码</b> 或 <b>+ 文本</b>，在其下方添加单元格。文本单元格使用 Markdown。</li>
+<li>要拆分单元格，在单独一行输入 <code># %%</code>。要合并或删除单元格，用方向键移到字段上方的那一行：其 <code># %%</code> 会显示出来，你可以编辑或删除它。</li>
+</ul>
+<p>笔记本中代码下的线表示真正的问题，例如不存在的名称或<a href="#packages">未安装的包</a>。单元格中的正常写法不会标记：<code>%matplotlib inline</code> 和 <code>!pip install</code> 等命令、最后一行的值，以及导入的顺序。文本单元格和注释中会进行拼写检查。</p>
+
+<h2>内核</h2>
+<p>当安装了与文档语言对应的 Jupyter 内核时，NotepadEX 会使用它：ipykernel、IJulia、IRkernel、evcxr 等。没有 Jupyter 时，Python 和 Node.js 仍可通过内置 REPL 运行。<b>运行 &gt; 选择内核…</b> 可另选内核，每个文档有自己的内核。</p>
+<p>SSH 服务器上、开发容器中或 WSL 中文件的内核在那里运行；参见<a href="#servers">服务器和容器</a>。</p>
+<p><b>中断内核</b> 停止耗时过长的代码，<b>重新启动内核</b> 以空变量重新开始，<b>关闭内核</b> 结束内核。</p>
+<p>在你尚未信任的文件夹中，内核以<a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>运行：无法访问你的其他文件，在你允许某个网站之前也无法访问互联网。</p>
+
+<h2 id="python-environment">项目的 Python 环境</h2>
+<p>笔记本和 Python 单元格在状态栏显示的环境中运行：项目中有 <code>.venv</code> 或 <code>venv</code> 文件夹时使用它，否则使用<a href="/docs/code/language-servers/#python">你另选或链接的环境</a>。如果环境中安装了 ipykernel，则它是一个 Jupyter 内核。否则使用带有该环境包的内置 REPL，它同样能显示图形和表格。要使用小部件以及 <code>%timeit</code> 之类的魔术命令，请用 <a href="#packages">Run &gt; Python Packages…</a> 安装 ipykernel 并重启内核。</p>
+<p>选择另一个环境会停止内核，下一个运行的单元格会在新环境中启动内核。指定了自己内核（非 <code>python3</code>）的笔记本在该内核已安装时使用它。<b>运行 &gt; 选择内核…</b> 列出所有内核。</p>
+
+<h2 id="packages">安装笔记本所需的包</h2>
+<p>在笔记本和 Python 文件中，包未安装的导入会带下划线，没有语言服务器时也是如此。点击它即可安装该包：</p>
+<ul>
+<li><b>Install to .venv</b> 按环境的创建方式，用 pip、<code>uv add</code>、<code>uv pip</code> 或 <code>poetry add</code> 将包安装到项目环境。框中先显示命令，命令在终端中运行。</li>
+<li><b>Install All</b> 同时安装文件中 NotepadEX 认识的其他缺失包。</li>
+<li>没有环境时，<b>Install to a New Environment</b> 会先在项目中创建 <code>.venv</code> 文件夹：有 uv 时用 uv，否则用 Python 自带的 venv。</li>
+<li>你也可以安装到另一个环境，项目随后使用该环境。</li>
+<li><b>不再为此添加下划线</b> 适用于来自 NotepadEX 不查找的位置的模块。</li>
+</ul>
+<p>包名可能与模块名不同：<code>cv2</code> 来自 <code>opencv-python</code>。NotepadEX 认识几百个常用包的名称。对于其他包，它会说明名称只是猜测；请打开其 PyPI 页面核实，因为任何人都可以用空闲的名称发布包。</p>
+<h3>从模板开始</h3>
+<p><b>运行 &gt; Python 包…</b> 创建带有某类工作所需包的环境：笔记本、数据分析、图表、统计与科学、机器学习、深度学习或网络数据。它也可以采用打开文件中导入的内容，或项目的 <code>requirements.txt</code>。可随意修改包列表，然后按 <b>创建</b>。要向已有环境添加包，请在 <b>安装到</b> 下选择它。</p>
+<p>在你尚未<a href="/docs/files/workspace-and-projects/#trust">信任</a>的文件夹中不会安装任何内容，也不会安装到系统自带的 Python。此功能适用于本机上的文件，不适用于服务器、容器或 WSL 中的文件。</p>
+
+<h2>输出</h2>
+<ul>
+<li><a href="https://matplotlib.org/">Matplotlib</a>、seaborn 和 pandas 的图形及其他图片显示在单元格下方，有无 <code>plt.show()</code> 均可。只需<a href="#packages">安装</a>该库。<b>运行 &gt; 打开单元格的图片</b> 在图片查看器中打开它们。</li>
+<li>表格（例如 pandas DataFrame）以表格形式显示。点击列名按该列排序，<b>以 CSV 打开</b> 可在独立标签页中处理该表格。</li>
+<li>Markdown、HTML 文本和 LaTeX 公式以渲染后的格式显示。</li>
+<li>Plotly 和 Bokeh 图表等交互式网页带有一个在浏览器中打开的按钮。这会运行其中的脚本，因此只对你信任的笔记本使用。</li>
+<li>长输出只显示前几行。点击注明还有多少行的那一行可查看全部。对于无休止打印的单元格，保留前 20 MB。</li>
+<li><b>清除输出</b> 清除输出。</li>
+</ul>
+
+<h2 id="input">要求输入的代码</h2>
+<p>当代码调用 <code>input()</code> 或 <code>getpass()</code> 时，单元格下方会显示一个输入框。输入答案并按 <kbd>Enter</kbd>，代码随后继续运行。适用于 Jupyter 内核和内置 Python REPL。</p>
+
+<h2 id="widgets">交互式小部件</h2>
+<p><a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> 的小部件可在单元格下方使用：滑块、文本框、列表、按钮、日期和颜色选择器、文件上传、进度条（包括 tqdm）、标签页和盒子布局，以及 <code>interact</code>。</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>小部件需要安装了 ipywidgets 的 Jupyter 内核。保存笔记本会保留其外观；重新运行其单元格后才能使用。自带 JavaScript 的小部件（例如 ipympl 和 anywidget）需要在浏览器中使用 Jupyter。</p>
+
+<h2 id="servers">服务器和容器</h2>
+<p>打开 <a href="/docs/files/sftp/">SSH 服务器</a>、<a href="/docs/code/dev-containers/">开发容器</a>或 <a href="/docs/code/wsl/">WSL</a> 中的文件或文件夹，其代码就在那里、在文件所在文件夹中运行。优先使用项目的虚拟环境，其次是那里 Jupyter 拥有的内核。服务器需要 Python 3。</p>
+<p>要使用已在运行的 Jupyter 服务器（JupyterLab、Notebook 或 JupyterHub）：</p>
+<ol>
+<li>选择 <b>运行 &gt; 选择内核…</b>。</li>
+<li>在 <b>使用正在运行的 Jupyter 服务器：</b> 下粘贴 Jupyter 打印出的带令牌的地址，然后按 <b>连接</b>。</li>
+<li>选择其中一个内核。</li>
+</ol>
+<p>代码随后在该服务器上、在它的文件夹（而非文档所在文件夹）中运行。NotepadEX 记住地址，并将令牌保存在系统的凭据存储中。不支持要求密码且没有令牌的服务器。</p>
+
+<h2>Jupyter 笔记本</h2>
+<p>笔记本（<code>.ipynb</code>）以单元格脚本的形式打开，输出位于单元格下方。保存时重新写成笔记本，包含你运行过的单元格的输出。网页版可打开带输出的笔记本，但不运行内核。</p>

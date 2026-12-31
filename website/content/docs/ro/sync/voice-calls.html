@@ -1,0 +1,49 @@
+<!--
+title: Apeluri vocale
+seo: Apeluri vocale în timp ce editați împreună
+description: Vorbește în NotepadEX cu cei cu care editezi. Cum pornești un apel vocal, intri și ieși, oprești microfonul și alegi microfonul și difuzoarele.
+-->
+<p>Poți vorbi cu cei cu care <a href="/docs/sync/collaboration/">editezi împreună</a>, fără alt program și fără cont. Un apel ține de o sesiune sau de un <a href="/docs/sync/collaboration/#channels">canal</a>, și oricine din ele poate intra. Apelurile au doar sunet, fără video. Pe lângă apel poți să <a href="/docs/sync/collaboration/#screen">îți partajezi ecranul</a>. Și aplicația web are apeluri: browserul te întreabă dacă poate folosi microfonul.</p>
+<figure><img src="/docs-img/voice-call.webp" alt="Fereastra Channels cu Bob în apel și butoanele Mute, Sound Off și Leave Call lângă Voice call"><figcaption>Un apel într-un canal. Punctul verde e plin cât vorbește cineva.</figcaption></figure>
+
+<h2 id="start">Pornește un apel</h2>
+<ol class="steps" data-howto="Pornește un apel vocal în NotepadEX">
+<li><a href="/docs/sync/collaboration/">Partajează un document sau intră într-o sesiune</a> din <b>Fișier &gt; Colaborare</b>, sau intră într-un <a href="/docs/sync/collaboration/#channels">canal</a>.</li>
+<li>Apasă <b>Începe apelul</b> în fereastra Collaborate sau în fereastra Channels, sau alege <b>Fișier &gt; Colaborare &gt; Intră în apelul vocal sau ieși din el</b>.</li>
+</ol>
+<p>Ceilalți primesc o notificare că ai pornit un apel. Nimeni nu e băgat în el: intră când vor.</p>
+<p>Dacă elementul de meniu e gri, nu ești încă în nicio sesiune și în niciun canal.</p>
+
+<h2 id="join">Intrarea și ieșirea</h2>
+<p>Când un apel e pornit, butonul se numește <b>Intră în apel</b>, iar lângă el scrie câți sunt în apel. <b>Ieși din apel</b> te scoate din apel, iar tu rămâi în sesiune sau în canal. Dacă ieși și din acestea, apelul se încheie și pentru tine.</p>
+<p>Un sunet te anunță când cineva intră sau iese. Cât ești într-un apel, bara de stare arată <b>☎</b>; dă clic acolo ca să deschizi fereastra cu butoanele. Poți fi într-un singur apel odată.</p>
+
+<h2 id="mute">Oprește-ți microfonul sau pe al altora</h2>
+<table>
+<thead><tr><th>Buton</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td><b>Oprește microfonul</b></td><td>Îți oprește microfonul. Îi auzi în continuare pe ceilalți. <b>Fișier &gt; Colaborare &gt; Dezactivează sau activează microfonul</b> face același lucru.</td></tr>
+<tr><td><b>Oprește sunetul</b></td><td>Nu auzi pe nimeni, iar microfonul tău e oprit și el.</td></tr>
+<tr><td><b>Redu la tăcere</b></td><td>Nu o mai auzi pe această persoană, dar ceilalți o aud în continuare. Butonul e lângă fiecare persoană din apel, doar în fereastra Channels.</td></tr>
+</tbody>
+</table>
+<p>Ceilalți văd lângă numele tău când ai microfonul sau sunetul oprit.</p>
+
+<h2 id="devices">Alege microfonul și difuzoarele</h2>
+<p>Cât ești într-un apel, deschide <b>Microfon și difuzoare</b> sub butoane. NotepadEX folosește dispozitivele alese de sistemul tău până alegi altele și ține minte alegerea ta.</p>
+<p>Ecoul și zgomotul constant din jur sunt eliminate înainte să se trimită ceva, iar vocile slabe sunt amplificate.</p>
+
+<h2 id="privacy">Cine poate auzi un apel</h2>
+<ul>
+<li>Vocile sunt criptate și merg pe același drum ca editările. Un <a href="/docs/sync/collaboration/#who-can-connect">releu</a> le dă mai departe, dar nu le poate asculta.</li>
+<li>Calculatorul persoanei care partajează sau care are canalul deschis transmite vocile celorlalți.</li>
+<li>NotepadEX nu înregistrează apelurile.</li>
+</ul>
+
+<h2 id="problems">Când ceva nu funcționează</h2>
+<ul>
+<li><b>Cineva nu poate intra:</b> are nevoie de versiunea 0.6.8 sau mai nouă a programului pentru desktop, sau de cea mai nouă aplicație web.</li>
+<li><b>O linie roșie despre microfon sau difuzoare:</b> dispozitivul a fost scos din priză sau nu poate fi folosit. NotepadEX îl încearcă din nou la fiecare câteva secunde. În aplicația web, apasă <b>Oprește microfonul</b> de două ori ca să încerci din nou. Alege altul la <b>Microfon și difuzoare</b> și verifică dacă sistemul îi permite NotepadEX să folosească microfonul.</li>
+<li><b>Fără sunet pe Linux:</b> apelurile au nevoie de uneltele sistemului tău de sunet. Instalează pachetul <code>pulseaudio-utils</code>, <code>pipewire-bin</code> sau <code>alsa-utils</code>.</li>
+<li><b>O conexiune lentă:</b> fiecare persoană care vorbește consumă cam 5 KB pe secundă, iar tăcerea aproape nimic.</li>
+</ul>

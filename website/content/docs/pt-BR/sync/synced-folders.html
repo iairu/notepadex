@@ -1,0 +1,37 @@
+<!--
+title: Pastas sincronizadas
+seo: Sincronize pastas entre computadores
+description: Mantenha pastas inteiras iguais em todos os computadores pelo Dropbox, Google Drive ou OneDrive, com mudanças mescladas e versões guardadas.
+-->
+<p>O Cloud Sync mantém em todos os dispositivos os documentos que você tem <i>abertos</i>, e fechar um o remove da nuvem. <b>Pastas sincronizadas</b> são para os arquivos que você quer em todo lugar o tempo todo: uma pasta de notas, um conjunto de scripts. Elas são sincronizadas abertas ou não. Funciona no programa para desktop, não no aplicativo web.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="A janela Cloud Sync com duas pastas sincronizadas: Notes, que está atualizada neste dispositivo, e Shapes, que outro computador compartilha e este pode obter com Sync Here"><figcaption>Duas pastas sincronizadas na janela Cloud Sync.</figcaption></figure>
+
+<h2 id="add">Sincronizar uma pasta</h2>
+<ol class="steps" data-howto="Sincronizar uma pasta entre computadores com o NotepadEX">
+<li>Vincule um serviço em <b>Configurações &gt; Sincronização na nuvem...</b>, como descrito em <a href="/docs/sync/dropbox-sync/">Sincronização com o Dropbox</a> ou <a href="/docs/sync/google-drive-onedrive/">Google Drive e OneDrive</a>.</li>
+<li>Em <b>Pastas sincronizadas</b>, clique em <b>Adicionar pastas...</b> e escolha a pasta.</li>
+<li>Nos seus outros computadores, vinculados à mesma conta, a pasta aparece na mesma janela. Clique em <b>Sincronizar aqui...</b> e escolha para onde ela vai. Se esse lugar tiver outros arquivos, a pasta ganha uma pasta própria nova ali.</li>
+</ol>
+<p>Os arquivos são sincronizados enquanto o NotepadEX está em execução. Uma pasta grande demora na primeira vez; a janela diz quantos arquivos faltam.</p>
+
+<h2 id="both">Mudanças em dois computadores</h2>
+<p>Mudanças em linhas diferentes de um texto são mescladas. Quando os dois computadores mudaram as mesmas linhas, nada se perde: uma versão mantém o nome, e a outra fica ao lado como <code>name (conflicted copy, computer)</code>. Um arquivo alterado em um computador e excluído em outro permanece.</p>
+<p>Se o arquivo está aberto, a aba dele recebe o texto novo sem perguntar e o mescla com o que você ainda não salvou.</p>
+
+<h2 id="versions">Versões antigas</h2>
+<p><b>Versões anteriores...</b> lista os arquivos da pasta, também os excluídos. Escolha um para abrir uma versão antiga, compará-la com o arquivo ou restaurá-la. As versões são guardadas em cada computador por 30 dias, até 50 por arquivo. Arquivos com mais de 4 MB e arquivos que não são texto só são guardados antes de serem substituídos ou excluídos.</p>
+
+<h2 id="left-out">O que fica de fora</h2>
+<ul>
+<li>As pastas <code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> e <code>node_modules</code>, e tudo o que o <code>.gitignore</code> da pasta nomeia.</li>
+<li>Arquivos acima do limite de tamanho definido na janela e nomes que nem todo sistema permite, como <code>a:b.txt</code>. A janela os lista em <b>Not synced</b>.</li>
+<li>Pastas vazias e links.</li>
+</ul>
+
+<h2 id="stop">Parar de sincronizar</h2>
+<ul>
+<li><b>Parar de sincronizar</b> encerra neste computador. Os arquivos ficam aqui e na nuvem.</li>
+<li><b>Remover...</b> tira a pasta da nuvem. Todo computador mantém os arquivos e para de sincronizá-los.</li>
+<li><b>Desvincular</b> para todas as pastas sincronizadas deste computador.</li>
+</ul>
+<p>Se uma unidade não está conectada, nada é excluído. Se todos os arquivos de uma pasta sumirem de repente, o NotepadEX pergunta se deve trazê-los de volta ou excluí-los em todo lugar.</p>

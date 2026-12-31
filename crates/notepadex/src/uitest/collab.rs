@@ -151,6 +151,56 @@ fn screens_are_shown_both_ways() {
 }
 
 #[test]
+fn what_is_shared_goes_on_while_locked() {
+    super::isolated("collab::what_is_shared_goes_on_while_locked", || {
+        crate::vault::install();
+        crate::vault::set_master("first words").unwrap();
+        let work = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
+        let dir = work.join("engine");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("README.md"), "# Engine\n").unwrap();
+        std::fs::write(work.join("private.txt"), "mine\n").unwrap();
+        let (mut a, mut b) = together(&dir);
+        a.app().open_path(&work.join("private.txt"));
+        a.settle();
+        until(&mut a, &mut b, "the folder", |_, b| {
+            find(b, "README.md").is_some()
+        });
+        click(&mut b, "README.md");
+        until(&mut a, &mut b, "it is open", |_, b| {
+            b.text().contains("# Engine")
+        });
+        until(&mut a, &mut b, "Ann has it too", |a, _| {
+            names(a).contains(&"README.md".to_string())
+        });
+
+        let ctx = a.h.ctx.clone();
+        a.app().run_command(&ctx, crate::away::CMD_LOCK);
+        let sealed = |a: &mut Ui, name: &str| {
+            let mut tabs = a.app().tabs.iter();
+            tabs.find(|t| t.name() == name).unwrap().doc.is_sealed()
+        };
+        until(&mut a, &mut b, "Ann is away", |a, _| {
+            sealed(a, "private.txt")
+        });
+        let n = b.app().tabs.iter().position(|t| t.name() == "README.md");
+        b.app().activate(n.unwrap());
+        b.app().doc().insert("Bob was here. ");
+        until(&mut a, &mut b, "Ann gets it", |a, _| {
+            let mut tabs = a.app().tabs.iter();
+            let tab = tabs.find(|t| t.name() == "README.md").unwrap();
+            tab.doc.text().contains("Bob was here.")
+        });
+        assert!(a.app().is_locked() && !sealed(&mut a, "README.md"));
+        assert!(sealed(&mut a, "private.txt"));
+        a.type_text("first words");
+        a.key(Modifiers::NONE, Key::Enter);
+        until(&mut a, &mut b, "Ann is back", |a, _| !a.app().is_locked());
+        assert!(!sealed(&mut a, "private.txt"));
+    });
+}
+
+#[test]
 fn a_folder_is_shared_with_somebody() {
     super::isolated("collab::a_folder_is_shared_with_somebody", || {
         let dir = nex_core::fs::canonicalize(&super::work_dir())

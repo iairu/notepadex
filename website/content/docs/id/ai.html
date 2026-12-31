@@ -1,0 +1,30 @@
+<!--
+title: AI
+seo: Agen AI, inline assist, dan pelengkapan
+description: Pakai AI di NotepadEX dengan model di komputer sendiri atau API key Anda: agen yang mengerjakan berkas Anda, suntingan inline, dan pelengkapan.
+-->
+<p>NotepadEX tidak punya layanan AI sendiri dan tidak mengirim apa pun ke mana pun sebelum Anda menyiapkannya. Anda yang memilih tempat model berjalan: di komputer Anda dengan <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">di dalam NotepadEX</a> untuk pelengkapan dan pencarian, atau di Anthropic, OpenAI, atau OpenRouter dengan API key Anda sendiri.</p>
+<figure><img src="/docs-img/agent-panel.webp" alt="Panel Agen di samping berkas Rust: agen sudah membaca berkas itu dan menanyakan apakah boleh menyuntingnya, dengan tombol Allow, Always Allow, dan Deny"><figcaption>Panel Agen bertanya dulu sebelum mengubah berkas.</figcaption></figure>
+<div class="cards">
+<a class="card" href="/docs/ai/agent-panel/"><b>Panel Agen</b><span>Bertanya tentang proyek Anda, atau meminta berkas dibuat dan disunting, dengan persetujuan Anda untuk setiap perubahan.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist dan pelengkapan</b><span>Tulis ulang pilihan sesuai uraian Anda, dan lihat pelengkapan sambil mengetik.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Pencarian berdasarkan makna</b><span>Temukan bagian teks berdasarkan isinya.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Hubungkan Claude</b><span>Izinkan asisten AI di luar NotepadEX membaca dan menyunting dokumen yang terbuka.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dikte</b><span>Berbicara alih-alih mengetik, dengan model di komputer ini.</span></a>
+</div>
+
+<h2>Menyiapkan Ollama</h2>
+<ol class="steps">
+<li>Pasang Ollama dari <a href="https://ollama.com/download">ollama.com/download</a> lalu jalankan.</li>
+<li>Ambil sebuah model. Di agen, model yang bisa memakai alat bekerja paling baik, misalnya <code>ollama pull qwen3</code>.</li>
+<li>Buka <b>Tampilan &gt; Panel Agen</b>. Ollama di komputer ini akan ditemukan dan model-modelnya didaftar. Untuk Ollama di komputer lain, isi <b>URL API</b> di pengaturan panel.</li>
+</ol>
+
+<h2>Memakai API key</h2>
+<p>Buka <b>⚙ Settings</b> di Panel Agen, tempel key di bawah <b>Model yang dihosting</b>, lalu tekan <b>Simpan</b>. Pemilih model kemudian menampilkan model penyedia itu di samping model Ollama. Penyedia menagih Anda sesuai pemakaian.</p>
+<table>
+<thead><tr><th>Penyedia</th><th>Dapatkan key</th><th>Atau atur variabel</th></tr></thead>
+<tbody>
+<tr><td>Anthropic (Claude)</td><td><a href="https://platform.claude.com/settings/keys">platform.claude.com</a></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>OpenAI</td><td><a href="https://platform.openai.com/api-keys">platform.openai.com</a></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+</tbody>
+</table>
+<p>Key disimpan di penyimpanan kredensial sistem: Windows Credential Manager, macOS Keychain, atau Secret Service di Linux. Di sistem Linux yang tidak punya itu, key disimpan dalam berkas di folder pengaturan yang hanya bisa dibaca oleh Anda. Aplikasi web menyimpannya terenkripsi di browser. Enkripsi memerlukan <code>https</code>, dan beberapa jendela privat tidak memilikinya. Di sana, key hanya berlaku sampai Anda menutup halaman. <b>Hapus</b> menghapus key yang tersimpan.</p>
+<p>Di aplikasi web, Ollama harus mengizinkan halamannya: jalankan dengan <code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code>.</p>

@@ -1,0 +1,37 @@
+<!--
+title: Synchronizované priečinky
+seo: Synchronizácia priečinkov medzi počítačmi
+description: Udržiavajte celé priečinky rovnaké na všetkých počítačoch cez Dropbox, Google Drive či OneDrive, so zlučovaním zmien a staršími verziami.
+-->
+<p>Cloud Sync uchováva na každom zariadení dokumenty, ktoré máte <i>otvorené</i>, a zatvorenie dokumentu ho odstráni z cloudu. <b>Synchronizované priečinky</b> sú pre súbory, ktoré chcete mať všade stále: priečinok poznámok, sadu skriptov. Synchronizujú sa bez ohľadu na to, či sú otvorené. Funguje to v desktopovom programe, nie vo webovej aplikácii.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="Okno Cloud Sync s dvoma synchronizovanými priečinkami: Notes, ktorý je na tomto zariadení aktuálny, a Shapes, ktorý zdieľa iný počítač a tento ho môže získať cez Sync Here"><figcaption>Dva synchronizované priečinky v okne Cloud Sync.</figcaption></figure>
+
+<h2 id="add">Synchronizácia priečinka</h2>
+<ol class="steps" data-howto="Synchronizácia priečinka medzi počítačmi pomocou NotepadEX">
+<li>Prepojte službu v <b>Nastavenia &gt; Synchronizácia s cloudom...</b>, ako opisuje <a href="/docs/sync/dropbox-sync/">Synchronizácia cez Dropbox</a> alebo <a href="/docs/sync/google-drive-onedrive/">Google Drive a OneDrive</a>.</li>
+<li>Pod <b>Synchronizované priečinky</b> kliknite na <b>Pridať priečinok...</b> a vyberte priečinok.</li>
+<li>Na ostatných počítačoch prepojených s tým istým účtom je priečinok uvedený v tom istom okne. Kliknite na <b>Synchronizovať sem...</b> a vyberte, kam má ísť. Ak sú na tom mieste iné súbory, priečinok tam dostane vlastný nový priečinok.</li>
+</ol>
+<p>Súbory sa synchronizujú, kým NotepadEX beží. Veľký priečinok prvýkrát chvíľu trvá; okno ukazuje, koľko súborov zostáva.</p>
+
+<h2 id="both">Zmeny na dvoch počítačoch</h2>
+<p>Zmeny v rôznych riadkoch textu sa zlúčia. Keď oba počítače zmenili tie isté riadky, nič sa nestratí: jedna verzia si ponechá názov a druhá je vedľa nej ako <code>name (conflicted copy, computer)</code>. Súbor zmenený na jednom počítači a zmazaný na druhom ostáva.</p>
+<p>Ak je súbor otvorený, jeho karta prevezme nový text bez opýtania a zlúči ho s tým, čo ste ešte neuložili.</p>
+
+<h2 id="versions">Staršie verzie</h2>
+<p><b>Staršie verzie...</b> vypíše súbory priečinka vrátane zmazaných. Vyberte niektorý, aby ste otvorili staršiu verziu, porovnali ju so súborom alebo ju obnovili. Verzie sa uchovávajú na každom počítači 30 dní, najviac 50 na súbor. Súbory nad 4 MB a netextové súbory sa uchovávajú len pred ich nahradením alebo zmazaním.</p>
+
+<h2 id="left-out">Čo ostáva mimo</h2>
+<ul>
+<li>Priečinky <code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> a <code>node_modules</code> a všetko, čo uvádza <code>.gitignore</code> priečinka.</li>
+<li>Súbory nad limit veľkosti nastavený v okne a názvy, ktoré nepovoľuje každý systém, napríklad <code>a:b.txt</code>. Okno ich vypisuje pod <b>Not synced</b>.</li>
+<li>Prázdne priečinky a odkazy.</li>
+</ul>
+
+<h2 id="stop">Ukončenie synchronizácie</h2>
+<ul>
+<li><b>Ukončiť synchronizáciu</b> ju ukončí na tomto počítači. Súbory ostávajú tu aj v cloude.</li>
+<li><b>Odstrániť...</b> odoberie priečinok z cloudu. Každý počítač si ponechá súbory a prestane ich synchronizovať.</li>
+<li><b>Zrušiť prepojenie</b> zastaví všetky synchronizované priečinky tohto počítača.</li>
+</ul>
+<p>Ak disk nie je pripojený, nič sa nezmaže. Ak zrazu zmiznú všetky súbory priečinka, NotepadEX sa opýta, či ich vrátiť, alebo zmazať všade.</p>

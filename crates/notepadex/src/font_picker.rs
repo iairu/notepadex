@@ -168,7 +168,7 @@ fn draw_name(ui: &Ui, rect: Rect, item: &str, installed: bool, color: Color32) {
         .text(
             rect.left_center() + vec2(1.0, 0.0),
             Align2::LEFT_CENTER,
-            shown_name(item),
+            crate::native_lang::name(shown_name(item)),
             crate::dialog::font(),
             color,
         );
@@ -269,7 +269,7 @@ pub fn show(
     resp.widget_info(|| {
         let mut info = egui::WidgetInfo::new(egui::Role::ComboBox);
         info.enabled = enabled;
-        info.current_text_value = Some(shown_name(&current).to_string());
+        info.current_text_value = Some(crate::native_lang::name(shown_name(&current)).into_owned());
         info
     });
     let resp = match label {
@@ -444,7 +444,11 @@ fn contents(
             let item = &items[*i];
             let (row, resp) =
                 ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
-            crate::a11y::item(&resp, shown_name(item), item == current);
+            crate::a11y::item(
+                &resp,
+                &crate::native_lang::name(shown_name(item)),
+                item == current,
+            );
             if resp.hovered() && moved {
                 state.at = item.clone();
             }
@@ -529,7 +533,7 @@ fn preview(ui: &mut Ui, list: &List, state: &mut Open) {
     );
     edit.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Preview text"));
     let (rect, resp) = ui.allocate_exact_size(vec2(WIDTH, PREVIEW_H), Sense::hover());
-    crate::a11y::text_label(&resp, &format!("Preview of {}", shown_name(&state.at)));
+    crate::a11y::text_label(&resp, &crate::said!("Preview of {}", shown_name(&state.at)));
     ui.painter()
         .rect_filled(rect, 4.0, ui.visuals().extreme_bg_color);
     let text = match state.sample.trim() {

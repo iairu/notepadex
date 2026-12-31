@@ -1,7 +1,7 @@
 <!--
 title: 語法醒目提示與語言
 nav: 語法醒目提示
-seo: 支援 90 多種語言的語法醒目提示
+seo: 支援 120 多種語言的語法醒目提示
 description: NotepadEX 如何以 tree-sitter 為所有 Notepad++ 語言及擴充功能提供的文法進行語法醒目提示、如何設定語言，以及如何變更顏色。
 -->
 <p>NotepadEX 使用 tree-sitter 文法（與 Zed 使用的剖析器相同）來醒目提示程式碼，支援幾乎所有 Notepad++ 認得的語言，還能透過 Zed 擴充功能支援更多語言。剖析器能理解程式碼的結構，因此函式名稱、型別和關鍵字各有自己的顏色；而嵌在其他程式碼中的程式碼，例如 HTML 頁面中的 JavaScript 和 CSS，或 Markdown 中的程式碼區塊，也會以各自的語言醒目提示。</p>
@@ -10,7 +10,7 @@ description: NotepadEX 如何以 tree-sitter 為所有 Notepad++ 語言及擴充
 <h2>文件的語言</h2>
 <p>NotepadEX 會依檔名的副檔名，或依 <code>Makefile</code>、<code>CMakeLists.txt</code> 和 <code>Gemfile</code> 等常見檔名來選擇語言。狀態列的左側會顯示目前的語言。</p>
 <ul>
-<li>若要變更語言，請在依首字母排序的 <b>語言</b> 選單中選擇。</li>
+<li>若要變更，請在依首字母排序的 <b>語言</b> 選單中挑選，或在命令選擇區（<kbd>Ctrl+Shift+P</kbd>）輸入名稱。</li>
 <li>若要讓某種語言用於它不認得的副檔名，請在 <b>設定 &gt; 樣式設定</b> 中，把該副檔名加到該語言的 <b>其他副檔名</b> 欄位。</li>
 <li><b>偏好設定 &gt; 語言</b> 可以把你從不使用的語言從選單中隱藏、讓選單變成單一層清單，並為每種語言設定 Tab 大小以及使用 Tab 或空格。</li>
 <li>在命令列中，<code>-l&lt;language&gt;</code> 會以指定的語言開啟檔案。</li>
@@ -20,12 +20,12 @@ description: NotepadEX 如何以 tree-sitter 為所有 Notepad++ 語言及擴充
 <p>醒目提示的顏色來自以下兩處之一：</p>
 <ul>
 <li><a href="/docs/customize/dark-mode-and-styles/">樣式設定</a>（<b>設定 &gt; 樣式設定</b>），使用 Notepad++ 的主題，例如 Default、Obsidian、Monokai、Zenburn 和 Solarized。每種語言的樣式，例如關鍵字、註解和字串，都可以逐一修改。</li>
-<li>來自 <a href="/docs/extensions/themes-and-icon-themes/">Zed 擴充功能</a>的主題，例如 Catppuccin、Dracula 或 One Dark，可在 <b>Zed Extensions &gt; Theme</b> 中選擇。這些主題會像 Zed 一樣，依剖析器的名稱為程式碼上色。</li>
+<li>來自 <a href="/docs/extensions/themes-and-icon-themes/">Zed 擴充功能</a>的主題，例如 Catppuccin、Dracula 或 One Dark，可在 <b>Zed 延伸模組 &gt; 主題</b> 中選擇。這些主題會像 Zed 一樣，依剖析器的名稱為程式碼上色。</li>
 </ul>
 <figure><img src="/docs-img/highlight-rust.webp" alt="深色模式下的 Rust 程式碼，巨集、屬性、生命週期、型別和字串都有不同的顏色"><figcaption>深色模式下的 Rust。</figcaption></figure>
 
 <h2>透過擴充功能支援更多語言</h2>
-<p>從 <b>Zed Extensions &gt; Zed Extensions Manager</b> 安裝提供語言支援的 Zed 擴充功能，例如 Kotlin、Zig、Elixir 或 Svelte。第一次開啟該語言的檔案時會編譯它的文法，之後該語言就會出現在語言選單中。</p>
+<p>除了 Notepad++ 的語言，NotepadEX 還內建 Markdown、Kotlin、Zig、Elixir、Dart、Scala、Svelte、Vue、Astro、SCSS、Terraform、Dockerfile、GraphQL 等。其他語言請從 <b>Zed 延伸模組 &gt; Zed 延伸模組管理員</b> 安裝提供它的 Zed 擴充功能，例如 Roc 或 Racket。其文法在第一次開啟該語言的檔案時編譯，之後該語言會出現在程式語言選單中。</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="一個由 zedex kotlin 擴充功能的文法進行醒目提示的 Kotlin 檔案"><figcaption>由擴充功能的文法醒目提示的 Kotlin。</figcaption></figure>
 
 <h2>你自己的語言</h2>
@@ -33,7 +33,17 @@ description: NotepadEX 如何以 tree-sitter 為所有 Notepad++ 語言及擴充
 
 <h2>語法錯誤</h2>
 <p>輸入時，NotepadEX 會在錯誤的語法（例如沒有閉合的括號）下畫紅色波浪線，並在捲軸上標出紅色標記。將滑鼠停在上面即可查看哪裡有錯。大多數語言不需要語言伺服器即可使用，包括 JavaScript、TypeScript、Python、Java、C#、PHP、Go、Rust、Ruby、HTML、CSS、JSON、XML 和 YAML。在 C、C++、SQL、Pascal、PowerShell 以及擴充功能提供的語言中，只標記不成對的括號和引號，C 和 C++ 還會標記部分缺少的分號。</p>
-<p>若要關閉，請取消勾選 <b>偏好設定 &gt; Highlighting &gt; Underline incorrect syntax while typing</b>，或在 <a href="/docs/customize/settings-json/">settings.json</a> 中為某種語言設定 <code>"syntax_errors": false</code>。超過 16 MB 的檔案不會檢查。</p>
+<p>若要關閉，請取消勾選 <b>偏好設定 &gt; 醒目提示 &gt; 輸入時以底線標示不正確的語法</b>，或在 <a href="/docs/customize/settings-json/">settings.json</a> 中為某種語言設定 <code>"syntax_errors": false</code>。超過 16 MB 的檔案不會檢查。</p>
+
+<h2>欺騙性字元</h2>
+<p>有些字元會讓程式碼看起來像另一回事。NotepadEX 在每份文件中標示它們，視窗底部的列會說明有多少個：</p>
+<ul>
+<li><b>改變文字順序的隱藏字元</b>在其所在處有紅色橫條。除非該行有阿拉伯文或希伯來文，否則 NotepadEX 依實際撰寫順序顯示其周圍的程式碼。</li>
+<li><b>不可見字元</b>也有紅色橫條。當它們藏有文字時，工具提示會顯示內容。</li>
+<li><b>只是看起來像拉丁字母的字母</b>（例如名稱中的西里爾字母「а」）會加上方框。</li>
+</ul>
+<p>將滑鼠停在標記上可查看內容，或按右鍵刪除該字元或換成拉丁字母。在底部列中，<b>顯示下一個</b> 逐一跳轉，<b>全部修正</b> 一次全部修正，<b>還原</b> 可撤銷，<b>暫時不要</b> 關閉該列。其他語言的一般文字和表情符號不會標示。</p>
+<p>若要關閉，請取消勾選 <b>偏好設定 &gt; 醒目提示 &gt; 標記隱藏與外觀相似的字元</b>，或在 <a href="/docs/customize/settings-json/">settings.json</a> 中為某語言設定 <code>"deceptive_characters": false</code>。超過 <b>偏好設定 &gt; 效能</b> 中大小（200 MB）的檔案不檢查，網頁版中超過 4 MB 的檔案也不檢查。</p>
 
 <h2>關閉醒目提示</h2>
-<p><b>檢視 &gt; Syntax Highlighting</b> 可為所有文件關閉或開啟語法醒目提示。大型檔案也會醒目提示：超過 16 MB 時，只讀取畫面上各行附近的部分，以保持快速。</p>
+<p><b>檢視 &gt; 語法醒目提示</b> 可為所有文件關閉或開啟語法醒目提示。大型檔案也會醒目提示：超過 16 MB 時，只讀取畫面上各行附近的部分，以保持快速。</p>

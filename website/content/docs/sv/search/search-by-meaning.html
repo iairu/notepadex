@@ -1,0 +1,30 @@
+<!--
+title: Sök efter betydelse
+nav: Sök efter betydelse
+seo: Hitta kod efter betydelse med lokal AI
+description: Ställ en fråga med egna ord och hitta koden eller anteckningarna som besvarar den, med en inbäddningsmodell på din egen dator.
+-->
+<p><b>Sök &gt; Sök efter betydelse</b> hittar kod och anteckningar utifrån en fråga i vanligt språk, till exempel ”where are passwords checked” eller ”what did we decide about the price”. Den hittar även stycken som använder andra ord än din fråga. Den söker i mapparna som är öppna i Mapp som arbetsyta och i din anteckningsmapp, och den finns i skrivbordsprogrammet.</p>
+<figure><img src="/docs-img/search-by-meaning.webp" alt="Panelen Search by Meaning med frågan ”how far apart are two points” och styckena den hittade"><figcaption>En fråga med vanliga ord och styckena som passar den.</figcaption></figure>
+
+<h2>Ställ in det</h2>
+<ol>
+<li>Välj <b>Sök &gt; Sök efter betydelse</b>.</li>
+<li>Tryck på <b>Ladda ned</b> för att hämta den inbyggda modellen (123 MB, många språk). Den körs inuti NotepadEX och behöver inget internet efteråt. Har du <a href="https://ollama.com/download">Ollama</a> kan du använda en av dess inbäddningsmodeller i stället. Ingenting laddas ner förrän du trycker på en knapp.</li>
+<li>Tryck på <b>Bygg index</b> för varje mapp du vill söka i. Första gången tar en stund, längre utan grafikkort. Du kan söka i det som är klart under tiden.</li>
+</ol>
+
+<h2>Sökning</h2>
+<p>Skriv en fråga och tryck på <kbd>Enter</kbd>. Varje resultat visar filen, raden, rubriken eller funktionen den ligger under och de första raderna. Klicka på ett resultat för att öppna filen där. Namn fungerar också: ett stycke som har frågans exakta ord hamnar högre.</p>
+<p>Indexet följer dina filer. Före varje sökning läser NotepadEX filerna som har sparats sedan förra; text du inte har sparat än söks inte.</p>
+
+<h2>Vad som läses och vart det går</h2>
+<ul>
+<li>Med den inbyggda modellen, eller en i Ollama på den här datorn, lämnar ingenting den. Indexet sparas i den här datorns inställningsmapp och innehåller inte texten i dina filer.</li>
+<li>Om din Ollama-server är en annan dator, eller du väljer en molnbaserad modell från OpenAI eller OpenRouter i menyn <b>☰</b>, säger panelen vart texten skulle gå och skickar ingenting förrän du trycker på knappen för den mappen. En molnbaserad modell behöver sin nyckel i agentpanelens inställningar, och leverantören debiterar för den.</li>
+<li>Dolda filer, filer namngivna i <code>.gitignore</code>, <code>node_modules</code> och liknande mappar, nyckel- och certifikatfiler, bilder, arkiv och filer över 512 KB utelämnas. Det gör även mappar öppnade från en server.</li>
+<li><b>☰ &gt; Delete the Index</b> tar bort en mapps index.</li>
+</ul>
+
+<h2>I agentpanelen</h2>
+<p>När en mapp är indexerad har agenten samma sökning som sitt verktyg <code>semantic_search</code>. Styckena den hittar går till modellen du chattar med, liksom filerna den läser; är det en molnbaserad modell går de till dess leverantör. Vill du hålla verktyget från agenten stänger du av <b>Låt agenten söka efter betydelse</b> i menyn <b>☰</b>.</p>

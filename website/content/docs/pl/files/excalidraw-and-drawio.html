@@ -1,0 +1,85 @@
+<!--
+title: Excalidraw i draw.io
+seo: Pliki Excalidraw i draw.io w NotepadEX
+description: Twórz, otwieraj i edytuj rysunki .excalidraw i diagramy .drawio w karcie NotepadEX, z bibliotekami kształtów i eksportem do SVG, PNG lub PDF.
+-->
+<p>NotepadEX otwiera pliki <a href="https://excalidraw.com">Excalidraw</a> i <a href="https://www.drawio.com">draw.io</a> jako rysunki w karcie i zapisuje je tak, że te programy otwierają je ponownie. Edytory są częścią NotepadEX: nie trzeba przeglądarki ani konta, działają offline.</p>
+<p><b>Nowy rysunek Excalidraw</b> i <b>Nowy diagram draw.io</b> w menu <b>Plik</b> rozpoczynają nowy. Oba formaty mają osobne edytory, które działają z tymi samymi narzędziami i klawiszami.</p>
+<figure><img src="/docs-img/excalidraw-drawing.webp" alt="Odręcznie rysowany diagram w edytorze Excalidraw w NotepadEX, z właściwościami zaznaczonego kształtu po prawej" width="1400" height="860" loading="lazy"><figcaption>Rysunek Excalidraw z zaznaczonym kształtem.</figcaption></figure>
+
+<h2>Pliki</h2>
+<table>
+<thead><tr><th>Format</th><th>Pliki</th></tr></thead>
+<tbody>
+<tr><td>Excalidraw</td><td><code>.excalidraw</code>, <code>.excalidraw.json</code></td></tr>
+<tr><td>draw.io</td><td><code>.drawio</code>, <code>.dio</code>, <code>.drawio.xml</code>, także ze skompresowanymi stronami</td></tr>
+</tbody>
+</table>
+<p>Zmiana zapisuje tylko tę część pliku, której dotyczy, więc diagram w gicie pokazuje małe różnice. <b>Otwórz jako tekst</b> nad diagramem pokazuje JSON lub XML, a cofanie i zapis działają jak w każdym innym pliku.</p>
+
+<h2>Rysowanie</h2>
+<table>
+<thead><tr><th>Klawisz</th><th>Narzędzie</th></tr></thead>
+<tbody>
+<tr><td><kbd>V</kbd> lub <kbd>1</kbd></td><td>Zaznaczanie i przesuwanie</td></tr>
+<tr><td><kbd>R</kbd>, <kbd>D</kbd>, <kbd>O</kbd> lub <kbd>2</kbd>, <kbd>3</kbd>, <kbd>4</kbd></td><td>Prostokąt, romb, elipsa</td></tr>
+<tr><td><kbd>A</kbd>, <kbd>L</kbd> lub <kbd>5</kbd>, <kbd>6</kbd></td><td>Strzałka i linia: przeciągnij albo klikaj punkt po punkcie i zakończ przez <kbd>Escape</kbd></td></tr>
+<tr><td><kbd>P</kbd> lub <kbd>7</kbd></td><td>Rysowanie piórem</td></tr>
+<tr><td><kbd>T</kbd> lub <kbd>8</kbd></td><td>Tekst</td></tr>
+<tr><td><kbd>E</kbd> lub <kbd>0</kbd></td><td>Gumka</td></tr>
+<tr><td><kbd>F</kbd></td><td>Ramka, a w draw.io kontener</td></tr>
+<tr><td><kbd>H</kbd> lub przytrzymana <kbd>Space</kbd></td><td>Przesuwanie widoku</td></tr>
+<tr><td><kbd>Q</kbd></td><td>Zachowanie narzędzia po narysowaniu</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>Zrób to</th><th>Aby</th></tr></thead>
+<tbody>
+<tr><td>Dwukrotne kliknięcie kształtu lub linii albo zaznaczenie i <kbd>Enter</kbd></td><td>Wpisywanie tekstu; <kbd>Escape</kbd> kończy</td></tr>
+<tr><td>Przeciągnięcie końca strzałki na kształt</td><td>Przyczepienie jej: strzałka podąża za przesuwanym kształtem</td></tr>
+<tr><td>Przeciągnięcie środka odcinka strzałki łamanej</td><td>Przesunięcie tego odcinka, który zostaje w miejscu, gdy przesuwają się kształty; dwukrotne kliknięcie przywraca strzałce własną drogę w plikach Excalidraw</td></tr>
+<tr><td>Kliknięcie strzałki obok zaznaczonego kształtu lub przeciągnięcie jej na inny kształt</td><td>Dodanie połączonej kopii lub połączenie obu</td></tr>
+<tr><td><kbd>Ctrl+G</kbd>, <kbd>Ctrl+Shift+G</kbd></td><td>Grupowanie i rozgrupowanie</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Powielanie</td></tr>
+<tr><td><kbd>Ctrl+]</kbd>, <kbd>Ctrl+[</kbd></td><td>Przesunięcie do przodu lub do tyłu; z <kbd>Shift</kbd> na sam wierzch lub spód</td></tr>
+<tr><td>Klawisze strzałek</td><td>Drobne przesuwanie zaznaczenia</td></tr>
+<tr><td><kbd>Ctrl</kbd> z kółkiem, <kbd>Ctrl+0</kbd>, <kbd>Ctrl+1</kbd></td><td>Powiększanie, dopasowanie diagramu, rzeczywisty rozmiar</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Szukanie tekstu w diagramie</td></tr>
+</tbody>
+</table>
+<p>Panel po prawej ma kolory, linie, wypełnienia, czcionki, rozmiar i odnośniki zaznaczonych elementów oraz przyciski do porządkowania i wyrównywania. Pod prawym przyciskiem jest więcej, na przykład blokowanie. Wklej obraz, aby go dodać, lub wybierz <b>Wstaw &gt; Obraz</b>.</p>
+
+<h2>Biblioteki kształtów</h2>
+<p>Panel po lewej zawiera kształty do kliknięcia lub przeciągnięcia na diagram, z polem do ich wyszukiwania. Dla draw.io ma kształty ogólne, schematów blokowych, UML, BPMN, strzałki i łączniki. Dla Excalidraw pojawia się po otwarciu biblioteki lub zachowaniu własnego zaznaczenia.</p>
+<p><b>Wstaw &gt; Biblioteka kształtów</b> otwiera pliki <code>.excalidrawlib</code> z <a href="https://libraries.excalidraw.com">bibliotek Excalidraw</a> i pliki bibliotek draw.io. Pozostają w panelu; aplikacja webowa przechowuje je w przeglądarce. <b>Dodaj do mojej biblioteki</b> w menu pod prawym przyciskiem zachowuje zaznaczenie dla innych diagramów tego samego formatu.</p>
+
+<h2>Strony plików draw.io</h2>
+<p>Karty pod diagramem draw.io to jego strony. <b>+</b> dodaje stronę, a kliknięcie go prawym przyciskiem kopiuje pokazaną stronę. Kliknięcie strony prawym przyciskiem pozwala zmienić jej nazwę, przenieść ją lub usunąć.</p>
+<h2 id="layers">Warstwy plików draw.io</h2>
+<p><b>Warstwy</b> u dołu panelu po prawej wyświetla warstwy strony, od najwyższej. Nowe kształty trafiają na klikniętą warstwę. Oko ukrywa warstwę, a kłódka ją blokuje; <b>+</b> dodaje warstwę, a dwukrotne kliknięcie zmienia jej nazwę. Prawy przycisk przenosi ją w górę lub w dół, przenosi na nią zaznaczenie lub usuwa ją razem z kształtami. <b>Przenieś do warstwy</b> w menu kształtu pod prawym przyciskiem robi to samo z diagramu.</p>
+
+<h2 id="line-jumps">Mostki linii w plikach draw.io</h2>
+<p>Łącznik draw.io może przeskakiwać nad łącznikami, które przecina. Zaznacz go i wybierz <b>Łuk</b>, <b>Przerwa</b>, <b>Ostre</b> lub <b>Linia</b> pod <b>Przeskoki linii</b> po prawej; <b>Rozmiar przeskoku</b> ustawia szerokość skoku. Z dwóch przecinających się przeskakuje ten z przodu.</p>
+<figure><img src="/docs-img/drawio-diagram.webp" alt="Schemat blokowy w edytorze draw.io w NotepadEX, z kształtami po lewej, właściwościami po prawej i stronami poniżej" width="1400" height="860" loading="lazy"><figcaption>Diagram draw.io w ciemnym motywie.</figcaption></figure>
+
+<h2>Eksport i drukowanie</h2>
+<p><b>Eksportuj</b> nad diagramem zapisuje go jako SVG, PNG lub PDF i kopiuje go jako obraz lub SVG. <b>Plik &gt; Drukuj</b> go drukuje.</p>
+
+<h2 id="convert">Konwersja do innego formatu</h2>
+<p><b>Konwertuj</b> nad diagramem tworzy z niego rysunek Excalidraw, diagram draw.io, <a href="/docs/files/umlet-diagrams/">diagram UMLet</a> lub <a href="/docs/notes/canvas/">canvas</a> i działa z każdego z czterech do każdego innego. Wynik otwiera się w nowej, jeszcze niezapisanej karcie, a plik źródłowy pozostaje bez zmian.</p>
+<p>Kształty, tekst, kolory, grupy i strzałki z etykietami przechodzą razem, a strzałki pozostają przyczepione. Formaty nie przechowują tych samych rzeczy, więc część się zmienia:</p>
+<ul>
+<li>Kształt, którego drugi format nie ma, staje się podobnym albo liniami, które go przypominają.</li>
+<li>Canvas ma tylko karty, grupy i strzałki między nimi. Każdy kształt z tekstem staje się kartą, a linie nie łączące dwóch kształtów są pomijane.</li>
+<li>UMLet ma jeden kolor dla linii i tekstu elementu, nie ma obrazów ani odnośników i wypełnia tylko prostokąty, elipsy i własne kształty.</li>
+<li>Z pliku draw.io konwertowana jest pokazana strona.</li>
+</ul>
+<p>Pasek stanu wymienia to, co pominięto.</p>
+
+<h2>Warto wiedzieć</h2>
+<ul>
+<li>Diagram jest pokazywany w kolorach twojego motywu, na tle innych plików, i zmienia się razem z nim. Plik zachowuje własne kolory: w innych programach, po eksporcie i na wydruku wygląda jak zawsze. <b>Oryginał</b> nad diagramem je pokazuje.</li>
+<li>Biblioteki ikon draw.io, takie jak ikony dostawców chmury i sieci, nie są dołączone. Ich ikony pokazują się jako ramka z nazwą ikony i pozostają w pliku bez zmian.</li>
+<li>Obrazy, do których plik draw.io odsyła w sieci, są pobierane przy wyświetlaniu diagramu i są częścią eksportu. Plik zachowuje odnośnik. Symbol zastępczy pojawia się, gdy nie ma połączenia lub witryna nie pozwala aplikacji webowej czytać jej obrazów.</li>
+</ul>
+<p>NotepadEX nie jest powiązany z Excalidraw ani draw.io. <b>? &gt; O programach Excalidraw i draw.io</b> zawiera podziękowania i informacje o autorach.</p>

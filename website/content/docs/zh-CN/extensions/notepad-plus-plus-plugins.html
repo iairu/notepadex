@@ -14,21 +14,42 @@ description: 在 Windows 上通过插件管理安装 Notepad++ 插件，在所�
 <tr><td>MIME Tools</td><td>Base64 编码和解码（带填充、按行、严格模式、URL 安全）、Quoted-printable、URL 编码和解码、SAML 解码</td></tr>
 <tr><td>Converter</td><td>ASCII 转 HEX、HEX 转 ASCII，以及在 ASCII、十进制、十六进制、八进制和二进制之间转换的 Conversion Panel</td></tr>
 <tr><td>NppExport</td><td>带语法颜色导出为 RTF 或 HTML，或者将 RTF、HTML 或两者一起复制到剪贴板</td></tr>
+<tr><td>Pixel Cats</td><td>三只猫在编辑器底部跑来跑去，追着鼠标指针，有空位时在文本旁，文本占满宽度时在文本前：<b>追逐小玩意</b>，或带透明背景的 <b>樱花场景</b>。默认关闭；关闭 <b>让它们奔跑</b> 会让它们坐着不动，<b>减少变化频率</b> 让它们在两次奔跑之间休息更久</td></tr>
+<tr><td>Power Mode Effects</td><td>输入时的特效：Screen Shake、Sparks、删除时爆炸、换行时冲击波、连击达 10 时的火焰、每 25 次的烟花、Fiesta Opening（开启时、启动时已开启的情况下以及每 100 次连击时，从文本光标处放出烟花、彩纸和彩带）、保存时的彩纸，以及连击计数器。<b>开启强力模式</b> 是全部特效的总开关，每个特效也有自己的开关。默认关闭</td></tr>
 </tbody>
 </table>
-<p>它们作用于选中内容，没有选中任何内容时作用于整个文档，在桌面程序和网页版中都可以使用。</p>
+<p>MIME Tools、Converter 和 NppExport 处理选中内容，无选中时处理整个文档，桌面版和网页版均可用。</p>
+
+<h2 id="built-into-notepadex">不再需要的插件</h2>
+<p>许多 Notepad++ 插件添加的功能 NotepadEX 本身就能做到。Windows 上的 Plugins Admin 在 <b>可用</b> 标签页的 <b>类型</b> 列中将它们标为 <b>内置</b>。选中一个，列表下方的框会说明该功能在哪里；<b>打开内置功能</b> 可前往那里。少数插件（例如修改文本的那些）只说明位置。</p>
+<table>
+<thead><tr><th>插件</th><th>在 NotepadEX 中</th></tr></thead>
+<tbody>
+<tr><td>ComparePlus</td><td><b>视图 &gt; 比较</b></td></tr>
+<tr><td>Explorer、FileFinder、NavigateTo</td><td><b>视图 &gt; 文件夹工作区</b> 和 <b>文件 &gt; 转到文件</b></td></tr>
+<tr><td>Markdown Panel、MarkdownReader 和其他 Markdown 预览插件</td><td><b>视图 &gt; Markdown 预览</b></td></tr>
+<tr><td>JSON Viewer、XML Tree、XML Navigator</td><td><b>视图 &gt; 数据树</b></td></tr>
+<tr><td>CSV Visual Editor、xsvViewer++</td><td><b>视图 &gt; CSV 表格视图</b></td></tr>
+<tr><td>GitSCM</td><td><b>视图 &gt; Git &gt; Git 面板</b></td></tr>
+<tr><td>NppVim、VSCode Keymap NPP</td><td><b>设置 &gt; 首选项 &gt; 键位映射</b></td></tr>
+<tr><td>HEX-Editor、DSpellCheck、LuaScript、Mime tools、Npp Converter、NppExport</td><td><b>插件</b> 菜单</td></tr>
+</tbody>
+</table>
+<p>如果你更喜欢插件，请点击 <b>仍然安装</b>。已有的插件继续可用并继续获得更新。还能做 NotepadEX 做不到之事的插件（例如 NppFTP、NppExec、JSON Tools 和 XML Tools）照常安装。</p>
 
 <h2 id="dll">Notepad++ 插件 DLL</h2>
 <div class="os">
 <div data-os="windows" data-label="Windows">
 <ol class="steps" data-howto="在 NotepadEX 中安装 Notepad++ 插件">
-<li>选择<b>插件 &gt; 插件管理...</b>。</li>
-<li><b>可用</b>标签页列出了 Notepad++ 官方插件列表中适用于你的处理器（x64 或 ARM64）的插件。勾选你需要的插件，然后点击<b>安装</b>。</li>
-<li>重启 NotepadEX。这些插件会出现在<b>插件</b>菜单中，带有各自的命令和设置。</li>
+<li>选择 <b>插件 &gt; 插件管理...</b>。</li>
+<li><b>可用</b> 标签页列出 Notepad++ 自己的插件列表中适用于你处理器（x64 或 ARM64）的插件。勾选需要的并点击 <b>安装</b>。标为 <b>内置</b> 的插件见<a href="#built-into-notepadex">下文</a>。</li>
+<li>重启 NotepadEX。插件出现在 <b>插件</b> 菜单的 <b>Notepad++ Plugins</b> 下，带有各自的命令和设置。</li>
 </ol>
 <p><b>可更新</b>标签页提供较新的版本，<b>已安装</b>标签页列出你已有的插件，可以在这里移除。如果要添加你自己下载的插件 DLL，请把它放到下面文件夹的 <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> 中，然后重启。</p>
 <p>与 Notepad++ 一样，插件会从 <code>notepadex.exe</code> 旁边的 <code>plugins</code> 文件夹加载，也会从插件管理安装插件的 <code>%APPDATA%\NotepadEX\plugins</code> 加载。插件的设置保存在 <code>%APPDATA%\NotepadEX\plugins\Config</code> 中。</p>
-<div class="callout"><p>NotepadEX 自己响应 Notepad++ 插件 API（<code>NPPM_*</code> 和 Scintilla <code>SCI_*</code> 消息），并不需要 Scintilla 窗口。大多数插件都能正常工作。如果某个插件工作异常，请用 <code>notepadex -noPlugin</code> 启动一次，并<a href="{{newissue}}">提交 issue 告诉我们</a>。</p></div>
+<p>插件面板像 NotepadEX 自己的面板一样停靠：拖动其标题栏到另一侧、拖到另一面板上以标签页共享位置，或拖出窗口使其浮动。双击浮动面板的标题栏重新停靠。已打开的面板下次启动时恢复。</p>
+<p>插件还可能用自己的内容代替文本显示，例如 HexEditor 的 <b>以十六进制查看</b>。你在那里编辑的字节就是保存的字节。</p>
+<div class="callout"><p>NotepadEX 自行应答 Notepad++ 插件 API（<code>NPPM_*</code> 和 Scintilla <code>SCI_*</code> 消息），不使用 Scintilla 编辑器。大多数插件可用，包括没有自己的窗口、直接在文本上绘制的插件。如果某个插件异常，请用 <code>notepadex -noPlugin</code> 启动一次，并<a href="{{newissue}}">提交 issue 告诉我们</a>。</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS 和 Linux">
 <p>Notepad++ 插件是 Windows DLL，因此无法在 macOS 或 Linux 上运行。上面的内置插件在这些系统上都有，而其他插件的大部分功能可以由 <a href="/docs/extensions/zed-extensions/">Zed 扩展</a>提供。在这些系统上，插件管理会列出并安装 Zed 扩展。</p>
@@ -38,3 +59,27 @@ description: 在 Windows 上通过插件管理安装 Notepad++ 插件，在所�
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>在插件管理中，Zed 扩展与 DLL 并列显示：扩展注册表的内容会填入<b>可用</b>和<b>可更新</b>，无法读取的扩展则列在<b>不兼容</b>下。<b>设置 &gt; 导入 &gt; 导入插件 (Zed)...</b>可以从包含 <code>extension.toml</code> 的文件夹安装扩展。</p>
+
+<h2 id="separate">当 Notepad++ 插件崩溃时</h2>
+<p>每个插件在自己的进程中运行，因此插件崩溃不会关闭 NotepadEX。NotepadEX 会告诉你，在没有该插件的情况下继续运行，并在下次启动时重新加载它。需要位于 NotepadEX 内部的插件（例如 HexEditor）在内部运行。当 NotepadEX 发现另一个这样的插件时，会要求你重启。</p>
+<p>如果插件缺少某些功能或在大文档上很慢，请在 <b>已安装</b> 标签页选中它，点击 <b>在内部运行</b> 并重启。之后该插件崩溃也会关闭 NotepadEX。<b>单独运行</b> 撤回此设置。</p>
+
+<h2 id="limits">限制插件可以打开的内容</h2>
+<p>在 Windows 上，NotepadEX 可将插件限制在你的工作区和插件自身的文件夹内。你的其他文档、SSH 密钥、保存的密码和浏览器对它保持关闭。它使用与<a href="/docs/files/workspace-and-projects/#program-access">程序访问权限</a>相同的 Windows 用户：选择 <b>文件 &gt; 程序访问权限...</b> 并按一次 <b>设置...</b>。</p>
+<ul>
+<li><b>已经安装的插件不受限制。</b>要限制某个插件，在 <b>文件 &gt; 程序访问权限...</b> 中勾选它的复选框并重启 NotepadEX。</li>
+<li><b>在 Set Up 之后添加的插件会受限制</b>，NotepadEX 会在它首次启动时告知。已知需要访问你其他文件或程序的插件（例如 NppExec、PythonScript、Explorer 和 ComparePlus）除外。</li>
+<li>如果受限插件缺少某些功能，请取消勾选它的复选框，或用 <b>允许访问文件夹...</b> 再向它开放一个文件夹，然后重启。</li>
+<li>当受限插件请求 NotepadEX 在其他位置打开或保存文件时，NotepadEX 会先询问你。</li>
+<li>要限制插件的连接目标，选择它旁边的 <b>仅限以下网站</b>。空列表表示不允许任何连接。在此之前它可以连接任何网站。</li>
+</ul>
+<p>须知：</p>
+<ul>
+<li>在 NotepadEX 内部运行的插件（例如 HexEditor）无法限制。</li>
+<li>受限插件以另一个 Windows 用户身份运行。其文件对话框从该用户的文件夹开始，且找不到它保存在你那部分注册表中的设置。</li>
+<li>它可打开 NotepadEX 启动时工作区中的文件夹。之后添加的文件夹需要重启。</li>
+<li>所有插件共享一个设置文件夹，因此受限插件可读取其他插件保存在那里的内容。</li>
+<li>限制到部分网站且不支持代理的插件根本无法连接。</li>
+<li>NotepadEX 以管理员身份运行时，受限插件不会启动。</li>
+<li>这些限制保护你的文件免受插件错误和窥探的影响。它们阻止不了恶意插件：它能看到你打开的文档，并能像你一样使用 NotepadEX 的菜单和按键。</li>
+</ul>

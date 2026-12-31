@@ -9,22 +9,29 @@ description: Включите встроенный MCP-сервер NotepadEX, �
 
 <h2 id="turn-on">Включение сервера</h2>
 <ol class="steps" data-howto="Включить MCP-сервер NotepadEX">
-<li>Выберите <b>Опции &gt; Настройки &gt; MCP Server</b>.</li>
-<li>Включите <b>Enable the MCP server for Claude and other AI assistants</b>. На странице показан адрес, который слушает сервер, по умолчанию <code>http://127.0.0.1:39217/mcp</code>.</li>
-<li>Снимите флажок <b>Allow changes to documents (edit, save, run commands)</b>, если ассистент должен только читать, искать и открывать документы.</li>
+<li>Выберите <b>Опции &gt; Настройки &gt; Сервер MCP</b>.</li>
+<li>Включите <b>Включить сервер MCP для Claude и других ИИ-помощников</b>. На странице показан адрес, который слушает сервер, по умолчанию <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Снимите флажок <b>Разрешить изменения документов (правка, сохранение, выполнение команд)</b>, если ассистент должен только читать, искать и открывать документы.</li>
 </ol>
-<p>По умолчанию сервер выключен, и пока вы его не включите, ничего не слушает порт. Он слушает только на вашем компьютере (127.0.0.1) и отклоняет запросы, пришедшие не с него, поэтому другие машины и веб-страницы до него не доберутся. Если порт 39217 занят, измените <b>Port</b>. Если открыто несколько окон NotepadEX, отвечает первое.</p>
+<p>Сервер по умолчанию выключен, и пока вы его не включите, ничего не слушает. Он слушает только на вашем компьютере (127.0.0.1) и отклоняет запросы не с него, поэтому другие машины и веб-страницы до него не доберутся. Другим программам на вашем компьютере нужен <a href="#key">ключ</a> сервера. Измените <b>Порт</b>, если порт 39217 занят. Если открыто несколько окон NotepadEX, отвечает первое.</p>
+
+<p>Пароли и ключи, которые NotepadEX находит в документе, попадают к ассистенту как заполнители и снова становятся секретами, когда он редактирует документ через NotepadEX. <a href="/docs/ai/agent-panel/#hidden-secrets">Настройка</a> отключает это.</p>
+
+<h2 id="key">Ключ</h2>
+<p>Войти может только программа, присылающая ключ сервера. NotepadEX создаёт ключ сам, а в настройки, которые вы копируете из окна настроек, он уже включён, так что вводить ничего не нужно. NotepadEX хранит его в диспетчере учётных данных Windows, связке ключей macOS или связке ключей Linux; без связки ключей — в файле, читать который можете только вы.</p>
+<p>Если вы подключали ассистента в версии 0.6.7 или раньше, скопируйте его настройку снова и замените старую: пока у него нет ключа, NotepadEX его отклоняет.</p>
+<p>Ассистент хранит ключ в своём файле настроек, поэтому не передавайте этот файл и не добавляйте его в репозиторий проекта. <b>Новый ключ</b> на странице MCP Server создаёт другой ключ и отключает всё, у чего есть старый. После этого снова скопируйте настройку своим ассистентам.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p>Нажмите <b>Copy Claude Code Command</b> и выполните команду в терминале или введите её сами:</p>
-<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
-<p>Добавьте <code>--scope user</code>, чтобы NotepadEX был доступен во всех проектах. В Claude Code команда <code>/mcp</code> показывает, подключён ли он.</p>
+<p>Нажмите <b>Копировать команду Claude Code</b> и выполните команду в терминале. Она выглядит так, с вашим ключом вместо <code>&lt;key&gt;</code>:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
+<p>Если NotepadEX там уже настроен, сначала выполните <code>claude mcp remove notepadex</code>. Добавьте <code>--scope user</code>, чтобы NotepadEX был в каждом проекте. В Claude Code команда <code>/mcp</code> показывает, подключён ли он.</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop запускает свои локальные серверы как программы, и <code>notepadex --mcp-stdio</code> — как раз такая программа: она передаёт сообщения Claude запущенному NotepadEX и запускает NotepadEX, если он не запущен.</p>
 <ol class="steps" data-howto="Подключить Claude Desktop к NotepadEX">
-<li>Нажмите <b>Copy Claude Desktop Config</b>. Будет скопирована приведённая ниже запись с путём к вашему NotepadEX.</li>
-<li>В Claude Desktop выберите <b>Settings &gt; Developer &gt; Edit Config</b>, чтобы открыть <code>claude_desktop_config.json</code>.</li>
+<li>Нажмите <b>Копировать конфигурацию Claude Desktop</b>. Копируется приведённая ниже запись с путём к вашему NotepadEX и ключом.</li>
+<li>В Claude Desktop выберите <b>Опции &gt; Developer &gt; Edit Config</b>, чтобы открыть <code>claude_desktop_config.json</code>.</li>
 <li>Добавьте запись в <code>mcpServers</code>, сохраните файл и перезапустите Claude Desktop.</li>
 </ol>
 <div class="os">
@@ -33,7 +40,8 @@ description: Включите встроенный MCP-сервер NotepadEX, �
   "mcpServers": {
     "notepadex": {
       "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -43,7 +51,8 @@ description: Включите встроенный MCP-сервер NotepadEX, �
   "mcpServers": {
     "notepadex": {
       "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -53,7 +62,8 @@ description: Включите встроенный MCP-сервер NotepadEX, �
   "mcpServers": {
     "notepadex": {
       "command": "/usr/bin/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -89,6 +99,7 @@ description: Включите встроенный MCP-сервер NotepadEX, �
 <h2 id="troubleshooting">Если подключиться не удаётся</h2>
 <ul>
 <li>Убедитесь, что на странице написано, что сервер включён. <b>Cannot listen on port</b> означает, что порт занят другой программой или другим экземпляром NotepadEX: выберите другой порт и обновите адрес в клиенте.</li>
+<li>Если NotepadEX пишет, что программа без ключа отклонена, скопируйте настройку ассистента снова. См. <a href="#key">Ключ</a>.</li>
 <li>Claude Code должен работать на том же компьютере, что и NotepadEX.</li>
 <li>Для Claude Desktop проверьте, что путь в конфигурации совпадает с местом установки NotepadEX, и перезапустите Claude Desktop после правки.</li>
 </ul>

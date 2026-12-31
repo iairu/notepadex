@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: stránky ako poznámky Markdown
+description: Uložte webovú stránku alebo vybranú časť z Chrome, Edge či Firefoxu ako poznámku Markdown do priečinka na počítači pomocou Web Clipper.
+-->
+<p>NotepadEX Web Clipper je rozšírenie prehliadača pre Chrome, Edge, Firefox a ďalšie prehliadače Chromium. Ukladá webovú stránku alebo vybranú časť ako poznámku Markdown do priečinka na vašom počítači.</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="Nastavenia Web Clipper s portom, priečinkom na výstrižky a párovacím kľúčom"><figcaption>Nastavenia Web Clipper v NotepadEX.</figcaption></figure>
+
+<h2>Nastavenie</h2>
+<ol class="steps">
+<li>V NotepadEX otvorte <b>Nástroje &gt; Integrácie &gt; Web Clipper...</b> a zaškrtnite <b>Prijímať výstrižky z rozšírenia prehliadača</b>.</li>
+<li>Ak nechcete <code>Documents/NotepadEX/Clippings</code>, vyberte priečinok. Skopírujte párovací kľúč a kliknite na <b>Uložiť</b>.</li>
+<li>Získajte z projektu <a href="{{repo}}/tree/main/clipper">priečinok <code>clipper</code></a>. V Chrome alebo Edge otvorte <code>chrome://extensions</code>, zapnite <b>Developer mode</b>, kliknite na <b>Load unpacked</b> a vyberte tento priečinok. Vo Firefoxe otvorte <code>about:debugging#/runtime/this-firefox</code>, kliknite na <b>Load Temporary Add-on...</b> a vyberte jeho <code>manifest.json</code>.</li>
+<li>Otvorte možnosti rozšírenia, vložte párovací kľúč a kliknite na <b>Test Connection</b>.</li>
+</ol>
+
+<h2>Uloženie stránky</h2>
+<ul>
+<li>Tlačidlo na paneli nástrojov (<kbd>Alt+Shift+K</kbd>) otvorí okienko, kde môžete zmeniť názov, zvoliť <b>Article</b>, <b>Whole page</b> alebo <b>Výber</b> a pridať značky.</li>
+<li>Rovnaké možnosti ponúka pravé kliknutie na stránku či výber.</li>
+<li><kbd>Alt+Shift+J</kbd> uloží hneď: výber, ak nejaký je, inak článok. Po uložení poznámky tlačidlo ukáže ✓.</li>
+</ul>
+<p><b>Article</b> ponechá hlavný text a vynechá ponuky, bočné panely a pätu. Každé uloženie je nový súbor pomenovaný podľa názvu, s adresou, dátumom a značkami na začiatku. Žiadna poznámka sa nikdy neprepíše.</p>
+
+<h2>Je to bezpečné?</h2>
+<p>Prijímač beží len so zaškrtnutým políčkom a len na vašom počítači: iní v sieti sa k nemu nedostanú a webové stránky odmieta. Rozšírenie musí poslať párovací kľúč a <b>Nový kľúč</b> ho nahradí. Poznámky sa zapisujú len do priečinka, ktorý ste vybrali.</p>

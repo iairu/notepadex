@@ -9,16 +9,21 @@ description: Spouštějte NotepadEX z terminálu: otevírejte soubory na daném 
 <h2>Příkaz notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Příkazy <code>notepadex</code> a <code>nex</code> jsou volitelné: zaškrtněte <b>Install the notepadex and nex commands</b> na poslední stránce instalátoru, nebo je později zapněte či vypněte v Předvolbách na stránce <b>MISC.</b> Tím se <code>C:\Program Files\NotepadEX\bin</code> přidá do vaší proměnné <code>PATH</code>, takže <code>notepadex</code> funguje v příkazovém řádku, PowerShellu i Windows Terminalu (po instalaci otevřete nový terminál). Funguje i v shellech WSL, kde se linuxové cesty automaticky převedou na cesty Windows; viz <a href="/docs/code/wsl/">WSL</a>.</p>
-<p>U přenosného .zip si jeho složku <code>bin</code> přidejte do <code>PATH</code> sami, nebo spouštějte <code>notepadex.exe</code> s plnou cestou.</p>
+<p>Příkazy <code>notepadex</code> a <code>nex</code> jsou volitelné: zaškrtněte <b>Nainstalovat příkazy notepadex a nex</b> na poslední stránce instalačního programu, nebo je zapněte či vypněte později ve Volbách na stránce <b>Různé</b>. Tím se do vaší <code>PATH</code> přidá <code>C:\Program Files\NotepadEX\bin</code>, takže <code>notepadex</code>, a zkráceně <code>nex</code>, fungují v Příkazovém řádku, PowerShell i Windows Terminal (po instalaci otevřete nový terminál). Fungují i v shellech WSL, kde se linuxové cesty převádějí na cesty Windows; viz <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>U přenosné verze .zip zapněte příkazy ve Volbách na stránce <b>Různé</b>, nebo spusťte <code>notepadex.exe</code> s celou cestou.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Přepínače přijímá program uvnitř balíčku aplikace. Přidejte si pro něj krátký název do profilu shellu:</p>
-<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Přesuňte NotepadEX do složky Aplikace a zapněte <b>Nainstalovat příkazy notepadex a nex</b> ve Volbách na stránce <b>Různé</b>. Tím se <code>notepadex</code>, a zkráceně <code>nex</code>, dostanou do <code>/usr/local/bin</code>, kde je Terminal najde; macOS může požádat o heslo správce. Stejné nastavení je zase odstraní.</p>
+<p>Ve verzích 0.6.14 a starších je toto nastavení na Macu šedé. Tam místo toho přidejte krátký název do profilu shellu:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
+alias nex=notepadex</code></pre>
 <p>Nebo otevírejte soubory aplikací jako obvykle: <code>open -a NotepadEX file.txt</code>.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>Balíček .deb nainstaluje <code>/usr/bin/notepadex</code>. U .tar.gz spouštějte <code>./notepadex</code> z jeho složky, nebo ho nalinkujte do složky v <code>PATH</code>, například <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p>.deb instaluje <code>/usr/bin/notepadex</code> a zkráceně <code>nex</code>, pokud tento název nepoužívá jiný program (nvi má takový).</p>
+<p>U AppImage nebo .tar.gz zapněte <b>Nainstalovat příkazy notepadex a nex</b> ve Volbách na stránce <b>Různé</b>. Oba příkazy se dostanou do <code>~/.local/bin</code>, pokud vaše <code>PATH</code> tuto složku obsahuje, jinak do <code>/usr/local/bin</code>, což vyžaduje heslo správce. Stejné nastavení je zase odstraní. Po přesunutí nebo přejmenování souboru nastavení znovu zapněte.</p>
+<p>Ve verzích, kde je nastavení šedé, místo toho soubor připojte odkazem do složky ve své <code>PATH</code>, například <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p><kbd data-fixed="">Ctrl+C</kbd> v terminálu zavře NotepadEX, který tam byl spuštěn. Terminál můžete hned zase používat: NotepadEX ukládá svou relaci na pozadí a jeho okno se zeptá na neuložené dokumenty, pokud nejsou uchovány v relaci. Stejně se zavře, když zavřete terminál.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>Webová aplikace nemá příkazový řádek. Jakmile ji nainstalujete, můžete v ní otevírat soubory z nabídky <b>Otevřít v programu</b> ve vašem počítači; viz <a href="/docs/getting-started/web-app/">Webová aplikace</a>.</p>
@@ -31,7 +36,7 @@ description: Spouštějte NotepadEX z terminálu: otevírejte soubory na daném 
 <tbody>
 <tr><td><code>notepadex notes.txt todo.md</code></td><td>Otevře soubory, a to ve spuštěném NotepadEX, pokud nějaký běží</td></tr>
 <tr><td><code>nex .</code></td><td>Otevře aktuální složku jako projekt. <code>nex</code> je zkratka za <code>notepadex</code></td></tr>
-<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Otevře složku v panelu Složka jako Pracovní plocha</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Přidá složku k těm v panelu Složka jako pracovní plocha</td></tr>
 <tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Otevře <code>main.rs</code> na řádku 120, sloupci 5</td></tr>
 <tr><td><code>notepadex --diff old.json new.json</code></td><td>Porovná oba soubory vedle sebe (také <code>-compare</code>)</td></tr>
 <tr><td><code>notepadex -lpython script</code></td><td>Otevře soubor se zvýrazněním pro Python</td></tr>
@@ -56,6 +61,7 @@ description: Spouštějte NotepadEX z terminálu: otevírejte soubory na daném 
 <tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Umístí okno na obrazovce</td></tr>
 <tr><td><code>-monitor</code></td><td>Otevře soubory se zapnutým sledováním změn (tail -f)</td></tr>
 <tr><td><code>-nosession</code></td><td>Relaci nenačítá ani neukládá</td></tr>
+<tr><td><code>-safeStart</code></td><td>Spustí se <a href="/docs/help/troubleshooting/#safe-start">bez pluginů, rozšíření a relace</a></td></tr>
 <tr><td><code>-notabbar</code></td><td>Skryje lištu karet</td></tr>
 <tr><td><code>-ro</code></td><td>Otevře soubory jen pro čtení</td></tr>
 <tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Otevře všechny soubory jen pro čtení; druhý přepínač navíc zakáže ukládání</td></tr>
@@ -67,14 +73,18 @@ description: Spouštějte NotepadEX z terminálu: otevírejte soubory na daném 
 <tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Psaní duchem: napíše velikonoční vajíčko, text nebo obsah souboru</td></tr>
 <tr><td><code>-quickPrint</code></td><td>Vytiskne soubor a skončí</td></tr>
 <tr><td><code>-settingsDir="folder"</code></td><td>Uloží všechny soubory nastavení tohoto běhu do zadané složky</td></tr>
-<tr><td><code>-openFoldersAsWorkspace</code></td><td>Otevře složky v panelu Složka jako Pracovní plocha</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Přidá složky do panelu Složka jako pracovní plocha; bez toho složka nahradí ty stávající</td></tr>
 <tr><td><code>-titleAdd="text"</code></td><td>Přidá text do titulní lišty</td></tr>
 <tr><td><code>-pluginMessage="text"</code></td><td>Předá text pluginům</td></tr>
 <tr><td><code>-z</code></td><td>Ignoruje následující argument (pro náhradu Poznámkového bloku Windows)</td></tr>
 <tr><td><code>-notepadStyleCmdline</code></td><td>Načte zbytek řádku jako jeden název souboru, stejně jako Poznámkový blok</td></tr>
-<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Otevře <code>new</code> v porovnání s <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Otevře porovnání <code>new</code> s <code>old</code>, dvou souborů nebo dvou složek (NotepadEX)</td></tr>
+<tr><td><code>--merge current incoming base result</code></td><td>Otevře editor sloučení tří verzí; <code>base</code> a <code>result</code> lze vynechat (NotepadEX)</td></tr>
+<tr><td><code>--wait</code></td><td>Běží ve vlastním okně, dokud se nezavře, pro programy, které na něj čekají, například git (NotepadEX)</td></tr>
 <tr><td><code>--session id</code></td><td>Otevře uloženou relaci s tímto id (NotepadEX)</td></tr>
 <tr><td><code>--new-window</code></td><td>Otevře prázdné okno s vlastní relací (NotepadEX)</td></tr>
+<tr><td><code>-graphics=opengl|directx|software</code></td><td>Vykresluje okno pomocí OpenGL, DirectX nebo bez grafické karty a když to selže, zkusí další; <code>directx</code> a <code>software</code> jsou pro Windows (NotepadEX)</td></tr>
+<tr><td><code>-action=convert -format=pdf -filename=file.uxf</code></td><td>Převede <a href="/docs/files/umlet-diagrams/">diagram UMLet</a> do SVG, PDF, PNG, JPG, GIF, BMP nebo EPS bez otevření okna; <code>-output=</code> pojmenuje výsledek, <code>-action=convertoverwrite</code> ho nahradí (NotepadEX)</td></tr>
 <tr><td><code>--mcp-stdio</code></td><td>Běží jako MCP most pro AI asistenty (NotepadEX)</td></tr>
 </tbody>
 </table>

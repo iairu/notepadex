@@ -1,0 +1,30 @@
+<!--
+title: Zoeken op betekenis
+nav: Zoeken op betekenis
+seo: Code en notities zoeken met lokale AI
+description: Stel een vraag in je eigen woorden en vind de code of notities die haar beantwoorden, met een embeddingmodel op je eigen computer.
+-->
+<p><b>Zoeken &gt; Zoeken op betekenis</b> vindt code en notities vanuit een vraag in gewone taal, zoals „where are passwords checked” of „what did we decide about the price”. Het vindt ook passages die andere woorden gebruiken dan je vraag. Het doorzoekt de in Map als Werkruimte geopende mappen en je notitiemap, en zit in het desktopprogramma.</p>
+<figure><img src="/docs-img/search-by-meaning.webp" alt="Het paneel Search by Meaning met de vraag &quot;how far apart are two points&quot; en de gevonden passages"><figcaption>Een vraag in gewone woorden, en de passages die erbij passen.</figcaption></figure>
+
+<h2>Instellen</h2>
+<ol>
+<li>Kies <b>Zoeken &gt; Zoeken op betekenis</b>.</li>
+<li>Druk op <b>Downloaden</b> om het ingebouwde model te krijgen (123 MB, veel talen). Het draait in NotepadEX en heeft daarna geen internet nodig. Heb je <a href="https://ollama.com/download">Ollama</a>, dan kun je in plaats daarvan een van zijn embeddingmodellen gebruiken. Er wordt niets gedownload totdat je op een knop drukt.</li>
+<li>Druk op <b>Index maken</b> voor elke map die je wilt doorzoeken. De eerste keer duurt even, langer zonder grafische kaart. Intussen kun je doorzoeken wat al klaar is.</li>
+</ol>
+
+<h2>Zoeken</h2>
+<p>Typ een vraag en druk op <kbd>Enter</kbd>. Elk resultaat toont het bestand, de regel, de kop of functie waaronder het staat en de eerste regels. Klik op een resultaat om het bestand daar te openen. Namen werken ook: een passage met de exacte woorden van je vraag komt hoger.</p>
+<p>De index volgt je bestanden. Vóór elke zoekopdracht leest NotepadEX de bestanden die sinds de vorige zijn opgeslagen; nog niet opgeslagen tekst wordt niet doorzocht.</p>
+
+<h2>Wat wordt gelezen, en waar het naartoe gaat</h2>
+<ul>
+<li>Met het ingebouwde model, of een in Ollama op deze computer, verlaat niets de computer. De index wordt in de instellingenmap van deze computer bewaard en bevat niet de tekst van je bestanden.</li>
+<li>Staat je Ollama-server op een andere computer, of kies je in het menu <b>☰</b> een gehost model van OpenAI of OpenRouter, dan zegt het paneel waar de tekst naartoe zou gaan, en verstuurt het niets totdat je op de knop voor die map drukt. Een gehost model heeft zijn sleutel nodig in de instellingen van het Agent Panel, en de aanbieder brengt er kosten voor in rekening.</li>
+<li>Verborgen bestanden, in <code>.gitignore</code> genoemde bestanden, <code>node_modules</code> en vergelijkbare mappen, sleutel- en certificaatbestanden, afbeeldingen, archieven en bestanden boven 512 KB worden weggelaten. Vanaf een server geopende mappen ook.</li>
+<li><b>☰ &gt; Delete the Index</b> verwijdert de index van een map.</li>
+</ul>
+
+<h2>In het Agent Panel</h2>
+<p>Zodra een map is geïndexeerd, heeft de agent dezelfde zoekfunctie als zijn tool <code>semantic_search</code>. De gevonden passages gaan naar het model waarmee je chat, net als de bestanden die het leest; is dat een gehost model, dan gaan ze naar de aanbieder. Om de tool bij de agent weg te houden, zet je <b>De agent op betekenis laten zoeken</b> uit in het menu <b>☰</b>.</p>

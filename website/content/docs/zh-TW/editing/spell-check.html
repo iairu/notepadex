@@ -1,0 +1,33 @@
+<!--
+title: 拼字檢查
+seo: 與 DSpellCheck 相同的拼字檢查
+description: 在 NotepadEX 中以一種或多種語言檢查一般文字、程式註解與字串的拼字，還能檢查英文文章的文法和寫作風格，全程離線進行，文字不會傳送到任何地方。
+-->
+<p>NotepadEX 內建 Notepad++ 隨附的拼字檢查工具 DSpellCheck。拼錯的字詞會加上紅色波浪底線。它和 LibreOffice、Firefox 一樣使用 Hunspell 字典。</p>
+<figure><img src="/docs-img/spell-check.webp" alt="一封信，拼錯的字詞下方有紅色波浪底線"><figcaption>拼錯的字詞會加上紅色波浪底線。</figcaption></figure>
+
+<h2>開啟功能</h2>
+<p><b>外掛 &gt; DSpellCheck &gt; 自動檢查文件拼字</b> 可開啟或關閉底線。English (United States) 隨程式附帶。</p>
+<ul>
+<li>在加了底線的字詞上按右鍵，可查看更正建議、忽略該字詞，或將它加入你的字典。</li>
+<li>在程式碼中只檢查註解和字串。在純文字、Markdown、LaTeX 和 HTML 中檢查所有內容，但程式碼、連結和標籤除外。可在設定中關閉此行為。</li>
+</ul>
+
+<h2>程式語言</h2>
+<p><b>外掛 &gt; DSpellCheck &gt; 變更目前語言</b> 選擇語言，<b>更多語言...</b> 開啟可下載字典的清單。勾選多個即可同時比對全部：只要任一字典收錄該字詞就算正確。</p>
+<p>桌面版程式也會找到電腦上已有的 Hunspell 字典，包括 Notepad++、LibreOffice 或系統的字典。網頁版每次造訪時重新下載字典，除非瀏覽器中仍保有。</p>
+
+<h2>你自己的詞彙</h2>
+<p>DSpellCheck 的設定視窗有一個 <b>使用者字典</b> 頁面，列出你加入的字詞，每行一個。<b>清除已忽略的單字</b> 清除你選擇忽略的字詞。</p>
+
+<h2 id="grammar">文法與風格</h2>
+<p><b>外掛 &gt; DSpellCheck &gt; 檢查文法與樣式</b> 也會檢查英文文字的句子。錯誤（例如 <i>an car</i>、<i>should of</i> 或重複的字詞）加上藍色波浪底線。風格問題（例如 <i>in order to</i>、<i>free gift</i> 和過長的句子）加上紫色底線。此功能預設關閉，因為規則載入約需一秒，並佔用約 150 MB 記憶體。</p>
+<p>一切都在你的電腦上檢查。不需網路即可運作，你的文字不會傳送到任何地方。網頁版以同樣方式在瀏覽器內檢查。</p>
+<figure><img src="/docs-img/grammar.webp" alt="一則筆記，帶有藍色和紫色波浪底線，以及一則關於贅詞的提示"><figcaption>錯誤以藍色標示，風格問題以紫色標示。</figcaption></figure>
+<ul>
+<li>將滑鼠停在底線上可閱讀問題所在。按右鍵可選擇更正、忽略直到 NotepadEX 關閉，或關閉找出它的規則。</li>
+<li>同一選單中的 <b>下一個文法或樣式問題</b> 和 <b>上一個文法或樣式問題</b> 會巡覽整份文件，狀態列在每一處說明問題。</li>
+<li>在 Markdown、HTML 和 LaTeX 中，檢查段落時不含標記、程式碼和公式。在程式碼中則檢查註解。</li>
+<li>其他語言的段落不處理。拼字仍由上述字典檢查。</li>
+</ul>
+<p><b>文法與樣式設定...</b> 可分別開啟或關閉錯誤、風格和程式碼註解檢查，並選擇美式、英式、加拿大、澳洲或印度英語。預設為你的拼字字典所用的英語。下方清單列出所有規則，超過 900 條。有些因屬個人喜好而預設關閉，例如 <b>Oxford Comma</b>。被動語態也是。大多數規則來自開放原始碼的文法檢查工具 <a href="https://writewithharper.com">Harper</a>。</p>

@@ -1,0 +1,37 @@
+<!--
+title: Synchronizované složky
+seo: Synchronizace celých složek mezi počítači
+description: Mějte celé složky stejné na každém počítači přes Dropbox, Google Drive nebo OneDrive, se sloučenými změnami a uchovanými staršími verzemi.
+-->
+<p>Cloud Sync uchovává na každém zařízení dokumenty, které máte <i>otevřené</i>, a zavření některého ho odstraní z cloudu. <b>Synchronizované složky</b> jsou pro soubory, které chcete mít všude pořád: složku poznámek, sadu skriptů. Synchronizují se, ať jsou otevřené, nebo ne. Funguje to v desktopovém programu, ne ve webové aplikaci.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="Okno Cloud Sync se dvěma synchronizovanými složkami: Notes, která je na tomto zařízení aktuální, a Shapes, kterou sdílí jiný počítač a tento ji může získat pomocí Sync Here"><figcaption>Dvě synchronizované složky v okně Cloud Sync.</figcaption></figure>
+
+<h2 id="add">Synchronizace složky</h2>
+<ol class="steps" data-howto="Synchronizace složky mezi počítači pomocí NotepadEX">
+<li>Propojte službu v <b>Nastavení &gt; Synchronizace s cloudem...</b>, jak je popsáno v <a href="/docs/sync/dropbox-sync/">synchronizaci s Dropbox</a> nebo <a href="/docs/sync/google-drive-onedrive/">Google Drive a OneDrive</a>.</li>
+<li>Pod <b>Synchronizované složky</b> klikněte na <b>Přidat složku...</b> a vyberte složku.</li>
+<li>Na vašich ostatních počítačích propojených se stejným účtem je složka uvedena v témže okně. Klikněte na <b>Synchronizovat sem...</b> a zvolte, kam má jít. Jsou-li na tom místě jiné soubory, dostane tam složka vlastní novou složku.</li>
+</ol>
+<p>Soubory se synchronizují, dokud NotepadEX běží. U velké složky to napoprvé chvíli trvá; okno říká, kolik souborů zbývá.</p>
+
+<h2 id="both">Změny na dvou počítačích</h2>
+<p>Změny v různých řádcích textu se sloučí. Když oba počítače změnily tytéž řádky, nic se neztratí: jedna verze si ponechá název a druhá je vedle ní jako <code>name (conflicted copy, computer)</code>. Soubor změněný na jednom počítači a smazaný na druhém zůstane.</p>
+<p>Je-li soubor otevřený, jeho karta převezme nový text bez otázky a sloučí ho s tím, co jste ještě neuložili.</p>
+
+<h2 id="versions">Starší verze</h2>
+<p><b>Starší verze...</b> vypisuje soubory složky, i smazané. Vyberte některý, abyste otevřeli starší verzi, porovnali ji se souborem nebo ji obnovili. Verze se uchovávají na každém počítači 30 dní, nejvýše 50 pro každý soubor. Soubory nad 4 MB a soubory, které nejsou textové, se uchovávají jen předtím, než jsou nahrazeny nebo smazány.</p>
+
+<h2 id="left-out">Co zůstává mimo</h2>
+<ul>
+<li>Složky <code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> a <code>node_modules</code> a vše, co uvádí soubor <code>.gitignore</code> dané složky.</li>
+<li>Soubory nad limit velikosti nastavený v okně a názvy, které ne každý systém povoluje, například <code>a:b.txt</code>. Okno je vypisuje pod <b>Not synced</b>.</li>
+<li>Prázdné složky a odkazy.</li>
+</ul>
+
+<h2 id="stop">Ukončení synchronizace</h2>
+<ul>
+<li><b>Ukončit synchronizaci</b> ji ukončí na tomto počítači. Soubory zůstanou zde i v cloudu.</li>
+<li><b>Odstranit...</b> odstraní složku z cloudu. Každý počítač si své soubory ponechá a přestane je synchronizovat.</li>
+<li><b>Zrušit propojení</b> zastaví všechny synchronizované složky tohoto počítače.</li>
+</ul>
+<p>Není-li připojená jednotka, nic se nesmaže. Pokud náhle zmizí všechny soubory složky, NotepadEX se zeptá, zda je vrátit, nebo smazat všude.</p>

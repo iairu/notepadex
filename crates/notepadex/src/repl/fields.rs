@@ -286,9 +286,9 @@ pub fn overlay(app: &mut App, ui: &mut Ui, index: usize, di: usize) {
                 wanted = Some((cell.clone(), if stops { Do::Stop } else { Do::Run }));
             }
             let tip = match (stops, &shortcut) {
-                (true, _) => "Interrupt Kernel".to_string(),
-                (false, Some(k)) => format!("Run Cell ({k})"),
-                (false, None) => "Run Cell".to_string(),
+                (true, _) => crate::native_lang::ui("Interrupt Kernel").into_owned(),
+                (false, Some(k)) => crate::said!("Run Cell ({k})"),
+                (false, None) => crate::native_lang::ui("Run Cell").into_owned(),
             };
             if let Some(resp) = ui.ctx().read_response(id) {
                 resp.on_hover_text(tip);
@@ -405,11 +405,7 @@ fn run_button(ui: &Ui, theme: &Theme, r: Rect, clip: Rect, id: egui::Id, stops: 
             theme.error,
         );
     } else {
-        let go = if theme.is_dark() {
-            Color32::from_rgb(0x5C, 0xC8, 0x6A)
-        } else {
-            Color32::from_rgb(0x1E, 0x7E, 0x34)
-        };
+        let go = crate::roles::roles().good;
         painter.add(egui::Shape::convex_polygon(
             vec![
                 c + vec2(-h * 0.8, -h * 1.1),

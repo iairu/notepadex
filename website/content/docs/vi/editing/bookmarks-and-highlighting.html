@@ -31,7 +31,7 @@ description: Đặt dấu trang cho dòng trong NotepadEX, đánh dấu mọi k�
 <li><b>Tìm &gt; Chép phần văn bản được đánh dấu</b> sao chép văn bản của một kiểu hoặc của tất cả các kiểu.</li>
 <li><b>Tìm &gt; Bỏ đánh dấu</b> xóa một kiểu hoặc tất cả các kiểu.</li>
 </ul>
-<p>Menu chuột phải của trình soạn thảo có các lệnh tương tự. Màu sắc nằm trong <b>Thiết đặt &gt; Cấu hình kiểu dáng &gt; Global Styles</b>.</p>
+<p>Menu chuột phải của trình soạn thảo có các lệnh tương tự. Màu sắc nằm trong <b>Thiết đặt &gt; Cấu hình kiểu dáng &gt; Kiểu dáng toàn cục</b>.</p>
 
 <h2>Tô sáng thông minh</h2>
 <p>Khi bạn chọn một từ, hoặc nhấp đúp vào nó, mọi lần xuất hiện khác trên màn hình được tô sáng màu xanh lá. <b>Sở thích &gt; Tô sáng</b> quy định tính năng này có bật hay không, có phân biệt hoa thường và chỉ khớp cả từ hay theo tùy chọn của hộp thoại Tìm, và có tô sáng cả ở khung nhìn kia không. Khi máy chủ ngôn ngữ đang chạy, các lần xuất hiện của ký hiệu dưới con trỏ cũng được tô sáng theo cách tương tự.</p>
@@ -39,6 +39,16 @@ description: Đặt dấu trang cho dòng trong NotepadEX, đánh dấu mọi k�
 
 <h2>Lịch sử thay đổi</h2>
 <p>Lề cho biết những dòng bạn đã thay đổi kể từ khi mở tệp: màu cam cho thay đổi chưa lưu, màu xanh lá cho thay đổi đã lưu. <b>Tìm &gt; Lịch sử thay đổi</b> nhảy đến thay đổi tiếp theo hoặc trước đó, hoặc xóa lịch sử. Kiểu dấu được đặt trong <b>Sở thích &gt; Mép/Viền/Cạnh &gt; Lịch sử thay đổi</b>. Với các thay đổi so với git, xem <a href="/docs/code/git/">Git</a>.</p>
+
+<h2 id="partial-opacity">Làm mờ văn bản đã commit hoặc đã lưu</h2>
+<p><b>Sở thích &gt; Chỉnh sửa 1 &gt; Hiện văn bản đã lưu hoặc đã commit với độ mờ một phần</b> làm văn bản cũ mờ hơn, để phần bạn viết sau đó nổi bật:</p>
+<ul>
+<li><b>Không (mặc định)</b>: mọi văn bản trông như nhau.</li>
+<li><b>Đã commit</b>: văn bản giống trong commit Git gần nhất được làm mờ. Phần bạn thêm sau đó thì không, dù đã lưu hay chưa.</li>
+<li><b>Đã lưu</b>: văn bản đã lưu được làm mờ. Phần bạn gõ từ lần lưu cuối thì không.</li>
+<li><b>Đã commit (chỉ Markdown)</b> và <b>Đã lưu (chỉ Markdown)</b>: tương tự, nhưng chỉ trong tài liệu Markdown.</li>
+</ul>
+<p>Nó cũng hoạt động trong một dòng: chèn một từ vào câu cũ, chỉ từ đó nổi bật. Văn bản giữ như thường ở nơi NotepadEX không xác định được: ngoài kho Git, trong tài liệu chưa có tệp, và với <b>Đã lưu</b> trong tài liệu trở lại từ phiên trước còn thay đổi chưa lưu, cho đến khi bạn lưu. Trong <code>settings.json</code> đó là <code>partial_opacity_text</code> trong <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> hoặc <code>saved_markdown</code>.</p>
 
 <h2>Ẩn dòng</h2>
 <p><b>Xem &gt; Ẩn dòng</b> (<kbd>Alt+H</kbd>) ẩn các dòng đang chọn. Hai mũi tên ở lề đánh dấu vị trí đó; nhấp vào chúng để hiện lại các dòng.</p>

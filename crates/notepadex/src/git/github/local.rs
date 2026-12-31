@@ -45,7 +45,7 @@ fn exists(root: &Path, reference: &str) -> bool {
 fn switch_and_follow(root: &Path, branch: &str, target: &str) -> Result<String, String> {
     git(root, &["switch", branch])?;
     match git(root, &["merge", "--ff-only", target]) {
-        Ok(_) => Ok(format!("Switched to {branch}")),
+        Ok(_) => Ok(crate::said!("Switched to {branch}")),
         Err(e) => Ok(format!(
             "Switched to {branch}, which was not brought up to date: {e}"
         )),
@@ -76,7 +76,7 @@ pub fn check_out(
             if !exists(root, &local) {
                 let start = format!("{source}/{b}");
                 git(root, &["switch", "-c", b, "--track", &start])?;
-                return Ok(format!("Switched to {b}"));
+                return Ok(crate::said!("Switched to {b}"));
             }
             let of = git(root, &["config", &format!("branch.{b}.remote")]);
             // a local branch of the same name that follows something else
@@ -112,7 +112,7 @@ pub fn check_out(
     git(root, &["switch", "-c", &name, "--no-track", &tracking])?;
     git(root, &["config", &format!("branch.{name}.remote"), source])?;
     git(root, &["config", &format!("branch.{name}.merge"), &head])?;
-    Ok(format!("Switched to {name}"))
+    Ok(crate::said!("Switched to {name}"))
 }
 
 /// Pushes the checked-out branch to the branch of the same name on

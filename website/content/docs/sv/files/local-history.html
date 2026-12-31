@@ -1,0 +1,31 @@
+<!--
+title: Filhistorik med git
+seo: Filhistorik med git
+description: NotepadEX överlåter filernas historik åt git. Gör en mapp till ett git-repo med ett kommando, committa ditt arbete och gå tillbaka till tidigare versioner.
+-->
+<p>NotepadEX sparar inte själv kopior av dina sparningar: <a href="/docs/code/git/">git</a> gör det bättre. <b>Initiera Git-repo</b> förbereder en mapp för det.</p>
+
+<h2>Varför git</h2>
+<ul>
+<li>En commit är en version av hela mappen, inklusive borttagna filer, inte av en enda fil.</li>
+<li>Du väljer vad som är en version och skriver ner vad som ändrades.</li>
+<li>Versioner går inte ut och har ingen storleksgräns från NotepadEX.</li>
+<li>Du kan kopiera historiken till en server som GitHub, och andra program kan också läsa den.</li>
+</ul>
+
+<h2>Starta en historik</h2>
+<ol class="steps">
+<li>Installera <a href="https://git-scm.com/downloads">git</a> om du inte har det.</li>
+<li>Öppna en fil i mappen, eller själva mappen med <b>Arkiv &gt; Öppna mapp som arbetsyta</b>.</li>
+<li>Välj <b>Arkiv &gt; Initiera Git-repo...</b>. Knappen finns även i Git-panelen och under <b>Tidslinje</b> i utforskaren.</li>
+<li>Kontrollera mappen i fönstret och klicka på <b>Initiera</b>. Det lägger till en dold mapp <code>.git</code> och ändrar inga av dina filer.</li>
+<li>Skriv ett meddelande i Git-panelen och klicka på <b>Committa alla</b>. Det är din första version.</li>
+</ol>
+<p>Ingenting sparas förrän du committar, så committa så fort du vill kunna komma tillbaka.</p>
+
+<h2>Se tidigare versioner</h2>
+<p><b>Visa &gt; Git &gt; Historik för aktuell fil</b> listar de commits som har ändrat en fil, och <b>Diff för aktuell fil</b> visar vad du har ändrat sedan den senaste. <a href="/docs/code/git/">Git</a> beskriver resten.</p>
+
+<h2>Versioner sparade av äldre NotepadEX</h2>
+<p>Till och med 0.6.7 sparade NotepadEX en kopia av varje sparning, kallad Local History. De kopiorna tas inte bort: de är vanliga filer i mappen <code>history</code> i inställningsmappen. I varje mapp där anger <code>entries.json</code> vilken fil kopiorna gäller. Ta bort <code>history</code> när du inte behöver dem.</p>
+<div class="callout"><p>Git är ett program på din dator, så detta finns i skrivbordsprogrammet och inte i webbappen.</p></div>

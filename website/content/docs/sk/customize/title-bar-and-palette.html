@@ -7,7 +7,7 @@ description: Paletou príkazov (Ctrl+Shift+P) spustíte akýkoľvek príkaz, otv
 <figure><img src="/docs-img/title-bar.webp" alt="Záhlavie NotepadEX s logom vľavo, vyhľadávacím poľom s názvom súboru v strede a tlačidlami okna vpravo"><figcaption>Záhlavie NotepadEX.</figcaption></figure>
 
 <h2 id="palette">Paleta príkazov</h2>
-<p>Stlačte <kbd>Ctrl+Shift+P</kbd> (na Macu <kbd>Cmd+Shift+P</kbd>) alebo kliknite do vyhľadávacieho poľa v záhlaví. Prvý napísaný znak určí, čo paleta robí:</p>
+<p>Stlačte <kbd data-fixed="">Ctrl+Shift+P</kbd> (<kbd>Cmd+Shift+P</kbd> na Macu) alebo kliknite do vyhľadávacieho poľa v záhlaví. Prvý napísaný znak určuje, čo paleta urobí:</p>
 <table>
 <thead><tr><th>Napíšte</th><th>Ak chcete</th></tr></thead>
 <tbody>
@@ -21,7 +21,8 @@ description: Paletou príkazov (Ctrl+Shift+P) spustíte akýkoľvek príkaz, otv
 <tr><td><code>?</code></td><td>Zobraziť tieto režimy</td></tr>
 </tbody>
 </table>
-<p><kbd>Ctrl+Shift+P</kbd> ju otvorí s už napísaným <code>&gt;</code>. Príkazy sú uvedené s cestou v ponuke, takže <code>&gt;view wrap</code> nájde <b>View: Word wrap</b>.</p>
+<p><kbd>Ctrl+Shift+P</kbd> ju otvorí s už napísaným <code>&gt;</code>. Príkazy sú uvedené s cestou v ponuke, takže <code>&gt;view wrap</code> nájde <b>Zobraziť: Zalomiť riadky</b>.</p>
+<p>Každý zoznam palety je zoradený rovnako: najviac váži, ako dobre výsledok zodpovedá napísanému, potom to, čo ste použili predtým, najnovšie a najčastejšie prvé, a potom dôležitosť. Bežné príkazy ako <b>Súbor: Uložiť</b> sú pred zriedkavými a nastavenia a položky kontextovej ponuky sú posledné. Kým nič nenapíšete, <code>&gt;</code> vypíše vaše nedávno použité príkazy a potom bežné. NotepadEX si ich pamätá medzi spusteniami, ale vo webovej aplikácii len do zatvorenia stránky.</p>
 <figure><img src="/docs-img/system-title-bar.webp" alt="Paleta príkazov s napísaným syn so zoznamom Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling a ďalších zodpovedajúcich príkazov"><figcaption>Príkazy zodpovedajúce <code>syn</code>.</figcaption></figure>
 <figure><img src="/docs-img/help-about-palette.webp" alt="Paleta príkazov s napísaným help: about so zoznamom About NotepadEX, About Notepad++ a About Zed"><figcaption>Je tam každá položka ponuky, až po okná O programe.</figcaption></figure>
 <p>Nastavenia sú uvedené ako <b>Preferences: Page: setting</b>; výberom jedného sa Predvoľby otvoria na danom ovládacom prvku. Pozrite si <a href="/docs/customize/preferences/#find">Vyhľadanie nastavenia</a>.</p>
@@ -29,7 +30,8 @@ description: Paletou príkazov (Ctrl+Shift+P) spustíte akýkoľvek príkaz, otv
 <h2 id="title-bar-page">Predvoľby &gt; Title Bar</h2>
 <figure><img src="/docs-img/prefs-title-bar.webp" alt="Stránka Title Bar v Predvoľbách s možnosťou Use the system's title bar a v časti Command Palette možnosťou Disable"><figcaption>Predvoľby &gt; Title Bar.</figcaption></figure>
 <ul>
-<li><b>Use the system's title bar</b>: záhlavie, rám a tlačidlá namiesto NotepadEX kreslí Windows, macOS alebo vaše linuxové prostredie. Paleta potom zostáva na <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Použiť systémové záhlavie okna</b>: záhlavie, rám a tlačidlá namiesto NotepadEX kreslí Windows, macOS alebo vaše linuxové prostredie. Paleta potom zostáva na <kbd>Ctrl+Shift+P</kbd>.</li>
 <li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> ani vyhľadávacie pole v záhlaví už paletu neotvárajú a <kbd>Ctrl+Shift+P</kbd> sa vráti k <b>Makro &gt; Spustiť makro</b> z Notepad++. Prechod na symbol a lomkové príkazy si ponechajú svoje zoznamy a každý príkaz zostane v ponukách.</li>
+<li><b>Command Palette: Move to an icon in the title bar</b>: namiesto vyhľadávacieho poľa otvára paletu lupa naľavo od tlačidiel okna a stred záhlavia ukazuje len názov.</li>
 </ul>
-<p>Potiahnutím záhlavia NotepadEX okno presuniete a dvojitým kliknutím ho maximalizujete; okraje a rohy okna menia jeho veľkosť. Vo webovej aplikácii nahrádza záhlavie karta a panel s adresou prehliadača a paleta funguje rovnako.</p>
+<p>Okno presuniete ťahaním za záhlavie NotepadEX a dvojitým kliknutím ho maximalizujete; okraje a rohy okna menia jeho veľkosť. Na Macu má záhlavie vľavo systémové tlačidlá okna a logo vedľa vyhľadávacieho poľa a dvojité kliknutie robí to, čo určujú System Settings. Vo webovej aplikácii záhlavie nahrádza karta a panel adresy prehliadača a paleta funguje rovnako.</p>

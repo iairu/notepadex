@@ -1,0 +1,49 @@
+<!--
+title: Hanghívások
+seo: Hanghívás közös szerkesztés közben
+description: Beszélgessen azokkal, akikkel a NotepadEX-ben szerkeszt. Hanghívás indítása, csatlakozás, kilépés, némítás, mikrofon és hangszóró választása.
+-->
+<p>Beszélgethet azokkal, akikkel <a href="/docs/sync/collaboration/">együtt szerkeszt</a>, más program és fiók nélkül. A hívás egy munkamenethez vagy <a href="/docs/sync/collaboration/#channels">csatornához</a> tartozik, és abban mindenki csatlakozhat. A hívásokban csak hang van, videó nincs. Hívás mellett <a href="/docs/sync/collaboration/#screen">megmutathatja a képernyőjét</a>. A webalkalmazásban is vannak hívások: a böngésző megkérdezi, használhatja-e a mikrofont.</p>
+<figure><img src="/docs-img/voice-call.webp" alt="A Channels ablak Bobbal a hívásban, és a Mute, Sound Off és Leave Call gombok a Voice call mellett"><figcaption>Hívás egy csatornában. A zöld pont kitöltött, amíg valaki beszél.</figcaption></figure>
+
+<h2 id="start">Hívás indítása</h2>
+<ol class="steps" data-howto="Hanghívás indítása a NotepadEX-ben">
+<li><a href="/docs/sync/collaboration/">Osszon meg dokumentumot, vagy csatlakozzon munkamenethez</a> a(z) <b>Fájl &gt; Együttműködés</b> alatt, vagy lépjen be egy <a href="/docs/sync/collaboration/#channels">csatornába</a>.</li>
+<li>Nyomja meg a(z) <b>Hívás indítása</b> gombot a Collaborate vagy a Channels ablakban, vagy válassza a(z) <b>Fájl &gt; Együttműködés &gt; Csatlakozás hanghíváshoz vagy kilépés belőle</b> parancsot.</li>
+</ol>
+<p>A többiek értesítést kapnak, hogy hívást indított. Senki nem kerül bele magától: akkor csatlakoznak, amikor szeretnének.</p>
+<p>Ha a menüpont szürke, még nincs munkamenetben és csatornában sem.</p>
+
+<h2 id="join">Csatlakozás és kilépés</h2>
+<p>Ha folyik hívás, a gomb neve <b>Csatlakozás a híváshoz</b>, mellette pedig az áll, hányan vannak benne. A(z) <b>Hívás elhagyása</b> kilépteti, és a munkamenetben vagy csatornában marad. Ha abból kilép, az a hívást is befejezi az Ön számára.</p>
+<p>Hang jelzi, ha valaki jön vagy megy. Amíg hívásban van, az állapotsor <b>☎</b> jelet mutat; kattintson rá a gombokat tartalmazó ablak megnyitásához. Egyszerre egy hívásban lehet.</p>
+
+<h2 id="mute">Önmaga vagy mások némítása</h2>
+<table>
+<thead><tr><th>Gomb</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><b>Némítás</b></td><td>Kikapcsolja a mikrofonját. A többieket továbbra is hallja. A(z) <b>Fájl &gt; Együttműködés &gt; Mikrofon némítása vagy visszakapcsolása</b> ugyanezt teszi.</td></tr>
+<tr><td><b>Hang ki</b></td><td>Senkit nem hall, és a mikrofonja is ki van kapcsolva.</td></tr>
+<tr><td><b>Elnémítás</b></td><td>Ezt az egy személyt nem hallja, a többiek viszont igen. A hívásban lévő minden személy mellett ott van, csak a Channels ablakban.</td></tr>
+</tbody>
+</table>
+<p>A többiek a neve mellett látják, ha le van némítva, vagy a hangja ki van kapcsolva.</p>
+
+<h2 id="devices">A mikrofon és a hangszóró kiválasztása</h2>
+<p>Hívás közben nyissa meg a(z) <b>Mikrofon és hangszórók</b> részt a gombok alatt. A NotepadEX a rendszerben kiválasztott eszközöket használja, amíg másokat nem választ, és megjegyzi a választását.</p>
+<p>A visszhang és a környezet állandó zaja még küldés előtt kiszűrődik, a halk hangok pedig felerősödnek.</p>
+
+<h2 id="privacy">Ki hallhatja a hívást</h2>
+<ul>
+<li>A hangok titkosítottak, és ugyanazon az úton haladnak, mint a szerkesztések. Az <a href="/docs/sync/collaboration/#who-can-connect">átjátszó</a> továbbítja őket, de nem tud belehallgatni.</li>
+<li>A megosztó, illetve a csatornát nyitva tartó számítógép adja tovább a hangokat a többieknek.</li>
+<li>A NotepadEX nem rögzíti a hívásokat.</li>
+</ul>
+
+<h2 id="problems">Ha valami nem működik</h2>
+<ul>
+<li><b>Valaki nem tud csatlakozni:</b> az asztali program 0.6.8-as vagy újabb verziója, vagy a legújabb webalkalmazás kell neki.</li>
+<li><b>Piros sor a mikrofonról vagy a hangszóróról:</b> az eszközt kihúzták, vagy nem használható. A NotepadEX néhány másodpercenként újra próbálja. A webalkalmazásban az újrapróbáláshoz nyomja meg kétszer a(z) <b>Némítás</b> gombot. Válasszon másikat a(z) <b>Mikrofon és hangszórók</b> alatt, és ellenőrizze, hogy a rendszer engedi-e a NotepadEX-nek a mikrofon használatát.</li>
+<li><b>Nincs hang Linuxon:</b> a hívásokhoz a hangrendszer eszközei kellenek. Telepítse a(z) <code>pulseaudio-utils</code>, <code>pipewire-bin</code> vagy <code>alsa-utils</code> csomagot.</li>
+<li><b>Lassú kapcsolat:</b> minden beszélő személy körülbelül 5 KB-ot foglal másodpercenként, a csend pedig szinte semmit.</li>
+</ul>

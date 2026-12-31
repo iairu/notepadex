@@ -1,0 +1,46 @@
+<!--
+title: Chiffrement de bout en bout
+seo: Chiffrer les fichiers synchronisés
+description: Chiffrez les documents, réglages et dossiers synchronisés par NotepadEX avec un mot de passe connu de vous seul, illisibles pour Dropbox ou Google.
+-->
+<p>Sans chiffrement, les fichiers synchronisés par NotepadEX sont lisibles par le service qui les stocke, et par quiconque accède à votre compte. Avec <b>Chiffrement de bout en bout</b>, votre appareil les chiffre avant l’envoi, et seuls vos appareils peuvent les lire. Cela couvre tout ce que Cloud Sync stocke : documents ouverts, sessions, réglages et dossiers synchronisés, noms compris. Il est désactivé tant que vous ne l’activez pas.</p>
+<div class="note warn"><p>Si vous perdez le mot de passe et qu’aucun appareil qui synchronise ne vous reste, <b>tout ce qui est dans le cloud est perdu</b>. Personne ne peut réinitialiser le mot de passe. Les fichiers de vos appareils restent tels quels.</p></div>
+
+<h2 id="turn-on">L’activer</h2>
+<ol class="steps" data-howto="Chiffrer les fichiers synchronisés avec NotepadEX">
+<li>Mettez à jour NotepadEX sur tous vos appareils. Les <a href="#older">anciennes versions</a> ne peuvent pas lire les fichiers chiffrés.</li>
+<li>Ouvrez <b>Paramètres &gt; Synchronisation cloud...</b> sur un appareil lié, et cliquez sur <b>Activer...</b> sous <b>Chiffrement de bout en bout</b>.</li>
+<li>Choisissez un mot de passe d’au moins 10 caractères. Quelques mots au hasard en font un bon. Gardez-le en lieu sûr, par exemple dans un gestionnaire de mots de passe.</li>
+<li>Cliquez sur <b>Activer</b>. Ce qui est déjà dans le cloud est alors chiffré. La fenêtre indique combien de fichiers restent.</li>
+</ol>
+<p>Les fichiers lisibles ne sont supprimés qu’une fois tous chiffrés et les copies vérifiées. La synchronisation s’interrompt jusque-là. Vous pouvez continuer à travailler, et fermer NotepadEX : il reprend au démarrage suivant.</p>
+<p>Dropbox et OneDrive gardent les fichiers supprimés un certain temps. Supprimez-les définitivement sur le site du service : sous <b>Deleted files</b> dans Dropbox, dans la <b>Recycle bin</b> dans OneDrive.</p>
+
+<h2 id="devices">Vos autres appareils</h2>
+<p>Chacun arrête de synchroniser et demande le mot de passe une fois, dans <b>Paramètres &gt; Synchronisation cloud...</b>. Le programme de bureau garde la clé dans le magasin d’identifiants de votre système, ou dans un fichier que vous seul pouvez lire s’il n’y en a pas. L’application web la garde dans le navigateur. <b>Dissocier</b> la supprime.</p>
+
+<h2 id="password">Changer le mot de passe</h2>
+<p>Cliquez sur <b>Changer le mot de passe...</b> sur un appareil qui synchronise. L’ancien mot de passe n’est pas demandé : vous pouvez donc aussi l’utiliser si vous l’avez oublié. Les appareils qui synchronisent déjà ne sont pas redemandés.</p>
+<p>Un nouveau mot de passe ne change pas la clé elle-même. Si quelqu’un connaît l’ancien mot de passe et a pu copier vos fichiers, désactivez puis réactivez le chiffrement.</p>
+
+<h2 id="older">Appareils avec une ancienne version</h2>
+<p>Pour une version antérieure à 0.6.8, les fichiers chiffrés semblent avoir disparu. Elle ferme les onglets synchronisés sans texte non enregistré et arrête de synchroniser les dossiers, dont les fichiers restent. Ce que vous y changez ensuite part lisible dans le cloud. La fenêtre de vos autres appareils indique alors combien de fichiers peuvent encore être lus : mettez à jour l’ancien appareil et cliquez sur <b>Les chiffrer</b>.</p>
+
+<h2 id="visible">Ce que le service voit encore</h2>
+<ul>
+<li>Combien il y a de documents, sessions et dossiers, la taille des fichiers, si deux d’entre eux sont identiques et quand ils changent.</li>
+<li>Les fichiers que vous mettez vous-même dans le dossier de NotepadEX dans le cloud, dans des dossiers situés sous d’autres.</li>
+</ul>
+<p>Il peut supprimer des fichiers ou en remettre d’anciens, mais pas modifier leur contenu, et NotepadEX <a href="#old-files">le remarque</a>. Les fichiers sur vos appareils ne sont pas chiffrés par ce moyen. Pour des fichiers isolés, utilisez <b>Fichier &gt; Protection par mot de passe</b>.</p>
+
+<h2 id="old-files">Quand le cloud renvoie d’anciens fichiers</h2>
+<p>Chaque appareil retient la version la plus récente de chaque fichier qu’il a vu, et vos appareils gardent dans le cloud une trace chiffrée de leurs changements. Si un fichier y manque, ou y est dans une ancienne version, et qu’aucun de vos appareils n’a enregistré un tel changement, NotepadEX laisse vos fichiers tels quels : aucun onglet ne se ferme, et rien n’est supprimé ni remplacé. Après deux minutes, il vous le signale et liste les fichiers dans <b>Paramètres &gt; Synchronisation cloud...</b> :</p>
+<ul>
+<li><b>Garder les fichiers de cet appareil</b> renvoie dans le cloud ce qu’a cet appareil. Utilisez-le si vous ne savez pas pourquoi les fichiers ont changé.</li>
+<li><b>Utiliser ce qui est dans le cloud</b> reprend le changement sur tous vos appareils. Utilisez-le si vous avez vous-même restauré ou supprimé les fichiers, par exemple sur le site du service.</li>
+</ul>
+<p>Un appareil avec une version de NotepadEX qui ne tient pas cette trace provoque le même avertissement quand il ferme ou supprime quelque chose : mettez-le à jour. Si vous ne trouvez aucune raison, changez le mot de passe de votre compte auprès du service et vérifiez qui y a accès.</p>
+<p>NotepadEX ne peut pas remarquer un changement que le service cache complètement à un appareil, avec sa trace. Les nouveaux fichiers d’un dossier synchronisé ne sont enregistrés dans la trace qu’une fois modifiés : un fichier qui n’arrive jamais sur un second appareil n’y est donc pas signalé.</p>
+
+<h2 id="turn-off">La désactiver</h2>
+<p>Cliquez sur <b>Désactiver...</b>. Tout ce qui est dans le cloud est déchiffré. Vos autres appareils s’arrêtent et demandent avant de synchroniser sans chiffrement. Si vous ne l’avez pas désactivé vous-même, n’acceptez pas : quelqu’un a peut-être supprimé la clé pour rendre vos fichiers lisibles.</p>

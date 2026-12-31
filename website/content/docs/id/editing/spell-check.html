@@ -1,0 +1,33 @@
+<!--
+title: Pemeriksaan ejaan
+seo: Pemeriksaan ejaan seperti di DSpellCheck
+description: Periksa ejaan teks, komentar, dan string di NotepadEX dalam satu atau beberapa bahasa, serta tata bahasa dan gaya teks Inggris, secara offline.
+-->
+<p>NotepadEX memiliki pemeriksa ejaan bawaan Notepad++, DSpellCheck. Kata yang salah eja diberi garis bawah merah bergelombang. Ia memakai kamus Hunspell, seperti LibreOffice dan Firefox.</p>
+<figure><img src="/docs-img/spell-check.webp" alt="Sepucuk surat dengan garis bawah merah bergelombang di bawah kata yang salah eja"><figcaption>Kata yang salah eja diberi garis bawah merah bergelombang.</figcaption></figure>
+
+<h2>Menyalakannya</h2>
+<p><b>Plugin &gt; DSpellCheck &gt; Periksa ejaan dokumen secara otomatis</b> menyalakan dan mematikan garis bawah. Bahasa Inggris (Amerika Serikat) sudah disertakan dengan program.</p>
+<ul>
+<li>Klik kanan kata bergaris bawah untuk melihat koreksi, mengabaikan kata itu, atau menambahkannya ke kamus Anda.</li>
+<li>Dalam kode, hanya komentar dan string yang diperiksa. Di teks biasa, Markdown, LaTeX, dan HTML semuanya diperiksa, kecuali kode, tautan, dan tag. Pengaturan bisa mematikan ini.</li>
+</ul>
+
+<h2>Bahasa</h2>
+<p><b>Plugin &gt; DSpellCheck &gt; Ubah Bahasa Saat Ini</b> memilih bahasa, dan <b>Bahasa Lainnya...</b> membuka daftar kamus untuk diunduh. Centang beberapa untuk memeriksa dengan semuanya sekaligus: sebuah kata dianggap benar bila salah satunya memilikinya.</p>
+<p>Program desktop juga menemukan kamus Hunspell yang sudah ada di komputer, milik Notepad++, LibreOffice, atau sistem. Aplikasi web mengunduh kamus lagi pada tiap kunjungan, kecuali browser masih menyimpannya.</p>
+
+<h2>Kata Anda sendiri</h2>
+<p>Jendela pengaturan DSpellCheck punya halaman <b>Kamus Pengguna</b> berisi kata yang Anda tambahkan, satu per baris. <b>Bersihkan Kata yang Diabaikan</b> melupakan kata yang Anda pilih untuk diabaikan.</p>
+
+<h2 id="grammar">Tata bahasa dan gaya</h2>
+<p><b>Plugin &gt; DSpellCheck &gt; Periksa Tata Bahasa dan Gaya</b> juga memeriksa kalimat teks berbahasa Inggris. Kesalahan, seperti <i>an car</i>, <i>should of</i>, atau kata yang ditulis dua kali, diberi garis bawah biru bergelombang. Soal gaya, seperti <i>in order to</i>, <i>free gift</i>, dan kalimat yang sangat panjang, diberi garis ungu. Fitur ini mati sampai Anda menyalakannya, karena memuat aturannya perlu sekitar satu detik dan memori sekitar 150 MB.</p>
+<p>Semuanya diperiksa di komputer Anda. Fitur ini berfungsi tanpa internet, dan teks Anda tidak dikirim ke mana pun. Aplikasi web memeriksa di dalam browser dengan cara yang sama.</p>
+<figure><img src="/docs-img/grammar.webp" alt="Sebuah catatan dengan garis bawah bergelombang biru dan ungu, serta tip tentang frasa yang berlebihan"><figcaption>Kesalahan berwarna biru, dan soal gaya berwarna ungu.</figcaption></figure>
+<ul>
+<li>Diamkan tetikus di atas garis bawah untuk membaca apa yang salah. Klik kanan untuk memilih koreksi, mengabaikannya sampai NotepadEX ditutup, atau mematikan aturan yang menemukannya.</li>
+<li><b>Masalah Tata Bahasa atau Gaya Selanjutnya</b> dan <b>Masalah Tata Bahasa atau Gaya Sebelumnya</b> di menu yang sama menelusuri seluruh dokumen, dan bilah status menyebutkan apa yang salah di tiap perhentian.</li>
+<li>Di Markdown, HTML, dan LaTeX, paragraf diperiksa tanpa markup, kode, dan rumusnya. Di kode, komentarnya yang diperiksa.</li>
+<li>Paragraf dalam bahasa lain dibiarkan. Ejaannya tetap diperiksa oleh kamus di atas.</li>
+</ul>
+<p><b>Pengaturan Tata Bahasa dan Gaya...</b> menyalakan dan mematikan kesalahan, gaya, dan komentar kode secara terpisah, serta memilih bahasa Inggris Amerika, Britania, Kanada, Australia, atau India. Secara bawaan, bahasa Inggris dari kamus ejaan Anda. Daftar di bawahnya memuat setiap aturan, lebih dari 900. Sebagian awalnya mati karena soal selera, seperti <b>Oxford Comma</b>. Kalimat pasif adalah contoh lain. Sebagian besar aturan berasal dari <a href="https://writewithharper.com">Harper</a>, pemeriksa tata bahasa sumber terbuka.</p>

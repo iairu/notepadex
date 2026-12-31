@@ -19,8 +19,11 @@ description: Usa NotepadEX en Windows con archivos de WSL: ábrelos desde un she
 <h2>Servidores de lenguaje</h2>
 <p>Un archivo dentro de una distribución recibe los servidores de lenguaje instalados <i>en esa distribución</i>, iniciados allí con el <code>PATH</code> de tu shell de inicio de sesión, así que se encuentran <code>~/.cargo/bin</code>, <code>~/go/bin</code> y el Node de nvm. Las rutas de archivo se traducen en ambos sentidos. Cuando falta un servidor, la barra de estado indica qué instalar en la distribución; las descargas propias de NotepadEX son programas de Windows, así que no se usan allí.</p>
 
+<h2>Depuración y pruebas</h2>
+<p>En un proyecto dentro de una distribución, el <a href="/docs/code/debugger/#elsewhere">depurador</a> y tu programa se ejecutan en la distribución, y el <a href="/docs/code/test-explorer/">Test Explorer</a> ejecuta y depura las pruebas del proyecto con las herramientas instaladas allí.</p>
+
 <h2>Terminal</h2>
 <ul>
-<li><b>Vista &gt; Terminal &gt; New WSL Terminal</b> abre el shell de la distribución predeterminada en la carpeta actual; la paleta de comandos tiene <b>New WSL Terminal (&lt;distro&gt;)</b> para cada distribución instalada.</li>
+<li><b>Vista &gt; Terminal &gt; Nuevo terminal WSL</b> abre el shell de la distribución predeterminada en la carpeta actual; la paleta de comandos tiene <b>New WSL Terminal (&lt;distro&gt;)</b> para cada distribución instalada.</li>
 <li>Un terminal abierto para una carpeta dentro de una distribución es el shell de esa distribución, en esa carpeta.</li>
 </ul>

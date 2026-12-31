@@ -107,8 +107,8 @@ impl Open {
         let started = (|| {
             // a window that starts right now may look at it for a moment
             file.lock()?;
-            let key: Key = vault::random().ok_or_else(|| Error::other("no random numbers"))?;
-            let sealed = vault::seal_or_refuse(&key)?;
+            let key: Key = Key::random().ok_or_else(|| Error::other("no random numbers"))?;
+            let sealed = vault::seal_or_refuse(&*key)?;
             file.write_all(MAGIC)?;
             write_frame(&mut file, sealed.as_deref().unwrap_or_default())?;
             Ok(sealed.map(|_| key))
@@ -345,7 +345,7 @@ fn read(mut file: File, path: &Path) -> Option<Found> {
     let key: Option<Key> = match frame(&mut rest)? {
         [] => None,
         sealed => match vault::open(sealed.to_vec()) {
-            Opened::Content(key) => Some(key.try_into().ok()?),
+            Opened::Content(key) => Some(Key::from_slice(&nex_core::secret::Wiped(key))?),
             _ => return None,
         },
     };

@@ -1,0 +1,134 @@
+<!--
+title: HTTP klient
+seo: HTTP klient pro soubory .http
+description: Pište HTTP požadavky v souboru .http, posílejte je z editoru a čtěte odpověď vedle nich: WebSocket, gRPC, testovací skripty, proměnné a cURL.
+-->
+<p>Pište HTTP požadavky v souboru <code>.http</code> nebo <code>.rest</code>, posílejte je z editoru a odpovědi čtěte vedle nich. Formát je stejný jako u rozšíření REST Client pro VS Code a HTTP Client v IDE od JetBrains, takže většina jejich souborů funguje tak, jak je.</p>
+<figure><img src="/docs-img/http-client.webp" alt="Soubor .http se třemi požadavky, zelenou šipkou vedle každého a odpovědí JSON jednoho z nich v panelu HTTP Response"><figcaption>Požadavky v souboru .http a vedle nich odpověď.</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>Klikněte na ▶ na okraji nebo stiskněte <kbd>Ctrl+Shift+Enter</kbd> s kurzorem v požadavku. Zbytek je v <b>Spustit &gt; Klient HTTP</b>. <b>Nový požadavek HTTP</b> otevře příklad, od kterého začít.</p>
+
+<h2>Požadavky</h2>
+<ul>
+<li><code>###</code> stojí mezi požadavky. Text za ním je název.</li>
+<li>Požadavek je metoda a adresa, pak hlavičky, prázdný řádek a tělo. Bez metody je to <code>GET</code>.</li>
+<li><code>#</code> a <code>//</code> začínají komentáře před tělem.</li>
+<li><code>&lt; ./file.json</code> jako řádek těla pošle tento soubor a <code>&lt;@ ./file.json</code> v něm nejdřív doplní proměnné.</li>
+<li><code>Authorization: Basic user:password</code> se zakóduje za vás.</li>
+<li><code>GRAPHQL address</code> pošle dotaz GraphQL: dotaz, prázdný řádek a proměnné jako JSON.</li>
+<li>Příkaz <code>curl</code> místo požadavku se pošle tak, jak je.</li>
+</ul>
+<table>
+<thead><tr><th>Komentář</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>Pojmenuje požadavek, aby jiné mohly použít jeho odpověď</td></tr>
+<tr><td><code># @no-redirect</code></td><td>Ukáže přesměrování, místo aby ho následoval</td></tr>
+<tr><td><code># @timeout 5</code></td><td>Počet sekund čekání, bez něj 120</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Neposílá ani neukládá cookies</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>Popisuje službu gRPC</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>Kde se hledají importy tohoto souboru</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>Se serverem <code>https</code>, který umí HTTP/2, se komunikuje tímto protokolem, s ostatními přes HTTP/1.1. Volbu určíte napsáním <code>HTTP/1.1</code> nebo <code>HTTP/2</code> za adresu, například <code>GET https://example.com/ HTTP/2</code>. Panel ukazuje, který byl použit.</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p><code>===</code> na řádku stojí mezi zprávami a <code>=== wait-for-server</code> před další zprávou počká na odpověď. Panel ukazuje zprávy obou stran, jak přicházejí. Spojení zůstává otevřené: další zprávy pište do pole dole, odesílejte je klávesami <kbd>Ctrl+Enter</kbd> a po skončení stiskněte <b>Odpojit</b>. <b>Odeslat všechny požadavky v souboru</b> ho po poslední zprávě zavře.</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>Adresa končí službou a metodou, hlavičky jsou metadata a zpráva je JSON. Bez <code># @proto</code> se server požádá, aby se popsal sám (reflexe serveru). Pro šifrované spojení napište před adresu <code>grpcs://</code>. Fungují i metody se streamy: mezi <code>===</code> stojí několik zpráv a odpovědi se zobrazují, jak přicházejí.</p>
+
+<h2 id="scripts">Skripty, které kontrolují odpovědi</h2>
+<p>JavaScript v <code>&gt; {% ... %}</code> za požadavkem dostane jeho odpověď. JavaScript v <code>&lt; {% ... %}</code> před požadavkem se spustí před jeho odesláním. <code>&gt; ./check.js</code> spustí soubor.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>Stránka <b>Testy</b> panelu ukazuje, které testy prošly, co skripty zapsaly do protokolu a které proměnné nastavily. Kolik jich prošlo, stojí i za řádkem požadavku.</p>
+<table>
+<thead><tr><th>Ve skriptu</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>Test, který selže, když funkce vyhodí výjimku</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>Vyhodí výjimku, když je podmínka nepravdivá</td></tr>
+<tr><td><code>client.log(...)</code></td><td>Zapíše na stránku <b>Testy</b></td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>Nastaví proměnnou pro všechny další požadavky, dokud nezavřete NotepadEX</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>Nastaví proměnnou jen pro tento požadavek</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>Odpověď; tělo je objekt, když jde o JSON</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>Jedna z jejích hlaviček</td></tr>
+<tr><td><code>response.messages</code></td><td>Zprávy WebSocket</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>Jak skončilo volání gRPC, například <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>Skripty nemají přístup k souborům ani k síti a po 10 sekundách se zastaví.</p>
+
+<h2>Proměnné</h2>
+<p>Název ve dvojitých složených závorkách se hledá v souboru (<code>@name = value</code>), pak ve zvoleném prostředí. Proměnná bez hodnoty je chyba, ne prázdný text.</p>
+<table>
+<thead><tr><th>Proměnná</th><th>Hodnota</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>Náhodné UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>Číslo od 1 do 99</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Unixový čas, případně posunutý</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>Datum v UTC; <code>$localDatetime</code> v místním čase</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>Proměnná prostředí systému nebo z nejbližšího souboru <code>.env</code></td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td>Z odpovědi na požadavek pojmenovaný <code>login</code></td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>Jedna z jejích hlaviček</td></tr>
+</tbody>
+</table>
+
+<h2>Prostředí</h2>
+<p><code>http-client.env.json</code> ve složce dokumentu nebo v některé nadřazené obsahuje proměnné každého prostředí. <code>$shared</code> platí pro všechna. Prostředí vyberte nahoře v panelu odpovědí.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>Tajné údaje patří do <code>http-client.private.env.json</code>, který má stejný tvar. Jeho hodnoty mají přednost. Tento soubor nedávejte do gitu.</p></div>
+
+<h2>Odpověď</h2>
+<p>Panel ukazuje stav, čas a velikost a tělo s barevným zvýrazněním nebo obrázek. JSON a XML se odsazují; <b>Surově</b> je ukáže tak, jak přišly. <b>Hlavičky</b> obsahují i přesměrování, <b>Požadavek</b> ukazuje, co bylo odesláno, a <b>Uložit…</b> uloží tělo do souboru.</p>
+<p><b>Historie</b> obsahuje posledních 200 požadavků. Mezi spuštěními se uchovává jen čas, adresa, soubor a výsledek, nikdy hlavičky, těla ani tajné údaje.</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Kopírovat požadavek jako cURL</b> zkopíruje požadavek pod kurzorem pro shell, s hodnotami jeho proměnných včetně tajných údajů.</li>
+<li><b>Vložit cURL jako požadavek HTTP</b> změní příkaz ve schránce, jaký například dává <b>Copy as cURL</b> v prohlížeči, na požadavek.</li>
+</ul>
+
+<h2>Omezení</h2>
+<ul>
+<li>Certifikáty musí být platné a HTTP/3 k dispozici není.</li>
+<li>Uchovává se až 50 MB těla.</li>
+<li>Řádky klienta JetBrains, které zapisují odpověď do souboru (<code>&gt;&gt; file</code>), se vynechávají a panel to řekne.</li>
+<li>Ve webové aplikaci posílá požadavky prohlížeč, takže se dostanou jen na servery, které to dovolují (CORS). Prohlížeč neumí posílat gRPC ani hlavičky s WebSocket.</li>
+</ul>

@@ -13,6 +13,14 @@ description: Hoe NotepadEX je bestanden en niet-opgeslagen wijzigingen tussen st
 <p><b>Niet-toegankelijke bestanden van vorige sessie onthouden</b> houdt een tabblad voor een bestand dat bij het opstarten ontbreekt, bijvoorbeeld op een schijf die niet is aangesloten, in plaats van het weg te laten.</p>
 <p>Om één keer zonder de laatste sessie te starten, voer je <code>notepadex -nosession</code> uit.</p>
 
+<h2 id="layout-and-views">Gesplitste indeling en documentweergaven</h2>
+<p>Gesplitste weergaven komen terug waar ze waren, naast of boven elkaar en zo groot als je ze achterliet, elk met eigen tabbladen. Zijn alle bestanden van een weergave weg, dan neemt de buurweergave de ruimte in.</p>
+<p>Elk document komt ook terug zoals je het voor het laatst zag: een log in de <a href="/docs/files/log-viewer/">logboekviewer</a> of als tekst, een notitie met <a href="/docs/notes/live-markdown/">Live Markdown-bewerken</a> aan of uit, een bestand in hex, en een tekening, bord, afbeelding of PDF als zichzelf of als tekst.</p>
+
+<h2 id="panels">Panelen van elke werkruimte</h2>
+<p>NotepadEX onthoudt voor elke <a href="/docs/files/workspace-and-projects/">werkruimte</a> welke panelen open zijn, inclusief de terminal, het Agent Panel, de scriptconsole, de Debugger en de Zoekresultaten, met plaats en grootte. Ze komen terug als je NotepadEX start en als je die map weer opent. Werken zonder map telt als een eigen werkruimte. Een map die je voor het eerst opent, houdt de panelen die je op dat moment open hebt. Wil je meer dan één indeling bewaren, ook zonder map, <a href="/docs/files/workspace-and-projects/#saved-workspaces">sla dan een werkruimte op</a>.</p>
+<p>Dit wordt alleen op je computer bewaard en niet gesynchroniseerd. In de modus met meerdere instanties en met <code>-nosession</code> komen bij de start alleen de panelen terug die onder <b>Voorkeuren &gt; Meerdere instanties en datum &gt; Panel State</b> zijn aangevinkt. Panelen van Notepad++-plug-ins zijn in elke werkruimte hetzelfde.</p>
+
 <h2 id="snapshot">Sessie-momentopname en regelmatige back-up</h2>
 <p>Met <b>Sessie-momentopname en regelmatige back-up inschakelen</b> aan (de standaard) bewaart NotepadEX ook je niet-opgeslagen wijzigingen, en documenten die nooit zijn opgeslagen, om de paar seconden (standaard 7, in te stellen naast het selectievakje). Afsluiten vraagt dan niet of je wilt opslaan: alles komt terug zoals het was, nog steeds niet opgeslagen, zelfs na een crash of een stroomstoring.</p>
 <div class="os">
@@ -22,6 +30,108 @@ description: Hoe NotepadEX je bestanden en niet-opgeslagen wijzigingen tussen st
 <div data-os="web" data-label="Web-app"><p>De web-app werkt altijd zo: je tabbladen en niet-opgeslagen tekst worden bewaard in de opslag van de browser voor deze site. Als je de sitegegevens in de browser wist, worden ze verwijderd.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Zet je de momentopname uit, dan gedraagt NotepadEX zich weer als een klassieke editor: het vraagt bij het sluiten naar elk niet-opgeslagen document.</p>
+
+<h2 id="automatic-saving">Automatisch opslaan</h2>
+<p>De momentopname bewaart je wijzigingen, maar je bestanden blijven zoals ze waren totdat je ze opslaat. Wil je dat NotepadEX de bestanden ook opslaat, open dan <b>Bestand &gt; Automatisch opslaan...</b> op de desktop. Het staat uit totdat je het daar aanzet.</p>
+<ul>
+<li><b>Bestanden in alle mappen automatisch opslaan</b> zet het aan voor elk bestand, behalve in mappen met een eigen keuze.</li>
+<li><b>Na een pauze van</b> slaat op zodra je zo lang niet hebt getypt (standaard 1 seconde).</li>
+<li><b>Als ik naar een ander tabblad of programma ga</b> slaat het document op dat je verlaat, of allemaal als je naar een ander programma gaat. Met een van beide keuzes slaat een tabblad sluiten het zonder vragen op.</li>
+<li><b>Mappen</b> kunnen een eigen keuze hebben: <b>Automatisch opgeslagen</b> of <b>Handmatig opgeslagen</b>. Die geldt voor alles in de map, en de dichtstbijzijnde map wint.</li>
+</ul>
+<p>Wat je ervan moet weten:</p>
+<ul>
+<li>Heeft een ander programma het bestand gewijzigd, dan vraagt NotepadEX bevestiging voordat het die wijziging overschrijft. Druk je op <b>Annuleren</b>, dan slaat het bestand zichzelf niet meer op totdat je het zelf opslaat. Een verwijderd bestand wordt niet opnieuw aangemaakt.</li>
+<li>Kan een bestand niet worden opgeslagen, of zouden er tekens verloren gaan in zijn tekenset, dan zegt de statusbalk dat. Sla het bestand zelf op om door te gaan.</li>
+<li>Bestanden worden niet opgemaakt als ze zichzelf opslaan, en na een pauze houdt de regel waarin je typt zijn spaties aan het eind.</li>
+<li><b>Back-up bij opslaan</b> kopieert de versie van vóór de eerste automatische opslag, niet elke versie.</li>
+<li>Bestanden op een server worden verstuurd als je wegschakelt, niet na elke pauze, tenzij de pauze de enige aangevinkte keuze is.</li>
+<li>Documenten zonder bestand, werkmappen, PDF-bestanden en bestanden die te groot zijn om te laden, sla je zelf op.</li>
+</ul>
+
+<h2 id="undo-after-restart">Ongedaan maken na een herstart</h2>
+<p>Op de desktop neemt <kbd>Ctrl+Z</kbd> ook terug wat je deed voordat je NotepadEX sloot, of voordat het crashte. Dit werkt in niet-opgeslagen documenten en in opgeslagen bestanden die open waren.</p>
+<ul>
+<li>Ongedaan-maakstappen bevatten tekst die je hebt verwijderd, dus worden ze alleen versleuteld bewaard. Zonder sleutelbos, of in een met <code>-settingsDir</code> gekozen instellingenmap, stel je een <a href="#master-password">hoofdwachtwoord</a> in om ze na een herstart te hebben.</li>
+<li>Heeft een ander programma een bestand gewijzigd terwijl NotepadEX gesloten was, dan opent dat bestand zonder zijn ongedaan-maakstappen.</li>
+<li>Een <a href="/docs/files/password-protected-files/">met een wachtwoord beveiligd document</a> krijgt zijn ongedaan-maakstappen terug als je de niet-opgeslagen wijzigingen ontgrendelt. Zonder niet-opgeslagen wijzigingen begint het zonder.</li>
+<li>Documenten die anderen met je hebben bewerkt, beginnen zonder ongedaan-maakstappen.</li>
+<li>Een tabblad sluiten vergeet de ongedaan-maakstappen ervan.</li>
+</ul>
+<p>Om dit uit te zetten vink je <b>Voorkeuren &gt; Back-up &gt; De geschiedenis voor ongedaan maken van geopende documenten na herstarten behouden, versleuteld</b> uit. Wat bewaard was, wordt verwijderd.</p>
+
+<h2 id="closed-without-saving">Zonder opslaan gesloten documenten</h2>
+<p>Als je een document sluit en <b>Nee</b> antwoordt wanneer NotepadEX vraagt of je het wilt opslaan, kun je de tekst nog 7 dagen terugkrijgen:</p>
+<ul>
+<li><b>Bestand &gt; Recent gesloten bestand opnieuw openen</b> (<kbd>Ctrl+Shift+T</kbd>) brengt terug wat je het laatst sloot, met de niet-opgeslagen wijzigingen.</li>
+<li><b>Bestand &gt; Gesloten zonder opslaan</b> toont al deze documenten met het tijdstip van sluiten. <b>Alles verwijderen</b> onderaan verwijdert ze definitief.</li>
+</ul>
+<p>De tekst en de namen worden versleuteld op deze computer bewaard. Waar NotepadEX ze niet kan versleutelen, bijvoorbeeld zonder sleutelbos op Linux en zonder <a href="#master-password">hoofdwachtwoord</a>, wordt er niets naar de schijf geschreven en kunnen de documenten alleen terugkomen totdat je het venster sluit. In de web-app kunnen ze terugkomen totdat je de pagina verlaat. <a href="/docs/files/password-protected-files/">Met een wachtwoord beveiligde documenten</a> en bestanden die te groot zijn om te laden, worden niet bewaard.</p>
+<p>Om dit uit te zetten vink je <b>Voorkeuren &gt; Back-up &gt; Zonder opslaan gesloten documenten 7 dagen versleuteld bewaren</b> uit. Eerder bewaarde documenten blijven totdat hun tijd om is of je ze verwijdert.</p>
+
+<h2 id="encryption">Niet-opgeslagen tekst is versleuteld</h2>
+<p>Op de desktop is de tekst in de momentopname versleuteld. De sleutel staat in Windows Referentiebeheer, de macOS-sleutelhanger of de Linux-sleutelbos. Andere gebruikers van de computer, back-ups en programma's die je bestanden doorzoeken, zien niets leesbaars. Een programma dat onder je eigen account draait, kan de sleutel nog opvragen, net als NotepadEX.</p>
+<ul>
+<li>Wat NotepadEX bewaart om <a href="/docs/search/find-in-files/#undo">Replace in Files na een herstart ongedaan te maken</a>, wordt op dezelfde manier versleuteld.</li>
+<li>Tekst die een eerdere versie heeft opgeslagen, opent zoals eerder en wordt versleuteld als NotepadEX die opnieuw opslaat.</li>
+<li>Kan de sleutel bij het starten van NotepadEX niet worden gelezen, bijvoorbeeld omdat de sleutelbos vergrendeld is, dan zegt NotepadEX dat en laat het de tekst waar die is. Ze opent bij de volgende start waarbij de sleutel kan worden gelezen.</li>
+<li>De namen van je bestanden en wat je zelf in bestanden opslaat, zijn niet versleuteld. Daarvoor zijn er <a href="/docs/files/password-protected-files/">met een wachtwoord beveiligde bestanden</a>.</li>
+<li>Zonder sleutelbos (op Linux: <code>secret-tool</code> en een draaiende sleutelbos), en in een met <code>-settingsDir</code> gekozen instellingenmap, die tussen computers kan verhuizen, wordt de tekst niet versleuteld tenzij je een <a href="#master-password">hoofdwachtwoord</a> instelt.</li>
+</ul>
+<p>De versleutelde tekst opent alleen op de computer die ze heeft opgeslagen. Om ze naar een nieuwe computer mee te nemen, of te behouden als je het systeem opnieuw installeert, <a href="#move">maak je een back-up</a>.</p>
+
+<h2 id="move">Verhuizen naar een nieuwe computer</h2>
+<p><b>Instellingen &gt; Back-up van NotepadEX maken...</b> schrijft alles wat NotepadEX voor je bewaart naar één bestand, versleuteld met een wachtwoord dat je kiest. Jij kiest wat erin gaat:</p>
+<ul>
+<li><b>Instellingen:</b> voorkeuren, sneltoetsen, macro's, thema's, talen, profielen, scripts, agentchats en kanalen.</li>
+<li><b>Sessies, niet-opgeslagen tekst en notities:</b> je vensters en tabbladen, tekst die je nooit hebt opgeslagen en de notities in de instellingenmap.</li>
+<li><b>Plugins en extensies</b>, met hun instellingen.</li>
+<li><b>Wachtwoorden en API-sleutels</b> van AI-modellen, databases, GitHub, GitLab, Jupyter en MCP-servers.</li>
+</ul>
+<p>Installeer op de nieuwe computer NotepadEX, kies <b>Instellingen &gt; Een back-up herstellen...</b> en herstart. Sessies worden toegevoegd aan de bestaande. Instellingen worden vervangen, en de oude worden bewaard in <code>before-restore</code> in de instellingenmap.</p>
+<ul>
+<li>Je eigen bestanden zitten niet in de back-up, alleen welke open zijn. Kopieer ze zelf naar dezelfde plek in je thuismap voordat je herstart.</li>
+<li>Zonder het wachtwoord kan niemand de back-up openen.</li>
+<li>Meld je op de nieuwe computer opnieuw aan bij <a href="/docs/sync/dropbox-sync/">Cloud Sync</a>. Taalservers en spraakmodellen worden opnieuw gedownload, en de modellen van de ingebouwde AI ook zodra je Download kiest.</li>
+<li>Zet alleen back-ups terug die je zelf hebt gemaakt: ze brengen scripts en plug-ins mee die draaien.</li>
+</ul>
+<p>De web-app heeft geen back-up.</p>
+
+<h2 id="automatic-backups">Automatisch back-ups maken</h2>
+<p><b>Instellingen &gt; Automatische back-ups...</b> maakt elke dag of elke week zo'n back-up, op de achtergrond:</p>
+<ol>
+<li>Kies <b>Elke dag</b> of <b>Elke week</b> en een map. Het best is een map op een andere schijf, of een die met de cloud wordt gesynchroniseerd.</li>
+<li>Kies hoeveel back-ups worden bewaard. Oudere worden verwijderd, maar alleen die op deze manier zijn gemaakt.</li>
+<li>Typ twee keer een wachtwoord en druk op <b>Opslaan</b>. De eerste back-up wordt meteen gemaakt.</li>
+</ol>
+<p>Draait NotepadEX niet als een back-up aan de beurt is, dan maakt het die na de volgende start. Is de schijf niet verbonden, dan probeert het elk uur opnieuw en meldt het dat. Je hebt het wachtwoord nodig om een back-up terug te zetten: NotepadEX bewaart het niet, en niemand kan het herstellen.</p>
+
+<h2 id="master-password">Hoofdwachtwoord</h2>
+<p>Met een hoofdwachtwoord versleutelt NotepadEX wat het voor je bewaart op elke computer, ook op Linux zonder sleutelbos en in een draagbare instellingenmap (<code>-settingsDir</code>) die je op een USB-stick meeneemt. Het omvat niet-opgeslagen tekst, zonder opslaan gesloten documenten, API-sleutels en de andere in de instellingen opgeslagen wachtwoorden.</p>
+<ol>
+<li>Open <b>Voorkeuren &gt; Back-up</b> en druk op <b>Hoofdwachtwoord...</b></li>
+<li>Typ twee keer een wachtwoord en druk op <b>Wachtwoord instellen</b>. Wat onversleuteld was opgeslagen, is nu versleuteld.</li>
+</ol>
+<p>Voortaan vraagt NotepadEX het wachtwoord bij het starten. <b>Zonder wachtwoord doorgaan</b> opent NotepadEX zonder je laatste sessie, en niet-opgeslagen tekst wordt niet opgeslagen totdat je het wachtwoord bij een latere start invoert. Met dezelfde knop in Preferences wijzig of verwijder je het wachtwoord.</p>
+<p><b>Niemand kan een vergeten wachtwoord herstellen.</b> Met <b>Forgot the password?</b> kun je opnieuw beginnen: je bestanden worden niet geraakt, maar niet-opgeslagen tekst en wachtwoorden die ermee waren versleuteld, kunnen niet meer worden geopend.</p>
+<p>De web-app heeft geen hoofdwachtwoord.</p>
+
+<h2 id="lock">NotepadEX vergrendelen als je weg bent</h2>
+<p>Met een hoofdwachtwoord vergrendelt NotepadEX na 10 minuten zonder toets of muis, of meteen met <b>Bestand &gt; NotepadEX vergrendelen</b> (<kbd>Ctrl+Shift+F12</kbd>). Het verbergt je bestanden, hun namen en alle vensters totdat je het wachtwoord invoert. Alle NotepadEX-vensters worden samen vergrendeld en ontgrendeld.</p>
+<p>Om de tijd te wijzigen of het uit te zetten open je <b>Voorkeuren &gt; Back-up &gt; Hoofdwachtwoord...</b>. Heb je nog geen hoofdwachtwoord, dan vraagt <b>NotepadEX vergrendelen</b> je er een in te stellen.</p>
+<p>Niets van wat je typte gaat verloren, en het werk gaat achter het slot door: AI-agents, taken, synchronisatie en gedeelde documenten. Zolang het vergrendeld is:</p>
+<ul>
+<li>opent <a href="/docs/notes/daily-notes-and-templates/#quick-note">Snelle notitie</a> niet. Wat je erin typte, staat er na het ontgrendelen nog.</li>
+<li>komen <a href="/docs/files/tasks-and-kanban/#reminders">herinneringen</a> nog, maar ze zeggen alleen hoeveel taken aan de beurt zijn.</li>
+<li>pauzeert het <a href="/docs/files/live-preview/">live voorbeeld</a> en gaat het vanzelf door. Een in de browser geopende pagina blijft op het scherm, en telefoons moeten opnieuw worden toegelaten.</li>
+<li>worden bestanden met <a href="#automatic-saving">automatisch opslaan</a> opgeslagen bij het vergrendelen.</li>
+<li>kunnen AI-assistenten die via de <a href="/docs/integrations/claude-mcp/">MCP-server</a> zijn verbonden je documenten niet lezen.</li>
+<li>kun je afsluiten. Zijn er niet-opgeslagen wijzigingen die niet voor de volgende start kunnen worden bewaard, dan blijft NotepadEX open en zegt het dat.</li>
+</ul>
+<p>Het slot is voor mensen die langs je computer komen. Het beschermt je bestanden niet tegen andere programma's, dus vergrendel ook Windows, macOS of Linux als je weggaat.</p>
+
+<h2 id="background-save">Op de achtergrond opslaan</h2>
+<p>Als je opslaat, neemt NotepadEX de tekst zoals die op dat moment is en schrijft die terwijl je verder typt, dus een groot bestand of een trage netwerkschijf houdt je niet op. Het tabblad blijft als gewijzigd gemarkeerd totdat het bestand is geschreven. Sluit je intussen het tabblad of venster, dan sluit het zodra het bestand is opgeslagen; mislukt de opslag, dan blijft het open en zegt het waarom.</p>
 
 <h2 id="session-files">Sessiebestanden opslaan en laden</h2>
 <p>Een sessiebestand bevat een lijst geopende bestanden, zodat je tussen hele projecten kunt wisselen. <b>Bestand &gt; Sessie opslaan...</b> schrijft de geopende tabbladen naar een bestand, en <b>Bestand &gt; Sessie laden...</b> opent de bestanden uit een sessie. De indeling is die van Notepad++, dus sessies uit Notepad++ worden ook geladen.</p>
@@ -37,9 +147,9 @@ description: Hoe NotepadEX je bestanden en niet-opgeslagen wijzigingen tussen st
 <tr><td>Uitgebreide back-up</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> naast het bestand, een nieuwe bij elke opslag</td></tr>
 </tbody>
 </table>
-<p>Vink <b>Aangepaste map voor back-up</b> aan en kies een map om de kopieën daar te bewaren. Voor een geschiedenis van opslagen die je kunt bekijken en vergelijken, is de <a href="/docs/files/local-history/">lokale geschiedenis</a> meestal handiger.</p>
+<p>Vink <b>Aangepaste map voor back-up</b> aan en kies een map om de kopieën daar te bewaren. Voor een geschiedenis die je kunt bekijken en vergelijken, houd je je bestanden <a href="/docs/files/local-history/">in git</a>.</p>
 
 <h2 id="network-paths">Netwerkpaden</h2>
-<p>Op Windows laat het openen van een bestand op een netwerkshare (<code>\\server\share\...</code>) Windows met je account bij die server inloggen, waardoor je inloggegevens bij een server terecht kunnen komen die je niet vertrouwt. Daarom vraagt NotepadEX, net als Notepad++, met een <b>Waarschuwing voor netwerkpad</b> voordat het zo'n bestand uit zichzelf opent: uit de laatste sessie bij het opstarten, via <b>Bestand &gt; Sessie laden</b>, vanuit een werkruimte van een projectpaneel of via een <code>file://</code>-link. Bestanden die je zelf opent met <b>Bestand &gt; Openen</b> of op de opdrachtregel, openen zonder vraag.</p>
+<p>Op Windows laat het openen van een bestand op een netwerkshare (<code>\\server\share\...</code>) Windows bij die server aanmelden met je account, waardoor je aanmeldgegevens aan een server die je niet vertrouwt kunnen worden gegeven. Daarom vraagt NotepadEX, net als Notepad++, met een <b>Network Path Warning</b> voordat het zo'n bestand vanzelf opent: uit de laatste sessie bij het starten, via <b>Bestand &gt; Sessie laden</b>, uit een werkruimte van het Project Panel of via een <code>file://</code>-koppeling. Bestanden die je zelf opent met <b>Bestand &gt; Begin</b> of op de opdrachtregel, openen zonder vraag. Afbeeldingen die een document op zo'n server noemt, <a href="/docs/files/markdown-preview/#web-pictures">worden weggelaten totdat je erom vraagt</a>.</p>
 <figure><img src="/docs-img/network-path-warning.webp" alt="Het dialoogvenster Waarschuwing voor netwerkpad dat vraagt of een bestand van een netwerkshare geladen moet worden"><figcaption>De waarschuwing voor netwerkpaden.</figcaption></figure>
 <p>Je antwoorden, inclusief servers die je altijd toestaat, worden bewaard in <code>serverWhiteList.xml</code> in de instellingenmap.</p>

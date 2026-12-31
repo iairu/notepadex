@@ -4,19 +4,19 @@ nav: Форматування
 seo: Форматування коду за допомогою Prettier
 description: Форматуйте документи в NotepadEX за допомогою Prettier, мовного сервера або rustfmt, gofmt, black чи clang-format — на вимогу або під час збереження.
 -->
-<p><b>Редагувати &gt; Format &gt; Format Document</b> форматує весь файл, а <b>Format Selection</b> — лише виділений фрагмент. <b>Format on Save</b> форматує під час кожного збереження. NotepadEX сам знаходить форматувальник, як це робить Zed.</p>
+<p><b>Редагувати &gt; Формат &gt; Форматувати документ</b> форматує весь файл, а <b>Форматувати вибране</b> — лише виділений фрагмент. <b>Форматувати під час збереження</b> форматує під час кожного збереження. NotepadEX сам знаходить форматувальник, як це робить Zed.</p>
 <figure><img src="/docs-img/format-prettier.webp" alt="Файл JavaScript з об'єктом і функцією в одному рядку перед форматуванням за допомогою Prettier"><figcaption>Файл JavaScript до того, як Prettier його відформатує.</figcaption></figure>
 
 <h2>Який форматувальник запускається</h2>
 <p>Типово (<code>"formatter": "auto"</code>) NotepadEX пробує по черзі:</p>
 <ol>
-<li><b>Prettier</b> для мов, які він форматує: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL тощо. Використовується власний Prettier проєкту (<code>node_modules/.bin/prettier</code>), той, що є у вашому <code>PATH</code>, або Prettier встановлюється через npm під час першого використання. Файл конфігурації Prettier у проєкті враховується.</li>
+<li><b>Prettier</b> для мов, які він форматує: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL та інших. Він використовує Prettier самого проєкту (<code>node_modules/.bin/prettier</code>), той, що є у вашому <code>PATH</code>, або пропонує встановити його через npm: натисніть <b>Install Prettier?</b> у рядку стану. Запитання з’являється саме, коли ви форматуєте документ вручну. Файл конфігурації Prettier у проєкті враховується.</li>
 <li><b>Мовний сервер</b> файлу, якщо він уміє форматувати.</li>
 <li><b>Програму-форматувальник</b>, знайдену на вашому комп'ютері, наприклад rustfmt, gofmt, ruff або black, clang-format, shfmt, stylua чи taplo.</li>
 </ol>
 
 <h2>Вибір форматувальника: settings.json</h2>
-<p>Форматування використовує формат <code>settings.json</code> від Zed, тож проєкт, налаштований для Zed, працює без змін. <b>Редагувати &gt; Format &gt; Edit Project Settings</b> відкриває <code>.zed/settings.json</code> проєкту, а <b>Edit Global Settings</b> — <code>settings.json</code> у теці налаштувань. Файл проєкту має пріоритет.</p>
+<p>Форматування використовує формат <code>settings.json</code> від Zed, тож проєкт, налаштований для Zed, працює без змін. <b>Редагувати &gt; Формат &gt; Edit Project Settings</b> відкриває <code>.zed/settings.json</code> проєкту, а <b>Edit Global Settings</b> — <code>settings.json</code> у теці налаштувань. Файл проєкту має пріоритет.</p>
 <pre><code>{
   "format_on_save": "on",
   "formatter": "auto",
@@ -27,5 +27,6 @@ description: Форматуйте документи в NotepadEX за допо�
   }
 }</code></pre>
 <p><code>"formatter"</code> може бути <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, зовнішньою командою (вона отримує текст через стандартний ввід, а <code>{buffer_path}</code> у її аргументах — це шлях до файлу) або списком із цих варіантів, які виконуються один за одним.</p>
+<p>У теці, якій ви не <a href="/docs/files/workspace-and-projects/#trust">довірили</a>, не запускається жодна програма форматування, хоч би що казали налаштування проєкту.</p>
 <p>Форматування — це один крок скасування: <kbd>Ctrl+Z</kbd> повертає все назад.</p>
-<div class="callout"><p>Вебзастосунок форматує за допомогою вбудованих <a href="/docs/code/language-servers/">мовних серверів</a>: JSON, CSS, HTML, JavaScript, TypeScript і YAML. Для Prettier та інших програм форматування потрібна настільна програма.</p></div>
+<div class="callout"><p>Вебзастосунок форматує вбудованими <a href="/docs/code/language-servers/">мовними серверами</a>: JSON, CSS, HTML, JavaScript, TypeScript, YAML, Python, Go і Dockerfile. Prettier та інші програми форматування потребують настільної програми.</p></div>

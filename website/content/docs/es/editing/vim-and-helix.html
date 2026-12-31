@@ -1,0 +1,60 @@
+<!--
+title: Modos Vim y Helix
+seo: Modo Vim, modo Helix y atajos predefinidos
+description: Edita con teclas de Vim o Helix en NotepadEX, ve qué teclas siguen a un prefijo, o usa los atajos de VS Code, Zed, Sublime Text, JetBrains o Emacs.
+-->
+<p>NotepadEX empieza con las teclas de Notepad++. <b>Configuración &gt; Preferencias &gt; Mapa de teclas</b> tiene las demás: edición modal como en Vim o Helix, y los atajos de otros editores. Funcionan igual en Windows, macOS, Linux y en la aplicación web.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="El modo Vim tras la tecla g: la barra de estado dice NORMAL y un cuadro abajo lista las teclas que pueden seguir"><figcaption>Modo Vim. Tras una tecla como g, un cuadro lista lo que puede seguir.</figcaption></figure>
+
+<h2>Modo Vim</h2>
+<p>Actívalo en <b>Preferencias &gt; Mapa de teclas</b>, o con el comando Vim de la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>. La barra de estado muestra el modo, y <kbd>Esc</kbd> o <kbd>Ctrl+[</kbd> vuelve al modo Normal. Tiene:</p>
+<ul>
+<li>Los modos Normal, Insert, Replace, Visual, Visual Line y Visual Block, con contadores (<code>3dd</code>) y <code>.</code> para repetir el último cambio.</li>
+<li>Operadores con movimientos y objetos de texto: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> y <code>&gt;</code>.</li>
+<li>Registros (<code>"a</code> a <code>"z</code>, <code>"0</code>, <code>"+</code> para el portapapeles, <code>"_</code>), marcas (<code>ma</code>, <code>'a</code>) y macros (<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li><code>/</code> y <code>?</code> para buscar, <code>*</code> y <code>#</code> para la palabra del cursor, y pliegues con <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> y <code>zM</code>.</li>
+</ul>
+<p>Las teclas que Vim no usa, como <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> y <kbd>Alt</kbd> con una letra, siguen haciendo lo que hacen en NotepadEX.</p>
+
+<h3>La línea de comandos</h3>
+<table>
+<thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Guarda el documento, todos los documentos o con otro nombre</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Cierra la pestaña, la guarda y la cierra, o sale</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Abre un archivo o un documento nuevo</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Muestra el documento también en una segunda vista</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>La pestaña siguiente y la anterior</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Sustituye en la línea o en el documento</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Ejecuta un comando en las líneas que coinciden, o en las que no</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Ejecuta teclas del modo Normal, ordena, borra, mueve, copia y une líneas</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Ajuste de línea, símbolos, ignorar mayúsculas y smart case; con <code>no</code> delante del nombre para desactivar uno</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Quita las marcas de búsqueda, lista los registros</td></tr>
+</tbody>
+</table>
+
+<h2>Modo Helix</h2>
+<p>Marca <b>Enable Helix mode</b>. En Helix primero seleccionas y luego actúas: <code>w</code> selecciona la palabra siguiente y <code>x</code>, la línea; después <code>d</code> borra, <code>c</code> cambia, <code>y</code> copia y <code>p</code> pega. Varias selecciones son varios cursores: <code>C</code> añade uno en la línea de abajo y <code>s</code> selecciona lo que coincide con un patrón dentro de las selecciones.</p>
+<p>Cuatro teclas abren un menú con más teclas:</p>
+<table>
+<thead><tr><th>Tecla</th><th>Menú</th><th>Ejemplos</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Comandos del editor</td><td><code>f</code> ir a un archivo, <code>b</code> pestañas abiertas, <code>s</code> símbolos, <code>r</code> renombrar, <code>a</code> acciones de código, <code>/</code> buscar en archivos, <code>g</code> Git, <code>t</code> terminal, <code>?</code> paleta de comandos</td></tr>
+<tr><td><kbd>g</kbd></td><td>Ir a la línea</td><td><code>g</code> primera línea, <code>e</code> última línea, <code>d</code> definición, <code>r</code> referencias, <code>n</code> y <code>p</code> pestaña siguiente y anterior</td></tr>
+<tr><td><kbd>m</kbd></td><td>Emparejar</td><td><code>m</code> llave correspondiente, <code>i</code> y <code>a</code> dentro y alrededor, <code>s</code>, <code>r</code> y <code>d</code> añadir, sustituir y borrar el par envolvente</td></tr>
+<tr><td><kbd>z</kbd></td><td>Vista</td><td><code>z</code> centra la línea, <code>t</code> y <code>b</code> la ponen arriba o abajo</td></tr>
+</tbody>
+</table>
+
+<h2>Teclas que siguen a un prefijo</h2>
+<p>Con <b>Show the keys that can follow a prefix</b> marcada, un cuadro abajo a la derecha lista lo que puede venir a continuación cuando una tecla espera otra: <code>g</code>, <code>z</code> y <code>d</code> de Vim, los menús de Helix o <kbd>Ctrl+X</kbd> del keymap de Emacs.</p>
+
+<h2>Otros ajustes</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> les da <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> y las demás. Sin ello, estas conservan su significado en NotepadEX.</li>
+<li><b>Copiar y pegar con el Portapapeles del sistema (yank y put)</b> hace que <code>y</code> y <code>p</code> compartan el portapapeles con otros programas.</li>
+</ul>
+
+<h2>Atajos predefinidos</h2>
+<p>En <b>Mapa de teclas predefinido</b>, elige <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> o <b>Emacs</b> para dar a los comandos las teclas que conoces. <b>Notepad++ (predeterminado)</b> vuelve a poner las suyas. Tus macros y comandos de Ejecutar conservan sus teclas. Cada tecla se puede seguir cambiando una a una en el <a href="/docs/customize/keyboard-shortcuts/">configurador de accesos directos</a>.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="La página Keymap de Preferencias, con las opciones de los modos Vim y Helix y la lista de atajos predefinidos"><figcaption>Configuración &gt; Preferencias &gt; Keymap.</figcaption></figure>

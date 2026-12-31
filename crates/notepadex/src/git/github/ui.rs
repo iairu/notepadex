@@ -4,20 +4,16 @@ use super::model::{Item, Label};
 use super::*;
 use crate::git::blame::{now, relative_time};
 use crate::motion::UiExt as _;
+use crate::roles::roles;
 use crate::theme::Theme;
 use egui::{Color32, RichText, Ui};
 
-pub const GREEN: Color32 = Color32::from_rgb(0x2E, 0xA0, 0x43);
-pub const RED: Color32 = Color32::from_rgb(0xD0, 0x40, 0x40);
-const PURPLE: Color32 = Color32::from_rgb(0x9A, 0x5C, 0xE0);
-pub const AMBER: Color32 = Color32::from_rgb(0xD0, 0x90, 0x10);
-
 fn state_colour(s: State, t: &Theme) -> Color32 {
     match s {
-        State::Open => GREEN,
+        State::Open => roles().good,
         State::Draft => t.dim_text,
-        State::Merged => PURPLE,
-        State::Closed => RED,
+        State::Merged => roles().special,
+        State::Closed => roles().bad,
     }
 }
 
@@ -218,7 +214,7 @@ impl GitHub {
                 return;
             }
             let forge = Forge::of(host);
-            ui.strong(format!("Sign in to {host}"));
+            ui.strong(crate::said!("Sign in to {host}"));
             let busy = self.running(&format!("sign in {host}"));
             ui.add_enabled_ui(!busy, |ui| {
                 if ui
@@ -312,8 +308,11 @@ impl GitHub {
                 }
             }
             let (label, view) = match self.filter.kind {
-                Kind::Pulls => (format!("New {}", forge.pull_title()), View::NewPull),
-                Kind::Issues => ("New Issue".to_string(), View::NewIssue),
+                Kind::Pulls => (crate::said!("New {}", forge.pull_title()), View::NewPull),
+                Kind::Issues => (
+                    crate::native_lang::ui("New Issue").into_owned(),
+                    View::NewIssue,
+                ),
             };
             if ui.button(label).clicked() {
                 self.view = view;
@@ -398,7 +397,7 @@ impl GitHub {
                     more = ui.button("Load More").clicked();
                 } else if list.items.is_empty() {
                     ui.label(match filter.kind {
-                        Kind::Pulls => format!("No {}s.", forge.pull()),
+                        Kind::Pulls => crate::said!("No {}s.", forge.pull()),
                         Kind::Issues => "No issues.".to_string(),
                     });
                 }
@@ -465,7 +464,7 @@ impl GitHub {
                 }
             }
             if ui
-                .button(format!("Open on {}", forge.name()))
+                .button(crate::said!("Open on {}", forge.name()))
                 .on_hover_text(&item.web)
                 .clicked()
             {
@@ -513,17 +512,17 @@ impl GitHub {
                 None => String::new(),
             };
             ui.label(
-                RichText::new(format!("{from} into {}{commits}", pull.base_ref))
+                RichText::new(crate::said!("{from} into {}{commits}", pull.base_ref))
                     .small()
                     .weak(),
             );
             if matches!(item.state, State::Open | State::Draft) {
                 let note = match pull.ready {
-                    Ready::Conflicts => Some(("Conflicts with the base branch", RED)),
-                    Ready::Behind => Some(("Behind the base branch", AMBER)),
-                    Ready::Blocked(why) => Some((why, AMBER)),
-                    Ready::Unstable => Some(("Some checks failed or are not done", AMBER)),
-                    Ready::Yes => Some(("Ready to merge", GREEN)),
+                    Ready::Conflicts => Some(("Conflicts with the base branch", roles().bad)),
+                    Ready::Behind => Some(("Behind the base branch", roles().warn)),
+                    Ready::Blocked(why) => Some((why, roles().warn)),
+                    Ready::Unstable => Some(("Some checks failed or are not done", roles().warn)),
+                    Ready::Yes => Some(("Ready to merge", roles().good)),
                     Ready::Checking | Ready::Unknown => None,
                 };
                 if let Some((text, colour)) = note {
@@ -532,7 +531,7 @@ impl GitHub {
             }
         });
         ui.horizontal_wrapped(|ui| {
-            let files = format!("Files ({})", pull.files);
+            let files = crate::said!("Files ({})", pull.files);
             for (which, label) in [
                 (Tab::Conversation, "Conversation"),
                 (Tab::Files, files.as_str()),
@@ -552,8 +551,8 @@ impl GitHub {
                 )
             });
             if let Some((added, deleted)) = lines {
-                ui.label(RichText::new(format!("+{added}")).color(GREEN));
-                ui.label(RichText::new(format!("−{deleted}")).color(RED));
+                ui.label(RichText::new(format!("+{added}")).color(roles().good));
+                ui.label(RichText::new(format!("−{deleted}")).color(roles().bad));
             }
         });
         ui.separator();
@@ -655,17 +654,17 @@ impl GitHub {
                 let count = |o| list.iter().filter(|c| c.outcome == o).count();
                 let (failed, running) = (count(Outcome::Failed), count(Outcome::Running));
                 ui.strong(if failed > 0 {
-                    format!("{failed} of {} failed", list.len())
+                    crate::said!("{failed} of {} failed", list.len())
                 } else if running > 0 {
                     format!("{running} of {} still running", list.len())
                 } else {
-                    "No check failed".to_string()
+                    crate::native_lang::ui("No check failed").into_owned()
                 });
                 for c in list {
                     let (sign, colour) = match c.outcome {
-                        Outcome::Failed => ("✖", RED),
-                        Outcome::Running => ("●", AMBER),
-                        Outcome::Passed => ("✔", GREEN),
+                        Outcome::Failed => ("✖", roles().bad),
+                        Outcome::Running => ("●", roles().warn),
+                        Outcome::Passed => ("✔", roles().good),
                         Outcome::Other => ("−", t.dim_text),
                     };
                     ui.horizontal(|ui| {
@@ -704,7 +703,7 @@ impl GitHub {
     ) {
         let ctx = ui.ctx().clone();
         let forge = repo.forge();
-        self.form_head(ui, &format!("New {}", forge.pull_title()));
+        self.form_head(ui, &crate::said!("New {}", forge.pull_title()));
         let Some(status) = app.git.repos.get(root).cloned() else {
             ui.busy();
             return;
@@ -755,7 +754,7 @@ impl GitHub {
             .show(ui, |ui| {
                 let form = &mut self.pull_form;
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(format!("{} into", new.head(repo)));
+                    ui.label(crate::said!("{} into", new.head(repo)));
                     egui::ComboBox::from_id_salt("github_base")
                         .selected_text(form.base.clone())
                         .show_ui(ui, |ui| {
@@ -775,7 +774,7 @@ impl GitHub {
                             if uncommitted == 1 { " is" } else { "s are" }
                         ))
                         .small()
-                        .color(AMBER),
+                        .color(roles().warn),
                     );
                 }
                 if same {
@@ -783,7 +782,7 @@ impl GitHub {
                         RichText::new(format!(
                             "{branch} is the branch it would go into. Create a branch for your commits first (Git Panel)."
                         ))
-                        .color(AMBER),
+                        .color(roles().warn),
                     );
                 }
                 if !signed_in {
@@ -914,7 +913,7 @@ fn item_row(ui: &mut Ui, i: &Item, forge: Forge, t: &Theme) -> egui::Response {
 
 fn badge(ui: &mut Ui, text: &str, colour: Color32) {
     egui::Frame::new()
-        .fill(colour.gamma_multiply(0.22))
+        .fill(crate::roles::wash(colour, 0.22, Color32::TRANSPARENT))
         .stroke(egui::Stroke::new(1.0, colour.gamma_multiply(0.8)))
         .corner_radius(3.0)
         .inner_margin(egui::Margin::symmetric(4, 0))
@@ -945,11 +944,7 @@ pub fn markdown(
         if let Some(f) = style.text_styles.get_mut(&egui::TextStyle::Heading) {
             f.size = body * 1.5;
         }
-        let strong = if ui.visuals().dark_mode {
-            Color32::WHITE
-        } else {
-            Color32::BLACK
-        };
+        let strong = crate::roles::black_or_white(ui.visuals().panel_fill);
         ui.visuals_mut().widgets.active.fg_stroke.color = strong;
         let html = |ui: &mut Ui, html: &str| {
             if !crate::md_images::html_images(html).is_empty() {
@@ -985,8 +980,8 @@ pub fn comment_box(
             ui.horizontal_wrapped(|ui| {
                 ui.strong(author);
                 let colour = match did {
-                    "approved these changes" => GREEN,
-                    "requested changes" => RED,
+                    "approved these changes" => roles().good,
+                    "requested changes" => roles().bad,
                     _ => t.dim_text,
                 };
                 // (after an empty label the next one is drawn over the name)

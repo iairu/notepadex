@@ -3,6 +3,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod a11y;
+mod a11y_board;
+mod a11y_items;
 mod a11y_text;
 #[cfg(any(test, target_arch = "wasm32"))]
 mod a11y_web;
@@ -50,6 +52,7 @@ mod compare;
 mod conceal;
 mod config;
 mod context_menu;
+mod contrast;
 mod convert_ui;
 mod crash;
 mod crop;
@@ -169,9 +172,11 @@ mod interrupt;
 mod kanban;
 mod keymap;
 mod lang_prefs;
+mod later;
 mod leaks;
 #[cfg(not(target_arch = "wasm32"))]
 mod leaving;
+mod line_notes;
 mod links;
 mod live_blocks;
 mod live_images;
@@ -280,6 +285,7 @@ mod repl;
 mod replace_files;
 mod resources;
 mod restricted;
+mod roles;
 #[cfg(not(target_arch = "wasm32"))]
 mod safe_start;
 mod save_box;
@@ -299,6 +305,8 @@ mod session;
 mod settings_json;
 mod setup;
 mod sftp;
+#[cfg(not(target_arch = "wasm32"))]
+mod shared;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod sharpness;
@@ -321,12 +329,13 @@ mod styler;
 mod switcher;
 mod symbol_fonts;
 mod syntax;
-#[cfg(not(target_arch = "wasm32"))]
 mod syntax_behind;
 mod syntax_errors;
 #[cfg(not(target_arch = "wasm32"))]
 mod syntax_sections;
 mod syntax_window;
+mod system_prefs;
+mod tab_order;
 mod tab_overflow;
 mod tables;
 mod tasks;
@@ -365,6 +374,8 @@ mod window_place;
 mod window_prefs;
 // (in the web app, which has no other thread, only `Making`)
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[cfg(not(target_arch = "wasm32"))]
+mod wiping;
 mod workers;
 mod workspace_panels;
 mod wrap;
@@ -390,6 +401,10 @@ fn main() -> eframe::Result {
     if let Some(code) = apart::run_if_asked() {
         std::process::exit(code);
     }
+    // the process that reads SQLite files: shut in as well
+    if let Some(code) = nex_db::run_if_asked() {
+        std::process::exit(code);
+    }
     // the process that decodes a video: shut in as well, on Windows
     if let Some(code) = nex_video::run_if_asked() {
         std::process::exit(code);
@@ -399,6 +414,10 @@ fn main() -> eframe::Result {
     // the process that holds a terminal: it outlives this NotepadEX (on
     // Windows that is a program of its own)
     if let Some(code) = nex_terminal::host::run_if_asked() {
+        std::process::exit(code);
+    }
+    // the process that does for all windows what each would do again
+    if let Some(code) = shared::run_if_asked() {
         std::process::exit(code);
     }
     // a Notepad++ plugin in a process of its own
@@ -452,6 +471,8 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::begin();
+    #[cfg(target_os = "macos")]
+    mac_window::no_question_after_a_crash();
     relaunch::begin();
     // on Windows this program also starts the limited ones (File > Program
     // Access)
@@ -464,8 +485,13 @@ fn main() -> eframe::Result {
     if let Some(dir) = &launch.cmdline.settings_dir {
         // (.NET plugins cannot read a \\?\C:\x)
         let dir = nex_core::fs::plain(nex_session::instance::absolute(dir));
-        let _ = std::fs::create_dir_all(&dir);
-        std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
+        // (on a drive that does not answer: this computer's settings)
+        if prefs::answers_at_start(&dir, |d| {
+            let _ = std::fs::create_dir_all(d);
+            true
+        }) {
+            std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
+        }
     }
     crash::install();
     vault::install();
@@ -497,6 +523,7 @@ fn main() -> eframe::Result {
     #[cfg(unix)]
     login_path::start();
     fence::start();
+    shared::start();
     #[cfg(windows)]
     shell_menu::ensure_registered();
     // The Notepad++ resources (menus, dialogs, strings) are parsed while
@@ -505,6 +532,7 @@ fn main() -> eframe::Result {
         resources::npp();
     });
 
+    system_prefs::start();
     let stored = config::read();
     foreign::hooks(&stored);
     // Preferences > MISC. > rendering mode
@@ -629,6 +657,7 @@ fn main() -> eframe::Result {
         }),
     );
     freeze::over();
+    later::finish(later::AT_THE_END);
     if result.is_ok() {
         safe_start::over();
         gpu::choice::over();
@@ -658,6 +687,11 @@ fn main() {
     use wasm_bindgen::JsCast as _;
 
     platform::parts::start();
+    // a copy of the program that works for the page (platform::web_work)
+    if web_sys::window().is_none() {
+        platform::web_work::serve();
+        return;
+    }
     // ANSI files are read in the code page of the browser's language
     if let Some(lang) = web_sys::window().and_then(|w| w.navigator().language()) {
         nex_core::set_system_locale(&lang);

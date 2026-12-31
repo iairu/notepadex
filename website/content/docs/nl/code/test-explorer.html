@@ -1,0 +1,51 @@
+<!--
+title: Test Explorer
+seo: Tests uitvoeren, debuggen en meten
+description: Bekijk, draai en debug de tests van een project in Rust, Python, JavaScript, Go, Java, C#, C++, PHP of Ruby in NotepadEX, ook bij elke opslag.
+-->
+<p><b>Uitvoeren &gt; Tests &gt; Testverkenner</b> toont de tests van het geopende project en voert ze uit met het eigen hulpmiddel van het project. Er hoeft niets te worden ingesteld.</p>
+<figure><img src="/docs-img/test-explorer.webp" alt="De Test Explorer links met drie tests van een Rust-project, allemaal geslaagd, en groene vinkjes naast de tests in de code"><figcaption>De Test Explorer, en de resultaten naast de code.</figcaption></figure>
+<table>
+<thead><tr><th>Tool</th><th>Gevonden door</th><th>Dekking vereist</th><th>Debuggen vereist</th></tr></thead>
+<tbody>
+<tr><td><code>cargo test</code></td><td><code>Cargo.toml</code></td><td><code>cargo install cargo-llvm-cov</code></td><td>Niets: CodeLLDB wordt bij het eerste gebruik gedownload</td></tr>
+<tr><td>pytest</td><td><code>test_*.py</code> en <code>*_test.py</code></td><td><code>pip install coverage</code></td><td><code>pip install debugpy</code></td></tr>
+<tr><td>Jest</td><td><code>jest</code> in <code>package.json</code></td><td>Niets</td><td>Niets: js-debug wordt bij het eerste gebruik gedownload</td></tr>
+<tr><td>Vitest</td><td><code>vitest</code> in <code>package.json</code></td><td><code>npm install -D @vitest/coverage-v8</code></td><td>Hetzelfde als Jest</td></tr>
+<tr><td><code>go test</code></td><td><code>go.mod</code></td><td>Niets</td><td>Delve (<code>dlv</code>)</td></tr>
+<tr><td>Maven</td><td><code>pom.xml</code></td><td>Niets: JaCoCo wordt door Maven uitgevoerd</td><td>Niet beschikbaar</td></tr>
+<tr><td>Gradle</td><td><code>build.gradle</code> of <code>build.gradle.kts</code></td><td>Niets: JaCoCo wordt door Gradle uitgevoerd</td><td>Niet beschikbaar</td></tr>
+<tr><td><code>dotnet test</code> (xUnit, NUnit, MSTest)</td><td>De <code>.csproj</code> van een testproject</td><td><code>dotnet add package coverlet.collector</code>, dat nieuwe testprojecten al hebben</td><td>Niets: netcoredbg wordt bij het eerste gebruik gedownload. Op macOS bouw je het zelf en zet je het op de <code>PATH</code></td></tr>
+<tr><td>GoogleTest, Catch2 en doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code>, en GCC of Clang</td><td>Niets: CodeLLDB wordt bij het eerste gebruik gedownload</td></tr>
+<tr><td>PHPUnit en Pest</td><td><code>composer.json</code> of <code>phpunit.xml</code></td><td>De PHP-extensie PCOV of Xdebug</td><td>Xdebug: de debugadapter wordt bij het eerste gebruik gedownload, nadat je akkoord gaat, en vereist Node.js</td></tr>
+<tr><td>RSpec en Minitest</td><td><code>*_spec.rb</code>, <code>*_test.rb</code> en <code>test_*.rb</code></td><td>Niets</td><td><code>gem install debug</code></td></tr>
+</tbody>
+</table>
+<p>Als er iets ontbreekt, zegt het paneel dat en heeft het een knop die de opdracht in de terminal uitvoert. Voor Python wordt de <code>.venv</code> van het project gebruikt als die er is.</p>
+<p>Java, C# en C++ worden eerst gecompileerd; het tabblad <b>Logboek</b> toont wat de compiler zegt. Een C++-project wordt gebouwd in de map van de laatste build, of in <code>build</code>, en voor dekking in <code>notepadex-coverage</code> daarbinnen. Heeft die build geen debuginformatie, dan maakt debuggen er een in <code>notepadex-debug</code>. Tests die alleen CTest kent, staan na de eerste uitvoering onder CTest.</p>
+
+<h2>Tests uitvoeren</h2>
+<ul>
+<li><b>Alles uitvoeren</b> voert alles uit, <b>Mislukt</b> alleen de mislukte tests, en ▶ één test, een groep of een bestand.</li>
+<li>De ▶ naast een test in de editor doet hetzelfde en verandert in het resultaat: ✓, ✖ of – voor overgeslagen.</li>
+<li>Selecteer een test voor de melding, de uitvoer en een koppeling naar de mislukte regel. Die regel toont de melding ook in de editor.</li>
+<li>Tests die tijdens het uitvoeren worden gemaakt, zoals parametersets, <code>test.each</code>, datasets en Go-subtests, verschijnen na de eerste uitvoering onder hun test.</li>
+</ul>
+<p>In een map die je niet hebt vertrouwd, draaien tests in de <a href="/docs/files/workspace-and-projects/#restricted-mode">Beperkte modus</a>. Een test die een bestand elders of een website nodig heeft, mislukt daar totdat je dat toestaat.</p>
+
+<h2 id="on-save">Tests bij elke opslag</h2>
+<p>Zet <b>Uitvoeren &gt; Tests &gt; Betrokken tests uitvoeren bij opslaan</b> aan, of de knop <b>Bij opslaan</b> van de Test Explorer. Elke keer dat je een bestand opslaat, draaien de tests erin, en ook de tests in bestanden die het gebruiken, direct of via andere bestanden. De resultaten verschijnen in de marge en in het paneel. Een melding verschijnt alleen als tests beginnen te mislukken of weer slagen.</p>
+<p>Wat een bestand gebruikt, wordt uit de code gelezen: imports in Rust, Python, Go, JavaScript en TypeScript, <code>#include</code> in C++, en de namen van classes in Java, C#, PHP en Ruby. Een test die een bestand op een andere manier bereikt, zoals door het te lezen of via de naam in een string, wordt niet gevonden: gebruik daarvoor <b>Alles uitvoeren</b>. Opnieuw opslaan terwijl de tests draaien, start ze opnieuw met de nieuwe code. Tests die je zelf hebt gestart, worden eerst afgemaakt.</p>
+
+<h2>Een test debuggen</h2>
+<p>De knop met het insect, of <b>Fouten opsporen in test</b> in het snelmenu, start de test in de <a href="/docs/code/debugger/">debugger</a> met je breakpoints. Java heeft nog geen debugger in NotepadEX. CodeLLDB crasht op sommige classes van GoogleTest; staat <code>lldb-dap</code> van LLVM op de <code>PATH</code>, dan wordt die gebruikt.</p>
+
+<h2>Dekking</h2>
+<p>De knop <b>Dekking</b> voert de tests uit en tekent een strook in de marge van de editor: groene regels zijn uitgevoerd, rode niet, en gele hebben een vertakking overgeslagen. Het tabblad <b>Dekking</b> toont de bestanden. <b>Uitvoeren &gt; Tests &gt; Dekking tonen in marge</b> verbergt de strook.</p>
+
+<h2 id="profile">Uitzoeken waarom een test traag is</h2>
+<p><b>Profile Test</b> in het snelmenu, of <b>Uitvoeren &gt; Tests &gt; Test bij cursor profileren</b>, legt vast waar de test zijn tijd besteedt en toont de trage regels in de editor. Zie <a href="/docs/code/profiler/">Profiler</a>.</p>
+
+<h2>Externe mappen, containers en WSL</h2>
+<p>In een via SSH geopende map, in een <a href="/docs/code/dev-containers/">devcontainer</a> en in een map van <a href="/docs/code/wsl/">WSL</a> draaien de tests daar, met de daar geïnstalleerde hulpmiddelen, en kunnen ze <a href="/docs/code/debugger/#elsewhere">daar ook worden gedebugd</a>. CodeLLDB, js-debug, netcoredbg en de adapter voor PHP worden bij het eerste gebruik naar de server gekopieerd; debugpy, Delve, Xdebug en de debug-gem van Ruby moeten daarop geïnstalleerd zijn.</p>
+<p>De web-app heeft geen Test Explorer omdat ze geen programma's kan starten.</p>

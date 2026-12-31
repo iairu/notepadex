@@ -11,8 +11,11 @@ description: 把标签页拖出 NotepadEX，即可在新窗口中打开或移到
 <div class="os">
 <div data-os="windows,mac,linux" data-label="桌面版">
 <ul>
-<li>把标签页从标签栏中拖出，放到任何 NotepadEX 窗口之外：它会在你放下的位置以新窗口打开。</li>
-<li>如果放到另一个 NotepadEX 窗口上，它就会移到那个窗口中。</li>
+<li>不按任何键，用鼠标左键拖动标签页，放到任何 NotepadEX 窗口之外：它会在你放下的位置以新窗口打开。</li>
+<li>放到编辑器中央同样会打开新窗口，窗口最大化时也有效。松开鼠标前会显示标有 <b>新建窗口</b> 的轮廓。靠近编辑器边缘放下则改为以<a href="/docs/editing/tabs-and-views/">分屏视图</a>打开。</li>
+<li>放到另一个 NotepadEX 窗口上，它会移入该窗口：放在其标签栏的两个标签页之间、某个视图中，或边缘处的新视图中。该窗口会高亮显示标签页的落点。</li>
+<li>要合并两个窗口，把一个窗口的标签页拖到另一个即可。最后一个标签页移走后窗口关闭。</li>
+<li>拖动时按 <kbd>Esc</kbd> 让标签页留在原处。</li>
 <li>无论哪种方式，文档都会保留未保存的更改：移动过程中不会保存，也不会丢失任何内容。</li>
 <li>与 Notepad++ 一样，右键点击标签页，选择<b>移动文档 &gt; 移动到新窗口</b>或<b>在新窗口中打开</b>。</li>
 <li>在终端中运行 <code>notepadex --new-window</code>（或 <code>-multiInst</code>）可以打开一个新窗口。</li>
@@ -20,10 +23,16 @@ description: 把标签页拖出 NotepadEX，即可在新窗口中打开或移到
 <p>每个窗口都有自己的标签页和会话，而且窗口可以<a href="/docs/sync/synced-sessions/">在你的各台设备之间同步</a>。</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="网页版">
-<p>网页版只有一个窗口，所以拖动标签页只会把它移到标签栏中的其他位置。如果需要第二个窗口，请在第二个浏览器标签页中打开网页版。</p>
+<p>网页版只有一个窗口，因此拖动标签页会把它移到标签栏的其他位置或分屏视图中。要打开第二个窗口，请在第二个浏览器标签页中打开网页版。</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>如果想在同一个窗口中显示两个文档，请改用第二视图：右键点击标签页，选择<b>移动文档 &gt; 移动到另一视图</b>或<b>复制到另一视图</b>。参见<a href="/docs/editing/tabs-and-views/">标签页和视图</a>。</p>
+
+<h2 id="sleeping-tabs">标签页休眠</h2>
+<p>在桌面版应用中，10 分钟未显示的标签页会休眠：其文本在内存中压缩存放，因此大量打开的大文件占用更少内存。点击标签页即可恢复，光标、书签、折叠和撤消步骤都在。无需为此重新读取文件。</p>
+<p>当所有标签页合计超过约 256 MB 时，它们会更早休眠：最久未查看的先休眠。图片、PDF、绘图和日志也会释放内存，重新打开时回到原位置。</p>
+<p>当电脑本身内存不足时，标签页一分钟后休眠，内置 AI、听写和文字识别的模型会被卸载，直到你再次使用。当内存几乎耗尽时，所有看不到的标签页立即休眠。</p>
+<p>有未保存更改的标签页会保持文本加载，除非文本很长且电脑内存几乎耗尽。这时它也会被压缩，且内容不会丢失。要更改时间或限额，或将其关闭，请在 <a href="/docs/customize/settings-json/">settings.json</a> 中设置 <code>sleep_tabs_after</code> 和 <code>tabs_memory_limit</code>。</p>
 
 <h2 id="panels">面板</h2>
 <p>视图菜单中的面板（文件夹工作区、文档列表、文档结构图、函数列表、项目面板、剪贴板历史、ASCII 码输入面板）以及 NotepadEX 新增的面板（Git、Markdown Preview、终端、搜索结果）都以同样的方式停靠。</p>
@@ -36,9 +45,23 @@ description: 把标签页拖出 NotepadEX，即可在新窗口中打开或移到
 </ol>
 <figure><img src="/docs-img/dock-drag.webp" alt="正在把一个面板拖向窗口右边缘，将要停靠的位置以黄色高亮显示"><figcaption>拖动面板：将要停靠的边缘会亮起。</figcaption></figure>
 <h3>通过菜单停靠</h3>
-<p>标题栏中的 ▾ 按钮会打开一个菜单，包含 <b>Dock Left</b>、<b>Dock Right</b>、<b>Dock Top</b>、<b>Dock Bottom</b> 和 <b>Unpin (Float)</b>。× 按钮会关闭面板。</p>
+<p>标题栏中的 ▾ 按钮会打开一个菜单，包含 <b>停靠到左侧</b>、<b>停靠到右侧</b>、<b>停靠到顶部</b>、<b>停靠到底部</b> 和 <b>取消固定（浮动）</b>。× 按钮会关闭面板。</p>
 <figure><img src="/docs-img/dock-menu.webp" alt="面板标题栏中的停靠菜单，包含 Dock Left、Dock Right、Dock Top、Dock Bottom 和 Unpin (Float)"><figcaption>停靠菜单。</figcaption></figure>
 <h3>浮动面板</h3>
 <p>取消固定的面板会在单独的窗口中浮动在编辑器上方，你可以移动它并调整大小。通过它的 ▾ 菜单，或者把它拖到窗口边缘，即可重新停靠。</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="浮动在编辑器上方的 Git 面板和终端"><figcaption>浮动面板。</figcaption></figure>
 <p>停靠在同一侧的面板共享这一侧，底部为每个面板显示一个标签。每个面板的位置都会被记住，下次启动时保持不变。</p>
+<h3 id="panels-by-keyboard">用键盘操作面板</h3>
+<p>拥有键盘焦点的面板，其标题上方有一条橙色线，与活动标签页相同。此时标签页的线条颜色变淡。</p>
+<table>
+<thead><tr><th>按键</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>转到下一个或上一个面板，以及回到文本</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>转到同一侧共享面板的下一个标签页</td></tr>
+<tr><td><kbd>Tab</kbd>、方向键</td><td>在面板的按钮、字段和行之间移动</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>回到文本</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>移动面板或调整其大小</td></tr>
+</tbody>
+</table>
+<p>按 <kbd>Ctrl+F6</kbd> 后，方向键将面板停靠到对应一侧，<kbd>Shift</kbd> 加方向键调整大小，<kbd data-fixed="">Space</kbd> 使其浮动，<kbd>Ctrl</kbd> 加方向键移动浮动面板，<kbd>Tab</kbd> 将它与该侧的其他面板并列。<kbd>Enter</kbd> 保留新位置，<kbd>Esc</kbd> 全部还原。操作时屏幕上会显示这些按键。</p>
+<p>相同的操作步骤也在 <b>视图 &gt; 面板</b> 和命令面板中，每一项都可在<a href="/docs/customize/keyboard-shortcuts/">快捷键管理</a>中分配按键。</p>

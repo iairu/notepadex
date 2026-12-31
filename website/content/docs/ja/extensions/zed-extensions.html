@@ -1,6 +1,6 @@
 <!--
 title: Zed 拡張機能
-seo: NotepadEX に Zed 拡張機能をインストールする
+seo: NotepadEX に Zed 拡張機能を入れる
 description: NotepadEX の Zed Extensions Manager で Zed 拡張機能を探してインストールできます。テーマ、言語、tree-sitter の文法、言語サーバー、スラッシュコマンドなどがあります。
 -->
 <p>NotepadEX は、<a href="https://zed.dev/extensions" rel="noopener">Zed</a> の拡張機能を、同じレジストリから同じ形式でインストールします。拡張機能が提供するもののほとんどは、Zed と同じように NotepadEX でも動作します。</p>
@@ -8,11 +8,22 @@ description: NotepadEX の Zed Extensions Manager で Zed 拡張機能を探し�
 
 <h2 id="install">拡張機能をインストールする</h2>
 <ol class="steps" data-howto="NotepadEX に Zed 拡張機能をインストールする">
-<li><b>Zed Extensions &gt; Zed Extensions Manager...</b> を選びます。</li>
-<li><b>Browse</b> タブを開き、<b>Search Zed extensions</b> に名前を入力して <kbd>Enter</kbd> を押します。その横のドロップダウン（<b>Everything</b>）で、テーマや言語サーバーなど、拡張機能が提供するものによって一覧を絞り込めます。</li>
+<li><b>Zed 拡張機能 &gt; Zed拡張機能マネージャー...</b> を選びます。</li>
+<li><b>参照</b> タブを開き、<b>Zed拡張機能を検索</b> に名前を入力して <kbd>Enter</kbd> を押します。その横のドロップダウン（<b>すべて</b>）で、テーマや言語サーバーなど、拡張機能が提供するものによって一覧を絞り込めます。</li>
 <li><b>Install</b> をクリックします。インストールが完了するとステータス行に表示されます。</li>
 </ol>
-<p><b>Installed</b> タブには、インストール済みの拡張機能が、それぞれが提供するものとともに一覧表示されます。新しいバージョンが出ると <b>Update</b> が表示され、<b>Disable</b>、<b>Enable</b>、<b>Uninstall</b> はその名のとおりの動作をします。プラグインメニューのプラグイン管理でも、同じ拡張機能を Notepad++ のダイアログで管理できます。</p>
+<p><b>インストール済み</b> タブには、拡張機能とそれぞれが提供する内容が一覧表示されます。新しいバージョンがあると Browse の下に <b>更新</b> が表示され、<b>無効</b>、<b>有効</b>、<b>アンインストール</b> はその名のとおりに動作します。プラグインメニューの Plugins Admin は、同じ拡張機能を Notepad++ 風のダイアログで管理し、<b>種類</b> 列に <b>Zed拡張機能</b> と表示します。</p>
+
+<h2 id="updates">更新内容を確認し、元に戻す</h2>
+<p><b>更新</b> は新しいバージョンをダウンロードし、まず変更内容を表示します。そのウィンドウで <b>更新</b> をもう一度クリックするまで、何も置き換えられません。一覧には次の内容が表示されます。</p>
+<ul>
+<li>よく確認すべき点: 別の作者やリポジトリ、以前はなかったプログラムコード、実行すると宣言するプログラムの増加、インストール後に変更されたファイル</li>
+<li>追加または削除される言語サーバー、コマンド、言語、テーマ</li>
+<li>変更されるすべてのファイル。テキストファイルをクリックすると行を表示します。</li>
+</ul>
+<p>使っていたバージョンは保持されます。<b>インストール済み</b> タブの <b>元に戻す...</b> は、変更内容を表示してから戻り、新しいほうを代わりに保持します。拡張機能ごとに、アンインストールするまで以前のバージョンを 1 つ保持します。</p>
+<p><b>詳細</b> には、拡張機能をいつどこからインストールしたか、ダウンロードの SHA-256 チェックサム、ファイルがインストール時のままかが表示されます。</p>
+<p>Zed のレジストリはチェックサムを公開していないため、お使いのコンピューターにとって新しいバージョンは照合できません。NotepadEX はインストールした各バージョンのチェックサムを記憶します。後でレジストリが同じバージョン番号で別のファイルを送ってきた場合は、インストール前に警告します。</p>
 
 <h2 id="provides">拡張機能が提供できるもの</h2>
 <table>
@@ -26,22 +37,36 @@ description: NotepadEX の Zed Extensions Manager で Zed 拡張機能を探し�
 <tr><td>スラッシュコマンド</td><td>コマンドパレットから実行します。<a href="/docs/extensions/slash-commands/">スラッシュコマンド</a>を参照してください</td></tr>
 <tr><td>コンテキストサーバー</td><td><a href="/docs/integrations/context-servers/">Zed Extensions &gt; Context Servers</a> から起動する MCP サーバー</td></tr>
 <tr><td>デバッグアダプター</td><td><a href="/docs/code/debugger/">デバッガー</a>で使われます</td></tr>
-<tr><td>スニペット</td><td>読み込まれて Zed Extensions Manager に表示されますが、まだ使われません</td></tr>
+<tr><td>スニペット</td><td>短い単語と <kbd>Tab</kbd> で挿入します。<a href="/docs/editing/snippets/">スニペット</a>を参照してください</td></tr>
 </tbody>
 </table>
 
 <h2 id="menu">Zed Extensions メニュー</h2>
 <ul>
-<li><b>Zed Extensions Manager...</b>: 拡張機能を探し、インストールし、管理します。</li>
-<li><b>Install Dev Extension...</b>: <code>extension.toml</code> を含むフォルダーから拡張機能をインストールします。自分で作成中の拡張機能を試すときに使います。</li>
-<li><b>Open Extensions Folder</b> と <b>Reload Extensions</b>。</li>
-<li><b>Extension Settings</b>: <code>extension-settings.json</code> を開きます。ここで、拡張機能の言語サーバーとコンテキストサーバーの設定を Zed の形式で行います。</li>
-<li><b>Slash Commands...</b>、<b>Context Servers...</b>、<b>Theme</b>、<b>Icon Theme</b>、そして <b>Debug</b> サブメニュー。</li>
+<li><b>Zed拡張機能マネージャー...</b>: 拡張機能を探し、インストールし、管理します。</li>
+<li><b>開発用拡張機能をインストール...</b>: <code>extension.toml</code> を含むフォルダーから拡張機能をインストールします。自分で作成中の拡張機能を試すときに使います。</li>
+<li><b>拡張機能フォルダーを開く</b> と <b>拡張機能を再読み込み</b>。</li>
+<li><b>拡張機能の設定</b>: <code>extension-settings.json</code> を開きます。ここで、拡張機能の言語サーバーとコンテキストサーバーの設定を Zed の形式で行います。</li>
+<li><b>拡張機能の権限...</b>: 拡張機能が<a href="#permissions">ダウンロード、送信、実行できる内容</a>。</li>
+<li><b>スラッシュコマンド...</b>、<b>コンテキストサーバー...</b>、<b>テーマ</b>、<b>アイコンテーマ</b>、そして <b>デバッグ</b> サブメニュー。</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>拡張機能は <code>%APPDATA%\NotepadEX\extensions</code> にインストールされます。</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>拡張機能は <code>~/Library/Application Support/NotepadEX/extensions</code> にインストールされます。</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>拡張機能は <code>~/.config/notepadex/extensions</code> にインストールされます。</p></div><!-- /panel -->
-<div data-os="web" data-label="Web アプリ"><p>拡張機能のテーマ、アイコンテーマ、言語はブラウザーで使え、次回の訪問時にも残ります。スラッシュコマンドも使えます。Node.js だけで動く言語サーバーとコンテキストサーバーもブラウザーの中で動き、Node.js のインストールは不要です。その他のサーバーとデバッガーにはデスクトップ版が必要です。</p></div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ"><p>拡張機能のテーマ、アイコンテーマ、言語はブラウザーで動作し、次の訪問まで保持されます。スラッシュコマンドと、インストール不要の Node.js だけを必要とする言語サーバーやコンテキストサーバーも、ブラウザー内で動作します。その他のサーバー、デバッガー、拡張機能の言語に色を付ける文法には、デスクトップ版が必要です。</p></div><!-- /panel -->
 </div><!-- /os -->
+
+<h2 id="permissions">拡張機能ができること</h2>
+<p>NotepadEX は（Web アプリも含め）、拡張機能が次のことをする前に、ウィンドウの角に <b>このZed拡張機能を許可しますか?</b> と尋ねます。</p>
+<ul>
+<li>何かを<b>ダウンロードする</b>。サイト、GitHub・GitLab・Codeberg のリポジトリ、または npm パッケージの名前が示されます。</li>
+<li>サイトに<b>データを送る</b>。</li>
+<li>言語サーバー、コンテキストサーバー、デバッガーを含め、<b>プログラムを実行する</b>。コマンドライン全体が示されます。</li>
+</ul>
+<p><b>許可</b> と <b>許可しない</b> は、質問が挙げる対象（サイト、パッケージ、プログラム）について記憶されます。シェルの場合、回答はそのコマンドだけに適用されます。<b>すべて許可</b> は、その拡張機能への質問をやめます。質問を閉じると、NotepadEX を再起動するまで回答は「いいえ」です。</p>
+<p><b>Zed 拡張機能 &gt; 拡張機能の権限...</b> で回答を一覧表示し、変更します。回答はこのコンピューター（Web アプリではこのブラウザー）に保存され、同期されず、拡張機能をアンインストールすると消えます。</p>
+<p>NotepadEX は、拡張機能のために、GitHub と npm のリリースやバージョン番号を確認なしで調べます。自分で <code>extension-settings.json</code> に追加したコンテキストサーバーは、確認なしで起動します。</p>
+<p>一度に 10 秒を超えて計算する拡張機能や、512 MB を超えるメモリを必要とする拡張機能は停止されます。3 回繰り返すと、<b>Zed 拡張機能 &gt; 拡張機能を再読み込み</b> を選ぶまでオフのままです。拡張機能が起動するプログラムにはこの制限はありません。Web アプリでは、30 秒間応答しない拡張機能は停止され、次に必要になったときに再起動します。</p>
 <div class="callout warn"><p>拡張機能のコードは WebAssembly のサンドボックス内で実行されますが、拡張機能が起動する言語サーバー、コンテキストサーバー、デバッガーはコンピューター上の通常のプログラムです。Zed の場合と同じく、信頼できる作者の拡張機能をインストールしてください。</p></div>
+<p>Web アプリでは、どちらもブラウザーのサンドボックスで動作します。これらの確認を経ない限り、アプリの他の部分、ブラウザーが保持するデータ、ネットワークにはアクセスできません。開いたフォルダーのテキストファイルは読めますが、変更はできません。</p>

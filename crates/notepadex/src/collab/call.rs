@@ -4,7 +4,7 @@
 
 use super::wake;
 use crate::app::App;
-use egui::{Color32, RichText};
+use egui::RichText;
 use nex_collab::wire::{CallInfo, PersonId};
 use nex_collab::{Session, VoiceLine};
 use nex_voice::{Call, Chime, Device};
@@ -55,7 +55,7 @@ impl Place {
     pub fn title(self, app: &App) -> String {
         #[cfg(not(target_arch = "wasm32"))]
         if let (Place::Channel, Some(l)) = (self, app.collab.channels.live()) {
-            return format!("the channel \"{}\"", l.channel.name);
+            return crate::said!("the channel \"{}\"", l.channel.name);
         }
         let _ = app;
         "the session".into()
@@ -115,7 +115,7 @@ impl Calls {
 
     fn store(&self) {
         let v = serde_json::json!({ "microphone": self.microphone, "speaker": self.speaker });
-        let _ = crate::app::write_config(
+        crate::app::store_config(
             CONFIG,
             &serde_json::to_string_pretty(&v).unwrap_or_default(),
         );
@@ -363,11 +363,7 @@ pub fn badge(app: &App, ui: &mut egui::Ui, place: Place, who: PersonId, call: Op
 
 fn light(ui: &mut egui::Ui, on: bool) {
     let (r, _) = ui.allocate_exact_size(egui::vec2(12.0, 16.0), egui::Sense::hover());
-    let green = if ui.visuals().dark_mode {
-        Color32::from_rgb(0xa6, 0xe3, 0xa1)
-    } else {
-        Color32::from_rgb(0x40, 0xa0, 0x2b)
-    };
+    let green = crate::roles::roles().good;
     if on {
         ui.painter().circle_filled(r.center(), 5.0, green);
     } else {

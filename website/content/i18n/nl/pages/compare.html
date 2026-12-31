@@ -1,7 +1,7 @@
 title: Functievergelijking
 summary: NotepadEX functie voor functie vergeleken met Notepad++, VS Code, Zed, Sublime Text, Windows Kladblok, Obsidian, OneNote, Typora en Logseq.
 seotitle: NotepadEX vergeleken met VS Code, Zed, Obsidian en OneNote
-updated: 2026-12-23
+updated: 2026-12-30
 wide: yes
 ---
 <style>
@@ -112,57 +112,90 @@ wide: yes
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX staat eerste met 98%, vóór VS Code en Zed</h1>
-<p class="lede">NotepadEX heeft 70 van de 72 vergeleken functies ingebouwd. Nieuw zijn mappen via SSH en in dev-containers, samenwerken in realtime, een volledige debugger, een grafiekweergave, tags en query's voor notities, canvassen en een webclipper. Het loopt nog achter op deze punten: geen eigen app voor de telefoon, alleen geopende documenten worden gesynchroniseerd, en een schermlezer krijgt alleen de regels op het scherm.</p>
+<h1 id="top-title">NotepadEX dekt 90% van deze lijst, meer dan elk ander product hier, maar niet altijd zo goed als het beste</h1>
+<p class="lede">Het is het enige hier dat tegelijk een code-editor en een notitie-app wil zijn, dus scoort het in gebieden waar de andere het niet proberen. Per gebied is het vaak niet de beste: Zed en VS Code lopen voor in codetools en AI, Obsidian in notities, OneNote in bestanden en synchronisatie, en Notepad++ in aanpassen. Zijn agent kan geen opdrachten uitvoeren zoals die van Zed, er zijn weinig plug-ins voor gemaakt, hele mappen synchroniseren niet met het web of een telefoon, en er is geen eigen app voor telefoon of tablet.</p>
+<p class="lede">Het percentage telt functies. Het zegt niet hoe volwassen ze zijn: het meeste van NotepadEX is veel jonger dan dezelfde functie in VS Code of Notepad++.</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="Aandeel ingebouwd per gebied, per product"></table></div>
-<div class="key"><span>Elke cel: het aandeel van de functies van dat gebied dat is ingebouwd (gedeeltelijk telt half; plugins tellen niet mee). Klik op een gebied om erheen te springen.</span></div>
+<div class="key"><span>Elke cel: aandeel van de functies van dat gebied dat ingebouwd is (gedeeltelijk, dus duidelijk achter de beste in de rij, telt voor de helft; plug-ins tellen niet). Klik op een gebied om ernaartoe te springen.</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Typesnelheid</h2>
-<p>De tijd van een toetsaanslag tot de gewijzigde pixel op het scherm; lager is beter. NotepadEX is op beide computers in elke test sneller dan Zed. VS Code is alleen op de eerste gemeten en is daar het snelst.</p>
+<p>De tijd van een toetsaanslag tot de gewijzigde pixel op het scherm; lager is beter. NotepadEX is op beide computers het snelst in elke test waarin een andere editor is gemeten. VS Code is alleen op de eerste gemeten; in het bestand van 50 MB ligt het minder dan 1 ms achter. De nieuwste versie die met andere editors is vergeleken, is v0.6.11; v0.6.19 is niet tegen hen gemeten.</p>
 <h3>Linux-computer zonder grafische kaart</h3>
+<p><b>Deze cijfers gelden voor v0.6.8+.</b> Eerdere versies hebben het snellere tekenen niet.</p>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">Bestand</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<thead><tr><th scope="col">Bestand</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen aan</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td><td>+3,1 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen uit</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td><td>+3,2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen aan</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td><td>+17,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen uit</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td><td>+20,6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen aan</small></th><td class="ex w">4,4 ms</td><td>7,7 ms</td><td>18,6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen uit</small></th><td class="ex w">4,5 ms</td><td>8,1 ms</td><td>19,4 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen aan</small></th><td class="ex w">6,5 ms</td><td>7,0 ms</td><td>niet stabiel</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen uit</small></th><td class="ex w">6,3 ms</td><td>6,6 ms</td><td>niet stabiel</td></tr>
 </tbody></table></div>
 <ul>
-<li>Medianen van 50 toetsen, één meting per waarde, gemeten op 23 december 2026. De snelste in elke rij is vet.</li>
+<li>Elk getal is het middelste van drie runs van 50 toetsen, gemeten op 24 december 2026. De snelste in elke rij is vet.</li>
 <li>De computer had 4 kernen en geen grafische kaart.</li>
 <li>VS Code toonde het bestand van 50 MB zonder syntaxiskleuren.</li>
-<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>Zed gaf geen stabiel getal in het bestand van 50 MB: de voltooide runs hadden medianen van 293 tot 473 ms, sommige met toetsen die meer dan 3 seconden duurden, en andere werden niet voltooid. De dag ervoor gaven losse runs 31 en 34 ms.</li>
+<li>NotepadEX <code>21d09a4</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 <h3>Windows-laptop</h3>
+<p>NotepadEX v0.6.11 op beide grafische kaarten van dezelfde laptop, met animaties uit. De cijfers van Zed zijn van 23 december, op dezelfde manier gemeten.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">Bestand</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen aan · Intel UHD</small></th><td class="ex w">21,7 ms</td><td>31,0 ms</td><td>+9,3 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen uit · Intel UHD</small></th><td class="ex w">21,8 ms</td><td>31,5 ms</td><td>+9,7 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen aan · Intel UHD</small></th><td class="ex w">73,2 ms</td><td>409,8 ms</td><td>+336,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen uit · Intel UHD</small></th><td class="ex w">24,6 ms</td><td>549,3 ms</td><td>+524,7 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen aan · NVIDIA T1200</small></th><td class="ex w">25,3 ms</td><td>30,2 ms</td><td>+4,9 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen uit · NVIDIA T1200</small></th><td class="ex w">24,9 ms</td><td>31,5 ms</td><td>+6,6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen aan · NVIDIA T1200</small></th><td class="ex w">76,7 ms</td><td>400,9 ms</td><td>+324,2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen uit · NVIDIA T1200</small></th><td class="ex w">25,4 ms</td><td>536,8 ms</td><td>+511,4 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Automatisch aanvullen aan · Intel UHD</small></th><td class="ex">22,0 ms</td><td>niet gemeten</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen aan · Intel UHD</small></th><td class="ex w">20,6 ms</td><td>31,0 ms</td><td>+10,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen uit · Intel UHD</small></th><td class="ex w">20,2 ms</td><td>31,5 ms</td><td>+11,3 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Automatisch aanvullen aan · Intel UHD</small></th><td class="ex">27,9 ms</td><td>niet gemeten</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen aan · Intel UHD</small></th><td class="ex w">24,2 ms</td><td>409,8 ms</td><td>+385,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen uit · Intel UHD</small></th><td class="ex w">22,8 ms</td><td>549,3 ms</td><td>+526,5 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Automatisch aanvullen aan · NVIDIA T1200</small></th><td class="ex">27,1 ms</td><td>niet gemeten</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen aan · NVIDIA T1200</small></th><td class="ex w">25,0 ms</td><td>30,2 ms</td><td>+5,2 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen uit · NVIDIA T1200</small></th><td class="ex w">25,0 ms</td><td>31,5 ms</td><td>+6,5 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Automatisch aanvullen aan · NVIDIA T1200</small></th><td class="ex">27,6 ms</td><td>niet gemeten</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen aan · NVIDIA T1200</small></th><td class="ex w">26,2 ms</td><td>400,9 ms</td><td>+374,7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen uit · NVIDIA T1200</small></th><td class="ex w">27,1 ms</td><td>536,8 ms</td><td>+509,7 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Elk getal is de middelste van drie metingen van 50 toetsen, gedaan op 23 december 2026.</li>
-<li>Het 60 Hz-scherm verandert maar eens per 16,7 ms, dus het verschil bij het Rust-bestand is nauwelijks te merken.</li>
+<li>Elk getal is het middelste van drie runs van 50 toetsen. NotepadEX is gemeten op 26 december 2026, Zed op 23 december 2026.</li>
+<li>Het scherm van 60 Hz verandert maar elke 16,7 ms, dus verschillen van een paar ms zijn moeilijk te merken.</li>
 <li>Bij het bestand van 50 MB liepen de metingen van Zed sterk uiteen: van 265 tot 593 ms.</li>
-<li>Deze NotepadEX had het snellere automatisch aanvullen voor grote bestanden nog niet; die op Linux wel.</li>
-<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+<li>Animaties staan in v0.6.11 standaard aan. Daarmee lagen de medianen bij het typen binnen 1,5 ms van deze.</li>
+<li>NotepadEX v0.6.11, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+</ul>
+<h3>Starten, cursor en sluiten op de laptop</h3>
+<p>Alleen NotepadEX v0.6.11; geen andere editor is hier gemeten. Starten is de tijd totdat het venster verschijnt, daarna totdat het beeld niet meer verandert.</p>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Starten met</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">Geen bestand</th><td>0,20 s; 0,33 s</td><td>1,24 s; 1,66 s</td></tr>
+<tr><th scope="row">Rust, 8 KB</th><td>0,17 s; 0,34 s</td><td>0,87 s; 1,26 s</td></tr>
+<tr><th scope="row">Rust, 227 KB</th><td>0,18 s; 0,34 s</td><td>0,86 s; 1,26 s</td></tr>
+<tr><th scope="row">JSON, 5 MB</th><td>0,18 s; 0,85 s</td><td>0,80 s; 1,66 s</td></tr>
+<tr><th scope="row">JSON, 50 MB</th><td>0,18 s; 0,89 s</td><td>0,84 s; 1,73 s</td></tr>
+</tbody></table></div>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Actie</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">De cursor verplaatsen<small>Links en omlaag, alle bestanden</small></th><td>17 tot 21 ms</td><td>22 tot 29 ms</td></tr>
+<tr><th scope="row">Page Down, totdat de pagina stilstaat<small>Animaties uit</small></th><td>ongeveer 50 ms</td><td>ongeveer 65 ms</td></tr>
+<tr><th scope="row">Page Down, totdat de pagina stilstaat<small>Animaties aan</small></th><td>ongeveer 350 ms</td><td>ongeveer 415 ms</td></tr>
+<tr><th scope="row">Sluiten, totdat het venster weg is<small>Alle bestanden</small></th><td>minder dan 25 ms</td><td>minder dan 25 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Starten: de middelste van vijf starts, met nieuwe instellingen en zonder plug-ins. NotepadEX was kort daarvoor gestart, dus de eerste start na het aanzetten van de computer kan trager zijn.</li>
+<li>Zonder bestand varieerden de starts op de T1200 van 0,8 tot 1,8 seconden.</li>
+<li>Cursor: medianen van 30 toetsaanslagen, drie runs per bestand. Page Down: 40 aanslagen per getal, in het bestand van 227 KB.</li>
+<li>NotepadEX gebruikt hier de Intel-graphics tenzij anders ingesteld, en het scherm van de laptop is daarop aangesloten.</li>
 </ul>
 </section>
 
 <section class="sec" id="matrix">
 <h2>De volledige matrix</h2>
-<div class="key"><span><i class="g y"></i>Ingebouwd</span><span><i class="g p"></i>Gedeeltelijk</span><span><i class="g x"></i>Via een plugin of extensie</span><span><i class="g n"></i>Niet beschikbaar</span></div>
+<div class="key"><span><i class="g y"></i>Ingebouwd</span><span><i class="g p"></i>Gedeeltelijk: aanwezig, maar duidelijk achter de beste in de rij</span><span><i class="g x"></i>Via een plug-in of extensie</span><span><i class="g n"></i>Niet beschikbaar</span></div>
 <div class="ctl" role="group" aria-label="Filters">
 <button data-k="grp" data-v="" aria-pressed="true">Alle producten</button>
 <button data-k="grp" data-v="code" aria-pressed="false">Code-editors</button>
@@ -176,12 +209,8 @@ wide: yes
 
 <section class="sec" id="register">
 <h2>Wat NotepadEX nog mist</h2>
-<p>Elke functie die NotepadEX nog mist of maar gedeeltelijk heeft, vergeleken met Notepad++ en met Zed, met de status en een ruwe inschatting van het werk: S tot een dag, M een paar dagen, L een tot drie weken, XL een maand of meer.</p>
-<div class="cols">
-<div><div class="ctl" role="group" aria-label="Filter voor de lijst">
-<button data-r="" aria-pressed="true">Beide</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
-<div class="cnt" id="rcnt"></div></div>
-</div>
+<p>Wat NotepadEX nog mist of maar gedeeltelijk heeft gebouwd, vergeleken met Zed, met de status en een ruwe inschatting: S tot een dag, M enkele dagen, L een tot drie weken, XL een maand of meer. Stand van v0.6.19; tegenover Notepad++ staat niets meer op deze lijst.</p>
+<div class="cnt" id="rcnt"></div>
 <div id="reg"></div>
 </section>
 </div></div>
@@ -189,20 +218,20 @@ wide: yes
 <div class="band foot"><div class="wrap">
 <h2>Waarom deze producten, en hoe dit is gecontroleerd</h2>
 <ul>
-<li><b>Notepad++ en Zed</b> zijn de twee producten waaruit NotepadEX overzet; hun kolommen en de lijst met ontbrekende functies komen uit hun broncode en die van NotepadEX.</li>
-<li><b>VS Code</b> is de editor waarmee de meeste mensen NotepadEX zouden vergelijken; <b>Sublime Text</b> ligt het dichtst bij in opzet: native, snel en betaald. <b>Windows Kladblok</b> heeft nu tabbladen, Markdown-opmaak, tabellen en AI-teksthulpmiddelen.</li>
-<li><b>Obsidian</b> en <b>OneNote</b> zijn de bekendste notitie-apps. <b>Typora</b> is het voorbeeld voor visueel Markdown schrijven, en <b>Logseq</b> is de opensource-outliner met links en een graaf.</li>
-<li>Weggelaten: Notion (een webdatabase, geen bestandseditor), Joplin (hier vergelijkbaar met Obsidian), Cursor en andere forks van VS Code, JetBrains-IDE's, Vim, Helix en Kate.</li>
-<li>De kolom van NotepadEX is gebaseerd op de broncode van 23 december 2026, op <code>develop</code> na PR 380; het nieuwste zit mogelijk nog niet in een release. Andere kolommen komen uit de release notes en documentatie van de makers, stand december 2026; de markeringen voor schermlezers en een paar functies die alleen via plugins bestaan, zijn een zo goed mogelijke inschatting, geen test.</li>
-<li>Versies: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Kladblok voor Windows 11, Obsidian 1.14, OneNote voor Microsoft 365, Typora 1.14, Logseq 0.10 en de databasebèta van 2.0 waar aangegeven.</li>
-<li>Bronnen: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed: feedback en ondersteuning</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code: modelproviders en lokale modellen</a>, <a href="https://obsidian.md/help/translations">Vertalingen van Obsidian Help</a>, <a href="https://code.visualstudio.com/updates/archive">Release notes van VS Code</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Kladblok, januari 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Tabellen in Kladblok</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
+<li><b>Notepad++ en Zed</b> zijn de twee producten waaruit NotepadEX is overgezet; hun kolommen en de lijst met open punten komen uit hun broncode en die van NotepadEX.</li>
+<li><b>VS Code</b> is de editor waarmee de meeste mensen NotepadEX zouden vergelijken; <b>Sublime Text</b> staat er qua geest het dichtst bij: native, snel en betaald. <b>Windows Kladblok</b> heeft nu tabbladen, Markdown-opmaak, tabellen en AI-teksttools.</li>
+<li><b>Obsidian</b> en <b>OneNote</b> zijn de bekendste notitie-apps. <b>Typora</b> is de maatstaf voor visueel Markdown schrijven, en <b>Logseq</b> is de opensource-outliner met koppelingen en een graaf.</li>
+<li>Weggelaten: Notion (een webdatabase, geen bestandseditor), Joplin (hier dicht bij Obsidian), Cursor en andere forks van VS Code, JetBrains-IDE's, Vim, Helix en Kate.</li>
+<li>De kolom van NotepadEX is op 30 december 2026 uit zijn broncode en documentatie afgelezen, voor v0.6.19. Het heeft 65 van de 72 punten; VS Code heeft er 49,5 en Zed 47,5. Een eerdere telling gaf 71. Op 29 december is het overzicht strenger beoordeeld: een functie die er is maar duidelijk achter het beste product in haar rij ligt, is nu gedeeltelijk, wat 13 rijen voor NotepadEX en vier tekens van andere producten veranderde. De lijst is ook gunstig voor NotepadEX: ze begon met wat Notepad++ heeft en groeide met wat NotepadEX toevoegde, dus alle bewerkingsrijen zijn dingen die het heeft. De andere kolommen komen uit de releaseopmerkingen en documentatie van de leveranciers, stand december 2026; de tekens voor schermlezers en enkele functies die alleen via plug-ins bestaan, zijn een inschatting, geen test.</li>
+<li>Versies: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Kladblok voor Windows 11, Obsidian 1.14, OneNote voor Microsoft 365, Typora 1.14, Logseq 0.10 en de bèta van de 2.0-database waar aangegeven.</li>
+<li>Bronnen: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://zed.dev/docs/ai/tools.html">Zed agent tools</a>, <a href="https://zed.dev/docs/remote-development">Zed remote development</a>, <a href="https://zed.dev/docs/debugger">Zed debugger</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
 </ul>
 </div></div>
 <noscript><p class="band">De vergelijkingstabellen hebben JavaScript nodig.</p></noscript>
 </div>
 <script>
 {
-const P=[["ex","NotepadEX","23 dec 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Kladblok","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const P=[["ex","NotepadEX","0.6.19","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
 const K=P.map(p=>p[0]);
 // codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
 const M=[
@@ -223,68 +252,68 @@ const M=[
 ["Bewerken","Kolomselectie (rechthoek)","yyyyynnnnn",{}],
 ["Bewerken","Zoeken en vervangen met reguliere expressies","yyyyynpnyn",{ex:"Vervangnotatie van Boost: hoofdletterwijzigingen met \\U \\L \\E en voorwaarden met (?1yes:no)",nt:"Gewoon zoeken en vervangen",ob:"Regex bij zoeken, niet bij vervangen"}],
 ["Bewerken","Zoeken in bestanden of door notities","yyyyynyyyy",{}],
-["Bewerken","Samenvouwen","yyyyynypny",{ob:"Kopjes en lijsten",on:"Overzichtsniveaus inklappen",lq:"Blokken inklappen"}],
+["Bewerken","Samenvouwen","yyyyynypny",{ex:"Op de eigen blokken van elke taal, commentaar, #region en inspringing",ob:"Kopjes en lijsten",on:"Overzichtsniveaus inklappen",lq:"Blokken inklappen"}],
 ["Bewerken","Macro's opnemen","yynxynnnnn",{st:"Macro's opnemen en opslaan"}],
-["Bewerken","Vim-toetsbindingen","ynyxynynnn",{st:"Vintage-modus, ingebouwd",ob:"Vim-modus in de instellingen"}],
-["Bewerken","Spellingcontrole","yxxxyyyyyy",{np:"Plugin DSpellCheck, aangeboden door het installatieprogramma",zd:"Extensies met een language server voor spellingcontrole"}],
-["Bewerken","Tekensets en regeleinden","yypyypnnpn",{nt:"ANSI, UTF-8 en UTF-16",ob:"Alleen UTF-8-Markdown"}],
-["Bewerken","Twee bestanden vergelijken","yxyypnnnnn",{np:"Plugin ComparePlus",zd:"Diff-weergave",st:"Git-diffs in de marge; volledige diff in Sublime Merge"}],
+["Bewerken","Vim-toetsbindingen","ynyxynynnn",{ex:"Vim-modus met operatoren, tekstobjecten, registers, macro's en de opdrachtregel met :; ook Helix-modus",st:"Vintage-modus, ingebouwd",ob:"Vim-modus in de instellingen"}],
+["Bewerken","Spellingcontrole","yxxxyyyyyy",{ex:"Ingebouwd als Plugins > DSpellCheck, met Hunspell-woordenboeken in 70 talen; grammatica en stijl van Engels worden offline gecontroleerd",np:"Plugin DSpellCheck, aangeboden door het installatieprogramma",zd:"Extensies met een language server voor spellingcontrole"}],
+["Bewerken","Tekensets en regeleinden","yypyypnnpn",{ex:"Het volledige menu Encoding, met detectie van oude codetabellen",nt:"ANSI, UTF-8 en UTF-16",ob:"Alleen UTF-8-Markdown"}],
+["Bewerken","Twee bestanden vergelijken","yxyypnnnnn",{ex:"View > Compare: typ aan beide kanten, wijzigingen op woordniveau en verplaatste blokken, tegen een ander document, het opgeslagen bestand, het klembord of de laatste commit; ook mappen en driewegsamenvoegingen",np:"Plugin ComparePlus",zd:"Diff-weergave",st:"Git-diffs in de marge; volledige diff in Sublime Merge"}],
 ["Bewerken","Minimap of overzichtskaart van document","yyyyynnnnn",{}],
 ["Bewerken","Opdrachtenpalet","ynyyynynny",{ex:"Vindt ook elk bedieningselement van Voorkeuren"}],
 ["Bewerken","Een groeiend bestand volgen (tail -f)","yynnnnnnnn",{}],
 
 ["Programmeertools","Woord- en functieaanvulling","yyyyynnnnn",{}],
-["Programmeertools","Language servers: definitie, verwijzingen, hernoemen, hover","yxyyxnnnnn",{np:"LSP-plugin van de community",st:"LSP-pakket"}],
-["Programmeertools","Diagnostiek en snelle oplossingen","yxyyxnnnnn",{ex:"Via language servers"}],
-["Programmeertools","Outline of functielijst","yyyyynynyp",{ob:"Overzicht van kopjes",ty:"Outline-paneel",lq:"De pagina is zelf een outline"}],
+["Programmeertools","Language servers: definitie, verwijzingen, hernoemen, hover","yxyyxnnnnn",{ex:"70 bekende servers, geïnstalleerd zoals bij Zed, en een ingebouwde engine voor 38 talen die er geen hebben; in de web-app 18 servers, en een die de andere talen op namen leest",np:"LSP-plugin van de community",st:"LSP-pakket"}],
+["Programmeertools","Diagnostiek en snelle oplossingen","yxyyxnnnnn",{ex:"Via taalservers en de ingebouwde engine"}],
+["Programmeertools","Outline of functielijst","yyyyynynyp",{ex:"De parsers van de Functielijst van Notepad++, broodkruimels en de @ van het palet, uit de syntaxisboom of taalservers",ob:"Overzicht van kopjes",ty:"Outline-paneel",lq:"De pagina is zelf een outline"}],
 ["Programmeertools","Breadcrumbs","ynyynnnnnn",{ex:"Pad en de outline-items rond de cursor, boven elke weergave"}],
 ["Programmeertools","Opmaken","yxyyxnnnnn",{ex:"Prettier, formatteropdrachten uit settings.json, language servers, opmaken bij opslaan"}],
 ["Programmeertools","Opdrachten uitvoeren en buildtaken","ypyyynnnnn",{ex:"tasks.json, ▶ naast tests en main, menu Uitvoeren",np:"Menu Uitvoeren",st:"Buildsystemen"}],
-["Programmeertools","Debugger","ynyynnnnnn",{}],
-["Programmeertools","Ingebouwde terminal","yxyyxnnnnn",{np:"NppExec-console",st:"Pakket Terminus"}],
-["Programmeertools","Git","ynyypnxnnp",{st:"Diffs en status in de marge; Sublime Merge voor de rest",ob:"Plugin Obsidian Git",lq:"Optionele automatische commit"}],
-["Programmeertools","Ontwikkelen op afstand (SSH, containers)","ynyynnnnnn",{}],
+["Programmeertools","Debugger","pnyynnnnnn",{ex:"Voorwaardelijke onderbrekingspunten, logpunten, uitzonderingen, watches, geheugen en pauzeren als een waarde verandert. Maar de debugadapter van elke taal moet eerst als Zed-extensie worden geïnstalleerd, starten betekent vaak JSON bewerken, en er is geen debugger voor Java"}],
+["Programmeertools","Ingebouwde terminal","yxyyxnnnnn",{ex:"View > Terminal: je shell met tabbladen, gesplitste panelen, zoeken, klikbare paden en afbeeldingen; alleen desktop",np:"NppExec-console",st:"Pakket Terminus"}],
+["Programmeertools","Git","ynyypnxnnp",{ex:"Gewijzigde regels in de marge, inline blame, een Git-paneel om bestanden of losse blokken te stagen, commitgraaf, stashes, interactieve rebase, worktrees, een oplosser voor samenvoegconflicten, en pull requests en issues van GitHub en GitLab",st:"Diffs en status in de marge; Sublime Merge voor de rest",ob:"Plugin Obsidian Git",lq:"Optionele automatische commit"}],
+["Programmeertools","Ontwikkelen op afstand (SSH, containers)","pnyynnnnnn",{ex:"Mappen via SSH, in WSL en in devcontainers, met de terminal, taken, git, taalservers en de debugger daar. Servers met Windows worden niet ondersteund, en de profiler werkt daar niet"}],
 
-["AI","Aanvullingen terwijl je typt","ynyynnxnnn",{zd:"Bewerkingsvoorspellingen",vs:"GitHub Copilot",ob:"Plugins van de community"}],
-["AI","Chat en agents","ynyynnxynx",{zd:"Agentpaneel en externe agents",vs:"Agentmodus van Copilot",on:"Copilot in OneNote"}],
-["AI","Tekst herschrijven en samenvatten","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) herschrijft de selectie en toont de wijziging als diff",nt:"Schrijven, Herschrijven en Samenvatten",on:"Copilot"}],
-["AI","Lokale modellen (Ollama)","yxyyxpxnnx",{ex:"Het agentpaneel en Inline Assist draaien op lokale Ollama-modellen",np:"AI-plugins van derden",zd:"Ollama en LM Studio als modelproviders",vs:"Ollama via Manage Models",st:"Pakketten van derden",nt:"Modellen op het apparaat op Copilot+-pc's; geen keuze van model",ob:"Plugins van de community",lq:"Plugins"}],
+["AI","Aanvullingen terwijl je typt","ynyynnxnnn",{ex:"AI-aanvulling met GitHub Copilot, Zeds open Zeta 2.1 of een ander lokaal Ollama-model, of een gehost Claude-, OpenAI-, Gemini- of OpenRouter-model met je eigen sleutel",zd:"Bewerkingsvoorspellingen",vs:"GitHub Copilot",ob:"Plugins van de community"}],
+["AI","Chat en agents","pnyynnxpnx",{ex:"View > Agent Panel, met modellen van Ollama, Claude, OpenAI, Gemini of OpenRouter: leest en bewerkt bestanden, met controlepunten, meerdere taken tegelijk en MCP-tools. Achter bij die van Zed: de eigen agent kan geen opdrachten uitvoeren, de fouten van taalservers niet zien, geen webpagina's openen en geen werk aan andere agents geven. Externe agents zoals Claude Code kunnen dat wel, op de desktop",zd:"Agentpaneel en externe agents",vs:"Agentmodus van Copilot",on:"Copilot in OneNote: een chat, geen agent"}],
+["AI","Tekst herschrijven en samenvatten","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) herschrijft de selectie of schrijft bij de cursor, in het document getoond als een wijziging om te accepteren of te weigeren",nt:"Schrijven, Herschrijven en Samenvatten",on:"Copilot"}],
+["AI","Lokale modellen (Ollama)","yxyyxpxnnx",{ex:"Het agentpaneel en inline assist draaien op Ollama, met elk lokaal model en zijn grootte, contextvenster en toolondersteuning; aanvullingen kunnen ook een klein model in NotepadEX gebruiken, een optionele download",np:"AI-plugins van derden",zd:"Ollama en LM Studio als modelproviders",vs:"Ollama via Manage Models",st:"Pakketten van derden",nt:"Modellen op het apparaat op Copilot+-pc's; geen keuze van model",ob:"Plugins van de community",lq:"Plugins"}],
 ["AI","AI maakt nieuwe bestanden","ynyynnxnnn",{ex:"Het agentpaneel maakt en bewerkt bestanden als u het toestaat; MCP-agents hebben een create_file-tool",zd:"De agent maakt en bewerkt bestanden",vs:"De agentmodus maakt en bewerkt bestanden",ob:"Plugins van de community"}],
 
-["Notities en documenten","Opgemaakte tekst of live Markdown","ynnnnpyyyy",{nt:"Markdown-opmaak met een werkbalk",ob:"Live Preview",ty:"Naadloze WYSIWYG-Markdown"}],
-["Notities en documenten","Markdown-voorbeeld","yxyyxyynyy",{np:"Plugin MarkdownViewer++",zd:"Voorbeeldtabblad",vs:"Voorbeeldtabblad"}],
-["Notities en documenten","Tabellen","ynnnnyyyyy",{nt:"Tabel invoegen, sinds januari 2026",ob:"Tabellen bewerken in Live Preview",lq:"Tabelweergaven van getagde blokken in 2.0"}],
-["Notities en documenten","Afbeeldingen in het document","ynpppnyyyy",{zd:"Afbeeldingsviewer in een tabblad",vs:"Afbeeldingsviewer in een tabblad",st:"Afbeeldingsviewer in een tabblad"}],
-["Notities en documenten","Wiskunde en diagrammen","ynppnnypyp",{zd:"Mermaid in het Markdown-voorbeeld",vs:"Wiskunde in het voorbeeld; Mermaid via een extensie",ob:"LaTeX en Mermaid",on:"Vergelijkingseditor en handgeschreven wiskunde",ty:"MathJax 4 en Mermaid 11",lq:"LaTeX; diagrammen via een plugin"}],
-["Notities en documenten","Links tussen notities en backlinks","ynnnnnypny",{on:"[[Pagina]]-links, geen backlinks"}],
-["Notities en documenten","Graafweergave","ynnnnnynny",{}],
-["Notities en documenten","Tags, eigenschappen en query's","ynnnnnypny",{ob:"Eigenschappen en Bases (databaseweergaven)",on:"Notitietags en tagoverzicht",lq:"Tags, eigenschappen en query's"}],
-["Notities en documenten","Dagnotities en sjablonen","ynnnnnyyny",{on:"Paginasjablonen",lq:"Dagboeken"}],
-["Notities en documenten","Canvas of vrije pagina","ynnnnnyynp",{ob:"Canvas",on:"Elke pagina is vrij in te delen",lq:"Whiteboards in de bestandsgebaseerde versie"}],
-["Notities en documenten","Inkt, audio-opname en OCR","pnnnnnxynn",{on:"Pen en inkt afspelen, audio, tekst uit afbeeldingen"}],
-["Notities en documenten","Webclipper","ynnnnnyynn",{}],
-["Notities en documenten","Afdrukken of exporteren naar pdf","yynxxyyyyy",{np:"Native afdrukken en NppExport",ty:"PDF, HTML, Word en meer"}],
+["Notities en documenten","Opgemaakte tekst of live Markdown","ynnnnpyyyy",{ex:"View > Live Markdown Editing geeft elke regel weer behalve de bewerkte, met afbeeldingen",nt:"Markdown-opmaak met een werkbalk",ob:"Live Preview",ty:"Naadloze WYSIWYG-Markdown"}],
+["Notities en documenten","Markdown-voorbeeld","yxyyxyynyy",{ex:"Paneel met live voorbeeld, desktop en web-app, met afbeeldingen, formules en Mermaid; taakvakjes kunnen worden aangevinkt",np:"Plugin MarkdownViewer++",zd:"Voorbeeldtabblad",vs:"Voorbeeldtabblad"}],
+["Notities en documenten","Tabellen","ynnnnpyyyy",{ex:"CSV- en Excel-bestanden als spreadsheet met formules, een filter per kolom, draaitabellen en grafieken; tools voor Markdown-tabellen met Tab tussen cellen",nt:"Voegt eenvoudige tabellen in, sinds januari 2026",ob:"Tabellen bewerken in Live Preview",lq:"Tabelweergaven van getagde blokken in 2.0"}],
+["Notities en documenten","Afbeeldingen in het document","ynpppnyyyy",{ex:"Afbeeldingen verschijnen in de notitie met Live Markdown-bewerken; geplakte en neergezette worden ernaast opgeslagen. Ook een tabblad als afbeeldingsviewer",zd:"Afbeeldingsviewer in een tabblad",vs:"Afbeeldingsviewer in een tabblad",st:"Afbeeldingsviewer in een tabblad"}],
+["Notities en documenten","Wiskunde en diagrammen","ynppnnypyp",{ex:"LaTeX-formules en Mermaid in het Markdown-voorbeeld",zd:"Mermaid in het Markdown-voorbeeld",vs:"Wiskunde in het voorbeeld; Mermaid via een extensie",ob:"LaTeX en Mermaid",on:"Vergelijkingseditor en handgeschreven wiskunde",ty:"MathJax 4 en Mermaid 11",lq:"LaTeX; diagrammen via een plugin"}],
+["Notities en documenten","Links tussen notities en backlinks","ynnnnnypny",{ex:"[[wiki links]] en een paneel Backlinks",on:"[[Pagina]]-links, geen backlinks"}],
+["Notities en documenten","Graafweergave","ynnnnnynny",{ex:"View > Graph View van de [[wiki links]], geheel of rond één notitie"}],
+["Notities en documenten","Tags, eigenschappen en query's","pnnnnnypny",{ex:"Paneel Tags, eigenschappen als velden bewerken, Dataview-query's en Obsidian Bases. Taak- en agendaquery's, inline velden, JavaScript-query's en de samenvattingen van Bases ontbreken",ob:"Eigenschappen en Bases (databaseweergaven)",on:"Notitietags en tagoverzicht",lq:"Tags, eigenschappen en query's"}],
+["Notities en documenten","Dagnotities en sjablonen","ynnnnnyyny",{ex:"Dagnotities, een kladblok en Nieuw uit sjabloon",on:"Paginasjablonen",lq:"Dagboeken"}],
+["Notities en documenten","Canvas of vrije pagina","ynnnnnyynp",{ex:"Borden in Obsidians .canvas-formaat, met kaarten, notities, koppelingen, groepen en pijlen",ob:"Canvas",on:"Elke pagina is vrij in te delen",lq:"Whiteboards in de bestandsgebaseerde versie"}],
+["Notities en documenten","Inkt, audio-opname en OCR","pnnnnnxynn",{ex:"Handschrift met pendruk in Markdown-notities, opnames met een aanklikbare transcriptie, tekst uit afbeeldingen. Geen inktweergave opnieuw afspelen, en opnemen, afspelen en tekst uit afbeeldingen vereisen de desktop-app",on:"Pen en inkt afspelen, audio, tekst uit afbeeldingen"}],
+["Notities en documenten","Webclipper","pnnnnnyynn",{ex:"Extensie voor Chrome, Edge en Firefox die pagina's als Markdown opslaat; ze moet met de hand worden geïnstalleerd, omdat ze niet in de winkels van de browsers staat"}],
+["Notities en documenten","Afdrukken of exporteren naar pdf","yynxxyyyyy",{ex:"Afdrukvenster met voorbeeld, Print Now en exporteren naar PDF",np:"Native afdrukken en NppExport",ty:"PDF, HTML, Word en meer"}],
 
 ["Bestanden, synchronisatie en geschiedenis","Map- of projectboom","yyyyynyyyp",{ex:"Map als werkruimte en projectpanelen",on:"Notitieblokken en secties",lq:"Lijst met alle pagina's"}],
-["Bestanden, synchronisatie en geschiedenis","Maken, hernoemen en verwijderen in de boom","ynyyynyyyy",{np:"Map als werkruimte kan alleen bladeren"}],
+["Bestanden, synchronisatie en geschiedenis","Maken, hernoemen en verwijderen in de boom","ynyyynyyyy",{ex:"Map als Werkruimte: nieuw bestand of map, hernoemen, verwijderen naar de Prullenbak, git-kleuren; ook op SSH-servers",np:"Map als werkruimte kan alleen bladeren"}],
 ["Bestanden, synchronisatie en geschiedenis","Bewaart niet-opgeslagen werk tussen starts","yyyyyyyypy",{ty:"Automatisch opslaan is een instelling"}],
-["Bestanden, synchronisatie en geschiedenis","Documenten synchroniseren tussen apparaten","pnnnnnyynp",{vs:"Alleen Settings Sync",ob:"Obsidian Sync (betaald) of elke mapsynchronisatie",on:"OneDrive",lq:"Synchronisatie in de bèta van 2.0"}],
-["Bestanden, synchronisatie en geschiedenis","Realtime samenwerken","ynyxnnnynp",{zd:"Gedeelde projecten en kanalen",vs:"Extensie Live Share",on:"Gedeelde notitieblokken",lq:"In de bèta van 2.0"}],
-["Bestanden, synchronisatie en geschiedenis","Versiegeschiedenis","ynpynnyypp",{ex:"Lokale geschiedenis van elke opslag (vergelijken, terugzetten), plus git: wijzigingen sinds de laatste commit, de geschiedenis van een bestand en blame",zd:"Via git",vs:"Lokale geschiedenis in Timeline",ob:"Bestandsherstel; Sync bewaart versies",on:"Paginaversies",ty:"Via het besturingssysteem",lq:"Via git of synchronisatie"}],
-["Bestanden, synchronisatie en geschiedenis","Versleutelde notities","yxnnnnpynp",{np:"Plugin NppCrypt",ob:"Sync is end-to-end versleuteld",on:"Secties met wachtwoord",lq:"Versleutelde synchronisatie in 2.0"}],
+["Bestanden, synchronisatie en geschiedenis","Documenten synchroniseren tussen apparaten","pnnnnnyynp",{ex:"Dropbox, Google Drive of OneDrive: geopende documenten op desktop en web, met bewerkingen van verschillende regels samengevoegd. Hele mappen synchroniseren alleen tussen desktops, niet met de web-app of een telefoon",vs:"Alleen Settings Sync",ob:"Obsidian Sync (betaald) of elke mapsynchronisatie",on:"OneDrive",lq:"Synchronisatie in de bèta van 2.0"}],
+["Bestanden, synchronisatie en geschiedenis","Realtime samenwerken","pnyxnnnynp",{ex:"File > Collaborate: versleuteld, met ieders cursors, spraakgesprekken en schermdeling. Is geen rechtstreekse verbinding mogelijk, dan moet je een eigen relay draaien, en de web-app heeft geen gedeelde terminal of kanalen",zd:"Gedeelde projecten en kanalen",vs:"Extensie Live Share",on:"Gedeelde notitieblokken",lq:"In de bèta van 2.0"}],
+["Bestanden, synchronisatie en geschiedenis","Versiegeschiedenis","pnpynnyypp",{ex:"Via git, en in gesynchroniseerde mappen 30 dagen: één opdracht maakt van een map een repository; wijzigingen sinds de laatste commit, de geschiedenis en blame van een bestand",zd:"Via git",vs:"Lokale geschiedenis in Timeline",ob:"Bestandsherstel; Sync bewaart versies",on:"Paginaversies",ty:"Via het besturingssysteem",lq:"Via git of synchronisatie"}],
+["Bestanden, synchronisatie en geschiedenis","Versleutelde notities","yxnnnnpynp",{ex:"Met een wachtwoord beveiligde bestanden in het formaat age",np:"Plugin NppCrypt",ob:"Sync is end-to-end versleuteld",on:"Secties met wachtwoord",lq:"Versleutelde synchronisatie in 2.0"}],
 
 ["Aanpassen en toegankelijkheid","Thema's","yyyyypypyy",{nt:"Licht en donker",on:"Licht en donker"}],
-["Aanpassen en toegankelijkheid","Plugins of extensies","yyyyynyppy",{on:"COM-invoegtoepassingen, alleen Windows-desktop",ty:"Alleen thema's en CSS"}],
-["Aanpassen en toegankelijkheid","Sneltoetsen aanpassen","yyyyynynpy",{ty:"Via het configuratiebestand"}],
-["Aanpassen en toegankelijkheid","Vertaalde interface","yynynyyyyy",{ex:"Ongeveer 90 talen, de vertalingen van Notepad++",zd:"Alleen Engels",st:"Alleen Engels"}],
-["Aanpassen en toegankelijkheid","Schermlezers","pypynypypp",{}],
+["Aanpassen en toegankelijkheid","Plugins of extensies","pypyynyppy",{ex:"Notepad++-plug-ins op Windows, de meeste extensies van Zed, WebAssembly-plug-ins en Lua-scripts. Maar het leeft van de catalogi van andere editors: weinig plug-ins zijn voor NotepadEX zelf gemaakt, en die van VS Code draaien niet",on:"COM-invoegtoepassingen, alleen Windows-desktop",ty:"Alleen thema's en CSS",zd:"Talen, thema's, servers en debuggers; extensies kunnen geen panelen toevoegen"}],
+["Aanpassen en toegankelijkheid","Sneltoetsen aanpassen","yyyyynynpy",{ex:"Sneltoetsen-mapper, en toetsindelingen van VS Code, Sublime Text, JetBrains en Emacs",ty:"Via het configuratiebestand"}],
+["Aanpassen en toegankelijkheid","Vertaalde interface","pynynyyyyy",{ex:"Volledig in 22 talen; ongeveer 70 andere vertalen de menu's en dialoogvensters van Notepad++",zd:"Alleen Engels",st:"Alleen Engels"}],
+["Aanpassen en toegankelijkheid","Schermlezers","pypynypypp",{ex:"Gebouwd voor het hele document, vensters, menu's en de terminal, en de web-app, maar nog niemand die een schermlezer gebruikt heeft bevestigd hoe goed het werkt"}],
 ["Aanpassen en toegankelijkheid","Pictogram in het systeemvak","yynnnnnnnn",{}],
 ["Aanpassen en toegankelijkheid","Opdrachtregelopties","yyyyynynpn",{ex:"Elke schakeloptie van Notepad++, plus --diff",ob:"CLI sinds 1.12"}],
 
-["Hulp en integraties","Online documentatie met zoekfunctie","yyyyppyyyy",{ex:"notepadex.com/docs: 70 pagina's met zoekfunctie, een platformkiezer en schermafbeeldingen; eerst in het Engels, vertalingen volgen",np:"npp-user-manual.org",st:"Naslagpagina's zonder zoekvak",nt:"Artikelen van Microsoft Support"}],
-["Hulp en integraties","Documentatie in veel talen","ynnnnyyypn",{ex:"Engels en 22 vertalingen",np:"Alleen Engels",zd:"Alleen Engels",vs:"Alleen Engels; de interface is vertaald",nt:"Microsoft Support in veel talen",ob:"Help vertaald door de community",on:"Microsoft Support in veel talen",ty:"Engels en Chinees"}],
+["Hulp en integraties","Online documentatie met zoekfunctie","yyyyppyyyy",{ex:"notepadex.com/docs: elke functie, met een zoekbalk, een inhoudsopgave op elke pagina en een platformkeuze waar Windows, macOS, Linux en de web-app verschillen",np:"npp-user-manual.org",st:"Naslagpagina's zonder zoekvak",nt:"Artikelen van Microsoft Support"}],
+["Hulp en integraties","Documentatie in veel talen","ynnnnyyypn",{ex:"Engels en 22 vertalingen; alleen de naslaglijsten met opdrachten, sneltoetsen en instellingen zijn alleen in het Engels",np:"Alleen Engels",zd:"Alleen Engels",vs:"Alleen Engels; de interface is vertaald",nt:"Microsoft Support in veel talen",ob:"Help vertaald door de community",on:"Microsoft Support in veel talen",ty:"Engels en Chinees"}],
 ["Hulp en integraties","Een probleem melden vanuit de app","ynyynynynn",{ex:"? > Submit Feedback... opent een nieuw GitHub-issue met de versie ingevuld; GitHub-issues zijn de ondersteuning",np:"Debug-info om in een melding te plakken",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Feedback sturen, via Feedback-hub",on:"Help > Feedback"}],
-["Hulp en integraties","Koppelingen met andere apps en diensten","ynyynnxynx",{ex:"Voorkeuren > Integrations: Claude en zeven andere MCP-clients, GitHub Gist, webhooks voor Slack, Discord, Mattermost en Google Chat, Dropbox; context servers van extensies",zd:"MCP-context servers, AI-providers en git-hosts",vs:"MCP-servers en extensies",ob:"Plugins van de community",on:"Outlook, Teams en Power Automate",lq:"Plugins"}],
+["Hulp en integraties","Koppelingen met andere apps en diensten","pnpynnxynx",{ex:"MCP-clients zoals Claude en Cursor, GitHub Gist, webhooks voor Slack, Discord, Mattermost en Google Chat, en Dropbox, Google Drive en OneDrive; veel minder dan wat de extensies van VS Code bereiken",zd:"MCP-context servers, AI-providers en git-hosts",vs:"MCP-servers en extensies",ob:"Plugins van de community",on:"Outlook, Teams en Power Automate",lq:"Plugins"}],
 ];
 const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
 const cats=[...new Set(R.map(r=>r.a))];
@@ -298,10 +327,10 @@ const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
 const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
 const nr=R.filter(r=>r.a==="Notities en documenten"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
 document.getElementById("figs").innerHTML=[
- ["hi",`${Math.round(tot[0]*100)}%`,"van alle functies heeft NotepadEX ingebouwd"],
+["hi",`${Math.round(tot[0]*100)}%`,"Aandeel van NotepadEX in de lijst, met gedeeltelijke functies voor de helft"],
  ["",`${rank} van 10`,"de plaats volgens die maatstaf"],
  ["",R.length,"functies vergeleken, in "+cats.length+" gebieden"],
- ["",lacks,"waar een ander product het heeft en NotepadEX niet"],
+["",lacks,"waar een ander product het beter doet dan NotepadEX"],
  ["",`${notesOnly} van ${nr.length}`,"notitie- en documentfuncties die NotepadEX helemaal niet heeft"]
 ].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
 // heat grid
@@ -333,8 +362,8 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
  if(t)w.scrollTop=t.offsetTop-40}));
 sync();render();
 
-// gap register, updated on 23 December 2026 on develop after PR 380
-const D=[["np", "Beeld en panelen", "Koppelbeheer", "p", "S", "De panelen van Notepad++-plug-ins hebben eigen docks en kunnen er geen delen met die van NotepadEX.", ""], ["np", "Plugins", "Plugin-API van Notepad++", "p", "M", "De meeste plug-ins werken, maar plug-ins die in de vensters van Notepad++ zelf tekenen mogelijk niet.", ""], ["zed", "Language servers", "Language servers in de web-app", "p", "L", "Ook Python, shellscripts, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfiles, Prisma en Elm hebben een server. C, C++, C#, Java, Go, Rust en ongeveer 50 andere talen worden op naam gelezen, zonder typen: hun eigen servers hebben het desktopprogramma nodig, omdat een browser geen programma's kan starten.", ""], ["zed", "Extensies", "Details van extensies buiten de negen soorten", "p", "M", "Op de desktop werkt alles. In de webapp draaien de taal- en contextservers van extensies die alleen Node.js nodig hebben. Programma’s voor één systeem, zoals die in Rust of Go, debugadapters en grammatica’s die talen kleuren hebben het desktopprogramma nodig.", ""], ["zed", "Bewerken", "Basistoetsenschema's en toetsenschema-editor", "p", "M", "Er zijn toetsindelingen van VS Code, Sublime Text, JetBrains en Emacs, maar een sneltoets kan niet tot een context worden beperkt.", ""], ["zed", "Bewerken", "Bewerkingsvoorspellingen en Copilot", "p", "L", "Aanvullingen van GitHub Copilot of van Ollama-, Claude-, OpenAI- of OpenRouter-modellen. Geen voorspellingen van Zed zelf.", ""], ["zed", "AI en samenwerking", "Realtime samenwerken", "p", "S", "Geopende documenten, projectmappen, een terminal en een scherm worden gedeeld. Er zijn spraakgesprekken en kanalen met gezamenlijke notities. De webapp doet dit via je eigen relay, behalve een terminal delen en kanalen. Een openbare relay is niet gepland.", ""], ["zed", "Werkruimte en interface", "Instellingenbestanden en instellingeninterface", "p", "M", "settings.json dekt de bewerkingsinstellingen; de rest staat alleen in Voorkeuren.", ""], ["zed", "Werkruimte en interface", "Ontwikkelen op afstand", "p", "M", "De debugger draait niet op de server of in de container.", ""]];
+// gap register, updated on 30 December 2026 for v0.6.19
+const D=[["zed", "AI en samenwerking", "Tools van de ingebouwde agent", "p", "L", "Hij leest, doorzoekt en bewerkt bestanden. Hij kan geen opdrachten in een terminal uitvoeren, de fouten van taalservers niet lezen, geen webpagina's openen en geen andere agents voor een deel van het werk starten, en er is geen weergave die hem door de bestanden volgt. Externe agents zoals Claude Code brengen eigen tools mee, op de desktop.", ""], ["zed", "Ontwikkelen op afstand", "Servers met Windows", "m", "L", "Externe mappen en devcontainers hebben een server met Linux of macOS nodig.", ""], ["zed", "Debugger", "Debugadapters die bij het programma zitten", "p", "M", "Zed debugt C, C++, Go, JavaScript, PHP, Python en Rust zonder extensie. In NotepadEX wordt de adapter van elke taal eerst als extensie geïnstalleerd, en voor Java is er geen.", ""], ["zed", "Language servers", "Taalservers in de web-app", "p", "L", "Echte taalservers voor JavaScript en TypeScript, Python, shell, Vue, Svelte, Astro, JSON, CSS, HTML, XML, Markdown, YAML, TOML, GraphQL, Dockerfile, Prisma en Elm, over de geopende map. C, C++, C#, Java, Go, Rust en ongeveer 50 andere talen worden op namen gelezen, zonder typen: hun eigen servers zijn programma's die geen browser kan starten.", ""], ["zed", "Extensies", "Details over extensies", "p", "M", "Alles werkt op de desktop. In de web-app draaien taalservers en contextservers van extensies als ze alleen Node.js nodig hebben. Die welke programma's voor één systeem zijn, zoals in Rust of Go geschreven, debugadapters en grammatica's, die de talen van een extensie kleuren, hebben het desktopprogramma nodig.", ""], ["zed", "AI en samenwerking", "Realtime samenwerken", "p", "S", "Geopende documenten, projectmappen, een terminal en een scherm worden gedeeld, met cursors en volgen. Spraakgesprekken, en kanalen met gedeelde notities. De web-app doet dit via je eigen relay, behalve het delen van een terminal en kanalen. Een openbare relay is niet gepland.", ""]];
 const SL={m:"Ontbreekt",p:"Gedeeltelijk",s:"Stub"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

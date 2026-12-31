@@ -1,0 +1,26 @@
+<!--
+title: 设置同步
+seo: 跨设备同步设置和快捷键
+description: 通过 Dropbox、Google Drive 或 OneDrive，让你的首选项、键盘快捷键、宏、主题和用户自定义语言在每台设备上保持一致，一处更改几秒内到达其他设备。
+-->
+<p>云同步让打开的文档在每台设备上可用。<b>设置同步</b> 对 NotepadEX 的配置做同样的事：首选项、键盘快捷键、主题和用户自定义语言通过同一个 Dropbox、Google Drive 或 OneDrive 账户传递，一台设备上的更改几秒内到达其他设备，无需重启。</p>
+<figure><img src="/docs-img/settings-sync.webp" alt="已链接设备的云同步窗口，Settings Sync 下有复选框选择哪些内容传到其他设备"><figcaption>设置同步，位于云同步窗口底部。</figcaption></figure>
+
+<h2 id="turn-on">开启设置同步</h2>
+<ol class="steps" data-howto="跨设备同步 NotepadEX 设置">
+<li>在 <b>设置 &gt; 云同步...</b> 中链接某个服务，如 <a href="/docs/sync/dropbox-sync/">Dropbox 同步</a>或 <a href="/docs/sync/google-drive-onedrive/">Google Drive 和 OneDrive</a> 所述。</li>
+<li>在同一窗口的 <b>设置同步</b> 下勾选要在每台设备上保持一致的内容。</li>
+<li>在链接同一账户的其他设备上做同样操作。</li>
+</ol>
+<p>某项首次开启时，云端已有的副本会替换本设备上的内容。因此请先在你想保留其设置的设备上开启：它上传设置，之后开启的每台设备都采用它们。此后以最新更改为准。</p>
+
+<h2 id="what">可以同步什么</h2>
+<ul>
+<li><b>首选项和视图设置</b>：<code>config.xml</code>，即首选项对话框和“视图”菜单记住的所有内容。在 <b>首选项 &gt; 云同步与链接</b> 中选择的设置文件夹属于各设备，不参与同步。</li>
+<li><b>键盘快捷键、宏、运行命令和代码片段</b>：快捷键管理写入的 <code>shortcuts.xml</code>，以及 <code>snippets.json</code>。</li>
+<li><b>主题和语言样式配置器中的更改</b>：<code>stylers.xml</code> 和 <code>themes</code> 文件夹中的文件。</li>
+<li><b>用户自定义语言</b>：<code>userDefineLang.xml</code> 和 <code>userDefineLangs</code> 文件夹。</li>
+<li><b>配置文件</b>：你在 <b>设置 &gt; 配置文件</b> 中创建的设置配置文件，每个有自己的设置。上面的复选框针对默认配置文件。设备使用哪个配置文件以及与其绑定的文件夹保留在该设备上。</li>
+<li><b>打开的文档和会话</b>：默认开启，与云同步一贯行为相同。取消勾选则本设备只同步设置：它的文档只归自己，其他设备的文档也不在此打开。</li>
+</ul>
+<p>设置位于你账户中 NotepadEX 专属文件夹内、文档旁的 <code>settings</code> 文件夹中。关闭某项后，本设备停止发送和接收它；云端副本保留给其他设备。同样，在一台设备上删除的主题或语言仍保留在其他设备上，只有当另一台设备更改它时才会回到第一台。</p>

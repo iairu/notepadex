@@ -1,0 +1,41 @@
+<!--
+title: NotepadEX प्लगइन
+seo: हर प्लेटफ़ॉर्म पर चलने वाले NotepadEX प्लगइन
+description: NotepadEX के अपने प्लगइन इंस्टॉल करें, जो Windows, macOS, Linux और वेब ऐप पर sandbox में चलते हैं, हर एक की अनुमति तय करें, या Rust में लिखें।
+-->
+<p>NotepadEX प्लगइन एक <code>.wasm</code> फ़ाइल है जो Windows, macOS, Linux और वेब ऐप में चलती है। यह कमांड, मेनू प्रविष्टियाँ, पैनल, एडिटर में निशान और सेटिंग जोड़ सकता है। यह sandbox में चलता है और वही कर सकता है जिसकी आप अनुमति दें।</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="NotepadEX Plugins विंडो, Install Plugin, Install the Sample, Reload और Write a Plugin बटनों के साथ"><figcaption>पहले प्लगइन से पहले NotepadEX Plugins विंडो।</figcaption></figure>
+
+<h2>प्लगइन इंस्टॉल करें</h2>
+<ol class="steps">
+<li><b>प्लगिन्स &gt; NotepadEX प्लगइन...</b> चुनें और <b>प्लगइन इंस्टॉल करें...</b> पर क्लिक करें।</li>
+<li><code>.wasm</code> फ़ाइल चुनें। NotepadEX दिखाता है कि प्लगइन क्या माँगता है।</li>
+<li>जो न देना चाहें उससे टिक हटाएँ, और <b>अनुमति दें और चालू करें</b> पर क्लिक करें। उससे पहले प्लगइन का कुछ नहीं चलता।</li>
+</ol>
+<p><b>नमूना इंस्टॉल करें</b> TODO Lens इंस्टॉल करता है, जो TODO और FIXME को हाइलाइट करता और पैनल में सूचीबद्ध करता है।</p>
+
+<h2>अनुमतियाँ</h2>
+<table>
+<thead><tr><th>अनुमति</th><th>प्लगइन क्या कर सकता है</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>खुले दस्तावेज़ पढ़ना, पर पासवर्ड से सुरक्षित कभी नहीं</td></tr>
+<tr><td><code>documents:write</code></td><td>खुले दस्तावेज़ बदलना और नए बनाना</td></tr>
+<tr><td><code>workspace:read</code></td><td>Explorer के फ़ोल्डरों की फ़ाइलें सूचीबद्ध करना और पढ़ना</td></tr>
+<tr><td><code>workspace:write</code></td><td>वहाँ फ़ाइलें बनाना और ऊपर लिखना</td></tr>
+</tbody>
+</table>
+<p>इन्हें आप बाद में उसी विंडो में बदल सकते हैं। और माँगने वाला अपडेट फिर आपके जवाब का इंतज़ार करता है। विंडो में हर प्लगइन की सेटिंग और लॉग भी है, और वह उसे बंद या हटाती है।</p>
+
+<h2>प्लगइन लिखें</h2>
+<p>प्लगइन Rust में <code>nex-plugin</code> लाइब्रेरी से लिखे जाते हैं। चयन को ज़्यादा ज़ोरदार बनाने वाला कमांड इतना ही छोटा है:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">प्लगइन गाइड</a> पहले प्लगइन को कदम-दर-कदम समझाती है और वह सब सूचीबद्ध करती है जो प्लगइन इस्तेमाल कर सकता है।</p>
+
+<h2>दूसरी तरह के add-on</h2>
+<p>NotepadEX Windows पर <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ प्लगइन</a> और डेस्कटॉप पर <a href="/docs/extensions/zed-extensions/">Zed एक्सटेंशन</a> भी लेता है।</p>

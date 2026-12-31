@@ -3,6 +3,7 @@
 use crate::dialogs::Dialogs;
 use crate::editor::{self, EditorSettings, ViewState};
 use crate::resources::{self, cmd};
+use crate::roles::roles;
 use crate::scroll_menu::{ResponseExt as _, UiExt as _};
 use crate::shortcuts::shown;
 use crate::tables;
@@ -306,6 +307,8 @@ pub struct App {
     pub interface_zoom: i32,
     /// The zoom this frame is drawn with, 1.0 for 100%.
     pub interface_scale: f32,
+    /// How much larger the system wants text (crate::system_prefs).
+    pub system_text: f32,
     /// The Style Configurator's font (Default Style), once loaded.
     pub editor_font: crate::editor_font::EditorFont,
     /// The theme's font size in pixels, if it gives one.
@@ -425,6 +428,8 @@ pub struct App {
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
     pub canvas: crate::canvas::Boards,
+    /// What a screen reader is told of the boards and diagrams.
+    pub board_items: crate::a11y_board::Boards,
     /// UMLet diagrams, `.uxf` files (crate::umlet).
     pub umlet: crate::umlet::Boards,
     /// Excalidraw drawings and draw.io diagrams (crate::diagram).
@@ -520,6 +525,8 @@ pub struct App {
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
+    /// What was said of the line the caret is on (crate::line_notes).
+    pub line_said: crate::line_notes::Said,
     /// Go Back / Go Forward and Add Cursor Above / Below
     /// (crate::navigation).
     pub nav: crate::navigation::History,
@@ -700,7 +707,8 @@ pub fn read_config(name: &str) -> Option<String> {
 pub fn read_raw(name: &str) -> Option<String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        std::fs::read_to_string(config_dir().join(name)).ok()
+        let path = config_dir().join(name);
+        (crate::later::waiting(&path)).or_else(|| std::fs::read_to_string(path).ok())
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -711,6 +719,21 @@ pub fn read_raw(name: &str) -> Option<String> {
 /// Writes a settings file (see [`read_config`]).
 pub fn write_config(name: &str, text: &str) -> std::io::Result<()> {
     write_raw(&crate::profiles::resolve(name), text)
+}
+
+/// The same without the window waiting for the disk ([`crate::later`]), for
+/// what may fail without a word.
+pub fn store_config(name: &str, text: &str) {
+    let name = crate::profiles::resolve(name);
+    #[cfg(not(target_arch = "wasm32"))]
+    if !crate::good_copies::has_copies(&name) {
+        let path = config_dir().join(&name);
+        crate::later::put(&path, text.to_owned(), move |text| {
+            let _ = write_raw(&name, text);
+        });
+        return;
+    }
+    let _ = write_raw(&name, text);
 }
 
 /// Writes a file of the settings folder by its real name. One of
@@ -724,6 +747,10 @@ fn put_raw(name: &str, text: &str) -> std::io::Result<()> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let path = config_dir().join(name);
+        // (an older text must not come after this one)
+        if crate::later::waiting(&path).is_some() {
+            crate::later::finish(crate::later::COMMAND);
+        }
         // `themes/` and `profiles/<id>/` too
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
@@ -747,7 +774,7 @@ pub fn config_dir() -> PathBuf {
         // there holds the settings from the next launch on
         static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
         DIR.get_or_init(|| {
-            crate::prefs::cloud_dir(&local_config_dir()).unwrap_or_else(local_config_dir)
+            crate::prefs::cloud_at_start(&local_config_dir()).unwrap_or_else(local_config_dir)
         })
         .clone()
     }
@@ -1416,14 +1443,25 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
     }
 }
 
+/// A button that is painted only at times: the pointer finds it always, Tab
+/// only while it can be seen.
+fn shown_sense(shown: bool) -> Sense {
+    match shown {
+        true => Sense::click(),
+        false => Sense::CLICK,
+    }
+}
+
 impl App {
     pub fn new(ctx: &egui::Context, launch: crate::platform::Launch) -> Self {
         #[cfg(not(target_arch = "wasm32"))]
         crate::drives::start(ctx);
         ctx.add_plugin(crate::a11y::Outputs::default());
         crate::shortcuts::mac::start(ctx);
+        ctx.add_plugin(crate::shortcuts::mac::Characters::default());
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);
+        ctx.add_plugin(crate::tab_order::TabOrder::default());
         ctx.add_plugin(crate::conceal::Conceal);
         // (in this order: each hands the wheel on to the next)
         ctx.add_plugin(crate::scrolling::Faster);
@@ -1491,7 +1529,8 @@ impl App {
                 text.push('+');
             }
             if *alt {
-                text.push_str("Alt+");
+                let control = crate::shortcuts::mac::on_control(modifiers, vk_name_to_key(vk));
+                text.push_str(if control { "Control+" } else { "Alt+" });
             }
             if *shift {
                 text.push_str("Shift+");
@@ -1638,6 +1677,7 @@ impl App {
             palette,
             collab: Default::default(),
             breadcrumbs: Default::default(),
+            line_said: Default::default(),
             nav: Default::default(),
             vim: crate::vim::Vim::new(),
             vim_tab: None,
@@ -1661,6 +1701,7 @@ impl App {
             open_many: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
+            board_items: Default::default(),
             umlet: Default::default(),
             diagram: Default::default(),
             help: Default::default(),
@@ -1816,6 +1857,7 @@ impl App {
             terminal_zoom: 0,
             interface_zoom: crate::interface_zoom::DEFAULT,
             interface_scale: 1.0,
+            system_text: 1.0,
             editor_font: Default::default(),
             editor_font_base: None,
             backdrops: Default::default(),
@@ -1833,6 +1875,7 @@ impl App {
             nexplugins: Default::default(),
         };
         crate::config::Config::finish(&mut app, &stored, dialog_defaults);
+        crate::system_prefs::attach(ctx);
         crate::interface_zoom::apply(&app, ctx);
         crate::native_lang::startup(&app.localization, launch.localization.as_deref());
         crate::startup::mark("App struct");
@@ -1869,6 +1912,8 @@ impl App {
         }
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::startup(&mut app);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::prefs::tell_silent(&mut app);
         #[cfg(not(target_arch = "wasm32"))]
         crate::safe_start::startup(&mut app, ctx);
         #[cfg(not(target_arch = "wasm32"))]
@@ -2423,7 +2468,7 @@ impl App {
         painter.text(
             window.center(),
             egui::Align2::CENTER_CENTER,
-            "New window",
+            crate::native_lang::ui("New window"),
             FontId::proportional(14.0),
             t.text,
         );
@@ -2544,33 +2589,18 @@ impl App {
                 None => {
                     let name = self.tabs[i].full_name();
                     let mut answer = None;
-                    egui::Modal::new(egui::Id::unique("save_or_not")).show(ctx, |ui| {
+                    let modal = crate::a11y::modal(ctx, egui::Id::unique("save_or_not"), |ui| {
                         ui.set_min_width(crate::narrow::width(ui.ctx(), 300.0));
                         ui.heading("Save");
                         ui.add_space(8.0);
-                        ui.label(format!("Save file \"{name}\" ?"));
+                        ui.label(crate::said!("Save file \"{name}\" ?"));
                         ui.add_space(12.0);
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui
-                                .add_sized([75.0, 22.0], egui::Button::new("Cancel"))
-                                .clicked()
-                            {
-                                answer = Some(SaveOrNot::Cancel);
-                            }
-                            if ui
-                                .add_sized([75.0, 22.0], egui::Button::new("No"))
-                                .clicked()
-                            {
-                                answer = Some(SaveOrNot::No);
-                            }
-                            if ui
-                                .add_sized([75.0, 22.0], egui::Button::new("Yes"))
-                                .clicked()
-                            {
-                                answer = Some(SaveOrNot::Yes);
-                            }
-                        });
+                        answer = crate::a11y::answers(ui, &["Yes", "No", "Cancel"])
+                            .map(|i| [SaveOrNot::Yes, SaveOrNot::No, SaveOrNot::Cancel][i]);
                     });
+                    if modal.should_close() {
+                        answer = answer.or(Some(SaveOrNot::Cancel));
+                    }
                     answer
                 }
             };
@@ -4196,7 +4226,9 @@ impl App {
                 let hovered = resp.hovered();
                 // Change inactive tab color: inactive tabs darker than the
                 // active one; off, all alike
-                let inactive_fill = if !tb.inactive_colour {
+                let inactive_fill = if t.high_contrast {
+                    t.soft_bg
+                } else if !tb.inactive_colour {
                     t.ctrl_bg
                 } else if dark {
                     t.bg
@@ -4206,23 +4238,12 @@ impl App {
                 let mut fill = if active { t.ctrl_bg } else { inactive_fill };
                 // View > Tab > Apply Color (stylers.model.xml: Tab color 1-5)
                 if let Some(c) = tab.colour {
-                    const LIGHT: [(u8, u8, u8); 5] = [
-                        (0xF3, 0xF0, 0xCB),
-                        (0xDB, 0xF3, 0xCB),
-                        (0xCB, 0xDB, 0xF3),
-                        (0xF3, 0xDB, 0xCB),
-                        (0xF3, 0xCB, 0xEE),
-                    ];
-                    const DARK: [(u8, u8, u8); 5] = [
-                        (0x80, 0x78, 0x48),
-                        (0x56, 0x80, 0x48),
-                        (0x50, 0x70, 0x94),
-                        (0x80, 0x48, 0x49),
-                        (0x75, 0x48, 0x80),
-                    ];
-                    let (r, g, b) = if dark { DARK } else { LIGHT }[c as usize % 5];
-                    let c = Color32::from_rgb(r, g, b);
-                    fill = if active { c } else { c.gamma_multiply(0.75) };
+                    let c = roles().tabs[c as usize % 5];
+                    fill = if active {
+                        c
+                    } else {
+                        crate::roles::wash(c, 0.75, c)
+                    };
                 } else if hovered && !active && fill != t.ctrl_bg && dragged.is_none() {
                     // hover on a darker inactive tab makes it lighter
                     fill = fill.lerp_to_gamma(t.ctrl_bg, 0.35);
@@ -4233,7 +4254,7 @@ impl App {
                     0.0,
                     Stroke::new(
                         1.0,
-                        if dark {
+                        if dark || t.high_contrast {
                             t.edge
                         } else {
                             Color32::from_gray(0xB8)
@@ -4250,7 +4271,7 @@ impl App {
                     };
                     // pale, as Notepad++'s of the other view, while a panel
                     // or the other view has the keyboard
-                    let orange = crate::panel_keys::ORANGE;
+                    let orange = roles().focus;
                     let line = if has_keys {
                         orange
                     } else {
@@ -4307,12 +4328,12 @@ impl App {
                     let x_resp = ui.interact(
                         x_rect,
                         ui.scope_id().with(("tab_close", tab.id)),
-                        Sense::click(),
+                        shown_sense(buttons_shown),
                     );
-                    crate::a11y::button(&x_resp, &format!("Close {}", tab.name()));
+                    crate::a11y::button(&x_resp, &crate::said!("Close {}", tab.name()));
                     if buttons_shown || x_resp.hovered() {
                         let x_color = if x_resp.hovered() {
-                            Color32::from_rgb(0xD0, 0x30, 0x30)
+                            roles().bad
                         } else {
                             t.dim_text
                         };
@@ -4331,7 +4352,7 @@ impl App {
                     let pin_resp = ui.interact(
                         pin_rect,
                         ui.scope_id().with(("tab_pin", tab.id)),
-                        Sense::click(),
+                        shown_sense(tab.pinned || !tb.only_pinned_button && buttons_shown),
                     );
                     crate::a11y::button(
                         &pin_resp,
@@ -4348,7 +4369,7 @@ impl App {
                         || (!tb.only_pinned_button && (buttons_shown || pin_resp.hovered()));
                     if show {
                         let colour = if tab.pinned {
-                            Color32::from_rgb(0xD0, 0x60, 0x30)
+                            roles().unsaved
                         } else if pin_resp.hovered() {
                             t.text
                         } else {
@@ -4527,7 +4548,7 @@ impl App {
         let line = doc.line_of(doc.sel.caret);
         let col =
             crate::long_line::char_col(doc, line, doc.sel.caret - doc.line_start(line), tab_width);
-        let mut position = format!(
+        let mut position = crate::said!(
             "Ln : {}    Col : {}    Pos : {}",
             line + 1,
             col + 1,
@@ -4543,19 +4564,19 @@ impl App {
                 let widest = widths.iter().copied().max().unwrap_or(0);
                 let same = widths.iter().all(|w| *w == widest);
                 let op = if same { "=" } else { "->" };
-                format!("Sel : {}x{} {op} {}", sels.len(), widest, chars)
+                crate::said!("Sel : {}x{} {op} {}", sels.len(), widest, chars)
             } else {
                 let lines: usize = sels
                     .iter()
                     .filter(|s| !s.is_empty())
                     .map(|s| doc.line_of(s.end()) - doc.line_of(s.start()) + 1)
                     .sum();
-                format!("Sel {} : {} | {}", sels.len(), chars, lines)
+                crate::said!("Sel {} : {} | {}", sels.len(), chars, lines)
             };
-            position = format!("Ln : {}    Col : {}    {sel}", line + 1, col + 1);
+            position = crate::said!("Ln : {}    Col : {}    {sel}", line + 1, col + 1);
         } else if !doc.sel.is_empty() {
             let sel_lines = doc.line_of(doc.sel.end()) - doc.line_of(doc.sel.start()) + 1;
-            position = format!(
+            position = crate::said!(
                 "Ln : {}    Col : {}    Sel : {} | {}",
                 line + 1,
                 col + 1,
@@ -4574,7 +4595,7 @@ impl App {
             (doc.eol.display_name().to_string(), 120.0),
             (position, 260.0),
             (
-                format!(
+                crate::said!(
                     "length : {}    lines : {}",
                     doc.len_bytes(),
                     doc.len_lines()
@@ -4603,9 +4624,9 @@ impl App {
         }
         // a field is one line high: a message of several lines (a language
         // server's error) would be centred as a block and cut off
-        let first = one_line(&message.unwrap_or(language));
+        let first = crate::native_lang::ui(&one_line(&message.unwrap_or(language))).into_owned();
         for (text, _) in &mut fields {
-            *text = one_line(text);
+            *text = crate::native_lang::ui(&one_line(text)).into_owned();
         }
         let narrow = crate::platform::IS_WEB && ui.available_width() < 900.0;
         let fields = if narrow {
@@ -4680,7 +4701,7 @@ impl App {
                     );
                     let width = galley.size().x + 24.0;
                     let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());
-                    crate::a11y::button(&resp, &format!("Profile: {}", p.name));
+                    crate::a11y::button(&resp, &crate::said!("Profile: {}", p.name));
                     if resp.hovered() {
                         ui.painter().rect_filled(rect, 2.0, self.theme.hot_bg);
                     }
@@ -4742,7 +4763,7 @@ impl App {
                 // a folder whose files may not start programs: a click asks
                 if let Some(text) = crate::trust::status_text(self) {
                     let galley = ui.painter().layout_no_wrap(
-                        text.to_string(),
+                        crate::native_lang::ui(text).into_owned(),
                         FontId::proportional(12.0),
                         self.theme.text,
                     );
@@ -4775,10 +4796,10 @@ impl App {
                         let font = FontId::proportional(12.0);
                         ui.painter().layout_no_wrap(t, font, self.theme.text)
                     };
-                    let mut galley = layout(text.clone());
+                    let mut galley = layout(crate::native_lang::ui(&text).into_owned());
                     // a narrow window: how many there are, not who
                     if galley.size().x + 60.0 > ui.available_width() {
-                        galley = layout(short);
+                        galley = layout(crate::native_lang::ui(&short).into_owned());
                     }
                     let width = galley.size().x + 12.0;
                     let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());
@@ -4915,6 +4936,11 @@ impl eframe::App for App {
         let viewport = ctx.viewport_id();
         crate::freeze::frame(self, &ctx);
         let whole = crate::crash::part("window", || self.ui_frame(ui, frame)).is_some();
+        #[cfg(not(target_arch = "wasm32"))]
+        if !whole && self.is_locked() {
+            // whatever failed, the user can enter the password
+            crate::crash::part("lock window", || crate::away::frame(self, ui, false));
+        }
         crate::crash::after_frame(self, &ctx, whole, viewport);
         #[cfg(target_os = "macos")]
         {
@@ -4951,6 +4977,7 @@ impl eframe::App for App {
         // Agent Panel: the threads are there again at the next launch
         crate::agent::on_exit(self);
         let last_sync = crate::cloud::send_last(self);
+        crate::later::finish(crate::later::AT_THE_END);
         crate::leaving::stored(self);
 
         // From here on another NotepadEX may have the session and the
@@ -4992,6 +5019,7 @@ impl App {
         crate::pace::frame(self, &ctx);
         crate::frame_rate::frame(self, &ctx);
         self.interface_scale = ctx.zoom_factor();
+        self.system_text = crate::interface_zoom::text_scale(self);
         self.syntax.receive();
         // Preferences > MISC. > Disable all animations, Disable
         // smooth-scrolling, Middle-click scrolling
@@ -5000,6 +5028,7 @@ impl App {
         crate::conceal::frame(self);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);
+        crate::line_notes::speak(self, &ctx);
         crate::a11y::live_region(&ctx);
         // dialogs in windows of their own: a modal one keeps the keys
         crate::os_window::begin_frame(&ctx, frame);
@@ -5314,7 +5343,7 @@ impl App {
         // on a phone
         crate::narrow::fit(&ctx);
         // a modal dialog's window covers the main window
-        if crate::os_window::end_frame(&ctx) {
+        if crate::os_window::end_frame(&ctx) | crate::tab_order::closed(&ctx) {
             // a dialog in the main window closed: back to the editor
             self.tab().view.focus = true;
         }
@@ -5458,10 +5487,11 @@ impl App {
         (self.editor_font_base.unwrap_or(DEFAULT_FONT_SIZE) + self.zoom).clamp(5.0, 60.0)
     }
 
-    /// The font size that gives the text this size on the screen, whatever
-    /// the interface around it is zoomed to (crate::interface_zoom).
+    /// The font size that gives the text this size on the screen, or as much
+    /// larger as the system wants text, whatever the interface around it is
+    /// zoomed to (crate::interface_zoom).
     pub fn editor_font_size(&self) -> f32 {
-        self.editor_text_size() / self.interface_scale
+        self.editor_text_size() * self.system_text / self.interface_scale
     }
 
     /// View > Zoom by `steps` (0: restore).
@@ -5580,7 +5610,7 @@ impl App {
                     let resp = ui.interact(
                         s.rect,
                         ui.scope_id().with(("views_splitter", &s.path)),
-                        Sense::drag(),
+                        Sense::DRAG,
                     );
                     if resp.hovered() || resp.dragged() {
                         ui.ctx().set_cursor_icon(if s.stacked {
@@ -5787,16 +5817,19 @@ impl App {
         // a .canvas file: the board
         if crate::canvas::shows(self, shown_doc) {
             crate::canvas::show(self, ui, shown_doc);
+            crate::a11y_board::describe(self, ui.ctx(), shown_doc);
             return;
         }
         // a .uxf file: the UMLet diagram
         if crate::umlet::shows(self, shown_doc) {
             crate::umlet::show(self, ui, shown_doc);
+            crate::a11y_board::describe(self, ui.ctx(), shown_doc);
             return;
         }
         // an Excalidraw drawing or a draw.io diagram
         if crate::diagram::shows(self, shown_doc) {
             crate::diagram::show(self, ui, shown_doc);
+            crate::a11y_board::describe(self, ui.ctx(), shown_doc);
             return;
         }
         // a Markdown file that is a Kanban board: its columns
@@ -6108,6 +6141,7 @@ impl App {
                     | IDM_SEARCH_SETANDFINDNEXT
                     | IDM_SEARCH_SETANDFINDPREV
             );
+            crate::panel_keys::before_command(self, id);
             self.run_command(&ctx, id);
             self.find_results.patient = false;
         }

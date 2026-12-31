@@ -442,7 +442,7 @@ impl QuickNote {
 
     fn store(&mut self) {
         let text = self.settings().to_text();
-        let _ = crate::settings_json::stores::write(SETTINGS_FILE, &text);
+        crate::settings_json::stores::store(SETTINGS_FILE, &text);
     }
 
     /// The shortcut, while it works.
@@ -468,7 +468,7 @@ pub fn open(app: &mut App, ctx: &egui::Context) {
     let state = app.quick_note.state.get_or_insert_with(|| {
         let draft = crate::app::read_config(DRAFT_FILE).unwrap_or_default();
         if !draft.is_empty() {
-            let _ = crate::app::write_config(DRAFT_FILE, "");
+            crate::app::store_config(DRAFT_FILE, "");
         }
         Arc::new(Mutex::new(State {
             open: false,
@@ -553,7 +553,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 app.quick_note.settings().target = target;
                 app.quick_note.store();
             }
-            app.notify(ctx, format!("Added to {name}"));
+            app.notify(ctx, crate::said!("Added to {name}"));
         }
         Err(e) => {
             // back again, with the text
@@ -577,7 +577,7 @@ pub fn on_exit(app: &mut App) {
     if let Some(state) = &app.quick_note.state {
         let s = lock(state);
         if !s.text.trim().is_empty() {
-            let _ = crate::app::write_config(DRAFT_FILE, &s.text);
+            crate::app::store_config(DRAFT_FILE, &s.text);
         }
     }
 }
@@ -594,7 +594,7 @@ fn add(app: &mut App, target: Target, text: &str) -> Result<String, String> {
         Target::Daily => {
             let secs = crate::platform::clock_secs();
             let (path, _) = crate::notes::make_daily(&crate::notes::Settings::load(), secs)
-                .map_err(|(path, e)| format!("Can't make \"{}\": {e}", path.display()))?;
+                .map_err(|(path, e)| crate::said!("Can't make \"{}\": {e}", path.display()))?;
             let time = app.quick_note.settings().time;
             let time = time.then(|| crate::notes::format_date("HH:mm", secs));
             change(app, &path, |doc| append(doc, &lines, time.as_deref()))?;
@@ -606,7 +606,7 @@ fn add(app: &mut App, target: Target, text: &str) -> Result<String, String> {
                 crate::notes::store_text(&path, "").map_err(|e| e.to_string())?;
             }
             change(app, &path, |doc| append(doc, &lines, None))?;
-            Ok("the Scratchpad".into())
+            Ok(crate::native_lang::ui("the Scratchpad").into_owned())
         }
         Target::Tasks => {
             let path = app.todo.settings().tasks_file();
@@ -885,7 +885,7 @@ fn body(ui: &mut Ui, s: &mut State) {
     });
     // what is understood of a task, or what went wrong
     if let Some(e) = &s.error {
-        ui.colored_label(ui.visuals().error_fg_color, format!("Not added: {e}"));
+        ui.colored_label(ui.visuals().error_fg_color, crate::said!("Not added: {e}"));
     } else {
         let today = crate::todo::date::today();
         let quick = crate::todo::item::quick(s.text.lines().next().unwrap_or(""), today);
@@ -961,7 +961,7 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
                     asked.0 && Keys::parse(&asked.1).is_some_and(|k| k == e.keys)
                 });
                 match known.map(|k| &k.1) {
-                    Some(Status::On) => ui.weak(format!("{keys} works now.")),
+                    Some(Status::On) => ui.weak(crate::said!("{keys} works now.")),
                     Some(Status::OtherWindow) => ui.weak(format!(
                         "{keys} works now, through another NotepadEX window."
                     )),

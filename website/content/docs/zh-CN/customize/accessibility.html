@@ -15,18 +15,57 @@ description: NotepadEX 通过各系统自带的无障碍接口支持屏幕阅读
 </div><!-- /os -->
 <p>按钮、复选框、编辑框和菜单会自行描述。NotepadEX 自己绘制的内容也会被描述出来：编辑器中的文本和光标、标签页、窗口按钮以及对话框中的文字。只有在屏幕阅读器请求时才会生成这些描述，所以没有运行屏幕阅读器时不会有任何开销。</p>
 
+<h2 id="reading">阅读文档</h2>
+<p>屏幕阅读器可获得整个文档，而不仅是屏幕上显示的内容：它会通读整个文件，并可用自己的按键按字符、单词、行或段落阅读。</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> 跳到下一个标题或函数，<kbd>Alt+Page Up</kbd> 跳到上一个，并读出其名称和行号。它们适用于任何有<a href="/docs/code/outline-and-breadcrumbs/">大纲</a>的文档，无论是否使用屏幕阅读器。</li>
+<li>当光标停在某一行时，会读出该行的错误、拼写错误、断点和书签，以及该行已被更改。参见<a href="#line">错误和更改</a>。</li>
+<li>在网页版中，标题和函数同时也是页面的标题，可用屏幕阅读器自身的标题导航键。激活某一行会将光标放在那里。</li>
+<li>对于很长的文档（200,000 行；网页版为 50,000 行），屏幕阅读器只获得光标周围的部分，该部分随光标移动。</li>
+</ul>
+
+<h2 id="tables-pdfs-boards">表格、PDF 和白板</h2>
+<ul>
+<li><a href="/docs/files/csv-tables/">表格</a>是一个网格。移动到某个单元格时，会连同列标题和位置一起读出：“12.50, Price, B3”。</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf">PDF</a> 是一篇可以逐页、逐栏阅读的完整文本，每页都有一个标题。<kbd>Ctrl+F7</kbd> 用于打开和关闭文本光标：打开后，方向键在页面文本中移动，按住 <kbd>Shift</kbd> 可选择文本。只有图片的页面会说明它没有文本。</li>
+<li><a href="/docs/notes/canvas/">白板</a>以及 UMLet、draw.io 或 Excalidraw 图表是一个形状列表，每个形状都附有它通向哪里、来自哪里，之后是连接列表。<kbd>Alt+Page Down</kbd> 和 <kbd>Alt+Page Up</kbd> 选择下一项和上一项并将其显示出来，无论是否使用屏幕阅读器。</li>
+</ul>
+
+<h2 id="line">某一行的错误和更改</h2>
+<p>有些内容只是画在行上：错误或拼写错误的单词下方的红线，以及页边的标记。光标到达该行片刻之后，屏幕阅读器会将它们读出。跨越多行的更改只在你进入时读一次。如果你正在输入的行出现错误，会在你停顿时读出。</p>
+<p>在 <b>首选项 &gt; 其他 &gt; 光标所在行</b> 中选择要读出的内容：<b>错误和警告</b>、<b>拼写和语法</b>、<b>更改的行</b>、<b>断点和书签</b>。</p>
+<p><b>Play a sound for them</b> 会为每种内容加上一个短音，没有屏幕阅读器也能使用：错误音调下降，断点音调上升，拼写错误是两声急促的滴答，更改是一声。此项默认关闭，需要你自行打开；勾选 <b>全部静音</b> 时不会发声。</p>
+
 <h2 id="keyboard">键盘</h2>
 <ul>
 <li>每条菜单命令、首选项中的每项设置以及每个打开的文档，都可以从<a href="/docs/customize/title-bar-and-palette/">命令面板</a>（<kbd>Ctrl+Shift+P</kbd>）中找到。</li>
-<li>按 <kbd>Alt</kbd> 或 <kbd>F10</kbd> 打开菜单栏，带下划线的字母和 Notepad++ 中一样可以使用。</li>
+<li><kbd>F10</kbd>，或 <kbd>Alt</kbd> 加某个菜单的字母，可将键盘焦点移到菜单栏。每个菜单都可用方向键和带下划线的字母操作；参见<a href="/docs/customize/preferences/#menu-bar">菜单栏和键盘</a>。</li>
+<li><kbd>Tab</kbd> 和 <kbd>Shift</kbd>+<kbd>Tab</kbd> 按阅读顺序在对话框的控件之间移动，并用一条线标明键盘焦点所在的控件。列表只算一站：用方向键在其各行之间移动。</li>
+<li><kbd>F6</kbd> 从文本依次切换到各个面板，橙色线条表示哪个面板拥有键盘焦点。面板无需鼠标即可停靠、调整大小和关闭；参见<a href="/docs/files/windows-and-tabs/#panels-by-keyboard">用键盘操作面板</a>。</li>
 <li>任何快捷键都可以在<a href="/docs/customize/keyboard-shortcuts/">快捷键管理</a>中修改。</li>
 </ul>
 
 <h2 id="seeing">看清文本</h2>
 <ul>
 <li>按住 <kbd>Ctrl</kbd> 滚动鼠标滚轮，或使用<b>视图 &gt; 缩放</b>来缩放文本；<b>恢复默认缩放</b>可以还原。</li>
+<li>用 <b>视图 &gt; 界面缩放</b>（<kbd>Ctrl+Alt+PageUp</kbd>）放大菜单、标签页、面板和对话框，最高 300%。</li>
+<li>NotepadEX 会跟随系统的高对比度、文本大小和减弱动态效果设置，参见<a href="#system">下文</a>。</li>
 <li>在<b>设置 &gt; 语言样式配置器</b>（Global Styles，Global override）中设置更大的字体，在首选项的<b>常用</b>页面中设置更大的对话框字体。</li>
 <li>在<b>首选项 &gt; 编辑1</b>中加宽光标并修改其闪烁频率，还可以用背景色或边框高亮当前行。</li>
-<li>在<a href="/docs/customize/dark-mode-and-styles/">深色模式</a>中选择浅色或深色模式，或者使用你自己的高对比度颜色。</li>
+<li>在<a href="/docs/customize/dark-mode-and-styles/">深色模式</a>中选择浅色或深色模式，或者使用你自己的颜色；同一页面上还有<a href="/docs/customize/dark-mode-and-styles/#high-contrast">高对比度</a>。</li>
 </ul>
+
+<h2 id="system">系统的当前设置</h2>
+<p>NotepadEX 会沿用系统的三项设置，在运行期间更改也一样。如果只想为 NotepadEX 单独设置，请在首选项的 <b>深色模式</b> 页面打开或关闭 <b>高对比度</b>，并在 <b>其他</b> 页面取消勾选另外两项。</p>
+<ul>
+<li><b>高对比度</b>：当系统要求更高的对比度时，整个窗口和代码都会使用<a href="/docs/customize/dark-mode-and-styles/#high-contrast">高对比度颜色</a>。</li>
+<li><b>遵循系统的文本大小</b>：菜单、面板、对话框和文档文本会按系统设定的幅度放大。<b>视图 &gt; 缩放</b> 和 <b>视图 &gt; 界面缩放</b> 在此基础上叠加。如果在 NotepadEX 开始跟随系统之前你已经放大过，此项会处于未勾选状态，以免任何内容被放大两次。</li>
+<li><b>遵循系统的减弱动态效果设置</b>：当系统要求减少动态效果时，即使未勾选<a href="/docs/customize/preferences/#animations">Disable all animations</a>，NotepadEX 中也不会有任何内容自行移动。Power Mode Effects 和 Pixel Cats 如果开启，仍会移动。</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>对比度位于 <b>设置 &gt; Accessibility &gt; Contrast themes</b>，文本大小位于 <b>设置 &gt; Accessibility &gt; 文本大小</b>，动态效果是 <b>Accessibility &gt; Visual effects</b> 下的 <b>Animation effects</b>。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>在“辅助功能”设置中，对比度是 <b>Increase contrast</b>，动态效果是 <b>Reduce motion</b>。macOS 不会把文本大小告诉其他程序，请改用 <b>视图 &gt; 界面缩放</b> 和 <b>视图 &gt; 缩放</b>。</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>对比度是 GNOME 的 <b>高对比度</b>，或设置门户提供该项的其他桌面环境中的对应设置。在 GNOME、KDE Plasma 以及设置门户提供该项的其他桌面环境中会跟随动态效果设置。文本大小即 GNOME 的文本缩放（<b>Large Text</b>）。</p></div><!-- /panel -->
+<div data-os="web" data-label="网页版"><p>对比度和动态效果取决于浏览器从系统传递的设置。文本大小是浏览器设置中的字号，在 iPhone 和 iPad 上则是系统的文本大小。</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>有什么功能无法操作或听不到？<a href="{{newissue}}">提交 issue</a>：无障碍问题就是 bug。</p>

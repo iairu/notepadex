@@ -1,0 +1,27 @@
+<!--
+title: Polices
+seo: Polices, ligatures et polices de repli
+description: Choisissez la police de l’éditeur, activez ligatures et fonctions OpenType, définissez des polices de repli et affichez les émojis en couleur.
+-->
+<p><b>Paramètres &gt; Préférences &gt; Polices</b> définit la police de l’éditeur, avec un aperçu en clair et en sombre à côté. Dans l’application web, c’est le navigateur qui choisit les polices.</p>
+<figure><img src="/docs-img/prefs-fonts.webp" alt="La page Fonts des Préférences : la police de l’éditeur, les ligatures et fonctions OpenType, les polices de repli et la façon dont le texte est dessiné"><figcaption>Paramètres &gt; Préférences &gt; Fonts.</figcaption></figure>
+
+<h2>Police de l’éditeur</h2>
+<p>Un thème a sa propre police, définie dans <b>Paramètres &gt; Configurateur de coloration syntaxique</b> comme dans Notepad++ ; voir <a href="/docs/customize/dark-mode-and-styles/">Mode sombre et styles</a>. La page affiche cette police tant que vous ne changez pas ici la police, la taille, le gras, l’italique ou le soulignement : cela coche <b>Utiliser cette police avec tous les thèmes</b>. Décochez-la pour revenir à la police du thème. La graisse, l’interligne et l’espacement des lettres comptent toujours.</p>
+
+<h2>Choisir une police</h2>
+<p>La liste montre chaque police installée dans ses propres lettres. Tapez pour la chercher par nom, ou cliquez sur <b>Sans empattement</b>, <b>Avec empattement</b>, <b>Chasse fixe</b> ou un autre type pour ne voir que celles-là. La police sous le pointeur ou les flèches est prévisualisée sous la liste, dans un texte modifiable ; Entrée ou un clic la choisit. Les polices installées pendant que NotepadEX est ouvert sont là à la prochaine ouverture de la liste. Les autres listes de polices, comme <b>Général &gt; Dialog Font</b> et celle du Configurateur de coloration syntaxique, fonctionnent de la même façon.</p>
+
+<h2>Ligatures et fonctions OpenType</h2>
+<ul>
+<li><b>Draw ligatures</b> réunit des caractères comme <code>=&gt;</code> et <code>!=</code> quand la police les propose, comme Fira Code et Cascadia Code. <b>Afficher les caractères séparés lorsque le curseur est sur une ligature</b> en sépare une pendant que vous la modifiez.</li>
+<li><b>Fonctionnalités</b> prend les noms de fonctions OpenType, comme <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> ou <code>-calt</code>. C’est la police qui décide lesquelles existent.</li>
+</ul>
+
+<h2>Polices de repli</h2>
+<p>Les caractères absents de la police de l’éditeur viennent de la première police de cette liste qui les possède. Séparez les noms par des virgules, par exemple <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installés</b> liste les polices de cet ordinateur.</p>
+
+<h2>Rendu</h2>
+<p>Les émojis peuvent s’afficher en couleur, et le texte être dessiné plus net : ses lettres et colonnes sont alors sur des pixels entiers de l’écran.</p>
+<p><b>Préférences &gt; Zones d’édition 1 &gt; Lissage des polices</b> dit comment les bords des lettres de l’éditeur sont dessinés. <b>Activé</b> utilise des nuances entre le texte et le fond (anticrénelage). <b>Désactivé</b> n’en utilise aucune : chaque pixel est soit allumé, soit éteint. <b>Par défaut (système)</b> suit le réglage de Windows, et équivaut à <b>Activé</b> sur les autres systèmes. Dans <code>settings.json</code>, c’est <code>smooth_font</code> : <code>system</code>, <code>disabled</code> ou <code>enabled</code>.</p>
+<p>Les mêmes réglages sont <code>buffer_font_features</code> et <code>buffer_font_fallbacks</code> dans <a href="/docs/customize/settings-json/">settings.json</a>.</p>

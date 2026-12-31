@@ -1,0 +1,69 @@
+<!--
+title: Her şey tek pencerede
+seo: Şemalar, notlar ve günlükler tek pencerede
+description: NotepadEX ekran görüntüsünün her bölümünü kendiniz açın: Explorer, draw.io, Excalidraw, canlı Markdown, günlük ve Graph View; menü ya da paletten.
+-->
+<p>Bu, yan yana açık bir şema, bir çizim, bir not ve bir günlük, solda Explorer ve sağda notların grafiği olan tek bir NotepadEX penceresi. İçindeki hiçbir şey eklenti gerektirmez. Bu sayfa her bölümün menülerden ve <a href="/docs/customize/title-bar-and-palette/">komut paletinden</a> nasıl açılacağını gösterir.</p>
+<figure><img src="/docs-img/workspace.webp" alt="Koyu modda NotepadEX: solda Explorer, Excalidraw çiziminin üstünde bir draw.io şeması, bölünmüş görünümlerde bir Markdown notu ve bir günlük dosyası, sağda Graph View"><figcaption>NotepadEX'in altı bölümü tek pencerede.</figcaption></figure>
+
+<h2>Her bölüm ve komutu</h2>
+<p><kbd>Ctrl+Shift+P</kbd> tuşlarına basın, son sütundaki addan birkaç harf yazıp <kbd>Enter</kbd> tuşuna basın.</p>
+<table>
+<thead><tr><th>Ekran görüntüsünde</th><th>Menülerde</th><th>Komut paletinde</th></tr></thead>
+<tbody>
+<tr><td><a href="#explorer">Explorer</a>, solda</td><td><b>Görünüm &gt; Gezgin (Çalışma Alanı Olarak Klasör)</b></td><td><code>View: Explorer (Folder as Workspace)</code></td></tr>
+<tr><td><a href="#drawio">draw.io şeması</a>, üstte</td><td><b>Dosya &gt; Yeni draw.io Diyagramı</b></td><td><code>File: New draw.io Diagram</code></td></tr>
+<tr><td><a href="#excalidraw">Excalidraw çizimi</a>, sol altta</td><td><b>Dosya &gt; Yeni Excalidraw Çizimi</b></td><td><code>File: New Excalidraw Drawing</code></td></tr>
+<tr><td><a href="#markdown">Canlı Markdown</a>, sağ altta</td><td><b>Görünüm &gt; Canlı Markdown Düzenleme</b> (<kbd>Ctrl+Shift+M</kbd>)</td><td><code>View: Live Markdown Editing</code></td></tr>
+<tr><td><a href="#log">Günlük görüntüleyici</a>, notun altında</td><td><b>Görünüm &gt; Günlük Görüntüleyici</b></td><td><code>View: Log Viewer</code></td></tr>
+<tr><td><a href="#graph">Graph View</a>, sağda</td><td><b>Görünüm &gt; Grafik Görünümü</b></td><td><code>View: Graph View</code></td></tr>
+<tr><td><a href="#split">Bölünmüş görünümler</a></td><td><b>Görünüm &gt; Geçerli Belgeyi Taşı/Kopyala &gt; Diğer Görünüme Taşı</b></td><td><code>View: Move/Clone Current Document: Move to Other View</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="explorer">Explorer</h2>
+<p><b>Dosya &gt; Klasörü Çalışma Alanı Olarak Aç...</b> (<code>File: Open Folder as Workspace...</code>) seçin ve bir klasör seçin. Explorer dosyalarıyla açılır. <b>Görünüm &gt; Gezgin (Çalışma Alanı Olarak Klasör)</b> sonradan gösterir ve gizler.</p>
+<ul>
+<li><b>Açık Düzenleyiciler</b> açık belgeleri listeler. Rozet, noktası olan kaydedilmemişleri sayar.</li>
+<li>Klasör ağacı klasörünüzün adını taşır. Açmak için bir dosyaya tıklayın.</li>
+<li>Alttaki <b>Ana Hat</b> ve <b>Zaman Çizelgesi</b> katlanmış başlar. Geçerli dosyanın sembollerini ya da eski sürümlerini görmek için birine tıklayın.</li>
+</ul>
+<p>Daha fazlası <a href="/docs/files/workspace-and-projects/">Çalışma alanı ve projeler</a> sayfasında.</p>
+
+<h2 id="drawio">draw.io şeması</h2>
+<p>Bir <code>.drawio</code> dosyasını herhangi bir dosya gibi açın ya da <b>Dosya &gt; Yeni draw.io Diyagramı</b> ile yenisini başlatın. Şekiller solda, sayfalar şemanın altında, renkler, çizgiler ve <b>Katmanlar</b> sağdadır. <b>Paneller</b> düğmesi (<code>Diagram: Show / Hide Panels</code>) iki yanı gizler. Şema temanızın renklerini taşır; <b>Özgün</b> (<code>Diagram: Original Colours On / Off</code>) dosyadakileri, <b>Metin Olarak Aç</b> (<code>Diagram: Show as Text / as Diagram</code>) ise XML'i gösterir.</p>
+
+<h2 id="excalidraw">Excalidraw çizimi</h2>
+<p>Bir <code>.excalidraw</code> dosyası açın ya da <b>Dosya &gt; Yeni Excalidraw Çizimi</b> seçin. Ekran görüntüsünde kullanılan kalem için <kbd>P</kbd>, ok için <kbd>A</kbd>, metin için <kbd>T</kbd> tuşuna basın. Sağdaki panel sonraki ya da seçili şeklin çizgisini, dolgusunu, düzensizliğini, kenarlarını ve ok türünü ayarlar.</p>
+<p>İkisi hakkında daha fazlası <a href="/docs/files/excalidraw-and-drawio/">Excalidraw ve draw.io</a> sayfasında.</p>
+
+<h2 id="markdown">Canlı Markdown düzenleme</h2>
+<p>Bir <code>.md</code> dosyası açıp <kbd>Ctrl+Shift+M</kbd> tuşlarına basın ya da <b>Görünüm &gt; Canlı Markdown Düzenleme</b> seçin. Başlıklar, listeler ve tablolar görünecekleri gibi, imlecin bulunduğu satır ise Markdown'ıyla gösterilir. <b>Görünüm &gt; Markdown Biçimlendirme Çubuğu</b> (<code>View: Markdown Formatting Bar</code>) notun üstündeki çubuğu gösterir ve gizler.</p>
+<p>Kenar boşluğundaki renkler değişim geçmişidir: henüz kaydedilmemiş satırlar turuncu, kaydedilmişler yeşil. Daha fazlası <a href="/docs/notes/live-markdown/">Canlı Markdown düzenleme</a> sayfasında.</p>
+
+<h2 id="log">Günlük görüntüleyici</h2>
+<p>Günlüğü açıp <b>Görünüm &gt; Günlük Görüntüleyici</b> seçin. Üstteki düğmeler her düzeyin satırlarını sayar; tıklamak o düzeyi gizler: ekran görüntüsünde <b>Bilgi</b> kapalı olduğundan hatalar ve uyarılar kalır. Şu komutlar içinde çalışır:</p>
+<table>
+<thead><tr><th>Amaç</th><th>Görüntüleyicide</th><th>Komut paletinde</th></tr></thead>
+<tbody>
+<tr><td>Başka bir günlüğü zamana göre birleştirme</td><td><b>Günlük Ekle</b></td><td><code>Log Viewer: Add Logs</code></td></tr>
+<tr><td>Bir zamana gitme</td><td><b>Git</b> alanı (<kbd>Ctrl+G</kbd>)</td><td><code>Log Viewer: Go to Time</code></td></tr>
+<tr><td>Sonraki ya da önceki hataya gitme</td><td>İki <b>Hata</b> düğmesi</td><td><code>Log Viewer: Next Error</code>, <code>Log Viewer: Previous Error</code></td></tr>
+<tr><td>Sözcük ya da satır renklendirme</td><td><b>Vurgula...</b></td><td><code>Log Viewer: Highlight Rules</code></td></tr>
+<tr><td>Tüm satırları yeniden gösterme</td><td></td><td><code>Log Viewer: Clear Filters</code></td></tr>
+</tbody>
+</table>
+<p>Daha fazlası <a href="/docs/files/log-viewer/">Günlük görüntüleyici</a> sayfasında.</p>
+
+<h2 id="graph">Graph View</h2>
+<p>Notlarınızın klasörünü açıp <b>Görünüm &gt; Grafik Görünümü</b> seçin. Her nokta bir not, her çizgi bir bağlantıdır; notunu açmak için noktaya tıklayın. <b>Yerel</b> düğmesi ya da <b>Görünüm &gt; Yerel Grafik</b> (<code>View: Local Graph</code>) yalnızca geçerli notun yakınındakileri gösterir. İki oklu düğme (<code>Graph: Large Graph</code>) grafiği pencerenin üstüne büyütür.</p>
+<p>Daha fazlası <a href="/docs/notes/linked-notes-and-graph/">Bağlantılar, etiketler ve grafik</a> sayfasında.</p>
+
+<h2 id="split">Yan yana koyma</h2>
+<ol class="steps" data-howto="NotepadEX'te belgeleri yan yana dizin">
+<li>Belgeleri açın. Her biri bir sekme alır.</li>
+<li>Bir sekmeyi bir görünümün sol, sağ, üst ya da alt kenarına sürükleyin. Vurgu nereye gideceğini gösterir.</li>
+<li>Bırakın ve boyutlandırmak için görünümler arasındaki çubukları sürükleyin.</li>
+<li>Explorer ya da Graph View gibi bir paneli başlığından pencerenin başka bir kenarına sürükleyin.</li>
+</ol>
+<p>Klavyeden <code>View: Move/Clone Current Document: Move to Other View</code> belgeyi taşır, <kbd>F8</kbd> (<code>View: Focus on Another View</code>) sonraki görünüme gider. Daha fazlası <a href="/docs/editing/tabs-and-views/">Sekmeler ve bölünmüş görünümler</a> sayfasında.</p>

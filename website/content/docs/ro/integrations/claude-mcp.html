@@ -9,22 +9,29 @@ description: Pornește serverul MCP din NotepadEX ca Claude Code și Claude Desk
 
 <h2 id="turn-on">Pornește serverul</h2>
 <ol class="steps" data-howto="Pornește serverul MCP al NotepadEX">
-<li>Alege <b>Setări &gt; Preferințe &gt; MCP Server</b>.</li>
-<li>Bifează <b>Enable the MCP server for Claude and other AI assistants</b>. Pagina afișează adresa pe care ascultă, implicit <code>http://127.0.0.1:39217/mcp</code>.</li>
-<li>Debifează <b>Allow changes to documents (edit, save, run commands)</b> dacă asistentul trebuie doar să citească, să caute și să deschidă documente.</li>
+<li>Alege <b>Setări &gt; Preferințe &gt; Server MCP</b>.</li>
+<li>Bifează <b>Activează serverul MCP pentru Claude și alți asistenți AI</b>. Pagina afișează adresa pe care ascultă, implicit <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Debifează <b>Permite modificarea documentelor (editare, salvare, executarea comenzilor)</b> dacă asistentul trebuie doar să citească, să caute și să deschidă documente.</li>
 </ol>
-<p>Serverul este oprit implicit și nimic nu ascultă până nu îl pornești. Ascultă doar pe propriul tău calculator (127.0.0.1) și refuză cererile care nu vin de acolo, așa că alte mașini și paginile web nu îl pot accesa. Schimbă <b>Port</b> dacă 39217 este ocupat. Cu mai multe ferestre NotepadEX deschise, răspunde prima.</p>
+<p>Serverul e oprit implicit și nimic nu ascultă până nu îl activezi. Ascultă doar pe calculatorul tău (127.0.0.1) și refuză cererile care nu vin de la el, deci alte mașini și pagini web nu pot ajunge la el. Alte programe de pe calculatorul tău au nevoie de <a href="#key">cheia</a> serverului. Schimbă <b>Port</b> dacă 39217 e ocupat. Cu mai multe ferestre NotepadEX deschise, răspunde prima.</p>
+
+<p>Parolele și cheile pe care NotepadEX le găsește într-un document ajung la asistent ca substituenți și redevin secrete când el editează documentul prin NotepadEX. <a href="/docs/ai/agent-panel/#hidden-secrets">O setare</a> dezactivează asta.</p>
+
+<h2 id="key">Cheia</h2>
+<p>Intră doar un program care trimite cheia serverului. NotepadEX creează singur cheia, iar configurările pe care le copiezi din Preferințe o conțin, deci nu e nimic de tastat. NotepadEX o păstrează în Windows Credential Manager, macOS Keychain sau inelul de chei Linux; fără un inel de chei, într-un fișier pe care doar tu îl poți citi.</p>
+<p>Dacă ai conectat un asistent cu versiunea 0.6.7 sau mai veche, copiază din nou configurarea și înlocuiește-o pe cea veche: NotepadEX îl refuză până are cheia.</p>
+<p>Asistentul păstrează cheia în propriul fișier de setări, deci nu partaja fișierul și nu îl pune în depozitul unui proiect. <b>Cheie nouă</b> de pe pagina MCP Server creează altă cheie și închide ușa pentru tot ce are cheia veche. Copiază din nou configurarea la asistenții tăi după aceea.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p>Dă clic pe <b>Copy Claude Code Command</b> și rulează comanda într-un terminal sau scrie-o singur:</p>
-<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
-<p>Adaugă <code>--scope user</code> ca să ai NotepadEX în toate proiectele. În Claude Code, <code>/mcp</code> arată dacă este conectat.</p>
+<p>Clic pe <b>Copiază comanda Claude Code</b> și rulează-o într-un terminal. Arată așa, cu cheia ta în locul lui <code>&lt;key&gt;</code>:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
+<p>Dacă NotepadEX e deja configurat acolo, rulează mai întâi <code>claude mcp remove notepadex</code>. Adaugă <code>--scope user</code> ca să ai NotepadEX în orice proiect. În Claude Code, <code>/mcp</code> arată dacă e conectat.</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop își pornește serverele locale ca programe, iar <code>notepadex --mcp-stdio</code> este acel program: transmite mesajele lui Claude către NotepadEX-ul care rulează și pornește NotepadEX dacă nu rulează.</p>
 <ol class="steps" data-howto="Conectează Claude Desktop la NotepadEX">
-<li>Dă clic pe <b>Copy Claude Desktop Config</b>. Copiază intrarea de mai jos, cu calea NotepadEX-ului tău.</li>
-<li>În Claude Desktop, alege <b>Settings &gt; Developer &gt; Edit Config</b> ca să deschizi <code>claude_desktop_config.json</code>.</li>
+<li>Clic pe <b>Copiază configurația Claude Desktop</b>. Copiază intrarea de mai jos cu calea NotepadEX al tău și cheia.</li>
+<li>În Claude Desktop, alege <b>Setări &gt; Developer &gt; Edit Config</b> ca să deschizi <code>claude_desktop_config.json</code>.</li>
 <li>Adaugă intrarea sub <code>mcpServers</code>, salvează și repornește Claude Desktop.</li>
 </ol>
 <div class="os">
@@ -33,7 +40,8 @@ description: Pornește serverul MCP din NotepadEX ca Claude Code și Claude Desk
   "mcpServers": {
     "notepadex": {
       "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -43,7 +51,8 @@ description: Pornește serverul MCP din NotepadEX ca Claude Code și Claude Desk
   "mcpServers": {
     "notepadex": {
       "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -53,7 +62,8 @@ description: Pornește serverul MCP din NotepadEX ca Claude Code și Claude Desk
   "mcpServers": {
     "notepadex": {
       "command": "/usr/bin/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -89,6 +99,7 @@ description: Pornește serverul MCP din NotepadEX ca Claude Code și Claude Desk
 <h2 id="troubleshooting">Dacă nu se conectează</h2>
 <ul>
 <li>Verifică dacă pagina spune că serverul este pornit. <b>Cannot listen on port</b> înseamnă că alt program sau alt NotepadEX ocupă portul: alege altul și actualizează adresa în clientul tău.</li>
+<li>Dacă NotepadEX spune că un program fără cheie a fost refuzat, copiază din nou configurarea asistentului. Vezi <a href="#key">Cheia</a>.</li>
 <li>Claude Code trebuie să ruleze pe același calculator ca NotepadEX.</li>
 <li>Pentru Claude Desktop, verifică dacă calea din configurare este cea unde e instalat NotepadEX și repornește Claude Desktop după ce o editezi.</li>
 </ul>

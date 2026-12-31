@@ -2,7 +2,7 @@
 title: Ritorno a capo, raggruppamento e visualizzazione
 nav: A capo, raggruppamento e simboli
 seo: A capo automatico, raggruppamento e simboli
-description: Ritorno a capo, raggruppamento di blocchi e livelli, spazi, tabulazioni e fine riga visibili, ingrandimento, schermo intero, Post-it e senza distrazioni.
+description: Manda a capo le righe lunghe in NotepadEX, raggruppa blocchi di codice, mostra spazi, tab e fine riga, zoom, schermo intero, Post-it e zen.
 -->
 <p>Queste impostazioni cambiano il modo in cui un documento viene mostrato, non il suo testo: mandare a capo le righe lunghe, comprimere blocchi per nasconderli, mostrare i caratteri invisibili e adattare la finestra al lavoro.</p>
 
@@ -11,7 +11,8 @@ description: Ritorno a capo, raggruppamento di blocchi e livelli, spazi, tabulaz
 <ul>
 <li><b>Preferenze &gt; Modifica 1 &gt; Ritorno a Capo Autom.</b> stabilisce dove iniziano le righe spezzate: al bordo sinistro (<b>Predefinito</b>), sotto l'inizio del testo (<b>Allineato</b>) o un rientro più in là (<b>Indentato</b>).</li>
 <li><b>Visualizza &gt; Simboli &gt; Visualizza simbolo di Ritorno a capo automatico</b> segna le righe che continuano una riga.</li>
-<li><b>Preferenze &gt; Modifica 1 &gt; Enable word wrap by default for each document</b> lo attiva per ogni nuova scheda.</li>
+<li><b>Preferenze &gt; Modifica 1 &gt; Abilita il ritorno a capo automatico per ogni documento</b> lo attiva per ogni nuova scheda.</li>
+<li><b>Visualizza &gt; Colonna del ritorno a capo automatico</b> spezza le righe a una colonna a tua scelta invece che al bordo della finestra. <b>Centra testo mandato a capo</b> posiziona lì il testo al centro della finestra: le righe mantengono la loro lunghezza e i numeri di riga restano a sinistra.</li>
 </ul>
 <p>Per spezzare le righe nel file stesso, selezionale e usa <b>Modifica &gt; Operazioni sulle righe &gt; Dividi le righe</b> (<kbd>Ctrl+I</kbd>).</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Un documento il cui paragrafo lungo e la lunga chiamata di funzione vanno a capo al bordo della finestra, con le righe spezzate rientrate"><figcaption>Ritorno a capo automatico con l'impostazione Indentato.</figcaption></figure>
@@ -39,22 +40,29 @@ description: Ritorno a capo, raggruppamento di blocchi e livelli, spazi, tabulaz
 <tr><td>Espandi livello da 1 a 8</td><td>Da <kbd>Alt+Shift+1</kbd> a <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>I raggruppamenti derivano dalle graffe nei linguaggi simili al C, dai tag in HTML e XML, dalle parole chiave di raggruppamento di un <a href="/docs/code/user-defined-languages/">linguaggio definito dall'utente</a>, dal rientro in Python e YAML, e dal language server quando è attivo. <b>Preferenze &gt; Margini e Bordi &gt; Stile Raggruppamenti</b> sceglie l'aspetto dei riquadri: semplice, freccia, albero a cerchi o albero a riquadri.</p>
+<p>Ogni linguaggio raggruppa in base ai propri blocchi: le parentesi graffe nei linguaggi simili a C e in JSON; <code>begin</code>/<code>end</code> e simili in Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, script di shell e CMake; <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> e simili in Visual Basic, AutoIt e negli altri BASIC e in Fortran; i tag in HTML e XML (con le parentesi graffe dei loro script e stili); le sezioni nei file INI, TOML e di registro e nei diff; il rientro in Python, YAML e Nim; e le parole chiave di raggruppamento di un <a href="/docs/code/user-defined-languages/">linguaggio definito dall'utente</a>. Gli intervalli di raggruppamento di un language server subentrano mentre è in esecuzione.</p>
+<p>In tutti i linguaggi si raggruppano i commenti su più righe, le sequenze di due o più righe di commento, i blocchi del preprocessore (<code>#if</code> ... <code>#endif</code>) e le regioni indicate nei commenti: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> o <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
+<p><b>Preferenze &gt; Margini e Bordi &gt; Stile Raggruppamenti</b> sceglie l'aspetto del margine: semplice, freccia, albero a cerchi o albero a riquadri. Gli stili ad albero disegnano una linea lungo ogni blocco aperto, con un angolo dove termina. I segni del blocco in cui si trova il cursore prendono il colore <b>Compressione attiva</b> del Configuratore di stili, gli altri i colori <b>Comprimi</b>.</p>
 
 <h2>Ingrandimento</h2>
-<p><kbd>Ctrl</kbd> con la rotellina del mouse, <kbd>Ctrl+Plus</kbd> e <kbd>Ctrl+Minus</kbd> ingrandiscono e riducono il testo; <kbd>Ctrl+0</kbd> (<b>Visualizza &gt; Ingrandimento &gt; Ripristina l'ingrandimento predefinito</b>) torna indietro. <b>Sincronizza tra le viste</b> ingrandisce entrambe le viste insieme. La dimensione di base del testo è la dimensione del carattere di <b>Default Style</b> nel <a href="/docs/customize/dark-mode-and-styles/">Configuratore di stili</a>.</p>
+<p><kbd>Ctrl</kbd> con la rotella del mouse, <kbd>Ctrl+Plus</kbd> e <kbd>Ctrl+Minus</kbd> ingrandiscono e riducono il testo; <kbd>Ctrl+0</kbd> (<b>Visualizza &gt; Ingrandimento &gt; Ripristina l'ingrandimento predefinito</b>) torna indietro. Su macOS si usa <kbd>Cmd</kbd> con ciascuno. <b>Sincronizza tra le viste</b> applica lo zoom a entrambe le viste insieme. La dimensione base del testo è la dimensione del carattere di <b>Stile predefinito</b> nel <a href="/docs/customize/dark-mode-and-styles/">Configuratore di stili</a>.</p>
+<p><b>Visualizza &gt; Ingrandimento interfaccia</b> ingrandisce o rimpicciolisce tutto il resto: menu, barra degli strumenti, schede, pannelli, finestre di dialogo e barra di stato, dal 50% al 300%. Il testo mantiene la sua dimensione. I tasti sono <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> e, per tornare al 100%, <kbd>Ctrl+Alt+Home</kbd>. Entrambi gli zoom vengono ricordati.</p>
 
-<h2>Modalità della finestra</h2>
+<h2 id="window-modes">Modalità della finestra</h2>
 <table>
 <thead><tr><th>Modalità</th><th>Tasti</th><th>Cosa fa</th></tr></thead>
 <tbody>
 <tr><td>Visualizzazione a tutto schermo</td><td><kbd>F11</kbd></td><td>Riempie lo schermo e nasconde la barra del titolo</td></tr>
 <tr><td>Modalità Post-it</td><td><kbd>F12</kbd></td><td>Nasconde barra del titolo, menu, barra degli strumenti, barra delle schede e barra di stato: resta solo il testo, come un foglietto adesivo</td></tr>
 <tr><td>Modalità "senza distrazioni"</td><td></td><td>Schermo intero con il testo in una colonna al centro; la larghezza si imposta in <b>Preferenze &gt; Margini e Bordi &gt; Riempimento</b></td></tr>
+<tr><td>Modalità Zen</td><td><kbd>Shift+F11</kbd></td><td>Schermo intero con il solo testo, nella stessa colonna: nessuna barra, pannello, numero di riga, altro margine o barra di scorrimento</td></tr>
+<tr><td>Modalità macchina da scrivere</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>Mantiene la riga che stai scrivendo al centro della finestra e sposta invece il testo</td></tr>
 <tr><td>Sempre in primo piano</td><td></td><td>Tiene NotepadEX sopra le altre finestre</td></tr>
 </tbody>
 </table>
-<p>Premi lo stesso tasto, o <kbd>Esc</kbd> nella modalità senza distrazioni, per tornare indietro.</p>
+<p>Premi lo stesso tasto per tornare indietro. Anche <kbd>Esc</kbd> premuto due volte esce dalla modalità Zen, tranne con i tasti Vim o Helix, che lo usano per sé.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="Un racconto in una colonna al centro di una finestra per il resto vuota, senza barre, numeri di riga o pannelli"><figcaption>Modalità Zen e modalità macchina da scrivere insieme.</figcaption></figure>
+<p>Le modalità Zen e macchina da scrivere funzionano da sole o insieme. I pannelli che erano aperti tornano quando esci dalla modalità Zen, e la <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a> (<kbd>Ctrl+Shift+P</kbd>) esegue qualsiasi comando mentre i menu sono nascosti. Nella modalità macchina da scrivere la riga su cui fai clic va subito al centro. La rotella se ne allontana, e il tasto o il clic successivo la riporta.</p>
 
 <h2>Mappa documento e Informazioni file</h2>
 <p><b>Visualizza &gt; Mappa documento</b> mostra l'intero documento in miniatura accanto al testo, con la parte visibile contornata; fai clic o trascina al suo interno per scorrere. <b>Visualizza &gt; Informazioni file</b> conta caratteri, parole, righe e byte del documento e della selezione.</p>

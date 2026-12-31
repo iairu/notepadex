@@ -1,0 +1,64 @@
+<!--
+title: Thuộc tính ghi chú và truy vấn
+seo: Thuộc tính ghi chú, Dataview, Bases
+description: Sửa front matter của ghi chú Markdown như các trường trong NotepadEX, hiện bảng, danh sách, thẻ sống động bằng Dataview hay Obsidian Bases.
+-->
+<p>Ghi chú có thể mang <b>thuộc tính</b>: trạng thái, hạn, thẻ, xếp hạng. NotepadEX sửa chúng như các trường, và một <b>truy vấn</b> trong ghi chú hiển thị bảng, danh sách hoặc thẻ sống động của các ghi chú có thuộc tính, thẻ, liên kết hay thư mục khớp. Tệp vẫn là Markdown thuần, và truy vấn viết cho Dataview và Bases của Obsidian phần lớn dùng được ngay.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="Một ghi chú danh sách đọc trong trình soạn thảo, và bản xem trước với bảng sách nhóm theo trạng thái"><figcaption>Một truy vấn trong ghi chú, và bảng nó hiển thị trong bản xem trước Markdown.</figcaption></figure>
+
+<h2 id="properties">Sửa thuộc tính như các trường</h2>
+<p>Chọn <b>Xem &gt; Thuộc tính</b>. Bảng hiển thị front matter của ghi chú hiện tại, khối nằm giữa hai dòng <code>---</code> ở đầu:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Gõ tên dưới <b>Thêm thuộc tính</b>, hoặc chọn một tên ghi chú khác đang dùng. Ghi chú chưa có front matter sẽ được thêm.</li>
+<li>Nút trước thuộc tính đổi kiểu của nó (văn bản, danh sách, số, ô đánh dấu, ngày, ngày và giờ), di chuyển hoặc xóa nó.</li>
+<li>Mũi tên bên cạnh trường đưa ra các giá trị của ghi chú khác, hoặc lịch cho ngày.</li>
+<li>Mỗi thay đổi là một bước hoàn tác được, và chỉ các dòng của thuộc tính đó đổi. YAML lồng được hiển thị nhưng chỉ sửa trong văn bản.</li>
+</ul>
+
+<h2 id="queries">Hiện ghi chú bằng truy vấn</h2>
+<p>Đặt một khối <code>dataview</code> trong ghi chú Markdown, hoặc chạy <b>Ghi chú: Chèn truy vấn</b> từ <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>, rồi mở <b>Xem &gt; Xem trước Markdown</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li><code>TABLE</code>, <code>LIST</code> hoặc <code>CARDS</code> đứng đầu, kèm các thuộc tính cần hiện. <code>WITHOUT ID</code> bỏ cột chứa ghi chú.</li>
+<li><code>FROM</code> nhận <code>#tag</code>, <code>"folder"</code>, hoặc <code>[[note]]</code> cho các ghi chú liên kết đến nó, nối bằng <code>AND</code> và <code>OR</code>; dấu <code>-</code> phía trước loại ghi chú ra.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> và <code>LIMIT</code> hoạt động như trong Dataview. Khi nhóm theo danh sách, như <code>file.tags</code>, ghi chú hiện dưới từng mục.</li>
+<li>Mỗi ghi chú còn có <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> và <code>file.inlinks</code>.</li>
+</ul>
+<p>Khối <code>query</code> cũng nhận tìm kiếm như bảng Tags, chẳng hạn <code>#book status:reading</code>, và hiển thị một danh sách.</p>
+<p>Các ghi chú là của những thư mục đang mở trong <a href="/docs/files/workspace-and-projects/">Explorer</a> và các tài liệu đang mở. Kết quả cập nhật khi bạn gõ, và nhận thay đổi trên đĩa trong khoảng mười giây. Ứng dụng web cũng đọc các thư mục mở trong đó.</p>
+
+<h2 id="edit">Làm việc trên kết quả</h2>
+<ul>
+<li>Nhấp một ghi chú để mở, và một thẻ để tìm nó.</li>
+<li>Nhấp tên cột để sắp xếp theo cột; lần nữa để đảo thứ tự, lần nữa để về thứ tự của truy vấn.</li>
+<li>Nhấp đúp một thuộc tính để sửa, hoặc đánh dấu ô của nó. Ghi chú được đổi trong thẻ nếu đang mở; nếu không, <b>tệp của nó được lưu ngay</b>.</li>
+<li>Nút <b>…</b> sao chép kết quả thành bảng Markdown hoặc CSV.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>Tệp <code>.base</code>, hoặc khối <code>base</code> trong ghi chú, hiển thị các khung nhìn trong bản xem trước Markdown: bảng, danh sách và thẻ có hình, cùng bộ lọc, công thức, sắp xếp và nhóm.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Những gì chưa có</h2>
+<p>Truy vấn <code>TASK</code> và <code>CALENDAR</code> của Dataview, trường <code>key:: value</code> trong dòng, truy vấn JavaScript, và hàm nhận hàm, như <code>filter</code> và <code>map</code>, chưa được hỗ trợ. Phần tổng hợp của Bases bị bỏ qua, và khung nhìn bản đồ hiển thị dạng bảng.</p>

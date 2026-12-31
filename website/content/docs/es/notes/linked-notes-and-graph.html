@@ -1,0 +1,54 @@
+<!--
+title: Enlaces, etiquetas y el grafo
+seo: Enlaces wiki, etiquetas y vista de grafo
+description: Enlaza notas Markdown con [[enlaces wiki]], ve qué enlaza con una nota, busca notas por etiqueta y explóralas como grafo con grupos y filtros.
+-->
+<p>Las notas pueden enlazarse entre sí, como en Obsidian. NotepadEX lista los enlaces hacia y desde una nota, y dibuja todas las notas y sus enlaces como un <b>grafo</b>. Los archivos siguen siendo Markdown sin más.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="Graph View ampliado, con las notas como puntos, flechas para sus enlaces, dos grupos de color y las opciones abiertas a la derecha"><figcaption>Graph View, ampliado, con dos grupos y flechas.</figcaption></figure>
+
+<h2 id="links">Enlazar notas</h2>
+<ul>
+<li><code>[[Name]]</code> enlaza con la nota <code>Name.md</code>, esté donde esté dentro de las carpetas abiertas en el <a href="/docs/files/workspace-and-projects/">Explorer</a>. <code>[[folder/Name]]</code> elige una entre varias, <code>[[Name#Heading]]</code> va a un encabezado y <code>[[Name|text]]</code> muestra otro texto.</li>
+<li>Los enlaces Markdown a archivos, como <code>[text](folder/Name.md)</code>, también cuentan como enlaces entre notas. Los enlaces dentro de código no.</li>
+<li>Haz doble clic en un <code>[[link]]</code> para abrir su nota. Una nota que aún no existe se crea. <b>Notas: Seguir enlace en el cursor</b>, en la paleta de comandos, hace lo mismo desde el teclado.</li>
+<li><code>[[diagram.png]]</code> enlaza con un archivo que no es una nota.</li>
+<li><b>Vista &gt; Enlaces entrantes</b> lista las notas que enlazan con la actual, con la línea de cada enlace, y los enlaces que salen de ella.</li>
+</ul>
+
+<h2 id="rename">Renombrar o mover una nota</h2>
+<p>Cuando renombras o mueves un archivo o carpeta en el Explorer, o con <b>Archivo &gt; Renombrar</b>, NotepadEX revisa las notas de las carpetas abiertas en busca de enlaces que dejarían de llevar a él. Si los hay, <b>Actualizar enlaces</b> los lista uno a uno, con la línea antes y después. Todavía no se cambia nada.</p>
+<ul>
+<li>Desmarca la casilla de un enlace para dejarlo como está y haz clic en <b>Actualizar</b>. <b>Dejar los enlaces</b> no cambia ninguno.</li>
+<li>Se actualizan los <code>[[links]]</code>, los enlaces Markdown, las imágenes y las notas de un <a href="/docs/notes/canvas/">canvas</a>, y también los enlaces relativos de una nota que hayas movido. Los encabezados y el texto mostrado se conservan.</li>
+<li>Las notas abiertas en una pestaña se cambian ahí y no se guardan. Las demás se guardan al momento.</li>
+<li><b>Deshacer</b> revierte a la vez los enlaces y el cambio de nombre. Más tarde, elige <b>Buscar &gt; Deshacer cambio de nombre y sus enlaces</b>.</li>
+</ul>
+<p>Los enlaces de carpetas remotas no se actualizan.</p>
+
+<h2 id="tags">Etiquetar notas</h2>
+<p>Escribe <code>#tag</code> en el texto de una nota, o <code>tags: [a, b]</code> en su front matter. Las etiquetas con barra, como <code>#work/ideas</code>, son anidadas. <b>Vista &gt; Etiquetas</b> lista todas las etiquetas y propiedades y cuántas notas tiene cada una. Haz clic en una para ver sus notas, o escribe una búsqueda como <code>#work status:open</code>.</p>
+
+<h2 id="graph">Abrir el grafo</h2>
+<p>Elige <b>Vista &gt; Vista de grafo</b>, o ejecuta <b>Vista: Vista de grafo</b> desde la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>. Cada nota es un punto, más grande cuantos más enlaces tiene, y la nota actual tiene un anillo. El botón con dos flechas, o <b>Vista &gt; Opciones del grafo &gt; Grafo grande</b>, amplía el panel sobre la ventana y lo devuelve a su sitio.</p>
+<table>
+<tr><th>Para</th><th>Haz esto</th></tr>
+<tr><td>Abrir una nota</td><td>Haz clic en su punto. Un punto hueco es una nota que aún no existe: un clic la crea.</td></tr>
+<tr><td>Ver con qué está enlazada una nota</td><td>Señala su punto.</td></tr>
+<tr><td>Moverte por el lienzo</td><td>Arrastra el fondo y gira la rueda. Tras un clic en el fondo, las teclas de flecha mueven el grafo y <kbd>+</kbd> y <kbd>-</kbd> hacen zoom.</td></tr>
+<tr><td>Mover un punto</td><td>Arrástralo.</td></tr>
+<tr><td>Copiar un enlace, abrir la carpeta y más</td><td>Haz clic derecho en un punto o en el fondo.</td></tr>
+</table>
+<p><b>Vista &gt; Grafo local</b> muestra solo las notas cercanas a la actual y te sigue de nota en nota. En <b>Opciones</b>, define a cuántos enlaces de distancia llega y si sigue los enlaces entrantes, salientes o ambos.</p>
+
+<h2 id="options">Filtrarlo, colorearlo y organizarlo</h2>
+<p>El campo de arriba admite las mismas búsquedas que el panel Tags, como <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> o <code>-#done</code>. <b>Opciones</b> abre lo demás:</p>
+<ul>
+<li><b>Filtros</b> muestran u ocultan las etiquetas como puntos propios, los adjuntos, las notas aún no creadas y las notas sin enlaces.</li>
+<li><b>Grupos</b> dan un color a las notas que encuentra una búsqueda. Gana el primer grupo que coincide; las demás se colorean según su primera etiqueta.</li>
+<li><b>Mostrar</b> tiene las flechas, cuándo aparecen los nombres, el tamaño de puntos y enlaces, y <b>Reproducir secuencia temporal</b>, que muestra las notas en el orden en que se crearon.</li>
+<li><b>Fuerzas</b> definen con qué fuerza las notas se atraen al centro, se repelen y se mantienen unidas por sus enlaces.</li>
+</ul>
+<p>Las opciones se conservan para la próxima vez. Las más usadas están también en <b>Vista &gt; Opciones del grafo</b> y en la paleta de comandos como <b>Graph: ...</b>, junto con <b>Guardar grafo como SVG</b>.</p>
+
+<h2 id="limits">Conviene saber</h2>
+<p>El grafo abarca las carpetas abiertas y los documentos abiertos, y recoge los cambios del disco en unos diez segundos. Dibuja hasta 3000 notas y, si hay más, omite las menos enlazadas. La cronología animada no se reproduce mientras las animaciones estén desactivadas en <b>Preferencias &gt; Varios</b> En la aplicación web, abre una carpeta para enlazar sus notas; sin ninguna, los enlaces funcionan entre los documentos abiertos.</p>

@@ -6,25 +6,37 @@ description: Fönstret Inställningar i NotepadEX: alla sidor från Notepad++ pl
 <p><b>Inställningar &gt; Inställningar...</b> innehåller samma sidor och inställningar som i Notepad++, i samma ordning, plus sidor för det som NotepadEX lägger till. Ett sökfält hittar en inställning efter namn, och kommandopaletten kan hoppa direkt till en.</p>
 <figure><img src="/docs-img/prefs-general.webp" alt="Fönstret Inställningar: sökfältet Search settings och listan med sidor till vänster, sidan Allmänt med Gränssnittsspråk, Statusfält, Meny och teckensnitt för dialogrutor till höger"><figcaption>Fönstret Inställningar.</figcaption></figure>
 
+<p>Inställningar kan finnas i uppsättningar. En profil i <b>Inställningar &gt; Profilerare</b> har egna inställningar, kortkommandon, tema, tillägg och panellayout, eller delar någon av dem med Default. Byt från menyn, statusfältet eller kommandopaletten, knyt en profil till en mapp, exportera den som en fil eller skapa en från inställningarna i VS Code eller en installerad Notepad++ med <b>Importera</b>.</p>
+
 <h2 id="find">Hitta en inställning</h2>
 <ul>
-<li>Skriv i <b>Search settings</b> (<kbd>Ctrl+F</kbd>) längst upp till vänster. Listan behåller bara de sidor som har en inställning vars etikett innehåller din text.</li>
+<li>Skriv i <b>Sök inställningar</b> (<kbd>Ctrl+F</kbd>) längst upp till vänster. Listan behåller bara de sidor som har en inställning vars etikett innehåller din text.</li>
 <li>Eller tryck på <kbd>Ctrl+Shift+P</kbd> och skriv <code>&gt;pref</code> och ett ord, till exempel <code>&gt;pref blink</code>. Varje kontroll på varje sida finns i kommandopaletten som <b>Preferences: Sida: inställning</b>.</li>
 </ul>
 <figure><img src="/docs-img/palette-settings.webp" alt="Kommandopaletten som listar inställningar som matchar pref blink, till exempel Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Inställningar i kommandopaletten.</figcaption></figure>
 <p>Välj en inställning där så öppnas Inställningar på rätt sida, med kontrollen markerad:</p>
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="Sidan Redigering 1 i Inställningar med reglaget för blinkhastighet inramat i rött"><figcaption>Inställningen du valde, inramad.</figcaption></figure>
 
+<h2 id="styles">Kortkommandon och Inställningar som i en annan redigerare</h2>
+<p>Första gången NotepadEX startas frågar det vilken redigerares kortkommandon du vill ha, vilken redigerares inställningar Inställningar ska se ut som, <a href="#graphics">vad NotepadEX ska rita med</a> och <a href="#frame-rate">hur ofta</a>. Notepad++ är valt tills du väljer något annat. Öppna samma fönster senare med <b>Inställningar &gt; Konfigurering...</b>.</p>
+<ul>
+<li><b>Snabbtangenter</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs eller Vim. Ett nytt val ersätter tangenterna du själv har gett kommandon.</li>
+<li><b>Vim</b> slår på <a href="/docs/editing/vim-and-helix/">Vim-läge</a> i redigeraren, och menyerna har Notepad++:s tangenter. Ett annat val stänger av det igen.</li>
+<li><b>Inställningar som i Zed</b>: sidor och avsnitt till vänster, varje inställning med beskrivning och kontroll till höger. En pil bredvid en ändrad inställning återställer standardvärdet.</li>
+<li><b>Inställningar som i VS Code</b>: en lista med alla inställningar, sorterade efter ID. Ändrade inställningar har ett blått streck, <code>@modified</code> i sökningen listar dem, och kugghjulet bredvid en inställning återställer den eller kopierar den som JSON.</li>
+</ul>
+<p>Själva inställningarna är desamma i alla tre, med de namn, den ordning och de beskrivningar du känner från den redigeraren. Stilarna för Zed och VS Code har även resten av menyn <b>Inställningar</b> som knappar, till exempel Stilkonfigurering, Profiles och Cloud Sync.</p>
+
 <h2 id="pages">Sidorna</h2>
 <table>
 <thead><tr><th>Sida</th><th>Vad den ställer in</th></tr></thead>
 <tbody>
-<tr><td>Allmänt</td><td>Gränssnittsspråk, menyrad, statusfält och teckensnitt för dialogrutor</td></tr>
+<tr><td>Allmänt</td><td>Gränssnittsspråk, <a href="#menu-bar">menyrad</a>, tangentbordsfokus, statusfält och dialogteckensnitt</td></tr>
 <tr><td>Verktygsfält</td><td>Dolt eller synligt, ikonuppsättning och storlek, färg</td></tr>
 <tr><td>Flikfält</td><td>Vertikala flikar eller flikar på flera rader, stäng- och fästknappar, beteende</td></tr>
 <tr><td>Title Bar</td><td>NotepadEX:s egen namnlist eller systemets, och kommandopaletten (NotepadEX)</td></tr>
 <tr><td>Redigering 1, Redigering 2</td><td>Aktuell rad, markör, radbrytning, flerredigering, rullning, icke utskrivbara tecken</td></tr>
-<tr><td>Mörkt läge</td><td>Ljust, mörkt eller som systemet, samt tonerna</td></tr>
+<tr><td>Mörkt läge</td><td>Ljust, mörkt eller enligt systemet, tonerna och hög kontrast</td></tr>
 <tr><td>Marginaler/kantlinjer</td><td>Radnummer, bokmärken, grupperingsstil, vertikal kantlinje, utfyllnad</td></tr>
 <tr><td>Nytt dokument</td><td>Radslut, teckenkodning och språk för nya dokument</td></tr>
 <tr><td>Standardmapp</td><td>Var Öppna och Spara börjar, och vad som händer med en mapp som släpps</td></tr>
@@ -32,31 +44,103 @@ description: Fönstret Inställningar i NotepadEX: alla sidor från Notepad++ pl
 <tr><td>Filassociering</td><td>Vilka filtyper som öppnas med NotepadEX (Windows)</td></tr>
 <tr><td>Språk</td><td>Språkmenyn, tabbinställningar per språk</td></tr>
 <tr><td>Indrag</td><td>Tabbstorlek, tabbar eller blanksteg, automatiskt indrag, per språk</td></tr>
-<tr><td>Markering</td><td>Smart markering och matchande taggar</td></tr>
+<tr><td>Markering</td><td>Smart markering, matchande taggar och felaktig syntax</td></tr>
 <tr><td>Utskrift</td><td>Radnummer, färger, marginaler, sidhuvud och sidfot (se <a href="/docs/files/printing/">Utskrift</a>)</td></tr>
 <tr><td>Sökning</td><td>Sökdialogens beteende och sökresultat</td></tr>
 <tr><td>Säkerhetskopiering</td><td>Session, ögonblicksbild och säkerhetskopior (se <a href="/docs/files/sessions-and-backup/">Sessioner och säkerhetskopiering</a>)</td></tr>
 <tr><td>Automatisk komplettering</td><td>Ord- och funktionskomplettering, automatisk infogning av parenteser och citattecken</td></tr>
 <tr><td>Flera instanser och datum</td><td>Ett fönster eller flera, och det anpassade datumformatet</td></tr>
 <tr><td>Avgränsare</td><td>Ordtecken och avgränsare för markering</td></tr>
-<tr><td>Prestanda</td><td>Begränsningar för stora filer</td></tr>
-<tr><td>Moln och länkar</td><td>Inställningar i molnet, och klickbara länkar</td></tr>
+<tr><td>Prestanda</td><td>Begränsningar för stora filer och hur mycket minne ett dokuments ångrahistorik får ta (NotepadEX)</td></tr>
+<tr><td>Moln och länkar</td><td>Inställningar i molnet, klickbara länkar och bilder från webben</td></tr>
 <tr><td>Sökmotor</td><td>Vilken sökmotor <b>Sök på internet</b> använder</td></tr>
 <tr><td>MCP Server</td><td>Servern för Claude och andra AI-assistenter (NotepadEX; se <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
 <tr><td>Integrations</td><td>AI-assistenter, GitHub Gist, chattwebhooks och Dropbox på ett ställe (NotepadEX; se <a href="/docs/integrations/">Integrationer</a>)</td></tr>
-<tr><td>Övrigt</td><td>Upptäckt av filändringar, dokumentväxlaren, dokumentkartan med mera</td></tr>
+<tr><td>Tangentuppsättning</td><td>Lägena Vim och Helix och andra redigerares kortkommandon (NotepadEX; se <a href="/docs/editing/vim-and-helix/">Vim- och Helix-lägen</a>)</td></tr>
+<tr><td>Teckensnitt</td><td>Redigerarens teckensnitt, ligaturer, OpenType-funktioner, reservteckensnitt och emoji (NotepadEX; se <a href="/docs/customize/fonts/">Teckensnitt</a>)</td></tr>
+<tr><td>Övrigt</td><td>Upptäckt av filändringar, dokumentväxlare, dokumentkarta, ljud, uppdateringar, <a href="#animations">animationer</a>, <a href="#scrolling">rullning</a>, <a href="#foreign-code">kod från andra program</a> med mera</td></tr>
 </tbody>
 </table>
-<p>De flesta inställningar börjar gälla så fort du ändrar dem.</p>
+<p>De flesta inställningar gäller så fort du ändrar dem. <a href="/docs/reference/settings/">Referensen</a> listar alla inställningar på alla sidor.</p>
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="Sidan Redigering 1 i Inställningar med indikator för aktuell rad, markörinställningar, radbrytning och redigerarens alternativ"><figcaption>Inställningar &gt; Redigering 1.</figcaption></figure>
 
+<h2 id="background-image">En bild bakom texten</h2>
+<p><b>Inställningar &gt; Bakgrundsbild</b> visar en bild bakom redigerarens text, till exempel en PNG med genomskinlig bakgrund i nedre högra hörnet. <b>Bläddra...</b> väljer den och <b>Rensa</b> tar bort den.</p>
+<ul>
+<li><b>Opacitet</b> är hur mycket av bilden som syns: 15 % från början.</li>
+<li><b>Position</b> är ett av de fyra hörnen eller mitten av textområdet. Bilden stannar där medan du rullar.</li>
+<li><b>Storlek</b> är en procentandel av bildens egen storlek. Den ritas aldrig större än textområdet.</li>
+</ul>
+<p><b>Bakom terminalens text</b> är en andra bild med samma inställningar, för terminalpanelen. Text på färgad bakgrund täcker den.</p>
+<p>PNG-, SVG-, WebP-, JPEG-, GIF- (första bildrutan), BMP- och ICO-filer fungerar. Valet av bild stannar på den här datorn: inställningssynkroniseringen skickar det inte.</p>
+
+<h2 id="graphics">Välj grafikkort och rendering</h2>
+<p><b>Inställningar &gt; Grafik</b> listar de sätt NotepadEX kan rita sitt fönster på din dator. Guiden vid första starten har samma lista. <b>Automatiskt</b> passar de flesta datorer.</p>
+<ul>
+<li><b>Windows:</b> OpenGL, DirectX 12 med vart och ett av dina grafikkort och DirectX 12 utan grafikkort. Med OpenGL väljer Windows kortet. Vad som ritar bokstäverna, GDI eller DirectWrite, väljs under listan.</li>
+<li><b>Linux:</b> OpenGL med vart och ett av dina grafikkort, eller utan.</li>
+<li><b>macOS:</b> OpenGL, på det grafikkort som macOS väljer. Det finns inget annat att välja.</li>
+</ul>
+<p>Vart och ett visar hur många millisekunder det tog att rita samma fönster fullt med text i testet, så att du kan jämföra. Bredvid det som används ser du även hur lång tid en bildruta i NotepadEX tar <b>nu</b>, utan väntan på skärmen, och hur många bildrutor det blir per sekund.</p>
+<p>Du kan inte välja ett som inte fungerar:</p>
+<ul>
+<li>Vart och ett testas först i bakgrunden: NotepadEX ritar en bild med det som ingen ser och jämför den med den rätta. Ett som kraschar, hänger sig, ritar fel eller tar ett annat kort är nedtonat. Peka på det för att läsa varför.</li>
+<li><b>Starta om och prova</b> startar om NotepadEX och frågar om det ska behållas. Om ingen svarar inom 15 sekunder går NotepadEX tillbaka till Automatic.</li>
+<li>Om NotepadEX kraschar eller hänger sig med det blir nästa start Automatic igen, och det förblir nedtonat tills drivrutinen eller NotepadEX uppdateras. Ett som du tidigare har behållit behöver bara klara testet igen.</li>
+<li>Efter en uppdatering av grafikdrivrutinen testas ditt val igen innan fönstret öppnas.</li>
+</ul>
+<p>Valet stannar på den här datorn. Det finns inte i <code>settings.json</code>, och inställningssynkroniseringen skickar det inte.</p>
+
+<h2 id="frame-rate">Ställ in bildfrekvensen</h2>
+<p><b>Inställningar &gt; Grafik &gt; Bildfrekvens</b> anger hur ofta fönstret ritas medan NotepadEX är längst fram:</p>
+<ul>
+<li><b>Alltid variabel (energisparläge)</b>, standardvalet, ritar bara när något ändras, vilket drar minst ström.</li>
+<li><b>Automatiskt</b> ritar också när något ändras. Men medan <b>Power Mode-effekter</b> eller <b>Pixelkatter</b> är på ritar det 60 gånger per sekund, så att de rör sig jämnt. Efter fem minuter utan tangent eller mus går det tillbaka till att bara rita det som ändras.</li>
+<li><b>Alltid konstant 60 (prestanda)</b> ritar 60 gånger per sekund.</li>
+<li><b>Alltid konstant obegränsad (hög energiförbrukning)</b> ritar så ofta datorn klarar.</li>
+<li><b>Alltid konstant (anpassningsbar)</b> ritar så ofta reglaget <b>Anpassad frekvens</b> anger, från 5 till 300 gånger per sekund eller obegränsat.</li>
+</ul>
+<p>Guiden vid första starten erbjuder variabel frekvens, konstant 60 och den anpassningsbara, med samma två reglage.</p>
+<p>Det du skriver väntar inte på nästa bildruta: varje tangent visas direkt. Första gången du slår på Power Mode Effects eller Pixel Cats talar NotepadEX om att de kan dra mer ström.</p>
+<p><b>I bakgrunden</b> är det mesta NotepadEX ritar medan ett annat program är längst fram, till exempel när en terminal i det skriver ut mycket. <b>Visa FPS-räknare i redigeraren</b> visar i textens övre högra hörn hur många bildrutor det var den senaste sekunden.</p>
+
 <h2 id="animations">Stänga av animationer</h2>
-<p>Markera <b>Disable all animations</b> på sidan <b>Övrigt</b> så rör sig inget längre av sig självt i NotepadEX: mushjulet rullar direkt, menyer och dialogrutor visas och försvinner utan att tonas, markören blinkar inte (oavsett <b>Blink rate</b>) och väntan visas med tre stillastående prickar i stället för en snurrande ring.</p>
+<p><b>Inaktivera alla animationer</b> på sidan <b>Övrigt</b> är förbockat som standard. Medan det är det rör sig ingenting i NotepadEX av sig självt: hjulet rullar direkt, menyer och dialogrutor visas och döljs utan toning, markören blinkar inte (oavsett dess <b>Blinkhastighet</b>) och väntan visas som tre stilla punkter i stället för en snurrande ring.</p>
 <p>I Windows stängs även systemets effekter av när NotepadEX fönster och dialogrutorna för att öppna och spara öppnas, stängs, minimeras och maximeras. I macOS och Linux hör de till systemets inställningar.</p>
+<p>Även när det är avmarkerat står NotepadEX stilla när systemet ber om mindre rörelse. Avmarkera <b>Följ systemets inställning för minskad rörelse</b> nedanför för att ändå få animationer. Se <a href="/docs/customize/accessibility/#system">vad NotepadEX tar över från ditt system</a>, där även textstorleken finns.</p>
+
+<h2 id="menu-bar">Menyraden och tangentbordet</h2>
+<p>Dessa finns på sidan <b>Allmänt</b>:</p>
+<ul>
+<li><b>Auto-hide</b>: menyraden visas medan muspekaren vilar på NotepadEX:s namnlist, eller vid fönstrets överkant när systemet ritar namnlisten, och döljs igen när pekaren lämnar den. Den lägger sig över verktygsfältet, så texten flyttar inte. <kbd>Alt</kbd> eller <kbd>F10</kbd> visar den också.</li>
+<li><b>Dölj</b>: menyraden visas bara efter <kbd>Alt</kbd> eller <kbd>F10</kbd>.</li>
+<li><b>Focus on Alt press</b>: tryck ned och släpp <kbd>Alt</kbd> för att flytta tangentbordet till menyraden. <kbd>←</kbd> och <kbd>→</kbd> går från meny till meny, <kbd>↓</kbd>, <kbd>Enter</kbd> eller en understruken bokstav öppnar en, och <kbd>Esc</kbd> eller <kbd>Alt</kbd> går tillbaka dit där du var.</li>
+<li><b>Gå tillbaka till redigeraren när inget har fokus</b>, förbockat som standard: efter ett klick på statusfältet eller en knapp hamnar det du skriver ändå i dokumentet.</li>
+</ul>
+<h3 id="menu-keys">Menyer med tangentbordet</h3>
+<p>Dessa fungerar oavsett vad som är ikryssat ovan:</p>
+<ul>
+<li><kbd>F10</kbd> flyttar tangentbordet till menyraden, och <kbd>Alt</kbd> med en menys bokstav öppnar den menyn, till exempel <kbd data-fixed="">Alt+F</kbd> för Arkiv. Ett kortkommando med samma tangenter går före. I terminalen hör båda till skalet, och på macOS skriver <kbd>Option</kbd> med en bokstav ett tecken.</li>
+<li>I en öppen meny väljer den understrukna bokstaven sitt alternativ eller öppnar dess undermeny. Även alternativ som NotepadEX lägger till, senaste filer och insticksprogram har bokstäver, så länge det finns några kvar. Om två alternativ delar en bokstav går varje tryck till nästa, och <kbd>Enter</kbd> väljer det.</li>
+<li><kbd>Shift</kbd> och en bokstav går till nästa alternativ vars namn börjar med den.</li>
+<li><kbd>↑</kbd> och <kbd>↓</kbd> går genom alternativen, <kbd>Home</kbd> och <kbd>End</kbd> till det första och det sista. <kbd>→</kbd> öppnar en undermeny, och <kbd>←</kbd> eller <kbd>Esc</kbd> lämnar den.</li>
+<li>Allt detta fungerar även i en meny som du har öppnat med musen.</li>
+</ul>
 
 <h2 id="scrolling">Rullning</h2>
-<p>Ett klick med mittknappen i texten, en lista eller en panel sätter ett märke där: flytta musen bort från det så rullar vyn åt det hållet, snabbare ju längre bort du är. Klicka igen, vrid på hjulet eller tryck på <kbd>Esc</kbd> för att stanna. Du kan också hålla knappen nedtryckt och släppa den för att stanna. Ett mittklick på en flik stänger den som förut. Avmarkera <b>Middle-click scrolling</b> på sidan <b>Övrigt</b> för att stänga av detta.</p>
-<p>Markera <b>Disable smooth-scrolling</b>, bredvid <b>Disable all animations</b>, så rullar hjulet direkt utan att glida, medan allt annat behåller sina animationer. Båda är markerade som standard. Avmarkera dem om du vill ha animationer och mjuk rullning.</p>
+<p>Ett klick med mittknappen i texten, en lista eller en panel sätter ett märke där: flytta musen bort från det så rullar vyn åt det hållet, snabbare ju längre bort du är. Klicka igen, vrid på hjulet eller tryck på <kbd>Esc</kbd> för att stanna. Du kan också hålla knappen nedtryckt och släppa den för att stanna. Ett mittklick på en flik stänger den som förut. Avmarkera <b>Rulla med mittenknappen</b> på sidan <b>Övrigt</b> för att stänga av detta.</p>
+<p>Redigeraren rullar alltid hela rader, så ingen rad skärs av överst. Hur långt ett hack på mushjulet går bestämmer du: ange <b>Rader per hjulsteg</b> och <b>Kolumner per steg i sidled</b> (med <kbd>Shift</kbd>, eller ett hjul som lutar) under <b>Rullning</b> på sidan <b>Övrigt</b>. Med <b>0</b> tar NotepadEX det som är inställt i Windows, och 3 i andra system. Ett större tal gör även att en styrplatta rullar snabbare.</p>
+<p>För att rulla fem gånger så långt håller du ner Windows-tangenten (<kbd>Super</kbd> i Linux), eller <kbd>Control</kbd> i macOS, och vrider på hjulet. Med <kbd>Shift</kbd> också går det i sidled. Detta fungerar i texten och i listor och paneler. Vissa Linux-skrivbord behåller <kbd>Super</kbd> och hjulet för sig själva: GNOME växlar arbetsyta med det. <kbd>Ctrl</kbd> och hjulet, eller <kbd>Cmd</kbd> och hjulet i macOS, ändrar textens storlek.</p>
+<p><b>Inaktivera mjuk rullning</b> på samma sida är förbockat som standard, liksom <b>Inaktivera alla animationer</b>. Det får hjulet att rulla direkt i stället för att glida, även när övriga animationer är på. Avmarkera båda för mjuk rullning.</p>
+<p>Med någon av dem hoppar <kbd>Page Up</kbd>, <kbd>Page Down</kbd> och andra tangenter som flyttar långt dit direkt. Det gör de också när systemet ber om mindre rörelse.</p>
+
+<h2 id="foreign-code">Kod från andra program</h2>
+<p>I Windows laddar vissa program in ett eget bibliotek i alla fönster du öppnar. NotepadEX nekar dem. Om ett program som arbetar inuti andra fönster, till exempel en fönsterhanterare, en makroinspelare eller en ordbok, inte gör något i NotepadEX avmarkerar du <b>Blockera kod från andra program</b> på sidan <b>Övrigt</b> och startar om NotepadEX. <b>? &gt; Felsökningsinformation</b> visar läget efter <b>Foreign Code</b>.</p>
+<ul>
+<li>De släpps in av sig själva medan en skärmläsare körs, eller när ett av dina tangentbord är en inmatningsmetod av det gamla slaget, eftersom de kan behöva det.</li>
+<li>Vad du än väljer hämtar NotepadEX inte bibliotek från sin egen mapp, dokumentets mapp eller <code>PATH</code> i stället för Windows egna.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-insticksprogram</a> fortsätter att fungera, med biblioteken de har med sig. Grafikdrivrutiner, det Utforskaren lägger till i dialogrutorna Öppna och Spara och antivirusprogram blockeras inte.</li>
+</ul>
 
 <h2 id="settings-folder">Var inställningarna sparas</h2>
 <p>Inställningarna sparas i Notepad++:s filer (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> och de övriga) i inställningsmappen:</p>

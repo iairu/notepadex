@@ -1,0 +1,50 @@
+<!--
+title: Soạn Markdown trực tiếp
+seo: Soạn Markdown trực quan trong NotepadEX
+description: Soạn Markdown hiển thị tại chỗ trong NotepadEX: thanh định dạng, phím tắt, bảng, công thức, sơ đồ Mermaid, callout và danh sách tự tiếp tục.
+-->
+<p><b>Xem &gt; Chỉnh sửa Markdown trực tiếp</b> (<kbd>Ctrl+Shift+M</kbd>) hiển thị tài liệu Markdown đã kết xuất ngay trong trình soạn thảo, như Obsidian và Typora. Dòng chứa con trỏ hiện Markdown, mọi dòng khác hiện ý nghĩa của nó. Tệp vẫn là Markdown thuần.</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="Một ghi chú trong NotepadEX với tiêu đề, danh sách việc, callout, bảng và công thức được kết xuất trong trình soạn thảo, và thanh định dạng phía trên"><figcaption>Một ghi chú, sửa đúng như hình dáng của nó.</figcaption></figure>
+<p>Đó vẫn là trình soạn thảo: mỗi dòng giữ số của nó, tìm kiếm, nhiều con trỏ và mọi lệnh khác hoạt động như thường. Chọn lại lệnh để xem mã nguồn thuần. Mỗi tài liệu nhớ chế độ này có bật không, cả sau khi khởi động lại, và tài liệu mở tiếp theo bắt đầu theo lựa chọn cuối của bạn.</p>
+
+<h2>Được hiển thị những gì</h2>
+<ul>
+<li>Tiêu đề theo cỡ của chúng, cả khi đang sửa, và đậm, nghiêng, gạch ngang, <code>==highlighted==</code>, mã, liên kết, <code>[[note links]]</code> và <code>#tags</code>.</li>
+<li>Bảng với các cột căn thẳng. Văn bản quá dài so với cột được xuống dòng trong ô.</li>
+<li>Công thức giữa <code>$</code> hoặc <code>$$</code>, sơ đồ <code>mermaid</code> và hình. Cả hình vẽ <a href="/docs/notes/handwriting-and-recordings/">tay</a> và bản ghi. Khi con trỏ trong công thức hoặc sơ đồ, mã nguồn hiện phía trên hình, hình cập nhật khi bạn gõ. Sơ đồ mất hơn 20 giây để vẽ bị dừng; ứng dụng web vẽ sơ đồ tối đa 100 mũi tên (sơ đồ tuần tự cỡ nào cũng được).</li>
+<li>Callout như <code>&gt; [!tip]</code>, <code>&gt; [!warning]</code> và <code>&gt; [!question]</code> theo màu của chúng.</li>
+<li>Khối mã có màu, và nút <b>Sao chép</b> dưới con trỏ chuột.</li>
+</ul>
+<p>Nhấp ô của một việc để đánh dấu. <kbd>Ctrl</kbd>+nhấp mở liên kết hoặc ghi chú.</p>
+<p>Dòng xuống ở mép cửa sổ, theo văn bản bạn thấy. <b>Xem &gt; Ngắt dòng trong Markdown trực tiếp</b> tắt điều đó.</p>
+
+<h2>Định dạng văn bản</h2>
+<p>Thanh phía trên tài liệu có cấp tiêu đề, đậm, nghiêng, danh sách, liên kết, bảng và khối. Nút sáng khi con trỏ ở trong thứ nó tạo, dùng lại sẽ bỏ định dạng. <b>Xem &gt; Thanh định dạng Markdown</b> ẩn thanh.</p>
+
+<h2 id="font">Phông của tài liệu</h2>
+<p>Danh sách phông trên thanh định dạng, cạnh cấp tiêu đề, cho cả tài liệu một phông riêng, như phông có chân cho văn bản dài. Đó là danh sách của <a href="/docs/customize/fonts/">Sở thích &gt; Fonts</a>, có tìm kiếm, bộ lọc và xem trước, và phông bạn chọn gần đây đứng đầu. Mã giữ phông đơn cách: phông của trình soạn thảo, nếu đó là phông đơn cách.</p>
+<p>NotepadEX nhớ phông của từng tệp. Bản thân tệp không đổi, tài liệu khác giữ phông của chúng. Chọn <b>(editor font)</b> để quay lại. Ứng dụng web không có danh sách, vì trình duyệt không cho đọc phông của bạn.</p>
+
+<p>Mọi lệnh cũng có trong <b>Sửa &gt; Markdown</b>, trong menu ngữ cảnh và trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>: gõ <code>Markdown:</code>. Ở đó bạn còn tạo chú thích cuối trang, callout hoặc mục lục, và đánh số lại danh sách.</p>
+<p>Khi soạn Markdown trực tiếp đang bật, các phím này hoạt động trong tài liệu Markdown. Ở tài liệu khác, chúng làm như trong Notepad++, và phím bạn đã gán cho lệnh khác trong Ánh xạ phím tắt vẫn thuộc lệnh đó.</p>
+<table>
+<thead><tr><th>Phím</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>Đậm</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Nghiêng</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Mã trong dòng</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>Liên kết</td></tr>
+<tr><td><kbd>Ctrl+1</kbd> đến <kbd>Ctrl+6</kbd></td><td>Tiêu đề cấp 1 đến 6</td></tr>
+</tbody>
+</table>
+
+<h2>Danh sách, trích dẫn và bảng</h2>
+<ul>
+<li><kbd>Enter</kbd> tiếp tục danh sách, danh sách việc hoặc trích dẫn. Ở mục trống, nó kết thúc danh sách. <kbd>Shift+Enter</kbd> xuống dòng mới trong cùng mục.</li>
+<li><kbd>Tab</kbd> và <kbd>Shift+Tab</kbd> thụt mục vào hoặc ra, cùng các mục bên dưới. Danh sách đánh số tự đếm lại.</li>
+<li>Trong bảng, <kbd>Tab</kbd> sang ô tiếp theo, và <kbd>Enter</kbd> xuống ô bên dưới. Sau hàng cuối, nó thêm một hàng.</li>
+<li>Dán địa chỉ lên văn bản đang chọn để tạo liên kết.</li>
+<li>Khi đang chọn văn bản, gõ <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code> hoặc <code>`</code> để bao quanh văn bản.</li>
+</ul>
+<p>Tất cả trừ mục cuối, và <kbd>Enter</kbd> trong bảng, cũng hoạt động khi soạn Markdown trực tiếp đang tắt.</p>
+<p>Để xem tài liệu đã kết xuất bên cạnh văn bản, dùng <a href="/docs/files/markdown-preview/">bản xem trước Markdown</a>. Về lệnh bảng, xem <a href="/docs/files/csv-tables/#markdown-tables">bảng Markdown</a>.</p>

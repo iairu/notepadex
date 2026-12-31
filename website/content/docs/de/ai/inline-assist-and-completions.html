@@ -1,0 +1,87 @@
+<!--
+title: Inline Assist und Vervollständigungen
+seo: Inline Assist und KI-Vervollständigung
+description: Markierten Text per Beschreibung umschreiben, beim Tippen graue KI-Vervollständigungen am Cursor erhalten und die nächste Änderung vorhersagen lassen.
+-->
+<h2>Inline Assist</h2>
+<p>Inline Assist ändert den markierten Text oder schreibt neuen Text an der Cursorposition. Es verwendet das Modell oder den Agenten aus dem <a href="/docs/ai/agent-panel/">Agenten-Fenster</a>, und im Feld selbst können Sie ein anderes wählen.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="Eine Funktion im Editor mit den Zeilen, die wegfallen würden, in Rot und den neuen darunter in Grün, und darunter das Inline-Assist-Feld: die Anweisung, das Modell und die Schaltflächen Accept, Reject und Regenerate"><figcaption>Inline Assist zeigt die Änderung im Dokument, bevor Sie sie annehmen.</figcaption></figure>
+<ol class="steps">
+<li>Markieren Sie den Text oder setzen Sie den Cursor dorthin, wo neuer Text stehen soll.</li>
+<li>Drücken Sie <kbd>Ctrl+Shift+I</kbd> oder wählen Sie <b>Bearbeiten &gt; Inline-Assistent...</b>.</li>
+<li>Tippen Sie, was Sie möchten, und drücken Sie <kbd>Enter</kbd>. Die Änderung erscheint im Dokument selbst: Zeilen, die wegfallen würden, in Rot, neue in Grün.</li>
+<li><b>Accept</b> (<kbd>Ctrl+Enter</kbd>) übernimmt sie als einen einzigen Rückgängig-Schritt, <b>Ablehnen</b> (<kbd>Esc</kbd>) lässt den Text unverändert, und <b>Neu generieren</b> fragt erneut.</li>
+</ol>
+<p>Das Dokument ändert sich erst, wenn Sie zustimmen. Das Feld bleibt sichtbar, wenn die Änderung länger als das Fenster ist, und <b>&#9650;</b> und <b>&#9660;</b> springen zur vorherigen und nächsten geänderten Stelle.</p>
+<h3 id="inline-agents">Modell oder Agent wählen</h3>
+<p>Die Liste neben der Anweisung enthält alle Modelle des Agenten-Fensters und auf dem Desktop die <b>Externe Agenten</b> wie Claude Code, Gemini CLI und Codex. Bei einem Agenten zeigt eine zweite Liste die Modelle, die er anbietet. Was Sie hier wählen, ist auch im Agenten-Fenster gewählt.</p>
+<p>Ein Agent antwortet wie ein Modell mit einem Diff. Er darf andere Dateien Ihres Projekts lesen. NotepadEX verweigert ihm alles, wofür er um Erlaubnis bittet, etwa eine Datei zu ändern. Geben Sie solche Aufgaben also dem Agenten-Fenster.</p>
+<p>Das Programm des Agenten läuft im Hintergrund weiter, damit der nächste Inline Assist nicht warten muss, bis es gestartet ist. Es wird beendet, wenn es 30 Minuten lang nicht benutzt wurde, und jeder Inline Assist lässt diese Zeit von vorn beginnen. Mit <b>Optionen &gt; KI-Agent &gt; Weiterlaufen für</b> legen Sie eine andere Zeit fest; 0 beendet es sofort.</p>
+
+<h2>Vervollständigung beim Tippen</h2>
+<p><b>Bearbeiten &gt; KI-Vervollständigung &gt; Vervollständigungen beim Tippen</b> zeigt die Vermutung des Modells, was als Nächstes kommt, in Grau am Cursor, kurz nachdem Sie aufhören zu tippen.</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="Die Einstellungen für die KI-Vervollständigung: ein Kontrollkästchen, um beim Tippen Vervollständigungen zu zeigen, der Ollama-Server, das Modell, die Pause vor der Anfrage und die maximale Zeilenzahl"><figcaption>Die Einstellungen der KI-Vervollständigung.</figcaption></figure>
+<table>
+<thead><tr><th>Taste</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Übernimmt die ganze Vervollständigung</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>Übernimmt ihr nächstes Wort</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Verwirft sie</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>Fordert jetzt eine an, auch wenn die Einstellung aus ist</td></tr>
+</tbody>
+</table>
+<p><b>Einstellungen der KI-Vervollständigung...</b> wählt den Server, das Modell, die Pause und die maximale Zeilenzahl einer Vervollständigung. Kleine Modelle, die zum Ausfüllen von Code gemacht sind, antworten am schnellsten, zum Beispiel:</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="built-in">Vervollständigungen ohne Ollama</h2>
+<p>Auf dem Desktop kann NotepadEX ein kleines Modell selbst ausführen. Heruntergeladen wird erst, wenn Sie es verlangen, und alles andere funktioniert auch ohne.</p>
+<ol class="steps">
+<li>Wählen Sie <b>Bearbeiten &gt; KI-Vervollständigung &gt; Einstellungen der KI-Vervollständigung...</b> und dort <b>Eingebaut, offline</b>.</li>
+<li>Klicken Sie neben einem Modell auf <b>Herunterladen</b>. <b>Qwen2.5-Coder 0.5B</b> (874 MB) ist schnell und gut, um eine Zeile zu beenden. <b>Qwen2.5-Coder 1.5B</b> (1,9 GB) schreibt besseren Code und ist zwei- bis dreimal langsamer.</li>
+<li>Schalten Sie <b>Vervollständigungen beim Tippen anzeigen</b> ein.</li>
+</ol>
+<p>Ab dann funktioniert es ohne Internet, und Ihr Text bleibt auf Ihrem Computer. Das Modell braucht während der Nutzung 1 bis 2,2 GB Arbeitsspeicher. Ihre nächste Änderung sagt es nicht vorher. <b>Löschen</b> entfernt es wieder.</p>
+
+<h2 id="next-edit">Ihre nächste Änderung</h2>
+<p>Eine Änderung zieht oft weitere nach sich: Eine umbenannte Variable wird noch unter ihrem alten Namen verwendet, ein neues Feld oder Argument fehlt dort, wo es gebraucht wird. <b>Bearbeiten &gt; KI-Vervollständigung &gt; Nächste Bearbeitung vorhersagen</b> bietet diese Änderung an Ort und Stelle an, mit dem alten Text in Rot und der neuen Zeile in einem grünen Kasten. Es ist aktiv, wenn die Vervollständigung beim Tippen aktiv ist.</p>
+<table>
+<thead><tr><th>Taste</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Springt zur Änderung. Steht der Cursor auf ihrer Zeile, führt es sie als einen Rückgängig-Schritt aus und bietet die nächste an</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Verwirft sie. Tippen oder Bewegen des Cursors tut das auch</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td>Fordert jetzt eine an, auch wenn <b>Nächste Bearbeitung vorhersagen</b> aus ist. Die Vervollständigung beim Tippen muss aktiv sein, da sie die letzten Änderungen festhält</td></tr>
+</tbody>
+</table>
+<p>Ist die Änderung nicht sichtbar, zeigt ein Etikett am Textrand, in welcher Zeile sie liegt. Eine Änderung in einer Datei führt auch zu anderen: Wechseln Sie zu einer Datei, die das Geänderte verwendet, und dort wird die Änderung angeboten.</p>
+<p>Jedes Chat- oder Code-Modell funktioniert; reine Fill-in-the-Middle-Modelle nicht. Ein Modell mit rund 3 Milliarden Parametern findet deutlich mehr als ein kleineres, und <b>Modell für Bearbeitungen</b> im Einstellungsfenster kann ein anderes sein als für Vervollständigungen:</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">Was aus anderen Dateien gesendet wird</h3>
+<p>Das Modell erhält Ihre letzten Änderungen als Diffs sowie Teile anderer Dateien, die Namen mit dem Text um den Cursor gemeinsam haben: aus geöffneten Dokumenten und aus Dateien im selben Ordner, die der Text nennt, etwa in einem Import. Dateien, deren Name auf Geheimnisse hinweist (<code>.env</code>, Schlüssel, Passwörter), und verschlüsselte Dokumente bleiben außen vor, und <a href="/docs/ai/agent-panel/#hidden-secrets">Passwörter und Schlüssel in anderen Dateien werden ausgeblendet</a>. <b>Send related parts of other files</b> im Einstellungsfenster schaltet das ab. Gehostete Modelle bekommen nichts aus anderen Dateien, bis Sie auch <b>Also to hosted models</b> anhaken.</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>Auf dem Desktop kann GitHub Copilot statt eines Modells die Vervollständigungen liefern. Sie brauchen ein GitHub-Konto mit einem Copilot-Tarif; es gibt einen kostenlosen.</p>
+<ol class="steps">
+<li>Wählen Sie <b>Bearbeiten &gt; KI-Vervollständigung &gt; Einstellungen der KI-Vervollständigung...</b> und dort <b>GitHub Copilot</b>.</li>
+<li>Klicken Sie auf <b>Installieren und anmelden</b>. Beim ersten Mal wird dabei der Copilot Language Server von GitHub heruntergeladen, etwa 150 MB.</li>
+<li>Klicken Sie auf <b>Code kopieren und GitHub öffnen</b>, fügen Sie den Code auf der sich öffnenden Seite ein und erlauben Sie den Zugriff.</li>
+<li>Schalten Sie <b>Vervollständigungen beim Tippen anzeigen</b> ein.</li>
+</ol>
+<p>Die Tasten sind dieselben, und <b>Nächste Bearbeitung vorhersagen</b> funktioniert auch. Für Copilot auf einem GitHub-Enterprise-Server tragen Sie dessen Adresse unter <b>GitHub-Adresse</b> ein.</p>
+<p>Die Dokumente, in denen Sie vervollständigen lassen, werden an GitHub gesendet, außer Dateien, deren Name auf Geheimnisse hinweist, Dokumente, in denen NotepadEX ein Passwort oder einen Schlüssel findet, und verschlüsselte Dokumente. Von Ihren anderen geöffneten Dateien und den Projektordnern erfährt Copilot nur, wenn Sie <b>Copilot andere offene Dateien und die Ordner des Projekts verwenden lassen</b> anhaken.</p>
+
+<h3 id="zeta">Zeta von Zed</h3>
+<p>Zeta 2.1 ist das Modell zur Änderungsvorhersage des Editors Zed. Zed veröffentlicht es unter der Lizenz Apache 2.0, und NotepadEX kann es mit Ihrem eigenen Ollama verwenden. Es liefert Vervollständigungen und nächste Änderungen, auch mitten in einer Zeile. An Zed wird nichts gesendet, und Sie brauchen kein Zed-Konto. Das Modell ist nicht in NotepadEX enthalten.</p>
+<ol class="steps">
+<li>Installieren Sie <a href="https://ollama.com/download">Ollama</a> und starten Sie es.</li>
+<li>Wählen Sie <b>Bearbeiten &gt; KI-Vervollständigung &gt; Einstellungen der KI-Vervollständigung...</b> und dort <b>Zeta von Zed</b>.</li>
+<li>Klicken Sie auf <b>Herunterladen</b>. Ollama holt das Modell einmalig, 5,1 GB von huggingface.co. <b>Löschen</b> entfernt es wieder.</li>
+<li>Schalten Sie <b>Vervollständigungen beim Tippen anzeigen</b> ein.</li>
+</ol>
+<p>Es braucht etwa 6 GB Arbeitsspeicher und ist ohne Grafikkarte langsam. Der Download ist eine <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">Konvertierung für Ollama</a>, die nicht von Zed stammt; NotepadEX prüft sie gegen eine bekannte Prüfsumme und löscht eine abweichende Datei.</p>
+<p>Wenn Sie Zeta 2 oder 2.1 bereits in Ollama haben, auch in einer anderen Größe, wählen Sie <b>Ein KI-Modell</b> und dort das Modell. Das funktioniert auch in der Web-App.</p>
+
+<h3>In der Web-App</h3>
+<p>Die Seite spricht Ollama von Ihrem Browser aus an, daher muss Ollama die Seite zulassen. Das Einstellungsfenster zeigt den genauen Befehl, der so aussieht:</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>Safari lässt Webseiten keinen Server auf Ihrem Computer erreichen. Verwenden Sie Chrome, Edge oder Firefox.</p>

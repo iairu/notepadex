@@ -1,0 +1,85 @@
+<!--
+title: Excalidraw と draw.io
+seo: NotepadEX で Excalidraw と draw.io を編集
+description: NotepadEX のタブで .excalidraw の図と .drawio の図表を作成・編集でき、図形ライブラリ、コネクタ、ページに対応し、SVG、PNG、PDF に書き出せます。
+-->
+<p>NotepadEX は、<a href="https://excalidraw.com">Excalidraw</a> と <a href="https://www.drawio.com">draw.io</a> のファイルをタブ内の図として開き、それらのプログラムで再び開ける形式で保存します。エディターは NotepadEX の一部で、ブラウザーもアカウントも不要で、オフラインで動作します。</p>
+<p><b>ファイル</b> メニューの <b>新しいExcalidrawの図</b> と <b>新しいdraw.ioの図</b> で作成します。2 つの形式には別々のエディターがあり、同じツールとキーで操作します。</p>
+<figure><img src="/docs-img/excalidraw-drawing.webp" alt="NotepadEX の Excalidraw エディターで描いた手描き風の図。右側に選択した図形のプロパティがあります" width="1400" height="860" loading="lazy"><figcaption>図形を選択した Excalidraw の図。</figcaption></figure>
+
+<h2>ファイル</h2>
+<table>
+<thead><tr><th>形式</th><th>ファイル</th></tr></thead>
+<tbody>
+<tr><td>Excalidraw</td><td><code>.excalidraw</code>, <code>.excalidraw.json</code></td></tr>
+<tr><td>draw.io</td><td><code>.drawio</code>、<code>.dio</code>、<code>.drawio.xml</code>。圧縮されたページにも対応</td></tr>
+</tbody>
+</table>
+<p>変更は該当する部分だけを書き込むため、Git の差分は小さくなります。図の上の <b>テキストとして開く</b> で JSON や XML を表示でき、元に戻すと保存は他のファイルと同じように使えます。</p>
+
+<h2>描画</h2>
+<table>
+<thead><tr><th>キー</th><th>ツール</th></tr></thead>
+<tbody>
+<tr><td><kbd>V</kbd> または <kbd>1</kbd></td><td>選択と移動</td></tr>
+<tr><td><kbd>R</kbd>、<kbd>D</kbd>、<kbd>O</kbd> または <kbd>2</kbd>、<kbd>3</kbd>、<kbd>4</kbd></td><td>四角形、ひし形、楕円</td></tr>
+<tr><td><kbd>A</kbd>、<kbd>L</kbd> または <kbd>5</kbd>、<kbd>6</kbd></td><td>矢印と線: ドラッグするか、点を順にクリックして <kbd>Escape</kbd> で終了</td></tr>
+<tr><td><kbd>P</kbd> または <kbd>7</kbd></td><td>ペンで描く</td></tr>
+<tr><td><kbd>T</kbd> または <kbd>8</kbd></td><td>テキスト</td></tr>
+<tr><td><kbd>E</kbd> または <kbd>0</kbd></td><td>消しゴム</td></tr>
+<tr><td><kbd>F</kbd></td><td>フレーム、draw.io ではコンテナー</td></tr>
+<tr><td><kbd>H</kbd>、または <kbd>Space</kbd> を押しながら</td><td>画面の移動</td></tr>
+<tr><td><kbd>Q</kbd></td><td>描いた後もツールを維持</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>操作</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td>図形や線をダブルクリックするか、選択して <kbd>Enter</kbd> を押す</td><td>テキストを入力。<kbd>Escape</kbd> で終了</td></tr>
+<tr><td>矢印の端を図形にドラッグ</td><td>接続する。図形を動かすと矢印が追従する</td></tr>
+<tr><td>カギ線矢印の区間の中央をドラッグ</td><td>その区間を動かす。図形を動かしてもそのまま。Excalidraw ファイルでは、ダブルクリックで自動経路に戻る</td></tr>
+<tr><td>選択した図形の横の矢印をクリックするか、別の図形にドラッグ</td><td>接続されたコピーを追加する、または 2 つを接続する</td></tr>
+<tr><td><kbd>Ctrl+G</kbd>, <kbd>Ctrl+Shift+G</kbd></td><td>グループ化と解除</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>複製</td></tr>
+<tr><td><kbd>Ctrl+]</kbd>, <kbd>Ctrl+[</kbd></td><td>前面へ、背面へ。<kbd>Shift</kbd> を併用すると最前面・最背面</td></tr>
+<tr><td>矢印キー</td><td>選択を少し移動</td></tr>
+<tr><td><kbd>Ctrl</kbd> とホイール、<kbd>Ctrl+0</kbd>、<kbd>Ctrl+1</kbd></td><td>ズーム、図に合わせる、実寸</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>図内のテキストを検索</td></tr>
+</tbody>
+</table>
+<p>右のパネルには、選択したものの色、線、塗り、フォント、サイズ、リンクと、並び順や整列のボタンがあります。右クリックにはロックなどもあります。画像は貼り付けるか、<b>挿入 &gt; 画像</b> で追加します。</p>
+
+<h2>図形ライブラリ</h2>
+<p>左のパネルには、クリックや図へのドラッグで使う図形と、検索欄があります。draw.io には、一般、フローチャート、UML、BPMN、矢印の図形とコネクタがあります。Excalidraw では、ライブラリを開くか、自分の選択を保存すると表示されます。</p>
+<p><b>挿入 &gt; 図形ライブラリ</b> は、<a href="https://libraries.excalidraw.com">Excalidraw のライブラリ</a>の <code>.excalidrawlib</code> ファイルと draw.io のライブラリファイルを開きます。開いたものはパネルに残り、Web アプリではブラウザーに保存されます。右クリックメニューの <b>マイライブラリに追加</b> で、選択を同じ形式の他の図用に保存します。</p>
+
+<h2>draw.io ファイルのページ</h2>
+<p>draw.io の図の下のタブがページです。<b>+</b> で追加し、右クリックすると表示中のページを複製します。ページを右クリックして名前変更、移動、削除ができます。</p>
+<h2 id="layers">draw.io ファイルのレイヤー</h2>
+<p>右パネル下部の <b>レイヤー</b> に、ページのレイヤーが最前面から順に一覧表示されます。新しい図形はクリックしたレイヤーに入ります。目のアイコンで隠し、錠でロックします。<b>+</b> で追加し、ダブルクリックで名前を変えます。右クリックで上下の移動、選択の移動、図形ごとの削除ができます。図形の右クリックメニューの <b>レイヤーに移動</b> でも同じことができます。</p>
+
+<h2 id="line-jumps">draw.io ファイルの線の飛び越し</h2>
+<p>draw.io のコネクタは、交差する線を飛び越せます。コネクタを選び、右の <b>線の交差</b> で <b>円弧</b>、<b>隙間</b>、<b>直角</b>、<b>行番号</b> のいずれかを選びます。<b>交差のサイズ</b> で幅を指定します。交差する 2 本のうち、手前のほうが飛び越します。</p>
+<figure><img src="/docs-img/drawio-diagram.webp" alt="NotepadEX の draw.io エディターのフローチャート。左に図形、右にプロパティ、下にページがあります" width="1400" height="860" loading="lazy"><figcaption>ダークテーマの draw.io 図。</figcaption></figure>
+
+<h2>書き出しと印刷</h2>
+<p>図の上の <b>エクスポート</b> で、SVG、PNG、PDF として保存し、画像や SVG としてコピーできます。<b>ファイル &gt; 印刷</b> で印刷します。</p>
+
+<h2 id="convert">別の形式に変換する</h2>
+<p>図の上の <b>変換</b> で、Excalidraw の図、draw.io の図、<a href="/docs/files/umlet-diagrams/">UMLet の図</a>、<a href="/docs/notes/canvas/">キャンバス</a>に変換できます。4 つの形式のどれからどれへも変換できます。結果は未保存の新しいタブに開き、元のファイルはそのままです。</p>
+<p>図形、テキスト、色、グループ、ラベル付きの矢印が引き継がれ、矢印は接続されたままです。形式ごとに保持できる内容が異なるため、一部は変わります。</p>
+<ul>
+<li>変換先にない図形は、近い図形か、似た見た目の線になります。</li>
+<li>キャンバスにはカード、グループ、それらを結ぶ矢印しかありません。テキストのある図形はすべてカードになり、2 つの図形を結ばない線は省かれます。</li>
+<li>UMLet は要素の線とテキストが 1 色で、画像とリンクがなく、塗りつぶせるのは四角形、楕円、独自の図形だけです。</li>
+<li>draw.io ファイルは、表示中のページが変換されます。</li>
+</ul>
+<p>省かれたものはステータスバーに表示されます。</p>
+
+<h2>知っておくと便利なこと</h2>
+<ul>
+<li>図は、他のファイルと同じ背景にテーマの色で表示され、テーマに合わせて変わります。ファイル自体の色は保持され、他のプログラム、書き出し、印刷ではこれまでどおりです。図の上の <b>オリジナル</b> で元の色を表示します。</li>
+<li>クラウドサービスやネットワークなど、draw.io のアイコンライブラリは含まれていません。そのアイコンは名前の付いた枠で表示され、ファイル内ではそのままです。</li>
+<li>draw.io ファイルが Web からリンクする画像は、図の表示時にダウンロードされ、書き出しに含まれます。ファイルにはリンクが残ります。接続がない場合や、Web サイトが Web アプリによる読み込みを許可しない場合は、代替表示になります。</li>
+</ul>
+<p>NotepadEX は Excalidraw や draw.io と提携していません。クレジットは <b>? &gt; Excalidrawとdraw.ioについて</b> にあります。</p>

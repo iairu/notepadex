@@ -1,0 +1,89 @@
+<!--
+title: 노트북과 REPL
+seo: Jupyter 노트북과 셀 단위 코드 실행
+description: NotepadEX에서 Jupyter 노트북을 열고 Python이나 Node.js 커널로 코드를 셀 단위로 실행하면, 출력과 그래프가 코드 아래에 표시됩니다.
+-->
+<p>코드 조각을 실행하면 편집기에서 그 아래에 출력이 보입니다. 코드는 실행 사이에도 살아 있는 커널에서 실행되므로, 뒤의 셀이 앞 셀의 변수를 볼 수 있습니다.</p>
+<figure><img src="/docs-img/notebook.webp" alt="텍스트 셀 하나와 코드 셀 세 개가 있는 노트북. 한 셀 아래에는 출력 결과, 다른 셀 아래에는 막대 차트가 있습니다"><figcaption>셀마다 아래에 출력이 있는 Jupyter 노트북.</figcaption></figure>
+
+<h2>코드 실행</h2>
+<p><b>실행 &gt; 셀 또는 선택 영역 실행</b> 메뉴(<kbd>Ctrl+Shift+Enter</kbd>)는 다음을 실행합니다.</p>
+<ul>
+<li>선택 영역이 있으면 선택 영역,</li>
+<li>스크립트가 <code># %%</code>로 시작하는 줄로 셀이 나뉘어 있으면 캐럿 위치의 셀,</li>
+<li>그 밖에는 캐럿이 있는 줄.</li>
+</ul>
+<p>그 다음 캐럿이 다음 셀이나 줄로 이동하므로 키를 다시 눌러 계속할 수 있습니다. <b>모든 셀 실행</b> 항목은 문서 전체를 실행합니다.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>노트북의 셀</h2>
+<p>노트북(<code>.ipynb</code>)에서는 셀마다 실행 버튼이 있는 필드입니다. 그래도 하나의 문서이므로 어디에나 입력하고, 셀을 넘나들며 검색, 실행 취소, 선택을 할 수 있습니다.</p>
+<ul>
+<li>셀 옆의 <b>&#9654;</b> 버튼을 클릭해 실행합니다. 실행 중에 같은 버튼을 누르면 커널을 중단합니다.</li>
+<li><kbd>Enter</kbd> 키를 눌러 줄을 추가하면 필드가 텍스트에 맞춰 커집니다.</li>
+<li>셀에 마우스를 올리고 필드 위의 <b>+ 코드</b> 또는 <b>+ 텍스트</b> 버튼을 클릭하면 아래에 셀이 추가됩니다. 텍스트 셀은 Markdown입니다.</li>
+<li>셀을 나누려면 한 줄에 <code># %%</code>만 입력합니다. 셀을 합치거나 삭제하려면 화살표 키로 필드 위의 줄로 가세요. 거기에 <code># %%</code> 표시가 나타나며 편집하거나 삭제할 수 있습니다.</li>
+</ul>
+<p>노트북의 코드 밑줄은 없는 이름이나 <a href="#packages">설치되지 않은 패키지</a> 같은 실제 문제를 뜻합니다. 셀에서 정상인 것에는 밑줄이 없습니다. <code>%matplotlib inline</code>, <code>!pip install</code> 같은 명령, 마지막 줄의 값, import 순서가 그렇습니다. 맞춤법은 텍스트 셀과 주석에서 검사합니다.</p>
+
+<h2>커널</h2>
+<p>NotepadEX는 문서 언어의 Jupyter 커널(ipykernel, IJulia, IRkernel, evcxr 등)이 설치되어 있으면 사용합니다. Jupyter가 없어도 Python과 Node.js는 내장 REPL로 동작합니다. <b>실행 &gt; 커널 선택…</b> 메뉴에서 다른 것을 고를 수 있으며, 문서마다 자체 커널이 있습니다.</p>
+<p>SSH 서버, 개발 컨테이너, WSL에 있는 파일의 커널은 그곳에서 실행됩니다. <a href="#servers">서버와 컨테이너</a>를 참고하세요.</p>
+<p><b>커널 중단</b> 항목은 너무 오래 걸리는 코드를 중지하고, <b>커널 다시 시작</b> 항목은 빈 변수로 다시 시작하며, <b>커널 종료</b> 항목은 커널을 종료합니다.</p>
+<p>신뢰하지 않은 폴더에서는 커널이 <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>로 실행됩니다. 다른 파일에 접근할 수 없고, 사이트를 허용하기 전에는 인터넷도 쓸 수 없습니다.</p>
+
+<h2 id="python-environment">프로젝트의 Python 환경</h2>
+<p>노트북과 Python 셀은 상태 표시줄에 표시된 환경에서 실행됩니다. 있으면 프로젝트의 <code>.venv</code> 또는 <code>venv</code> 폴더, 또는 <a href="/docs/code/language-servers/#python">직접 고르거나 연결한 환경</a>입니다. ipykernel이 설치되어 있으면 Jupyter 커널이고, 없으면 환경의 패키지를 쓰는 내장 REPL이며 그래프와 표도 보여 줍니다. 위젯과 <code>%timeit</code> 같은 매직 명령을 쓰려면 <a href="#packages">Run &gt; Python Packages…</a>로 ipykernel을 설치하고 커널을 다시 시작하세요.</p>
+<p>다른 환경을 고르면 커널이 중지되고, 다음에 셀을 실행할 때 새 환경에서 커널이 시작됩니다. <code>python3</code> 이외의 자체 커널을 지정한 노트북은 그 커널이 설치되어 있으면 그것을 씁니다. <b>실행 &gt; 커널 선택…</b> 메뉴에 전부 나열됩니다.</p>
+
+<h2 id="packages">노트북에 필요한 패키지 설치</h2>
+<p>설치되지 않은 패키지의 import는 언어 서버 없이도 노트북과 Python 파일에서 밑줄이 그어집니다. 클릭해 패키지를 설치합니다.</p>
+<ul>
+<li><b>Install to .venv</b> 버튼은 환경을 만든 방식에 따라 pip, <code>uv add</code>, <code>uv pip</code>, <code>poetry add</code>로 프로젝트 환경에 설치합니다. 상자에 먼저 명령이 표시되고, 명령은 터미널에서 실행됩니다.</li>
+<li><b>Install All</b> 버튼은 NotepadEX가 아는, 파일의 다른 누락 패키지도 함께 설치합니다.</li>
+<li>환경이 없으면 <b>Install to a New Environment</b> 버튼이 먼저 프로젝트에 <code>.venv</code> 폴더를 만듭니다. uv가 있으면 uv로, 없으면 Python의 venv로 만듭니다.</li>
+<li>다른 환경에 설치할 수도 있으며, 그러면 프로젝트가 그 환경을 사용합니다.</li>
+<li><b>다시는 밑줄로 표시하지 않기</b> 항목은 NotepadEX가 찾지 않는 곳에서 오는 모듈에 씁니다.</li>
+</ul>
+<p>패키지 이름은 모듈 이름과 다를 수 있습니다. <code>cv2</code> 모듈은 <code>opencv-python</code> 패키지에서 옵니다. NotepadEX는 인기 패키지 수백 개의 이름을 알고 있습니다. 그 밖의 경우에는 이름이 추측이라고 알려 줍니다. 누구나 빈 이름으로 패키지를 게시할 수 있으므로 PyPI의 페이지를 열어 확인하세요.</p>
+<h3>템플릿으로 시작하기</h3>
+<p><b>실행 &gt; Python 패키지…</b> 메뉴는 작업 유형별 패키지로 환경을 만듭니다. 노트북, 데이터 분석, 차트, 통계·과학, 머신 러닝, 딥 러닝, 웹 데이터 중에서 고릅니다. 열린 파일이 import하는 것이나 프로젝트의 <code>requirements.txt</code> 파일도 쓸 수 있습니다. 패키지 목록을 원하는 대로 바꾸고 <b>만들기</b> 버튼을 누릅니다. 기존 환경에 추가하려면 <b>설치 위치</b> 항목에서 환경을 고릅니다.</p>
+<p><a href="/docs/files/workspace-and-projects/#trust">신뢰</a>하지 않은 폴더나 시스템 Python에는 아무것도 설치하지 않습니다. 이 컴퓨터의 파일에만 적용되며 서버, 컨테이너, WSL에서는 안 됩니다.</p>
+
+<h2>출력</h2>
+<ul>
+<li><a href="https://matplotlib.org/">Matplotlib</a>, seaborn, pandas의 그래프와 그 밖의 그림은 <code>plt.show()</code> 호출 여부와 관계없이 셀 아래에 표시됩니다. 라이브러리만 <a href="#packages">설치</a>되어 있으면 됩니다. <b>실행 &gt; 셀의 그림 열기</b> 메뉴로 그림을 이미지 뷰어에서 엽니다.</li>
+<li>pandas DataFrame 같은 표는 표로 표시됩니다. 열 이름을 클릭해 정렬하고, <b>CSV로 열기</b> 버튼으로 별도 탭에서 작업합니다.</li>
+<li>Markdown, HTML 텍스트, LaTeX 수식은 서식이 적용되어 표시됩니다.</li>
+<li>Plotly, Bokeh 차트 같은 대화형 웹 페이지에는 브라우저에서 여는 버튼이 있습니다. 그 안의 스크립트가 실행되므로 신뢰하는 노트북에만 사용하세요.</li>
+<li>긴 출력은 처음 몇 줄만 보입니다. 몇 줄이 더 있는지 알려 주는 줄을 클릭하면 전부 보입니다. 끝없이 출력하는 셀은 처음 20 MB만 보관합니다.</li>
+<li><b>출력 지우기</b> 항목은 출력을 지웁니다.</li>
+</ul>
+
+<h2 id="input">입력을 요청하는 코드</h2>
+<p>코드가 <code>input()</code> 또는 <code>getpass()</code> 함수를 호출하면 셀 아래에 입력란이 나타납니다. 답을 입력하고 <kbd>Enter</kbd> 키를 누르면 코드가 계속됩니다. Jupyter 커널과 내장 Python REPL에서 동작합니다.</p>
+
+<h2 id="widgets">대화형 위젯</h2>
+<p><a href="https://ipywidgets.readthedocs.io/">ipywidgets</a>의 위젯이 셀 아래에서 동작합니다: 슬라이더, 텍스트 입력란, 목록, 버튼, 날짜·색 선택기, 파일 업로드, 진행 표시줄(tqdm 포함), 탭과 상자, <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>위젯에는 ipywidgets가 설치된 Jupyter 커널이 필요합니다. 노트북을 저장하면 모양은 남으며, 다시 쓰려면 셀을 실행하세요. ipympl, anywidget처럼 자체 JavaScript가 있는 위젯은 브라우저의 Jupyter가 필요합니다.</p>
+
+<h2 id="servers">서버와 컨테이너</h2>
+<p><a href="/docs/files/sftp/">SSH 서버</a>, <a href="/docs/code/dev-containers/">개발 컨테이너</a>, <a href="/docs/code/wsl/">WSL</a>에서 파일이나 폴더를 열면 코드는 그곳의 파일 폴더에서 실행됩니다. 프로젝트의 가상 환경이 우선이고, 그다음 그곳의 Jupyter 커널입니다. 서버에는 Python 3이 필요합니다.</p>
+<p>이미 실행 중인 Jupyter 서버(JupyterLab, Notebook, JupyterHub)를 쓰려면:</p>
+<ol>
+<li><b>실행 &gt; 커널 선택…</b> 메뉴를 선택합니다.</li>
+<li><b>실행 중인 Jupyter 서버 사용</b> 아래에 Jupyter가 출력한 주소를 토큰과 함께 붙여 넣고 <b>연결</b> 버튼을 누릅니다.</li>
+<li>커널 중 하나를 고릅니다.</li>
+</ol>
+<p>그러면 코드는 그 서버에서, 문서의 폴더가 아닌 서버의 폴더에서 실행됩니다. NotepadEX는 주소를 기억하고 토큰은 시스템의 자격 증명 저장소에 보관합니다. 토큰 없이 비밀번호를 요구하는 서버는 지원하지 않습니다.</p>
+
+<h2>Jupyter 노트북</h2>
+<p>노트북(<code>.ipynb</code>)은 셀과 그 아래 출력이 있는 스크립트로 열립니다. 저장하면 실행한 셀의 출력과 함께 다시 노트북으로 저장합니다. 웹 앱은 출력이 있는 노트북을 열지만 커널은 실행하지 않습니다.</p>

@@ -13,6 +13,14 @@ description: NotepadEX'in dosyalarınızı nasıl yeniden açtığı ve kaydedil
 <p><b>Önceki oturumdan erişilemeyen dosyaları hatırla</b>, başlangıçta bulunamayan bir dosyanın, örneğin takılı olmayan bir sürücüdeki bir dosyanın sekmesini atmak yerine tutar.</p>
 <p>Bir kereliğine son oturum olmadan başlatmak için <code>notepadex -nosession</code> çalıştırın.</p>
 
+<h2 id="layout-and-views">Bölünmüş düzen ve belge görünümleri</h2>
+<p>Bölünmüş görünümler, yan yana ya da üst üste ve bıraktığınız büyüklükte, her biri kendi sekmeleriyle olduğu yerde geri gelir. Bir görünümün tüm dosyaları gittiyse komşusu yeri alır.</p>
+<p>Her belge de en son gördüğünüz biçimde geri gelir: <a href="/docs/files/log-viewer/">günlük görüntüleyicide</a> ya da metin olarak bir günlük, <a href="/docs/notes/live-markdown/">Canlı Markdown Düzenleme</a> açık ya da kapalı bir not, hex olarak bir dosya ve kendisi ya da metni olarak bir çizim, pano, resim veya PDF.</p>
+
+<h2 id="panels">Her çalışma alanının panelleri</h2>
+<p>NotepadEX her <a href="/docs/files/workspace-and-projects/">çalışma alanı</a> için hangi panellerin açık olduğunu (terminal, Agent Panel, betik konsolu, Debugger ve Search results dahil) yeri ve boyutuyla hatırlar. NotepadEX'i başlattığınızda ve o klasörü yeniden açtığınızda geri gelirler. Klasörsüz çalışma kendi çalışma alanı sayılır. İlk kez açtığınız bir klasör o anda açık olan panelleri korur. Klasörsüz de olsa birden çok düzen tutmak için <a href="/docs/files/workspace-and-projects/#saved-workspaces">çalışma alanı kaydedin</a>.</p>
+<p>Bu yalnızca bilgisayarınızda tutulur, eşitlenmez. Çoklu örnek kipinde ve <code>-nosession</code> ile yalnızca <b>Tercihler &gt; Çoklu Örnek &amp; Tarih &gt; Panel State</b> altında işaretli paneller açılışta geri gelir. Notepad++ eklentilerinin panelleri her çalışma alanında aynıdır.</p>
+
 <h2 id="snapshot">Oturum anlık görüntüsü ve dönemsel yedekleme</h2>
 <p><b>Anlık görüntü oturumunu ve dönemsel yedeklemeyi etkinleştir</b> açıkken (varsayılan), NotepadEX kaydedilmemiş değişikliklerinizi ve hiç kaydedilmemiş belgeleri de birkaç saniyede bir (varsayılan olarak 7; onay kutusunun yanında ayarlanır) saklar. Bu durumda çıkarken kaydedip kaydetmeyeceğiniz sorulmaz: bir çökme ya da elektrik kesintisinden sonra bile her şey olduğu gibi, hâlâ kaydedilmemiş olarak geri gelir.</p>
 <div class="os">
@@ -22,6 +30,108 @@ description: NotepadEX'in dosyalarınızı nasıl yeniden açtığı ve kaydedil
 <div data-os="web" data-label="Web uygulaması"><p>Web uygulaması her zaman böyle çalışır: sekmeleriniz ve kaydedilmemiş metniniz tarayıcının bu site için depolama alanında tutulur. Tarayıcıda sitenin verilerini temizlemek bunları siler.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Anlık görüntüyü kapatırsanız NotepadEX yeniden klasik bir düzenleyici gibi davranır: kapatırken kaydedilmemiş her belge için sorar.</p>
+
+<h2 id="automatic-saving">Otomatik kaydetme</h2>
+<p>Anlık görüntü değişikliklerinizi tutar ama dosyalarınız siz kaydedene kadar olduğu gibi kalır. NotepadEX'in dosyaları da kaydetmesini isterseniz masaüstünde <b>Dosya &gt; Otomatik Kaydetme...</b> açın. Orada açana kadar kapalıdır.</p>
+<ul>
+<li><b>Tüm klasörlerdeki dosyaları otomatik kaydet</b>, kendi seçimi olan klasörler dışındaki her dosya için açar.</li>
+<li><b>Şu kadar duraklamadan sonra</b> siz o süre boyunca yazmayınca kaydeder (varsayılan 1 saniye).</li>
+<li><b>Başka bir sekmeye veya programa geçtiğimde</b> ayrıldığınız belgeyi, başka programa geçerseniz hepsini kaydeder. İki seçimde de sekmeyi kapatmak sormadan kaydeder.</li>
+<li><b>Klasörler</b> kendi seçimine sahip olabilir: <b>Kendini kaydeder</b> ya da <b>Elle kaydedilir</b>. Klasördeki her şey için geçerlidir ve en yakın klasör kazanır.</li>
+</ul>
+<p>Bilmeniz gerekenler:</p>
+<ul>
+<li>Başka bir program dosyayı değiştirdiyse NotepadEX o değişikliğin üzerine yazmadan önce sorar. <b>İptal</b> düğmesine basarsanız dosya, siz kaydedene kadar kendiliğinden kaydedilmez. Silinmiş bir dosya yeniden oluşturulmaz.</li>
+<li>Bir dosya kaydedilemiyorsa ya da kodlamasında karakterler kaybolacaksa durum çubuğu bunu söyler. Devam etmek için dosyayı kendiniz kaydedin.</li>
+<li>Dosyalar kendiliğinden kaydedilirken biçimlendirilmez ve bir aradan sonra yazdığınız satır sondaki boşluklarını korur.</li>
+<li><b>Kayıtta Yedekle</b> ilk otomatik kayıttan önceki sürümü kopyalar, her birini değil.</li>
+<li>Sunucudaki dosyalar, ara verme tek işaretli seçiminiz değilse, her aradan sonra değil başka yere geçtiğinizde gönderilir.</li>
+<li>Dosyası olmayan belgeler, çalışma kitapları, PDF'ler ve yüklenemeyecek kadar büyük dosyalar elle kaydedilir.</li>
+</ul>
+
+<h2 id="undo-after-restart">Yeniden başlatmadan sonra geri alma</h2>
+<p>Masaüstünde <kbd>Ctrl+Z</kbd>, NotepadEX'i kapatmadan ya da o çökmeden önce yaptıklarınızı da geri alır. Bu, kaydetmediğiniz belgelerde ve açık olan kayıtlı dosyalarda çalışır.</p>
+<ul>
+<li>Geri alma adımları sildiğiniz metni içerir; bu yüzden yalnızca şifreli tutulur. Anahtarlık yoksa ya da <code>-settingsDir</code> ile seçilen ayar klasöründe, yeniden başlatma sonrasında olmaları için bir <a href="#master-password">ana parola</a> ayarlayın.</li>
+<li>NotepadEX kapalıyken başka bir program dosyayı değiştirdiyse o dosya geri alma adımları olmadan açılır.</li>
+<li><a href="/docs/files/password-protected-files/">Parola korumalı bir belge</a>, kaydedilmemiş değişikliklerinin kilidini açtığınızda geri alma adımlarına kavuşur. Kaydedilmemiş değişiklik yoksa adımsız başlar.</li>
+<li>Başkalarının sizinle düzenlediği belgeler geri alma adımları olmadan başlar.</li>
+<li>Bir sekmeyi kapatmak geri alma adımlarını unutur.</li>
+</ul>
+<p>Bunu kapatmak için <b>Tercihler &gt; Yedekleme &gt; Açık belgelerin geri alma geçmişini yeniden başlatmadan sonra şifreli olarak sakla</b> işaretini kaldırın. Tutulanlar silinir.</p>
+
+<h2 id="closed-without-saving">Kaydetmeden kapatılan belgeler</h2>
+<p>Bir belgeyi kapatır ve NotepadEX kaydedip kaydetmeyeceğinizi sorduğunda <b>Hayır</b> derseniz metni 7 gün boyunca geri alabilirsiniz:</p>
+<ul>
+<li><b>Dosya &gt; Son Kapatılan Dosyayı Geri Yükle</b> (<kbd>Ctrl+Shift+T</kbd>) en son kapattığınızı, kaydetmediğiniz değişikliklerle geri getirir.</li>
+<li><b>Dosya &gt; Kaydedilmeden Kapatılanlar</b> bu belgelerin tümünü kapattığınız zamanla listeler. Sonundaki <b>Tümünü Sil</b> onları kalıcı olarak siler.</li>
+</ul>
+<p>Metin ve adlar bu bilgisayarda şifreli tutulur. NotepadEX'in şifreleyemediği yerde, örneğin Linux'ta anahtarlık ve <a href="#master-password">ana parola</a> yoksa, diske hiçbir şey yazılmaz ve belgeler yalnızca pencereyi kapatana kadar geri gelir. Web uygulamasında sayfadan ayrılana kadar geri gelir. <a href="/docs/files/password-protected-files/">Parola korumalı belgeler</a> ve yüklenemeyecek kadar büyük dosyalar tutulmaz.</p>
+<p>Bunu kapatmak için <b>Tercihler &gt; Yedekleme &gt; Kaydedilmeden kapatılan belgeleri 7 gün boyunca şifreli olarak sakla</b> işaretini kaldırın. Önceden tutulan belgeler süreleri dolana ya da siz silene kadar kalır.</p>
+
+<h2 id="encryption">Kaydedilmemiş metin şifrelidir</h2>
+<p>Masaüstünde anlık görüntüdeki metin şifrelidir. Anahtar Windows Kimlik Bilgisi Yöneticisi'nde, macOS Anahtar Zinciri'nde ya da Linux anahtarlığındadır. Bilgisayarın diğer kullanıcıları, yedekler ve dosyalarınıza bakan programlar okunabilir bir şey görmez. Sizin hesabınız altında çalışan bir program, NotepadEX gibi anahtarı yine isteyebilir.</p>
+<ul>
+<li>NotepadEX'in <a href="/docs/search/find-in-files/#undo">yeniden başlatma sonrası Dosyalarda Değiştir'i geri almak</a> için tuttukları da aynı şekilde şifrelenir.</li>
+<li>Eski bir sürümün sakladığı metin eskisi gibi açılır ve NotepadEX onu yeniden sakladığında şifrelenir.</li>
+<li>NotepadEX başlarken anahtar okunamazsa, örneğin anahtarlık kilitliyse, bunu söyler ve metni olduğu yerde bırakır. Anahtarın okunabildiği sonraki açılışta açılır.</li>
+<li>Dosya adlarınız ve kendiniz dosyaya kaydettikleriniz şifrelenmez. Bunun için <a href="/docs/files/password-protected-files/">parola korumalı dosyalar</a> vardır.</li>
+<li>Anahtarlık yoksa (Linux'ta: <code>secret-tool</code> ve çalışan bir anahtarlık) ve bilgisayarlar arasında taşınabilen, <code>-settingsDir</code> ile seçilen bir ayar klasöründe, siz bir <a href="#master-password">ana parola</a> ayarlamadıkça metin şifrelenmez.</li>
+</ul>
+<p>Şifreli metin yalnızca onu saklayan bilgisayarda açılır. Yeni bir bilgisayara götürmek ya da sistemi yeniden kurduğunuzda korumak için <a href="#move">yedek alın</a>.</p>
+
+<h2 id="move">Yeni bilgisayara taşınma</h2>
+<p><b>Ayarlar &gt; NotepadEX'i Yedekle...</b>, NotepadEX'in sizin için tuttuğu her şeyi seçtiğiniz bir parolayla şifreli tek bir dosyaya yazar. İçine neyin gireceğini siz seçersiniz:</p>
+<ul>
+<li><b>Ayarlar:</b> tercihler, kısayollar, makrolar, temalar, diller, profiller, betikler, ajan sohbetleri ve kanalları.</li>
+<li><b>Oturumlar, kaydedilmemiş metin ve notlar:</b> pencereleriniz ve sekmeleriniz, hiç kaydetmediğiniz metin ve ayarlar klasöründeki notlar.</li>
+<li><b>Eklentiler ve uzantılar</b>, ayarlarıyla birlikte.</li>
+<li>AI modellerinin, veritabanlarının, GitHub, GitLab, Jupyter ve MCP sunucularının <b>Parolalar ve API anahtarları</b>.</li>
+</ul>
+<p>Yeni bilgisayarda NotepadEX'i kurun, <b>Ayarlar &gt; Yedeği Geri Yükle...</b> seçin ve yeniden başlatın. Oturumlar var olanlara eklenir. Ayarlar değiştirilir ve eskileri ayarlar klasörünün <code>before-restore</code> dizininde tutulur.</p>
+<ul>
+<li>Kendi dosyalarınız yedekte yoktur, yalnızca hangilerinin açık olduğu vardır. Yeniden başlatmadan önce onları ana klasörünüzdeki aynı yere kendiniz kopyalayın.</li>
+<li>Parola olmadan kimse yedeği açamaz.</li>
+<li>Yeni bilgisayarda <a href="/docs/sync/dropbox-sync/">Cloud Sync</a>'te yeniden oturum açın. Dil sunucuları ve konuşma modelleri, siz Download seçtiğinizde yerleşik AI modelleri de yeniden indirilir.</li>
+<li>Yalnızca kendi aldığınız yedekleri geri yükleyin: çalışan betik ve eklentiler getirirler.</li>
+</ul>
+<p>Web uygulamasında yedek yoktur.</p>
+
+<h2 id="automatic-backups">Otomatik yedekleme</h2>
+<p><b>Ayarlar &gt; Otomatik Yedekler...</b> böyle bir yedeği arka planda her gün ya da her hafta alır:</p>
+<ol>
+<li><b>Her gün</b> ya da <b>Her hafta</b> ve bir klasör seçin. En iyisi başka bir sürücüdeki ya da buluta eşitlenen bir klasördür.</li>
+<li>Kaç yedek tutulacağını seçin. Eskileri silinir; yalnızca bu yolla alınanlar.</li>
+<li>Parolayı iki kez yazıp <b>Kaydet</b> düğmesine basın. İlk yedek hemen alınır.</li>
+</ol>
+<p>Yedek zamanı geldiğinde NotepadEX çalışmıyorsa sonraki açılışta alır. Sürücü bağlı değilse her saat yeniden dener ve size söyler. Yedeği geri yüklemek için parola gerekir: NotepadEX onu saklamaz ve kimse kurtaramaz.</p>
+
+<h2 id="master-password">Ana parola</h2>
+<p>Ana parolayla NotepadEX sizin için tuttuklarını her bilgisayarda, anahtarlığı olmayan Linux'ta ve USB bellekte taşıdığınız taşınabilir ayar klasöründe (<code>-settingsDir</code>) de şifreler. Kaydedilmemiş metni, kaydetmeden kapatılan belgeleri, API anahtarlarını ve ayarlarda kayıtlı diğer parolaları kapsar.</p>
+<ol>
+<li><b>Tercihler &gt; Yedekleme</b> açıp <b>Ana Parola...</b> düğmesine basın</li>
+<li>Parolayı iki kez yazıp <b>Parola Belirle</b> düğmesine basın. Şifresiz saklanmış olanlar artık şifrelenir.</li>
+</ol>
+<p>Bundan sonra NotepadEX başlarken parolayı sorar. <b>Onsuz Devam Et</b> NotepadEX'i son oturumunuz olmadan açar ve sonraki bir açılışta parolayı girene kadar kaydedilmemiş metin saklanmaz. Tercihler'deki aynı düğme parolayı değiştirir ya da kaldırır.</p>
+<p><b>Unutulan parolayı kimse kurtaramaz.</b> <b>Forgot the password?</b> baştan başlamanızı sağlar: dosyalarınız etkilenmez ama onunla şifrelenmiş kaydedilmemiş metin ve parolalar artık açılamaz.</p>
+<p>Web uygulamasında ana parola yoktur.</p>
+
+<h2 id="lock">Uzaktayken NotepadEX'i kilitleme</h2>
+<p>Ana parolayla NotepadEX, 10 dakika tuş ya da fare olmazsa ya da <b>Dosya &gt; NotepadEX'i Kilitle</b> (<kbd>Ctrl+Shift+F12</kbd>) ile hemen kilitlenir. Parolayı girene kadar dosyalarınızı, adlarını ve tüm pencerelerini gizler. Tüm NotepadEX pencereleri birlikte kilitlenir ve açılır.</p>
+<p>Süreyi değiştirmek ya da kapatmak için <b>Tercihler &gt; Yedekleme &gt; Ana Parola...</b> açın. Henüz ana parolanız yoksa <b>NotepadEX'i Kilitle</b> bir tane ayarlamanızı ister.</p>
+<p>Yazdıklarınızın hiçbiri kaybolmaz ve kilidin ardında işler sürer: AI ajanları, görevler, eşitleme ve paylaşılan belgeler. Kilitliyken:</p>
+<ul>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a> açılmaz. İçine yazdıklarınız kilidi açtığınızda oradadır.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Hatırlatıcılar</a> yine gelir ama yalnızca kaç görevin süresinin dolduğunu söyler.</li>
+<li><a href="/docs/files/live-preview/">Canlı önizleme</a> duraklar ve kendiliğinden devam eder. Tarayıcıda açık sayfa ekranda kalır ve telefonların yeniden içeri alınması gerekir.</li>
+<li><a href="#automatic-saving">Otomatik kaydedilen</a> dosyalar kilitlenirken kaydedilir.</li>
+<li><a href="/docs/integrations/claude-mcp/">MCP sunucusu</a> üzerinden bağlanan AI asistanları belgelerinizi okuyamaz.</li>
+<li>Çıkabilirsiniz. Sonraki açılış için tutulamayacak kaydedilmemiş değişiklikler varsa NotepadEX açık kalır ve bunu söyler.</li>
+</ul>
+<p>Kilit, bilgisayarınızın yanından geçen kişiler içindir. Dosyalarınızı diğer programlardan korumaz; bu yüzden ayrılırken Windows, macOS ya da Linux'u da kilitleyin.</p>
+
+<h2 id="background-save">Arka planda kaydetme</h2>
+<p>Kaydettiğinizde NotepadEX metni o anki hâliyle alır ve siz yazmaya devam ederken yazar; böylece büyük dosya ya da yavaş ağ sürücüsü sizi bekletmez. Dosya yazılana kadar sekme değiştirilmiş olarak işaretli kalır. Bu arada sekmeyi ya da pencereyi kapatırsanız dosya kaydedilince kapanır; kayıt başarısız olursa açık kalır ve nedenini söyler.</p>
 
 <h2 id="session-files">Oturum dosyalarını kaydetme ve yükleme</h2>
 <p>Bir oturum dosyası bir dizi açık dosyayı listeler; böylece bütün projeler arasında geçiş yapabilirsiniz. <b>Dosya &gt; Oturumu Kaydet...</b> açık sekmeleri bir dosyaya yazar, <b>Dosya &gt; Oturum Yükle...</b> ise bir oturumun dosyalarını açar. Biçim Notepad++'ınkidir; bu yüzden Notepad++ oturumları da yüklenir.</p>
@@ -37,9 +147,9 @@ description: NotepadEX'in dosyalarınızı nasıl yeniden açtığı ve kaydedil
 <tr><td>Ayrıntılı yedekleme</td><td>Dosyanın yanında, her kayıt için yeni bir <code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code></td></tr>
 </tbody>
 </table>
-<p>Kopyaları başka bir yerde tutmak için <b>Özel yedekleme dizini</b> kutusunu işaretleyin ve bir klasör seçin. Göz atabileceğiniz ve karşılaştırabileceğiniz bir kayıt geçmişi için <a href="/docs/files/local-history/">yerel geçmiş</a> genellikle daha kullanışlıdır.</p>
+<p>Kopyaları orada tutmak için <b>Özel yedekleme dizini</b> kutusunu işaretleyip bir klasör seçin. Göz atıp karşılaştırabileceğiniz bir geçmiş için dosyalarınızı <a href="/docs/files/local-history/">git'te</a> tutun.</p>
 
 <h2 id="network-paths">Ağ yolları</h2>
-<p>Windows'ta bir ağ paylaşımındaki (<code>\\server\share\...</code>) bir dosyayı açmak, Windows'un o sunucuda hesabınızla oturum açmasına yol açar; bu da kimlik bilgilerinizi güvenmediğiniz bir sunucuya verebilir. Bu yüzden NotepadEX, Notepad++ gibi, böyle bir dosyayı kendiliğinden açmadan önce bir <b>Ağ Yolu Uyarısı</b> ile sorar: başlangıçta son oturumdan, <b>Dosya &gt; Oturum Yükle</b> ile, bir Proje Paneli çalışma alanından ya da bir <code>file://</code> bağlantısından. <b>Dosya &gt; Aç</b> ile ya da komut satırında kendiniz açtığınız dosyalar sormadan açılır.</p>
+<p>Windows'ta ağ paylaşımındaki (<code>\\server\share\...</code>) bir dosyayı açmak Windows'un o sunucuda hesabınızla oturum açmasına neden olur; bu, güvenmediğiniz bir sunucuya kimlik bilgilerinizi verebilir. Bu yüzden NotepadEX, Notepad++ gibi, böyle bir dosyayı kendiliğinden açmadan önce <b>Network Path Warning</b> ile sorar: açılışta son oturumdan, <b>Dosya &gt; Oturum Yükle</b> komutundan, bir Project Panel çalışma alanından ya da <code>file://</code> bağlantısından. <b>Dosya &gt; Aç</b> ile ya da komut satırından kendiniz açtığınız dosyalar sorulmadan açılır. Belgenin böyle bir sunucudaki resimleri <a href="/docs/files/markdown-preview/#web-pictures">siz isteyene kadar atlanır</a>.</p>
 <figure><img src="/docs-img/network-path-warning.webp" alt="Bir ağ paylaşımından dosya yüklenip yüklenmeyeceğini soran Ağ Yolu Uyarısı iletişim kutusu"><figcaption>Ağ Yolu Uyarısı.</figcaption></figure>
 <p>Yanıtlarınız, her zaman izin verdiğiniz sunucular dahil, ayarlar klasöründeki <code>serverWhiteList.xml</code> dosyasında tutulur.</p>

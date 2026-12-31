@@ -1,0 +1,101 @@
+<!--
+title: Agent Panel
+seo: Agent Panel: agent AI pro váš projekt
+description: Nechte v NotepadEX agenta AI číst, zapisovat a prohledávat soubory projektu, schvalujte a vracejte změny nebo použijte Claude Code, Gemini CLI či Codex.
+-->
+<p><b>Zobrazit &gt; Panel agenta</b> otevře chat s agentem, který může číst a měnit soubory vašeho projektu: složky v Průzkumníkovi, nebo bez nich složky otevřených souborů. Pracuje také s otevřenými dokumenty, i neuloženými. Nejdřív nastavte model, viz <a href="/docs/ai/">AI</a>.</p>
+<div class="callout"><p>Panel funguje i ve <a href="/docs/getting-started/web-app/">webové aplikaci</a>, s modely Ollama, Claude, OpenAI, OpenRouter a Gemini. Externí agenti, servery MCP a kopie projektu vyžadují desktopový program.</p></div>
+<figure><img src="/docs-img/agent-panel.webp" alt="Vlákno v panelu Agent Panel: požadavek přidat kruh, soubor, který agent přečetl, jeho odpověď a úprava čekající na Allow nebo Deny"><figcaption>Agent přečetl soubor a před jeho úpravou čeká na vaši odpověď.</figcaption></figure>
+
+<h2>Schvalování změn</h2>
+<p>Nástroj, který něco mění, čeká na kartě, která změnu ukazuje jako rozdíl (diff):</p>
+<ul>
+<li><b>Povolit</b> ho spustí jednou.</li>
+<li><b>Always Allow</b> od té chvíle spouští daný nástroj bez ptaní, s výjimkou zásahů mimo projekt a <a href="#what-it-reads">souborů s tajnými údaji</a>. Nastavení tyto nástroje vypisuje a povolení můžete zrušit.</li>
+<li><b>Zamítnout</b> modelu sdělí, že byl odmítnut.</li>
+</ul>
+<p>Profil vedle modelu určuje, co vůbec smí agent používat:</p>
+<table>
+<thead><tr><th>Profil</th><th>Nástroje</th></tr></thead>
+<tbody>
+<tr><td>Write</td><td>Všechny</td></tr>
+<tr><td>Ask</td><td>Jen ty, které čtou a hledají</td></tr>
+<tr><td>Minimal</td><td>Žádné: obyčejný chat</td></tr>
+</tbody>
+</table>
+<p>Model, který neumí používat nástroje, přesto odpovídá a každý blok kódu má tlačítka <b>Nový soubor</b>, <b>Vložení</b> a <b>Kopírovat</b>.</p>
+<p>V prázdném poli zprávy procházejí <kbd>↑</kbd> a <kbd>↓</kbd> zprávy, které jste poslali dříve. Stejně funguje i pole Inline Assist.</p>
+
+<h2 id="what-it-reads">Co smí číst</h2>
+<p>Agent čte soubory projektu a otevřené dokumenty bez ptaní. U hostovaného modelu se to, co přečte, posílá danému poskytovateli. Proto se v každém profilu nejdřív zeptá, než otevře:</p>
+<ul>
+<li><b>soubor nebo složku mimo projekt</b>, i když tam vede odkaz v projektu;</li>
+<li><b>soubor, který může obsahovat hesla nebo klíče</b>, v projektu nebo otevřený v kartě: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, vše v <code>.ssh</code> a podobně. Hledání tyto soubory vynechává.</li>
+</ul>
+<p>Karta ukazuje, kde soubor doopravdy leží. <b>Povolit</b> platí jednou a <b>Povolit v tomto vlákně</b> i pro další případy v témže vlákně. <b>Always Allow</b> se na tyto soubory nevztahuje, takže se ptá i jejich změna. Chcete-li, aby agent mohl volně používat jinou složku, přidejte ji do pracovního prostoru.</p>
+<h3 id="hidden-secrets">Skrytá hesla a klíče</h3>
+<p><b>Hesla a klíče uvnitř běžných souborů se skrývají.</b> Model místo nich dostane zástupný text jako <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code>, a to v agentovi, v Inline Assist i při dokončování. Když agent soubor upraví, tajný údaj se vrátí na místo. Vypnout to lze volbou <b>Skrývat hesla a klíče v textu, který dostávají modely</b> v nastavení panelu.</p>
+<div class="callout"><p>Ne každý tajný údaj lze rozpoznat, proto je pokud možno nedávejte do zdrojových souborů. Externí agenti a servery MCP se před čtením neptají. V Linuxu a macOS otevřou jen <a href="/docs/files/workspace-and-projects/#program-access">projekt a své vlastní soubory</a>. Před externími agenty se nic neskrývá.</p></div>
+<p>Bez pracovního prostoru soubor otevřený přímo v domovské složce nebo v kořeni disku neudělá z celé této složky projekt. Agent pak pracuje jen s otevřeným souborem.</p>
+
+<h2>Přidání souborů do zprávy</h2>
+<p>Napište <code>@</code> a část názvu a do zprávy vložíte soubor projektu, <code>@selection</code> přidá vybraný text a <code>@open</code> otevřené dokumenty. Soubor, který může obsahovat hesla nebo klíče, se takto nepřidá.</p>
+<p><code>/</code> nabízí příkazy: <code>/compact</code> zhustí konverzaci, <code>/clear</code> začne nové vlákno, <code>/rules</code> ukáže používaná pravidla a <code>/skills</code> vypíše dovednosti. Dovednost je složka se souborem <code>SKILL.md</code> ve složce <code>skills</code> projektu nebo ve složce <code>skills</code> vedle nastavení NotepadEX.</p>
+
+<h2>Vrácení toho, co udělal</h2>
+<p>Poté, co agent změní dokument, lišta nad ním ukazuje, kolik řádků přibylo a ubylo. <b>Accept</b> změnu ponechá a <b>Odmítnout</b> ji vrátí. Lišta zmizí, jakmile dokument sami upravíte.</p>
+<p>Pod každou vaší zprávou, která vedla ke změně, vrátí <b>Obnovit kontrolní bod</b> všechny soubory a dokumenty do stavu před touto zprávou. Je k dispozici u zpráv odeslaných od spuštění NotepadEX.</p>
+
+<h2>Dlouhé úlohy</h2>
+<ul>
+<li>Po 200 kolech nástrojů nebo když se začne opakovat, se agent pozastaví, dokud nestisknete <b>Pokračovat</b>. Počet najdete v nastavení.</li>
+<li>Když konverzace téměř zaplní to, co model dokáže přečíst, shrne se její starší část. <b>Zhustit</b> to udělá hned.</li>
+<li><b>Nové vlákno</b> začne další vlákno a <b>Historie</b> se vrátí k posledním 100 vláknům. Ukládají se jen na tomto počítači a nastavení to umí vypnout.</li>
+</ul>
+
+<h2 id="several-jobs">Několik úloh najednou</h2>
+<p>Vlákno pokračuje ve své úloze, i když začnete nebo otevřete jiné. Seznam nahoře v panelu ukazuje, která vlákna pracují, čekají na vaši odpověď nebo mají změny ke kontrole.</p>
+<p>Vlákno začaté, zatímco jiné pracuje, dostane vlastní kopii projektu, git worktree. Volba pod polem zprávy, <b>V projektu</b> nebo <b>Ve vlastní kopii</b>, to určuje pro každé nové vlákno. Ve své kopii agent upravuje bez ptaní a na konci vše zkontrolujete:</p>
+<ul>
+<li><b>Použít v projektu</b> sloučí zaškrtnuté soubory s tím, co jste mezitím změnili. Pokud jste oba změnili tytéž řádky, vyberete v editoru.</li>
+<li><b>Zahodit</b> změny zahodí.</li>
+<li><b>Zpět</b> vrátí jedno i druhé.</li>
+</ul>
+<p>Projekt musí být v repozitáři git na tomto počítači. Soubory, které git ignoruje, v kopii nejsou.</p>
+
+<h2>Nastavení</h2>
+<p><b>Nastavení &gt; Volby &gt; Agent AI</b> obsahuje poskytovatele, jeho klíč a model a také vzhled panelu: <b>Group with panels</b> z něj udělá kartu mezi ostatními panely. Poskytovatel <b>OpenAI-compatible</b> je pro vlastní server, například LM Studio.</p>
+
+<h2 id="unsafe-options">Nebezpečné volby</h2>
+<p><b>Nebezpečné možnosti...</b> na téže stránce obsahuje čtyři volby, které jsou vypnuté. Každá říká, co se může pokazit, a zapne se jen ručním opsáním své věty:</p>
+<ul>
+<li><b>Povolit každý požadavek externích agentů</b>: spouštějí příkazy a mění soubory bez ptaní.</li>
+<li><b>Ukládat klíče API jako prostý text</b>: v souboru <code>apiKeys.json</code> ve složce nastavení místo v úložišti přihlašovacích údajů systému.</li>
+<li><b>Dovolit agentům přepsat moje úpravy</b>: soubor, který agent změní, nahradí otevřený dokument včetně neuložených úprav a <b>Odmítnout</b> vrátí i to, co jste napsali po agentovi.</li>
+<li><b>Dovolit přes @ přikládat soubory s hesly</b>: posílají se modelu tak, jak jsou, a stejně tak soubory mimo projekt.</li>
+</ul>
+<p>Panel ukazuje, kolik jich je zapnutých. Platí jen pro tento počítač, ukládají se tam, kde klíče API, a ne v <code>settings.json</code> ani <code>agent.json</code>, a <b>Vypnout</b> nevyžaduje nic opisovat.</p>
+
+<h2>Pravidla</h2>
+<p>Agent se řídí prvním souborem s pravidly, který najde v kořeni složky projektu, například <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> nebo <code>CLAUDE.md</code>. <b>Nastavení &gt; Pravidla &gt; Upravit moje pravidla</b> obsahuje vaše vlastní pravidla pro všechny projekty.</p>
+
+<h2>Když model nelze použít</h2>
+<p>Když vyberete model nebo externího agenta, panel ověří, že funguje. Pokud ne, vlákno řekne proč: server je nedostupný, model není nainstalovaný, klíč API byl odmítnut nebo chybí program agenta. Opravte to a stiskněte <b>Zkontrolovat znovu</b>, nebo zvolte jiný. I zpráva poslaná takovému modelu dostane v odpovědi důvod.</p>
+
+<h2>Externí agenti</h2>
+<p>Nahoře v seznamu modelů je <b>Externí agenti</b>. Běží s vlastními modely, přihlášením a účtováním a své plány, odpovědi i kartu pro každé volání nástroje ukazují tady.</p>
+<table>
+<thead><tr><th>Agent</th><th>Vyžaduje</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>Node.js 22</td></tr>
+<tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
+<tr><td>Codex</td><td>Node.js</td></tr>
+<tr><td>OpenCode</td><td>Program <code>opencode</code></td></tr>
+<tr><td>Antigravity</td><td>Program <code>agy</code></td></tr>
+</tbody>
+</table>
+<p><b>Nastavení &gt; Externí agenti</b> přidá libovolného dalšího agenta, který umí <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, pomocí jeho příkazového řádku.</p>
+<p>Seznam vedle agenta obsahuje <b>vlastní modely agenta</b>. Vaše volba platí od další zprávy a v nových vláknech.</p>
+
+<h2>Další nástroje ze serverů MCP</h2>
+<p><b>Nastavení &gt; Servery MCP</b> přidává servery Model Context Protocol podle názvu a příkazového řádku. Jejich nástroje se připojí k vlastním nástrojům agenta. Ty, které jen čtou, se spouštějí hned, všechny ostatní se nejdřív ptají. Viz také <a href="/docs/integrations/context-servers/">kontextové servery</a>.</p>

@@ -204,6 +204,20 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("?", "Help", ""),
 ];
 
+/// "File: Save As..." in the language of the interface; None for English.
+fn in_language(label: &str) -> Option<String> {
+    let mut any = false;
+    let parts: Vec<_> = label
+        .split(": ")
+        .map(|part| {
+            let shown = crate::native_lang::name(part);
+            any |= shown != part;
+            strip_mnemonic(&shown)
+        })
+        .collect();
+    any.then(|| parts.join(": "))
+}
+
 /// Collects every command of a menu with its path as label.
 pub fn collect_entries(items: &[MenuItem], path: &str, out: &mut Vec<Entry>) {
     for item in items {
@@ -593,6 +607,16 @@ impl Palette {
         self.entries.iter().chain(&self.live)
     }
 
+    /// The English label of a command's row: what the history keeps.
+    pub fn english(&self, label: &str, action: &Action) -> String {
+        let named = |e: &&Entry| in_language(&e.label).as_deref() == Some(label);
+        self.commands()
+            .filter(|e| e.action == *action)
+            .find(named)
+            .map_or(label, |e| &e.label)
+            .to_string()
+    }
+
     /// Rows for the current input. `documents` are the open documents'
     /// names with their full paths; `shortcut` gives a command's key text.
     pub fn rows(
@@ -617,7 +641,20 @@ impl Palette {
                 // group (recently used, important, others) and place in it
                 let mut rows: Vec<(i32, usize, usize, Row)> = Vec::new();
                 for (order, e) in self.commands().enumerate() {
-                    let Some(mut rank) = fuzzy.command(&e.label) else {
+                    // found by the English name too, as in the help
+                    let shown = in_language(&e.label);
+                    let english = fuzzy.command(&e.label);
+                    let mut matched = std::mem::take(&mut fuzzy.best);
+                    let mut found = english;
+                    if let Some(shown) = &shown {
+                        matched.clear();
+                        let own = fuzzy.command(shown);
+                        if own.is_some() {
+                            matched = std::mem::take(&mut fuzzy.best);
+                        }
+                        found = own.max(english);
+                    }
+                    let Some(mut rank) = found else {
                         continue;
                     };
                     let detail = match &e.action {
@@ -651,8 +688,8 @@ impl Palette {
                         then,
                         order,
                         Row {
-                            label: e.label.clone(),
-                            matched: fuzzy.best.clone(),
+                            label: shown.unwrap_or_else(|| e.label.clone()),
+                            matched,
                             detail,
                             action: Some(e.action.clone()),
                             separator: false,
@@ -934,7 +971,8 @@ impl Palette {
         };
         if self.slash.is_empty() {
             return vec![plain(
-                "No installed Zed extension has slash commands".into(),
+                crate::native_lang::ui("No installed Zed extension has slash commands")
+                    .into_owned(),
                 String::new(),
                 None,
             )];
@@ -1113,7 +1151,10 @@ impl Palette {
             rows.push(one_off);
         } else if rows.is_empty() {
             rows.push(plain(
-                "No tasks: type a command to run it, or add tasks to .zed/tasks.json".into(),
+                crate::native_lang::ui(
+                    "No tasks: type a command to run it, or add tasks to .zed/tasks.json",
+                )
+                .into_owned(),
             ));
         }
         rows

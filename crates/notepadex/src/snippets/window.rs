@@ -462,7 +462,7 @@ fn fields(state: &mut Snippets, i: usize, ui: &mut Ui) {
                 known.map_or(k.to_string(), |(_, name)| name.clone())
             };
             let shown = match s.languages.is_empty() {
-                true => "All languages".to_string(),
+                true => crate::native_lang::ui("All languages").into_owned(),
                 false => s
                     .languages
                     .iter()
@@ -582,9 +582,9 @@ fn look(e: &nex_ext::Extension, i: usize, ui: &mut Ui, copy: impl FnOnce()) {
         ui.label(d);
     }
     ui.add_space(4.0);
-    ui.label(format!("Short word: {}", s.prefixes.join(", ")));
+    ui.label(crate::said!("Short word: {}", s.prefixes.join(", ")));
     let language = s.language.as_deref().unwrap_or("all languages");
-    ui.label(format!("Language: {language}"));
+    ui.label(crate::said!("Language: {language}"));
     ui.add_space(4.0);
     egui::ScrollArea::vertical()
         .id_salt("snippet_look")

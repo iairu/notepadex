@@ -255,8 +255,10 @@ pub fn advance(app: &mut App, ctx: &egui::Context, ended: Vec<Ended>) {
         }
         match code {
             0 if quiet => {}
-            0 => app.notify(ctx, format!("Task \"{label}\" finished")),
-            _ if crate::platform::IS_WEB => app.notify(ctx, format!("Task \"{label}\" failed")),
+            0 => app.notify(ctx, crate::said!("Task \"{label}\" finished")),
+            _ if crate::platform::IS_WEB => {
+                app.notify(ctx, crate::said!("Task \"{label}\" failed"))
+            }
             _ => app.notify(
                 ctx,
                 format!("Task \"{label}\" failed with exit code {code}"),

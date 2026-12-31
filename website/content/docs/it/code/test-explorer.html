@@ -1,0 +1,51 @@
+<!--
+title: Test Explorer
+seo: Esegui, fai il debug e misura i test
+description: Elenca, esegui e fai il debug dei test in NotepadEX in Rust, Python, JavaScript, Go, Java, C#, C++, PHP o Ruby, anche a ogni salvataggio.
+-->
+<p><b>Esegui &gt; Test &gt; Esplora test</b> elenca i test del progetto aperto e li esegue con lo strumento del progetto. Non c'è nulla da configurare.</p>
+<figure><img src="/docs-img/test-explorer.webp" alt="Il Test Explorer a sinistra con tre test di un progetto Rust, tutti superati, e segni di spunta verdi accanto ai test nel codice"><figcaption>Il Test Explorer, con i risultati accanto al codice.</figcaption></figure>
+<table>
+<thead><tr><th>Strumento</th><th>Trovati da</th><th>La copertura richiede</th><th>Il debug richiede</th></tr></thead>
+<tbody>
+<tr><td><code>cargo test</code></td><td><code>Cargo.toml</code></td><td><code>cargo install cargo-llvm-cov</code></td><td>Niente: CodeLLDB viene scaricato al primo utilizzo</td></tr>
+<tr><td>pytest</td><td><code>test_*.py</code> e <code>*_test.py</code></td><td><code>pip install coverage</code></td><td><code>pip install debugpy</code></td></tr>
+<tr><td>Jest</td><td><code>jest</code> in <code>package.json</code></td><td>Niente</td><td>Niente: js-debug viene scaricato al primo utilizzo</td></tr>
+<tr><td>Vitest</td><td><code>vitest</code> in <code>package.json</code></td><td><code>npm install -D @vitest/coverage-v8</code></td><td>Come per Jest</td></tr>
+<tr><td><code>go test</code></td><td><code>go.mod</code></td><td>Niente</td><td>Delve (<code>dlv</code>)</td></tr>
+<tr><td>Maven</td><td><code>pom.xml</code></td><td>Niente: JaCoCo è eseguito da Maven</td><td>Non disponibile</td></tr>
+<tr><td>Gradle</td><td><code>build.gradle</code> o <code>build.gradle.kts</code></td><td>Niente: JaCoCo è eseguito da Gradle</td><td>Non disponibile</td></tr>
+<tr><td><code>dotnet test</code> (xUnit, NUnit, MSTest)</td><td>Il <code>.csproj</code> di un progetto di test</td><td><code>dotnet add package coverlet.collector</code>, che i nuovi progetti di test hanno già</td><td>Niente: netcoredbg viene scaricato al primo utilizzo. Su macOS, compilalo e mettilo nel <code>PATH</code></td></tr>
+<tr><td>GoogleTest, Catch2 e doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code>, e GCC o Clang</td><td>Niente: CodeLLDB viene scaricato al primo utilizzo</td></tr>
+<tr><td>PHPUnit e Pest</td><td><code>composer.json</code> o <code>phpunit.xml</code></td><td>L'estensione PHP PCOV o Xdebug</td><td>Xdebug: il suo adattatore di debug viene scaricato al primo utilizzo, dopo il tuo consenso, e richiede Node.js</td></tr>
+<tr><td>RSpec e Minitest</td><td><code>*_spec.rb</code>, <code>*_test.rb</code> e <code>test_*.rb</code></td><td>Niente</td><td><code>gem install debug</code></td></tr>
+</tbody>
+</table>
+<p>Quando manca qualcosa, il pannello lo dice e ha un pulsante che esegue il comando nel terminale. Per Python si usa la <code>.venv</code> del progetto quando ce n'è una.</p>
+<p>Java, C# e C++ vengono prima compilati; la scheda <b>Log</b> mostra cosa dice il compilatore. Un progetto C++ viene compilato nella cartella dell'ultima build, o in <code>build</code>, e per la copertura in <code>notepadex-coverage</code> al suo interno. Quando quella build non ha informazioni di debug, il debug ne crea una in <code>notepadex-debug</code>. I test che conosce solo CTest sono elencati sotto CTest dopo la prima esecuzione.</p>
+
+<h2>Eseguire i test</h2>
+<ul>
+<li><b>Esegui tutto</b> esegue tutto, <b>Non riuscito</b> solo i test non superati, e ▶ un test, un gruppo o un file.</li>
+<li>Il ▶ accanto a un test nell'editor fa lo stesso e diventa il suo risultato: ✓, ✖ o – per saltato.</li>
+<li>Seleziona un test per vederne il messaggio, l'output e un link alla riga non riuscita. Quella riga mostra il messaggio anche nell'editor.</li>
+<li>I test generati durante l'esecuzione, come i set di parametri, <code>test.each</code>, i set di dati e i sottotest di Go, compaiono sotto il loro test dopo la prima esecuzione.</li>
+</ul>
+<p>In una cartella che non hai considerato attendibile, i test vengono eseguiti in <a href="/docs/files/workspace-and-projects/#restricted-mode">modalità limitata</a>. Un test che richiede un file altrove o un sito web lì non riesce finché non lo autorizzi.</p>
+
+<h2 id="on-save">Test a ogni salvataggio</h2>
+<p>Attiva <b>Esegui &gt; Test &gt; Esegui test interessati al salvataggio</b>, o il pulsante <b>Al salvataggio</b> del Test Explorer. Ogni volta che salvi un file, vengono eseguiti i suoi test e anche i test nei file che lo usano, direttamente o tramite altri file. I risultati compaiono nel margine e nel pannello. Un messaggio compare solo quando i test iniziano a non riuscire o tornano a essere superati.</p>
+<p>Ciò che usa un file viene letto dal codice: gli import in Rust, Python, Go, JavaScript e TypeScript, <code>#include</code> in C++ e i nomi delle classi in Java, C#, PHP e Ruby. Un test che raggiunge un file in un altro modo, per esempio leggendolo o tramite il suo nome in una stringa, non viene trovato: per quelli usa <b>Esegui tutto</b>. Salvando di nuovo mentre i test sono in esecuzione, si riavviano con il nuovo codice. I test avviati da te vengono prima portati a termine.</p>
+
+<h2>Debug di un test</h2>
+<p>Il pulsante con l'insetto, o <b>Debug del test</b> nel menu contestuale, avvia il test nel <a href="/docs/code/debugger/">debugger</a> con i tuoi breakpoint. Java non ha ancora un debugger in NotepadEX. CodeLLDB va in crash su alcune classi di GoogleTest; quando <code>lldb-dap</code> di LLVM è nel <code>PATH</code>, si usa quello.</p>
+
+<h2>Copertura</h2>
+<p>Il pulsante <b>Copertura</b> esegue i test e disegna una striscia nel margine dell'editor: le righe verdi sono state eseguite, le rosse no e le gialle hanno tralasciato un ramo. La scheda <b>Copertura</b> elenca i file. <b>Esegui &gt; Test &gt; Mostra copertura nel margine</b> nasconde la striscia.</p>
+
+<h2 id="profile">Scoprire perché un test è lento</h2>
+<p><b>Profile Test</b> nel menu contestuale, o <b>Esegui &gt; Test &gt; Profila test nel punto del cursore</b>, registra dove il test impiega il suo tempo e mostra le righe lente nell'editor. Vedi <a href="/docs/code/profiler/">Profiler</a>.</p>
+
+<h2>Cartelle remote, contenitori e WSL</h2>
+<p>In una cartella aperta tramite SSH, in un <a href="/docs/code/dev-containers/">dev container</a> e in una cartella di <a href="/docs/code/wsl/">WSL</a>, i test vengono eseguiti lì, con gli strumenti installati lì, e se ne può anche fare il <a href="/docs/code/debugger/#elsewhere">debug lì</a>. CodeLLDB, js-debug, netcoredbg e l'adattatore per PHP vengono copiati sul server al primo utilizzo; debugpy, Delve, Xdebug e la gem debug di Ruby devono essere installati sul server.</p>
+<p>L'app web non ha un Test Explorer perché non può avviare programmi.</p>

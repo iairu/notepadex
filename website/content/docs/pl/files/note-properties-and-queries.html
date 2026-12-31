@@ -1,0 +1,64 @@
+<!--
+title: Właściwości notatek i zapytania
+seo: Właściwości notatek, Dataview i Bases
+description: Edytuj metadane notatek Markdown jako pola w NotepadEX i pokazuj na żywo tabele, listy i karty notatek zapytaniami Dataview lub Obsidian Bases.
+-->
+<p>Notatki mogą mieć <b>właściwości</b>: status, termin, tagi, ocenę. NotepadEX edytuje je jako pola, a <b>zapytanie</b> w notatce pokazuje na żywo tabelę, listę lub karty notatek, których właściwości, tagi, odnośniki lub folder pasują. Pliki pozostają zwykłym Markdown, a zapytania napisane dla Dataview i Bases z Obsidian w większości działają bez zmian.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="Notatka z listą lektur w edytorze i jej podgląd z tabelą książek pogrupowanych według statusu"><figcaption>Zapytanie w notatce i tabela, którą pokazuje w podglądzie Markdown.</figcaption></figure>
+
+<h2 id="properties">Edycja właściwości jako pól</h2>
+<p>Wybierz <b>Widok &gt; Właściwości</b>. Panel pokazuje metadane bieżącej notatki, czyli blok między dwiema liniami <code>---</code> na jej początku:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Wpisz nazwę pod <b>Dodaj właściwość</b> lub wybierz taką, której używają inne notatki. Notatka bez metadanych je dostaje.</li>
+<li>Przycisk przed właściwością zmienia jej rodzaj (tekst, lista, liczba, pole wyboru, data, data i godzina), przenosi ją lub usuwa.</li>
+<li>Strzałka obok pola proponuje wartości z innych notatek albo kalendarz dla daty.</li>
+<li>Każda zmiana to jeden krok, który można cofnąć, i zmieniają się tylko linie tej właściwości. Zagnieżdżony YAML jest pokazywany, ale edytowany tylko w tekście.</li>
+</ul>
+
+<h2 id="queries">Pokazywanie notatek zapytaniem</h2>
+<p>Umieść blok <code>dataview</code> w notatce Markdown lub uruchom <b>Notatki: Wstaw zapytanie</b> z <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a> i otwórz <b>Widok &gt; Podgląd Markdown</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li>Najpierw jest <code>TABLE</code>, <code>LIST</code> lub <code>CARDS</code> z właściwościami do pokazania. <code>WITHOUT ID</code> pomija kolumnę z notatką.</li>
+<li><code>FROM</code> przyjmuje <code>#tag</code>, <code>"folder"</code> lub <code>[[note]]</code> dla notatek, które do niej odsyłają, łączone przez <code>AND</code> i <code>OR</code>; <code>-</code> na początku wyklucza notatki.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> i <code>LIMIT</code> działają jak w Dataview. Przy grupowaniu po liście, takiej jak <code>file.tags</code>, notatka jest pokazana pod każdym elementem.</li>
+<li>Każda notatka ma też <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> i <code>file.inlinks</code>.</li>
+</ul>
+<p>Blok <code>query</code> przyjmuje też wyszukiwanie takie jak w panelu tagów, na przykład <code>#book status:reading</code>, i pokazuje listę.</p>
+<p>Notatki to te z folderów otwartych w <a href="/docs/files/workspace-and-projects/">Eksploratorze</a> i otwarte dokumenty. Wynik nadąża za pisaniem, a zmiany na dysku pojawiają się w ciągu około dziesięciu sekund. Aplikacja webowa też czyta otwarte w niej foldery.</p>
+
+<h2 id="edit">Praca z wynikiem</h2>
+<ul>
+<li>Kliknij notatkę, aby ją otworzyć, a tag, aby go wyszukać.</li>
+<li>Kliknij nazwę kolumny, aby po niej sortować; ponownie, aby odwrócić kolejność, i jeszcze raz, aby wrócić do kolejności z zapytania.</li>
+<li>Kliknij dwukrotnie właściwość, aby ją edytować, lub zaznacz jej pole. Notatka jest zmieniana w swojej karcie, gdy jest otwarta; w przeciwnym razie <b>jej plik jest zapisywany od razu</b>.</li>
+<li>Przycisk <b>…</b> kopiuje wynik jako tabelę Markdown lub CSV.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>Plik <code>.base</code> lub blok <code>base</code> w notatce pokazuje swoje widoki w podglądzie Markdown: tabele, listy i karty z obrazami, z filtrami, formułami, sortowaniem i grupami.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Czego jeszcze nie ma</h2>
+<p>Zapytania <code>TASK</code> i <code>CALENDAR</code> z Dataview, pola <code>key:: value</code> w linii, zapytania JavaScript oraz funkcje przyjmujące funkcję, takie jak <code>filter</code> i <code>map</code>, nie są obsługiwane. Podsumowania z Bases są pomijane, a widoki mapy pokazują się jako tabele.</p>

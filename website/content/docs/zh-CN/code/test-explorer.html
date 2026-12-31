@@ -1,0 +1,51 @@
+<!--
+title: 测试资源管理器
+seo: 运行、调试和度量测试
+description: 在 NotepadEX 中列出、运行和调试 Rust、Python、JavaScript、Go、Java、C#、C++、PHP 或 Ruby 项目的测试，也可在每次保存时运行。无需任何设置。
+-->
+<p><b>运行 &gt; 测试 &gt; 测试资源管理器</b> 列出打开项目的测试，并用项目自己的工具运行它们。无需任何设置。</p>
+<figure><img src="/docs-img/test-explorer.webp" alt="左侧的测试资源管理器显示一个 Rust 项目的三个测试，全部通过，代码中测试旁有绿色对勾"><figcaption>测试资源管理器，以及代码旁的结果。</figcaption></figure>
+<table>
+<thead><tr><th>工具</th><th>识别依据</th><th>覆盖率需要</th><th>调试需要</th></tr></thead>
+<tbody>
+<tr><td><code>cargo test</code></td><td><code>Cargo.toml</code></td><td><code>cargo install cargo-llvm-cov</code></td><td>无需任何东西：首次使用时下载 CodeLLDB</td></tr>
+<tr><td>pytest</td><td><code>test_*.py</code> 和 <code>*_test.py</code></td><td><code>pip install coverage</code></td><td><code>pip install debugpy</code></td></tr>
+<tr><td>Jest</td><td><code>package.json</code> 中的 <code>jest</code></td><td>无需任何东西</td><td>无需任何东西：首次使用时下载 js-debug</td></tr>
+<tr><td>Vitest</td><td><code>package.json</code> 中的 <code>vitest</code></td><td><code>npm install -D @vitest/coverage-v8</code></td><td>与 Jest 相同</td></tr>
+<tr><td><code>go test</code></td><td><code>go.mod</code></td><td>无需任何东西</td><td>Delve（<code>dlv</code>）</td></tr>
+<tr><td>Maven</td><td><code>pom.xml</code></td><td>无需任何东西：JaCoCo 由 Maven 运行</td><td>不可用</td></tr>
+<tr><td>Gradle</td><td><code>build.gradle</code> 或 <code>build.gradle.kts</code></td><td>无需任何东西：JaCoCo 由 Gradle 运行</td><td>不可用</td></tr>
+<tr><td><code>dotnet test</code>（xUnit、NUnit、MSTest）</td><td>测试项目的 <code>.csproj</code></td><td><code>dotnet add package coverlet.collector</code>，新的测试项目已带有</td><td>无需任何东西：首次使用时下载 netcoredbg。在 macOS 上请自行构建并放到 <code>PATH</code> 上</td></tr>
+<tr><td>GoogleTest、Catch2 和 doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code>，以及 GCC 或 Clang</td><td>无需任何东西：首次使用时下载 CodeLLDB</td></tr>
+<tr><td>PHPUnit 和 Pest</td><td><code>composer.json</code> 或 <code>phpunit.xml</code></td><td>PHP 扩展 PCOV 或 Xdebug</td><td>Xdebug：其调试适配器在你同意后于首次使用时下载，需要 Node.js</td></tr>
+<tr><td>RSpec 和 Minitest</td><td><code>*_spec.rb</code>、<code>*_test.rb</code> 和 <code>test_*.rb</code></td><td>无需任何东西</td><td><code>gem install debug</code></td></tr>
+</tbody>
+</table>
+<p>缺少某样东西时，面板会说明，并提供一个在终端中运行该命令的按钮。对于 Python，如果项目有 <code>.venv</code> 则使用它。</p>
+<p>Java、C# 和 C++ 会先编译；<b>日志</b> 标签页显示编译器的输出。C++ 项目在上次构建的文件夹中构建，或在 <code>build</code> 中构建；覆盖率则在其中的 <code>notepadex-coverage</code> 中构建。当该构建没有调试信息时，调试会在 <code>notepadex-debug</code> 中另建一份。只有 CTest 知道的测试在首次运行后列在 CTest 下。</p>
+
+<h2>运行测试</h2>
+<ul>
+<li><b>全部运行</b> 运行全部，<b>失败</b> 只运行失败的测试，▶ 运行单个测试、一组或一个文件。</li>
+<li>编辑器中测试旁的 ▶ 效果相同，并会变为结果：✓、✖，或 – 表示跳过。</li>
+<li>选中某个测试可查看其消息、输出以及指向失败行的链接。该行在编辑器中也会显示该消息。</li>
+<li>运行时生成的测试（例如参数集、<code>test.each</code>、数据集和 Go 子测试）在首次运行后显示在其所属测试下。</li>
+</ul>
+<p>在你尚未信任的文件夹中，测试在<a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>中运行。需要其他位置文件或网站的测试会在那里失败，直到你允许。</p>
+
+<h2 id="on-save">每次保存时运行测试</h2>
+<p>打开 <b>运行 &gt; 测试 &gt; 保存时运行受影响的测试</b>，或测试资源管理器的 <b>保存时</b> 按钮。每次保存文件时，其中的测试会运行，直接或通过其他文件间接使用它的文件中的测试也会运行。结果显示在边栏和面板中。只有当测试开始失败或重新通过时才出现消息。</p>
+<p>哪些内容使用某个文件是从代码中读出的：Rust、Python、Go、JavaScript 和 TypeScript 中的导入，C++ 中的 <code>#include</code>，以及 Java、C#、PHP 和 Ruby 中的类名。以其他方式使用文件的测试（例如读取它或在字符串中写出其名称）不会被发现：请用 <b>全部运行</b> 运行它们。测试运行期间再次保存会用新代码重新开始运行。你自己启动的测试会先完成。</p>
+
+<h2>调试测试</h2>
+<p>虫子按钮或右键菜单中的 <b>调试测试</b> 会在<a href="/docs/code/debugger/">调试器</a>中按你的断点启动测试。NotepadEX 暂无 Java 调试器。CodeLLDB 在 GoogleTest 的某些类上会崩溃；当 LLVM 的 <code>lldb-dap</code> 在 <code>PATH</code> 上时改用它。</p>
+
+<h2>覆盖率</h2>
+<p><b>覆盖率</b> 按钮运行测试，并在编辑器边栏绘制色条：绿色行已执行，红色行未执行，黄色行有分支未执行。<b>覆盖率</b> 标签页列出文件。<b>运行 &gt; 测试 &gt; 在页边显示覆盖率</b> 隐藏色条。</p>
+
+<h2 id="profile">找出测试缓慢的原因</h2>
+<p>右键菜单中的 <b>Profile Test</b> 或 <b>运行 &gt; 测试 &gt; 分析光标处的测试</b> 记录测试的时间消耗，并在编辑器中显示慢行。参见<a href="/docs/code/profiler/">性能分析器</a>。</p>
+
+<h2>远程文件夹、容器和 WSL</h2>
+<p>在通过 SSH 打开的文件夹、<a href="/docs/code/dev-containers/">开发容器</a>和 <a href="/docs/code/wsl/">WSL</a> 的文件夹中，测试在那里用那里安装的工具运行，也可以<a href="/docs/code/debugger/#elsewhere">在那里调试</a>。CodeLLDB、js-debug、netcoredbg 和 PHP 适配器在首次使用时复制到服务器；debugpy、Delve、Xdebug 和 Ruby 的 debug gem 必须预先安装在服务器上。</p>
+<p>网页版没有测试资源管理器，因为它无法启动程序。</p>

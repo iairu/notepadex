@@ -1,0 +1,60 @@
+<!--
+title: Modalità Vim e Helix
+seo: Modalità Vim, Helix e preset di tasti
+description: Modifica con i tasti di Vim o Helix in NotepadEX, vedi cosa può seguire un prefisso, o usa le scorciatoie di VS Code, Zed, Sublime, JetBrains o Emacs.
+-->
+<p>NotepadEX parte con i tasti di Notepad++. <b>Configurazione &gt; Preferenze &gt; Mappatura tasti</b> contiene gli altri: modifica modale come in Vim o Helix, e le scorciatoie di altri editor. Funzionano allo stesso modo su Windows, macOS, Linux e nell'app web.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="Modalità Vim dopo il tasto g: la barra di stato dice NORMAL, e un riquadro in basso elenca i tasti che possono seguire"><figcaption>Modalità Vim. Dopo un tasto come g, un riquadro elenca cosa può seguire.</figcaption></figure>
+
+<h2>Modalità Vim</h2>
+<p>Attivala in <b>Preferenze &gt; Mappatura tasti</b>, o con il comando Vim della <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>. La barra di stato mostra la modalità, e <kbd>Esc</kbd> o <kbd>Ctrl+[</kbd> torna alla modalità Normale. Offre:</p>
+<ul>
+<li>Modalità Normale, Inserimento, Sostituzione, Visuale, Visuale a righe e Visuale a blocchi, con conteggi (<code>3dd</code>) e <code>.</code> per ripetere l'ultima modifica.</li>
+<li>Operatori con movimenti e oggetti di testo: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> e <code>&gt;</code>.</li>
+<li>Registri (da <code>"a</code> a <code>"z</code>, <code>"0</code>, <code>"+</code> per gli appunti, <code>"_</code>), marcatori (<code>ma</code>, <code>'a</code>) e macro (<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li><code>/</code> e <code>?</code> per cercare, <code>*</code> e <code>#</code> per la parola al cursore, e raggruppamenti con <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> e <code>zM</code>.</li>
+</ul>
+<p>I tasti che Vim non usa, come <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> e <kbd>Alt</kbd> con una lettera, continuano a fare ciò che fanno in NotepadEX.</p>
+
+<h3>La riga di comando</h3>
+<table>
+<thead><tr><th>Comando</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Salva il documento, tutti i documenti, o con un altro nome</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Chiude la scheda, salva e chiude, o esce</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Apre un file o un nuovo documento</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Mostra il documento anche in una seconda vista</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>La scheda successiva e precedente</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Sostituisce nella riga o nel documento</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Esegue un comando sulle righe che corrispondono, o su quelle che non corrispondono</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Esegue tasti in modalità Normale, ordina, elimina, sposta, copia e unisce righe</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>A capo automatico, simboli, ignora maiuscole/minuscole e smart case; con <code>no</code> prima del nome per disattivarne uno</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Rimuove le evidenziazioni della ricerca, elenca i registri</td></tr>
+</tbody>
+</table>
+
+<h2>Modalità Helix</h2>
+<p>Spunta <b>Enable Helix mode</b>. In Helix prima selezioni e poi agisci: <code>w</code> seleziona la parola successiva e <code>x</code> la riga, poi <code>d</code> elimina, <code>c</code> modifica, <code>y</code> copia e <code>p</code> incolla. Più selezioni sono più cursori: <code>C</code> ne aggiunge uno sulla riga sotto, e <code>s</code> seleziona ciò che corrisponde a un modello all'interno delle selezioni.</p>
+<p>Quattro tasti aprono un menu con altri tasti:</p>
+<table>
+<thead><tr><th>Tasto</th><th>Menu</th><th>Esempi</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Comandi dell'editor</td><td><code>f</code> vai al file, <code>b</code> schede aperte, <code>s</code> simboli, <code>r</code> rinomina, <code>a</code> azioni sul codice, <code>/</code> cerca nei file, <code>g</code> Git, <code>t</code> terminale, <code>?</code> palette dei comandi</td></tr>
+<tr><td><kbd>g</kbd></td><td>Vai a</td><td><code>g</code> prima riga, <code>e</code> ultima riga, <code>d</code> definizione, <code>r</code> riferimenti, <code>n</code> e <code>p</code> scheda successiva e precedente</td></tr>
+<tr><td><kbd>m</kbd></td><td>Corrispondenza</td><td><code>m</code> parentesi corrispondente, <code>i</code> e <code>a</code> dentro e intorno, <code>s</code>, <code>r</code> e <code>d</code> aggiungono, sostituiscono ed eliminano la coppia che racchiude</td></tr>
+<tr><td><kbd>z</kbd></td><td>Vista</td><td><code>z</code> centra la riga, <code>t</code> e <code>b</code> la mettono in alto o in basso</td></tr>
+</tbody>
+</table>
+
+<h2>Tasti che seguono un prefisso</h2>
+<p>Con <b>Show the keys that can follow a prefix</b> spuntato, un riquadro in basso a destra elenca cosa può venire dopo quando un tasto ne attende un altro: <code>g</code>, <code>z</code> e <code>d</code> di Vim, i menu di Helix o <kbd>Ctrl+X</kbd> della keymap Emacs.</p>
+
+<h2>Altre impostazioni</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> assegna loro <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> e gli altri. Senza di essa questi mantengono il loro significato in NotepadEX.</li>
+<li><b>Copia e incolla (yank e put) con gli Appunti di sistema</b> fa condividere a <code>y</code> e <code>p</code> gli appunti con gli altri programmi.</li>
+</ul>
+
+<h2>Preset di tasti</h2>
+<p>Sotto <b>Mappatura tasti predefinita</b>, scegli <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> o <b>Emacs</b> per dare ai comandi i tasti che conosci. <b>Notepad++ (predefinita)</b> ripristina i suoi tasti. Le tue macro e i comandi di Esegui mantengono i loro tasti. Ogni tasto si può ancora cambiare uno per uno nei <a href="/docs/customize/keyboard-shortcuts/">Tasti di scelta rapida</a>.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="La pagina Keymap delle Preferenze, con le opzioni per le modalità Vim e Helix e l'elenco dei preset di tasti"><figcaption>Settings &gt; Preferences &gt; Keymap.</figcaption></figure>

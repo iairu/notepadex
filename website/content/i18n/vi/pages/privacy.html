@@ -1,0 +1,45 @@
+title: Chính sách quyền riêng tư
+summary: NotepadEX và notepadex.com gửi gì qua internet, khi nào và cho ai. Không có tài khoản, không đo đạc từ xa và không quảng cáo.
+seotitle: Chính sách quyền riêng tư của NotepadEX
+updated: 2026-12-30
+---
+<h1 class="title">Chính sách quyền riêng tư</h1>
+<p>NotepadEX không thu thập dữ liệu về bạn. Nó không có tài khoản, không đo đạc từ xa và không quảng cáo, và dự án không chạy máy chủ nào nhận tài liệu của bạn. Tệp, thiết đặt và báo cáo sự cố của bạn ở lại trên máy bạn, trừ khi bạn dùng tính năng gửi chúng đi đâu đó.</p>
+
+<h2 class="heading" id="by-itself">Những gì chương trình tự làm</h2>
+<p><b>Ứng dụng kiểm tra bản cập nhật.</b> Chương trình trên máy tính hỏi GitHub về bản phát hành mới nhất khi khởi động và sáu giờ một lần trong lúc đang mở, rồi tải về bản mới hơn (bản được cài bằng winget chỉ thông báo cho bạn). Yêu cầu cho biết nó đến từ trình cập nhật của NotepadEX. Bản phát hành mới đến một số máy tính sớm hơn các máy khác; mỗi máy tự quyết định điều đó, bằng một số ngẫu nhiên mà nó không gửi đi. Như mọi máy chủ bạn kết nối đến, GitHub cũng thấy địa chỉ IP của bạn. Để tắt tính năng này, đặt <b>Sở thích &gt; KHÁC &gt; Trình tự cập nhật</b> thành <b>Tắt</b>.</p>
+
+<h2 class="heading" id="on-request">Những gì nó gửi khi bạn dùng một tính năng</h2>
+<p>Các tính năng này lên mạng vì bạn khởi động, thiết lập hoặc cho phép chúng. Dịch vụ bạn kết nối nhận những gì tính năng cần, và chính sách quyền riêng tư của dịch vụ đó được áp dụng.</p>
+<ul>
+  <li><b>AI.</b> Tác tử, sửa tại chỗ, gợi ý hoàn thành và tìm theo ý nghĩa gửi lời nhắc của bạn và văn bản chúng cần, có thể gồm một phần tệp của bạn, đến mô hình bạn chọn. Với Ollama trên máy bạn, văn bản đó ở lại đó. Với mô hình đám mây, như của <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> hoặc <a href="https://openrouter.ai/privacy">OpenRouter</a>, nó đến nhà cung cấp đó. Không gì được gửi trước khi bạn thiết lập mô hình.</li>
+  <li><b>Đồng bộ đám mây.</b> Những gì bạn chọn đồng bộ đến <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a> hoặc <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a> của chính bạn.</li>
+  <li><b>Cộng tác.</b> Tài liệu, giọng nói, màn hình và terminal bạn chia sẻ đến những người bạn mời, mã hóa đầu cuối. Nếu dùng relay, nó chuyển dữ liệu đi và không đọc được.</li>
+  <li><b>Tìm kiếm trên Internet</b> mở trình duyệt với văn bản bạn đã chọn, tại công cụ tìm kiếm bạn chọn.</li>
+  <li><b>Git, GitHub, GitLab, cơ sở dữ liệu, SSH, ứng dụng khách HTTP và webhook</b> kết nối đến máy chủ bạn chỉ định.</li>
+  <li><b>Tải về.</b> Máy chủ ngôn ngữ, tiện ích, plugin, từ điển chính tả, và các mô hình để đọc chính tả bằng giọng nói, đọc chữ trong hình và cho AI có sẵn đến từ nhà phát hành của chúng, như GitHub, npm, Zed, jsDelivr hay Hugging Face.</li>
+  <li><b>Hình từ web</b> trong ghi chú của bạn chỉ được tải sau khi bạn cho phép.</li>
+</ul>
+<p>Máy chủ ngôn ngữ, tiện ích, plugin và tác tử AI là chương trình của người khác. Một khi bạn cài, chúng có thể tự lên mạng. Ví dụ, máy chủ ngôn ngữ JSON lấy mô tả các định dạng tệp phổ biến từ schemastore.org. Chính sách của riêng chúng được áp dụng.</p>
+
+<h2 class="heading" id="crashes">Báo cáo sự cố</h2>
+<p>Khi một phần của NotepadEX bị lỗi hoặc cửa sổ của nó bị treo, nó ghi một báo cáo vào thư mục thiết đặt trên máy tính của bạn. Báo cáo không bao giờ tự được gửi đi. Bạn có thể xem, và tự đính kèm nó vào một issue trên GitHub.</p>
+<p>Cửa sổ Crash Reports còn có một nút, <b>Đếm sự cố này</b>. Mỗi lần nhấn gửi một dòng đến notepadex.com, dòng mà cửa sổ hiển thị cho bạn trước đó: phiên bản NotepadEX, hệ thống (chẳng hạn "windows x86_64") và hàm bị lỗi. Trang web lưu dòng đó cùng thời điểm nhận được, tại <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, chứ không lưu địa chỉ IP hay bất cứ thông tin nào khác về bạn. Nếu bạn không nhấn, không có gì được gửi đi.</p>
+
+<h2 class="heading" id="community">Khi bạn tham gia dự án</h2>
+<p>NotepadEX được phát triển công khai trên GitHub. Bạn không cần tài khoản để dùng chương trình, nhưng cần một tài khoản ở đó để báo lỗi hoặc gửi thay đổi. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">Tuyên bố quyền riêng tư của GitHub</a> được áp dụng.</p>
+<ul>
+  <li><b>Issue, thảo luận và pull request</b> là công khai, kèm tên GitHub của bạn và mọi thứ bạn đính kèm. Hãy xem kỹ báo cáo sự cố, thông tin gỡ lỗi, ảnh chụp màn hình và tệp mẫu trước: chúng có thể chứa tên thư mục, tên người dùng hoặc văn bản riêng tư của bạn.</li>
+  <li><b>Commit</b> mang tên và địa chỉ email đặt trong Git của bạn. Khi thay đổi được gộp, chúng ở lại trong lịch sử công khai và mọi bản sao của nó, và không thể thực sự thu hồi. Để giữ kín địa chỉ, hãy dùng <a href="https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address">địa chỉ no-reply</a> mà GitHub cấp.</li>
+  <li><b>Báo cáo bảo mật</b> gửi qua <a href="{{repo}}/security/policy">chính sách bảo mật</a> là riêng tư giữa bạn và người bảo trì. Khuyến cáo được công bố sẽ cảm ơn bạn theo tên, trừ khi bạn không muốn nêu tên.</li>
+</ul>
+<p>Dự án chỉ dùng những thông tin này để làm NotepadEX, không bán hay lập hồ sơ từ chúng. Bạn có thể sửa hoặc xóa bình luận của mình trên GitHub, hoặc yêu cầu xóa một issue. <a href="/terms/#contribute">Điều khoản dịch vụ</a> cho biết đóng góp của bạn theo giấy phép nào.</p>
+
+<h2 class="heading" id="website">Trang web này và ứng dụng web</h2>
+<p>notepadex.com không có công cụ phân tích và không có quảng cáo. Nó không đặt cookie. Nó nhớ chủ đề ngày hay đêm bạn chọn, và trong phần tài liệu là hệ điều hành của bạn, chỉ trong trình duyệt của bạn. Trang do <a href="https://vercel.com/legal/privacy-policy">Vercel</a> lưu trữ, đơn vị này xử lý dữ liệu kỹ thuật như địa chỉ IP để phân phát trang. Ứng dụng web chạy trong trình duyệt và giữ tài liệu, thiết đặt của bạn trong bộ nhớ của trình duyệt.</p>
+
+<h2 class="heading" id="remove">Xóa dữ liệu của bạn</h2>
+<p>Gỡ cài đặt NotepadEX, rồi xóa thư mục thiết đặt của nó. <a href="/docs/getting-started/install/">Cài đặt NotepadEX</a> chỉ cách làm, và thư mục đó nằm ở đâu trên từng hệ. Với dữ liệu trong dịch vụ bạn đã kết nối, hãy dùng dịch vụ đó.</p>
+
+<h2 class="heading" id="contact">Câu hỏi và thay đổi</h2>
+<p>NotepadEX do <a href="https://github.com/iairu">iairu</a> bảo trì. Với mọi việc về dữ liệu cá nhân của bạn, hãy viết đến <a href="mailto:hello@iairu.com">hello@iairu.com</a>. Câu hỏi khác có thể gửi vào <a href="{{repo}}/issues">trình theo dõi issue</a>, nơi ai cũng đọc được. Thay đổi của trang này được ghi trong <a href="{{repo}}/commits/develop/website/content/pages/privacy.html">lịch sử tệp của nó</a>.</p>

@@ -1,0 +1,37 @@
+<!--
+title: Thư mục đồng bộ
+seo: Đồng bộ cả thư mục giữa các máy tính
+description: Giữ cả thư mục giống nhau trên mọi máy tính qua Dropbox, Google Drive hoặc OneDrive, gộp thay đổi và giữ các phiên bản cũ.
+-->
+<p>Cloud Sync giữ các tài liệu đang <i>mở</i> trên mọi thiết bị, và đóng một cái sẽ xóa nó khỏi đám mây. <b>Thư mục đồng bộ</b> dành cho các tệp bạn muốn có ở mọi nơi, mọi lúc: một thư mục ghi chú, một bộ script. Chúng được đồng bộ dù đang mở hay không. Tính năng này hoạt động trong chương trình máy tính, không phải trong ứng dụng web.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="Cửa sổ Cloud Sync với hai thư mục đồng bộ: Notes, đã cập nhật trên thiết bị này, và Shapes, do máy khác chia sẻ và máy này lấy được bằng Sync Here"><figcaption>Hai thư mục đồng bộ trong cửa sổ Cloud Sync.</figcaption></figure>
+
+<h2 id="add">Đồng bộ một thư mục</h2>
+<ol class="steps" data-howto="Đồng bộ thư mục giữa các máy tính bằng NotepadEX">
+<li>Liên kết một dịch vụ trong <b>Thiết đặt &gt; Đồng bộ đám mây...</b>, như mô tả ở <a href="/docs/sync/dropbox-sync/">đồng bộ Dropbox</a> hoặc <a href="/docs/sync/google-drive-onedrive/">Google Drive và OneDrive</a>.</li>
+<li>Dưới <b>Các thư mục đồng bộ</b>, nhấp <b>Thêm thư mục...</b> rồi chọn thư mục.</li>
+<li>Trên các máy tính khác của bạn, liên kết cùng tài khoản, thư mục được liệt kê trong cùng cửa sổ. Nhấp <b>Đồng bộ tại đây...</b> rồi chọn nơi đặt. Nếu chỗ đó có tệp khác, thư mục được tạo một thư mục riêng mới ở đó.</li>
+</ol>
+<p>Tệp được đồng bộ khi NotepadEX đang chạy. Thư mục lớn mất một lúc ở lần đầu; cửa sổ cho biết còn bao nhiêu tệp.</p>
+
+<h2 id="both">Thay đổi trên hai máy tính</h2>
+<p>Thay đổi ở các dòng khác nhau của văn bản được gộp. Khi cả hai máy đổi cùng dòng, không mất gì: một phiên bản giữ tên, bản kia nằm bên cạnh với tên <code>name (conflicted copy, computer)</code>. Tệp bị đổi trên một máy và bị xóa trên máy khác thì vẫn còn.</p>
+<p>Nếu tệp đang mở, thẻ của nó nhận văn bản mới mà không hỏi, và gộp với phần bạn chưa lưu.</p>
+
+<h2 id="versions">Phiên bản cũ</h2>
+<p><b>Phiên bản cũ hơn...</b> liệt kê các tệp của thư mục, kể cả tệp đã xóa. Chọn một tệp để mở phiên bản cũ, so sánh với tệp hiện tại hoặc khôi phục. Phiên bản được giữ trên mỗi máy 30 ngày, tối đa 50 cho mỗi tệp. Tệp trên 4 MB và tệp không phải văn bản chỉ được giữ trước khi bị thay hoặc xóa.</p>
+
+<h2 id="left-out">Những gì bị bỏ ra</h2>
+<ul>
+<li>Các thư mục <code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> và <code>node_modules</code>, cùng mọi thứ mà <code>.gitignore</code> của thư mục nêu.</li>
+<li>Tệp vượt giới hạn dung lượng đặt trong cửa sổ, và tên mà không phải hệ thống nào cũng cho phép, như <code>a:b.txt</code>. Cửa sổ liệt kê chúng dưới <b>Not synced</b>.</li>
+<li>Thư mục trống và liên kết.</li>
+</ul>
+
+<h2 id="stop">Ngừng đồng bộ</h2>
+<ul>
+<li><b>Ngừng đồng bộ</b> kết thúc việc đồng bộ trên máy này. Tệp vẫn ở đây và trên đám mây.</li>
+<li><b>Loại bỏ...</b> đưa thư mục ra khỏi đám mây. Mọi máy giữ tệp của mình và ngừng đồng bộ chúng.</li>
+<li><b>Hủy liên kết</b> ngừng mọi thư mục đồng bộ của máy này.</li>
+</ul>
+<p>Nếu một ổ đĩa không được kết nối, không gì bị xóa. Nếu mọi tệp của một thư mục đột nhiên biến mất, NotepadEX hỏi nên đưa chúng trở lại hay xóa ở mọi nơi.</p>

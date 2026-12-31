@@ -1,0 +1,37 @@
+<!--
+title: Dossiers synchronisés
+seo: Synchroniser des dossiers entre ordinateurs
+description: Gardez des dossiers entiers identiques sur chaque ordinateur via Dropbox, Google Drive ou OneDrive, avec fusion et anciennes versions.
+-->
+<p>Cloud Sync garde les documents que vous avez <i>ouverts</i> sur chaque appareil, et en fermer un le retire du cloud. Les <b>dossiers synchronisés</b> servent aux fichiers que vous voulez partout et tout le temps : un dossier de notes, un ensemble de scripts. Ils sont synchronisés qu’ils soient ouverts ou non. Cela fonctionne dans le programme de bureau, pas dans l’application web.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="La fenêtre Cloud Sync avec deux dossiers synchronisés : Notes, à jour sur cet appareil, et Shapes, qu’un autre ordinateur partage et que celui-ci peut obtenir avec Sync Here"><figcaption>Deux dossiers synchronisés dans la fenêtre Cloud Sync.</figcaption></figure>
+
+<h2 id="add">Synchroniser un dossier</h2>
+<ol class="steps" data-howto="Synchroniser un dossier entre ordinateurs avec NotepadEX">
+<li>Liez un service dans <b>Paramètres &gt; Synchronisation cloud...</b>, comme décrit dans <a href="/docs/sync/dropbox-sync/">synchronisation Dropbox</a> ou <a href="/docs/sync/google-drive-onedrive/">Google Drive et OneDrive</a>.</li>
+<li>Sous <b>Dossiers synchronisés</b>, cliquez sur <b>Nouveau dossier...</b> et choisissez le dossier.</li>
+<li>Sur vos autres ordinateurs, liés au même compte, le dossier est listé dans la même fenêtre. Cliquez sur <b>Synchroniser ici...</b> et choisissez où il va. Si cet endroit contient d’autres fichiers, le dossier y reçoit un nouveau dossier à lui.</li>
+</ol>
+<p>Les fichiers sont synchronisés tant que NotepadEX tourne. Un grand dossier prend un moment la première fois ; la fenêtre indique combien de fichiers restent.</p>
+
+<h2 id="both">Changements sur deux ordinateurs</h2>
+<p>Les changements sur des lignes différentes d’un texte sont fusionnés. Quand les deux ordinateurs ont changé les mêmes lignes, rien n’est perdu : une version garde le nom, et l’autre est à côté sous <code>name (conflicted copy, computer)</code>. Un fichier modifié sur un ordinateur et supprimé sur un autre reste.</p>
+<p>Si le fichier est ouvert, son onglet prend le nouveau texte sans demander, et le fusionne avec ce que vous n’avez pas encore enregistré.</p>
+
+<h2 id="versions">Anciennes versions</h2>
+<p><b>Versions antérieures...</b> liste les fichiers du dossier, supprimés compris. Choisissez-en un pour ouvrir une ancienne version, la comparer au fichier ou la restaurer. Les versions sont gardées sur chaque ordinateur pendant 30 jours, jusqu’à 50 par fichier. Les fichiers de plus de 4 Mo et ceux qui ne sont pas du texte ne sont gardés qu’avant d’être remplacés ou supprimés.</p>
+
+<h2 id="left-out">Ce qui reste exclu</h2>
+<ul>
+<li>Les dossiers <code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> et <code>node_modules</code>, et tout ce que nomme le <code>.gitignore</code> du dossier.</li>
+<li>Les fichiers dépassant la limite de taille définie dans la fenêtre, et les noms que tous les systèmes n’autorisent pas, comme <code>a:b.txt</code>. La fenêtre les liste sous <b>Not synced</b>.</li>
+<li>Les dossiers vides et les liens.</li>
+</ul>
+
+<h2 id="stop">Arrêter la synchronisation</h2>
+<ul>
+<li><b>Arrêter la synchronisation</b> l’arrête sur cet ordinateur. Les fichiers restent ici et dans le cloud.</li>
+<li><b>Effacer...</b> retire le dossier du cloud. Chaque ordinateur garde ses fichiers et cesse de les synchroniser.</li>
+<li><b>Dissocier</b> arrête tous les dossiers synchronisés de cet ordinateur.</li>
+</ul>
+<p>Si un lecteur n’est pas connecté, rien n’est supprimé. Si tous les fichiers d’un dossier disparaissent soudain, NotepadEX demande s’il faut les ramener ou les supprimer partout.</p>

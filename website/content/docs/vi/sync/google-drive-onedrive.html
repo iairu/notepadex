@@ -1,0 +1,44 @@
+<!--
+title: Đồng bộ với Google Drive hoặc OneDrive
+nav: Google Drive và OneDrive
+seo: Đồng bộ với Google Drive hoặc OneDrive
+description: Giữ tài liệu đang mở trong NotepadEX trong Google Drive hoặc OneDrive thay vì Dropbox, với ứng dụng riêng nếu bản của bạn chưa có.
+-->
+<p>Đồng bộ hoạt động với ba dịch vụ: Dropbox, Google Drive và OneDrive. Chọn cái nào thì cũng hoạt động như nhau: tài liệu đang mở được giữ trong một thư mục của tài khoản chỉ thuộc NotepadEX, chúng mở trên mọi thiết bị liên kết cùng tài khoản, và đóng một cái sẽ xóa nó khỏi đám mây và thiết bị khác. <a href="/docs/sync/synced-sessions/">Phiên đồng bộ</a> dùng được với cả ba.</p>
+<figure><img src="/docs-img/cloud-services.webp" alt="Cửa sổ Cloud Sync với danh sách dịch vụ đang mở: Dropbox, Google Drive và OneDrive"><figcaption>Chọn dịch vụ trong Cloud Sync.</figcaption></figure>
+
+<h2 id="turn-on">Liên kết Google Drive hoặc OneDrive</h2>
+<ol class="steps" data-howto="Đồng bộ NotepadEX với Google Drive hoặc OneDrive">
+<li>Chọn <b>Thiết đặt &gt; Đồng bộ đám mây...</b>. Nếu đang liên kết một dịch vụ, nhấp <b>Hủy liên kết</b> trước: chỉ đổi dịch vụ được khi không liên kết gì.</li>
+<li>Chọn <b>Google Drive</b> hoặc <b>OneDrive</b> dưới <b>Dịch vụ</b>.</li>
+<li>Nếu cửa sổ báo bản này không có ứng dụng cho dịch vụ, hãy đăng ký ứng dụng riêng như mô tả bên dưới.</li>
+<li>Nhấp <b>Link Google Drive...</b> hoặc <b>Link OneDrive...</b>, và cho phép NotepadEX trên trang mở trong trình duyệt.</li>
+<li>Làm tương tự trên các thiết bị khác, với cùng tài khoản và cùng ứng dụng.</li>
+</ol>
+
+<h2>Tài liệu đi đâu</h2>
+<ul>
+<li><b>Google Drive</b>: thư mục dữ liệu ứng dụng ẩn trong Drive của bạn. Bạn không thấy nó trong Drive, và ứng dụng khác không đọc được. NotepadEX chỉ xin quyền với thư mục đó, không phải phần còn lại của Drive.</li>
+<li><b>OneDrive</b>: <code>Apps/NotepadEX</code> (hoặc <code>Apps/&lt;your app's name&gt;</code>), mỗi tài liệu đang mở một thư mục, như Dropbox. NotepadEX chỉ xin quyền với thư mục đó.</li>
+</ul>
+<p>Chuyển từ dịch vụ này sang dịch vụ khác không di chuyển tài liệu: liên kết dịch vụ mới và các tài liệu đang mở được gửi đến đó.</p>
+
+<h2 id="google">Ứng dụng Google riêng</h2>
+<ol class="steps" data-howto="Đăng ký ứng dụng Google cho đồng bộ NotepadEX">
+<li>Trong <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud console</a>, tạo dự án và bật <b>Google Drive API</b>.</li>
+<li>Trong <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a>, thiết lập cho người dùng <b>External</b>, thêm phạm vi <code>.../auth/drive.appdata</code> dưới <b>Data Access</b>, và thêm tài khoản Google của bạn dưới <b>Audience &gt; Test users</b>.</li>
+<li>Dưới <b>Clients</b>, tạo một client. Cho chương trình máy tính, chọn <b>Desktop app</b>: Google khi đó đưa trình duyệt về <code>http://127.0.0.1:48735/</code> mà không cần thiết đặt nào. Cho ứng dụng web, chọn <b>Web application</b>, với <code>https://www.notepadex.com</code> làm nguồn JavaScript được phép và <code>https://www.notepadex.com/app/</code> làm URI chuyển hướng được phép.</li>
+<li>Dán <b>client ID</b> và <b>client secret</b> vào <b>Ứng dụng Google của riêng bạn</b> rồi nhấp <b>Dùng ứng dụng này</b>. (Google cấp cho client máy tính một “secret” mà nó không coi là bí mật; NotepadEX chỉ gửi nó đến Google.)</li>
+</ol>
+
+<h2 id="onedrive">Ứng dụng Microsoft riêng</h2>
+<ol class="steps" data-howto="Đăng ký ứng dụng Microsoft cho đồng bộ NotepadEX">
+<li>Mở <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> trong Microsoft Entra rồi nhấp <b>New registration</b>. Ở loại tài khoản được hỗ trợ, chọn <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
+<li>Dưới <b>Authentication</b>, thêm nền tảng: <b>Mobile and desktop applications</b> với URI chuyển hướng <code>http://127.0.0.1:48735/</code> cho chương trình máy tính, và <b>Single-page application</b> với <code>https://www.notepadex.com/app/</code> cho ứng dụng web.</li>
+<li>Dưới <b>API permissions</b>, thêm quyền ủy nhiệm Microsoft Graph <code>Files.ReadWrite.AppFolder</code> và <code>offline_access</code>. Không cần client secret.</li>
+<li>Dán <b>Application (client) ID</b> vào <b>Ứng dụng Microsoft của riêng bạn</b> rồi nhấp <b>Dùng ứng dụng này</b>.</li>
+</ol>
+<p>Microsoft giới hạn liên kết tạo trong trình duyệt ở một ngày không dùng: nếu ứng dụng web không được mở lâu hơn, hãy liên kết OneDrive lại. Chương trình máy tính vẫn giữ liên kết.</p>
+
+<h2>Mọi thiết bị cần cùng ứng dụng</h2>
+<p>Mỗi ứng dụng có thư mục riêng, nên mọi thiết bị cần chia sẻ tài liệu phải dùng cùng client ID. Trên máy tính, các biến <code>NOTEPADEX_GOOGLE_CLIENT_ID</code>, <code>NOTEPADEX_GOOGLE_CLIENT_SECRET</code> và <code>NOTEPADEX_ONEDRIVE_CLIENT_ID</code> cũng đặt ứng dụng, và được ưu tiên hơn cửa sổ.</p>

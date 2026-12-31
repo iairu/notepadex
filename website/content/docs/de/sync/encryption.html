@@ -1,0 +1,46 @@
+<!--
+title: Ende-zu-Ende-Verschlüsselung
+seo: Cloud-Dateien verschlüsselt synchronisieren
+description: Dokumente, Einstellungen und Ordner, die NotepadEX synchronisiert, mit eigenem Passwort verschlüsseln, unlesbar für Dropbox, Google oder Microsoft.
+-->
+<p>Ohne Verschlüsselung sind die von NotepadEX synchronisierten Dateien für den speichernden Dienst lesbar und für jeden, der dort in Ihr Konto kommt. Mit <b>Ende-zu-Ende-Verschlüsselung</b> verschlüsselt Ihr Gerät sie vor dem Senden, und nur Ihre Geräte können sie lesen. Sie umfasst alles, was Cloud Sync speichert: offene Dokumente, Sitzungen, Einstellungen und synchronisierte Ordner, samt Namen. Sie ist aus, bis Sie sie einschalten.</p>
+<div class="note warn"><p>Verlieren Sie das Passwort und haben kein synchronisierendes Gerät mehr, ist <b>alles in der Cloud verloren</b>. Niemand kann das Passwort zurücksetzen. Die Dateien auf Ihren Geräten bleiben, wie sie sind.</p></div>
+
+<h2 id="turn-on">Einschalten</h2>
+<ol class="steps" data-howto="Mit NotepadEX synchronisierte Dateien verschlüsseln">
+<li>Aktualisieren Sie NotepadEX auf allen Geräten. <a href="#older">Ältere Versionen</a> können verschlüsselte Dateien nicht lesen.</li>
+<li>Öffnen Sie <b>Einstellungen &gt; Cloud-Synchronisierung...</b> auf einem verknüpften Gerät und klicken Sie unter <b>Ende-zu-Ende-Verschlüsselung</b> auf <b>Einschalten...</b>.</li>
+<li>Wählen Sie ein Passwort mit mindestens 10 Zeichen. Ein paar zufällige Wörter ergeben ein gutes. Bewahren Sie es sicher auf, etwa in einem Passwortmanager.</li>
+<li>Klicken Sie auf <b>Einschalten</b>. Was schon in der Cloud liegt, wird jetzt verschlüsselt. Das Fenster sagt, wie viele Dateien übrig sind.</li>
+</ol>
+<p>Die lesbaren Dateien werden erst gelöscht, wenn alle verschlüsselt und die Kopien geprüft sind. Bis dahin pausiert die Synchronisation. Sie können weiterarbeiten und NotepadEX schließen: Es macht beim nächsten Start weiter.</p>
+<p>Dropbox und OneDrive behalten gelöschte Dateien eine Zeit lang. Entfernen Sie sie auf der Website des Dienstes endgültig: in Dropbox unter <b>Deleted files</b>, in OneDrive im <b>Recycle bin</b>.</p>
+
+<h2 id="devices">Ihre anderen Geräte</h2>
+<p>Jedes hört auf zu synchronisieren und fragt einmal in <b>Einstellungen &gt; Cloud-Synchronisierung...</b> nach dem Passwort. Das Desktop-Programm speichert den Schlüssel im Anmeldeinformationsspeicher des Systems oder, ohne einen solchen, in einer nur für Sie lesbaren Datei. Die Web-App speichert ihn im Browser. <b>Verknüpfung aufheben</b> entfernt ihn.</p>
+
+<h2 id="password">Das Passwort ändern</h2>
+<p>Klicken Sie auf einem synchronisierenden Gerät auf <b>Kennwort ändern...</b>. Nach dem alten Passwort wird nicht gefragt, Sie können es also auch nutzen, wenn Sie es vergessen haben. Geräte, die schon synchronisieren, werden nicht erneut gefragt.</p>
+<p>Ein neues Passwort ändert den Schlüssel selbst nicht. Kennt jemand das alte Passwort und könnte Ihre Dateien kopiert haben, schalten Sie die Verschlüsselung aus und wieder ein.</p>
+
+<h2 id="older">Geräte mit älterer Version</h2>
+<p>Für eine Version vor 0.6.8 sehen verschlüsselte Dateien aus, als wären sie weg. Sie schließt synchronisierte Tabs ohne ungespeicherten Text und synchronisiert keine Ordner mehr, deren Dateien bleiben. Was Sie dort später ändern, geht lesbar in die Cloud. Das Fenster auf Ihren anderen Geräten sagt dann, wie viele Dateien noch lesbar sind: Aktualisieren Sie das alte Gerät und klicken Sie auf <b>Verschlüsseln</b>.</p>
+
+<h2 id="visible">Was der Dienst noch sieht</h2>
+<ul>
+<li>Wie viele Dokumente, Sitzungen und Ordner es gibt, wie groß die Dateien sind, ob zwei davon gleich sind und wann sie sich ändern.</li>
+<li>Dateien, die Sie selbst in den Ordner von NotepadEX in der Cloud legen, in Unterordnern weiter unten.</li>
+</ul>
+<p>Er kann Dateien löschen oder ältere zurückbringen, aber ihren Inhalt nicht ändern, und NotepadEX <a href="#old-files">merkt das</a>. Dateien auf Ihren eigenen Geräten verschlüsselt dies nicht. Für einzelne Dateien nutzen Sie <b>Datei &gt; Kennwortschutz</b>.</p>
+
+<h2 id="old-files">Wenn die Cloud alte Dateien zurückgibt</h2>
+<p>Jedes Gerät merkt sich die neueste gesehene Version jeder Datei, und Ihre Geräte führen in der Cloud ein verschlüsseltes Verzeichnis ihrer Änderungen. Fehlt dort eine Datei oder hat eine alte Version, und keines Ihrer Geräte hat eine solche Änderung verzeichnet, lässt NotepadEX Ihre Dateien, wie sie sind: Kein Tab schließt sich, und nichts wird gelöscht oder ersetzt. Nach zwei Minuten sagt es Ihnen das und listet die Dateien in <b>Einstellungen &gt; Cloud-Synchronisierung...</b> auf:</p>
+<ul>
+<li><b>Dateien dieses Geräts behalten</b> sendet, was dieses Gerät hat, wieder in die Cloud. Nutzen Sie es, wenn Sie nicht wissen, warum sich die Dateien geändert haben.</li>
+<li><b>Inhalt der Cloud verwenden</b> übernimmt die Änderung auf all Ihren Geräten. Nutzen Sie es, wenn Sie die Dateien selbst wiederhergestellt oder gelöscht haben, etwa auf der Website des Dienstes.</li>
+</ul>
+<p>Ein Gerät mit einer NotepadEX-Version, die dieses Verzeichnis nicht führt, löst dieselbe Warnung aus, wenn es etwas schließt oder löscht: Aktualisieren Sie es. Finden Sie keinen Grund, ändern Sie das Passwort Ihres Kontos beim Dienst und prüfen, wer Zugriff hat.</p>
+<p>NotepadEX kann eine Änderung nicht bemerken, die der Dienst einem Gerät samt ihrem Eintrag vollständig verbirgt. Neue Dateien in einem synchronisierten Ordner werden erst verzeichnet, wenn sie sich ändern, sodass eine, die nie auf einem zweiten Gerät ankommt, dort nicht gemeldet wird.</p>
+
+<h2 id="turn-off">Ausschalten</h2>
+<p>Klicken Sie auf <b>Ausschalten...</b>. Alles in der Cloud wird entschlüsselt. Ihre anderen Geräte halten an und fragen, bevor sie ohne Verschlüsselung synchronisieren. Haben Sie es nicht selbst ausgeschaltet, stimmen Sie nicht zu: Jemand könnte den Schlüssel gelöscht haben, um Ihre Dateien lesbar zu machen.</p>

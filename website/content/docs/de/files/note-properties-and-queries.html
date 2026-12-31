@@ -1,0 +1,64 @@
+<!--
+title: Notizeigenschaften und Abfragen
+seo: Notizeigenschaften, Dataview, Bases
+description: Front Matter von Markdown-Notizen in NotepadEX als Felder bearbeiten und Notizen live als Tabellen, Listen, Karten zeigen (Dataview, Obsidian Bases).
+-->
+<p>Notizen können <b>Eigenschaften</b> tragen: Status, Fälligkeitsdatum, Tags, Bewertung. NotepadEX bearbeitet sie als Felder, und eine <b>Abfrage</b> in einer Notiz zeigt live eine Tabelle, Liste oder Karten der Notizen, deren Eigenschaften, Tags, Links oder Ordner passen. Die Dateien bleiben reines Markdown, und für Obsidians Dataview und Bases geschriebene Abfragen funktionieren meist unverändert.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="Eine Leselisten-Notiz im Editor und ihre Vorschau mit einer nach Status gruppierten Büchertabelle"><figcaption>Eine Abfrage in einer Notiz und die Tabelle, die sie in der Markdown-Vorschau zeigt.</figcaption></figure>
+
+<h2 id="properties">Eigenschaften als Felder bearbeiten</h2>
+<p>Wählen Sie <b>Ansicht &gt; Eigenschaften</b>. Das Fenster zeigt das Front Matter der aktuellen Notiz, den Block zwischen zwei <code>---</code>-Zeilen am Anfang:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Tippen Sie unter <b>Eigenschaft hinzufügen</b> einen Namen oder wählen Sie einen, den andere Notizen verwenden. Eine Notiz ohne Front Matter bekommt eines.</li>
+<li>Die Schaltfläche vor einer Eigenschaft ändert ihre Art (Text, Liste, Zahl, Kontrollkästchen, Datum, Datum und Uhrzeit), verschiebt oder entfernt sie.</li>
+<li>Der Pfeil neben einem Feld bietet die Werte anderer Notizen an oder einen Kalender für ein Datum.</li>
+<li>Jede Änderung ist ein Rückgängig-Schritt, und nur die Zeilen dieser Eigenschaft ändern sich. Verschachteltes YAML wird angezeigt, aber nur im Text bearbeitet.</li>
+</ul>
+
+<h2 id="queries">Notizen mit einer Abfrage zeigen</h2>
+<p>Setzen Sie einen <code>dataview</code>-Block in eine Markdown-Notiz, oder führen Sie <b>Notizen: Abfrage einfügen</b> aus der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> aus, und öffnen Sie <b>Ansicht &gt; Markdown-Vorschau</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li><code>TABLE</code>, <code>LIST</code> oder <code>CARDS</code> steht am Anfang, mit den anzuzeigenden Eigenschaften. <code>WITHOUT ID</code> lässt die Spalte mit der Notiz weg.</li>
+<li><code>FROM</code> nimmt ein <code>#tag</code>, einen <code>"folder"</code> oder eine <code>[[note]]</code> für die Notizen, die darauf verlinken, verbunden mit <code>AND</code> und <code>OR</code>; ein <code>-</code> davor lässt Notizen weg.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> und <code>LIMIT</code> funktionieren wie in Dataview. Bei Gruppierung nach einer Liste, etwa <code>file.tags</code>, erscheint eine Notiz unter jedem Element.</li>
+<li>Jede Notiz hat außerdem <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> und <code>file.inlinks</code>.</li>
+</ul>
+<p>Ein <code>query</code>-Block nimmt auch eine Suche wie das Tags-Fenster, etwa <code>#book status:reading</code>, und zeigt eine Liste.</p>
+<p>Die Notizen sind die der im <a href="/docs/files/workspace-and-projects/">Explorer</a> geöffneten Ordner und die geöffneten Dokumente. Das Ergebnis folgt beim Tippen und übernimmt Änderungen auf der Festplatte innerhalb von etwa zehn Sekunden. Die Web-App liest auch die dort geöffneten Ordner.</p>
+
+<h2 id="edit">Im Ergebnis arbeiten</h2>
+<ul>
+<li>Ein Klick auf eine Notiz öffnet sie, ein Klick auf ein Tag sucht danach.</li>
+<li>Ein Klick auf den Namen einer Spalte sortiert nach ihr; erneut kehrt die Reihenfolge um, noch einmal gilt die der Abfrage.</li>
+<li>Doppelklicken Sie auf eine Eigenschaft, um sie zu bearbeiten, oder haken Sie ihr Kästchen an. Die Notiz wird in ihrem Tab geändert, wenn sie offen ist; sonst wird <b>ihre Datei sofort gespeichert</b>.</li>
+<li>Die Schaltfläche <b>…</b> kopiert das Ergebnis als Markdown-Tabelle oder CSV.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>Eine <code>.base</code>-Datei oder ein <code>base</code>-Block in einer Notiz zeigt seine Ansichten in der Markdown-Vorschau: Tabellen, Listen und Karten mit Bildern, mit ihren Filtern, Formeln, Sortierungen und Gruppen.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Was noch fehlt</h2>
+<p>Dataviews Abfragen <code>TASK</code> und <code>CALENDAR</code>, Inline-Felder der Form <code>key:: value</code>, JavaScript-Abfragen und Funktionen, die eine Funktion annehmen, wie <code>filter</code> und <code>map</code>, werden nicht unterstützt. Zusammenfassungen von Bases werden weggelassen, und ihre Kartenansichten erscheinen als Tabellen.</p>

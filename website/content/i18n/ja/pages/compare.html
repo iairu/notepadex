@@ -1,7 +1,7 @@
 title: 機能の比較
 summary: NotepadEX を、Notepad++、VS Code、Zed、Sublime Text、Windows のメモ帳、Obsidian、OneNote、Typora、Logseq と機能ごとに比較しています。
 seotitle: NotepadEX と VS Code、Zed、Obsidian、OneNote の比較
-updated: 2026-12-23
+updated: 2026-12-30
 wide: yes
 ---
 <style>
@@ -112,57 +112,90 @@ wide: yes
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX は 98% で 1 位、VS Code と Zed を上回っています</h1>
-<p class="lede">比較した 72 の機能のうち 70 を NotepadEX は内蔵しています。新しく加わったのは、SSH と開発コンテナーのフォルダー、リアルタイム共同編集、本格的なデバッガー、グラフビュー、ノートのタグとクエリ、キャンバス、Web クリッパーです。まだ及ばない点もあります。スマートフォン専用アプリはなく、デバイス間で同期されるのは開いているドキュメントだけで、スクリーンリーダーに渡されるのは画面上の行だけです。</p>
+<h1 id="top-title">NotepadEX はこの一覧の 90% をカバーし、ここにあるどの製品より多いものの、最良の製品ほどではない場合もあります</h1>
+<p class="lede">ここで、コードエディターとノートアプリを同時に目指すのは NotepadEX だけで、他が挑まない分野で点を得ています。分野ごとでは首位でないことも多く、コードツールと AI では Zed と VS Code、ノートでは Obsidian、ファイルと同期では OneNote、カスタマイズでは Notepad++ が先行しています。エージェントは Zed のようにコマンドを実行できず、専用のプラグインは少なく、フォルダー全体は Web やスマートフォンに同期せず、独自のスマートフォン・タブレットアプリもありません。</p>
+<p class="lede">割合は機能の数です。成熟度は示しません。NotepadEX の多くは、VS Code や Notepad++ の同じ機能よりずっと新しいものです。</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="製品ごとの、各分野で組み込まれている機能の割合"></table></div>
-<div class="key"><span>各セル: その分野の機能のうち組み込まれているものの割合（部分的は半分、プラグインは 0 として計算）。分野をクリックするとその場所に移動します。</span></div>
+<div class="key"><span>各セル: その分野で内蔵されている機能の割合（部分的、つまり行内の最良より明らかに劣るものは半分、プラグインは数えません）。分野をクリックすると移動します。</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>入力の速さ</h2>
-<p>キーを押してから画面のピクセルが変わるまでの時間です。小さいほど高速です。NotepadEX は 2 台のどちらでも、すべてのテストで Zed より速い結果でした。VS Code は 1 台目だけで測定し、そこでは最速です。</p>
+<p>キーを押してから画面のピクセルが変わるまでの時間。低いほど良い値です。他のエディターを測定したすべてのテストで、2 台とも NotepadEX が最速です。VS Code は 1 台目だけで測定し、50 MB のファイルでは差は 1 ミリ秒未満です。他のエディターと比較した最新版は v0.6.11 で、v0.6.19 は比較していません。</p>
 <h3>グラフィックスカードのない Linux コンピューター</h3>
+<p><b>これらの数値は v0.6.8 以降のものです。</b>以前のバージョンには、高速化した描画がありません。</p>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">ファイル</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<thead><tr><th scope="col">ファイル</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>自動補完オン</small></th><td class="ex">11.3 ms</td><td class="w">7.5 ms</td><td>14.4 ms</td><td>+3.1 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>自動補完オフ</small></th><td class="ex">11.6 ms</td><td class="w">8.3 ms</td><td>14.8 ms</td><td>+3.2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自動補完オン</small></th><td class="ex">13.5 ms</td><td class="w">7.3 ms</td><td>31.1 ms</td><td>+17.6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自動補完オフ</small></th><td class="ex">13.4 ms</td><td class="w">7.4 ms</td><td>34.0 ms</td><td>+20.6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動補完オン</small></th><td class="ex w">4.4 ms</td><td>7.7 ms</td><td>18.6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動補完オフ</small></th><td class="ex w">4.5 ms</td><td>8.1 ms</td><td>19.4 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動補完オン</small></th><td class="ex w">6.5 ms</td><td>7.0 ms</td><td>安定せず</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動補完オフ</small></th><td class="ex w">6.3 ms</td><td>6.6 ms</td><td>安定せず</td></tr>
 </tbody></table></div>
 <ul>
-<li>2026 年 12 月 23 日に測定した、50 回のキー入力の中央値です（各値 1 回の測定）。各行の最速値は太字です。</li>
+<li>各数値は、50 キーの測定を 3 回行った中央値で、2026 年 12 月 24 日に測定しました。各行の最速は太字です。</li>
 <li>測定したコンピューターは 4 コアで、グラフィックスカードはありません。</li>
 <li>VS Code は 50 MB のファイルを構文の色分けなしで表示しました。</li>
-<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>Zed は 50 MB のファイルで安定した数値が出ませんでした。完了した測定の中央値は 293～473 ミリ秒で、3 秒を超えたキーもあり、完了しないものもありました。前日の単独測定は 31 と 34 ミリ秒でした。</li>
+<li>NotepadEX <code>21d09a4</code>、VS Code 1.151.1、Zed 1.33.0。Ubuntu 24.04、Intel Xeon。</li>
 </ul>
 <h3>Windows ノートパソコン</h3>
+<p>同じノート PC の 2 つのグラフィックスカードでの NotepadEX v0.6.11（アニメーション無効）。Zed の数値は 12 月 23 日に同じ方法で測定しました。</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">ファイル</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>自動補完オン · Intel UHD</small></th><td class="ex w">21.7 ms</td><td>31.0 ms</td><td>+9.3 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>自動補完オフ · Intel UHD</small></th><td class="ex w">21.8 ms</td><td>31.5 ms</td><td>+9.7 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自動補完オン · Intel UHD</small></th><td class="ex w">73.2 ms</td><td>409.8 ms</td><td>+336.6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自動補完オフ · Intel UHD</small></th><td class="ex w">24.6 ms</td><td>549.3 ms</td><td>+524.7 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>自動補完オン · NVIDIA T1200</small></th><td class="ex w">25.3 ms</td><td>30.2 ms</td><td>+4.9 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>自動補完オフ · NVIDIA T1200</small></th><td class="ex w">24.9 ms</td><td>31.5 ms</td><td>+6.6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自動補完オン · NVIDIA T1200</small></th><td class="ex w">76.7 ms</td><td>400.9 ms</td><td>+324.2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自動補完オフ · NVIDIA T1200</small></th><td class="ex w">25.4 ms</td><td>536.8 ms</td><td>+511.4 ms</td></tr>
+<tr><th scope="row">Rust、8 KB<small>自動補完オン · Intel UHD</small></th><td class="ex">22.0 ms</td><td>未測定</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動補完オン · Intel UHD</small></th><td class="ex w">20.6 ms</td><td>31.0 ms</td><td>+10.4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動補完オフ · Intel UHD</small></th><td class="ex w">20.2 ms</td><td>31.5 ms</td><td>+11.3 ms</td></tr>
+<tr><th scope="row">JSON、5 MB<small>自動補完オン · Intel UHD</small></th><td class="ex">27.9 ms</td><td>未測定</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動補完オン · Intel UHD</small></th><td class="ex w">24.2 ms</td><td>409.8 ms</td><td>+385.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動補完オフ · Intel UHD</small></th><td class="ex w">22.8 ms</td><td>549.3 ms</td><td>+526.5 ms</td></tr>
+<tr><th scope="row">Rust、8 KB<small>自動補完オン · NVIDIA T1200</small></th><td class="ex">27.1 ms</td><td>未測定</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動補完オン · NVIDIA T1200</small></th><td class="ex w">25.0 ms</td><td>30.2 ms</td><td>+5.2 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動補完オフ · NVIDIA T1200</small></th><td class="ex w">25.0 ms</td><td>31.5 ms</td><td>+6.5 ms</td></tr>
+<tr><th scope="row">JSON、5 MB<small>自動補完オン · NVIDIA T1200</small></th><td class="ex">27.6 ms</td><td>未測定</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動補完オン · NVIDIA T1200</small></th><td class="ex w">26.2 ms</td><td>400.9 ms</td><td>+374.7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動補完オフ · NVIDIA T1200</small></th><td class="ex w">27.1 ms</td><td>536.8 ms</td><td>+509.7 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>各値は、50 回のキー入力を 3 回測定したうちの中央の値です（2026 年 12 月 23 日）。</li>
-<li>60 Hz の画面は 16.7 ms ごとにしか変わらないため、Rust ファイルでの差はほとんど気づきません。</li>
+<li>各数値は、50 キーの測定を 3 回行った中央値です。NotepadEX は 2026 年 12 月 26 日、Zed は 2026 年 12 月 23 日に測定しました。</li>
+<li>60 Hz の画面は 16.7 ミリ秒ごとにしか変わらないため、数ミリ秒の差は気づきにくいものです。</li>
 <li>50 MB のファイルでは Zed の測定値に 265～593 ms と大きなばらつきがありました。</li>
-<li>この NotepadEX には、大きなファイル向けに高速化した自動補完がまだ入っていません。Linux で測定したものには入っています。</li>
-<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+<li>v0.6.11 はアニメーションが既定でオンです。オンでも、入力の中央値はこれらから 1.5 ミリ秒以内でした。</li>
+<li>NotepadEX v0.6.11、Zed 1.33.0。Windows 11、Intel Core i7-12800H。</li>
+</ul>
+<h3>ノート PC での起動、キャレット、終了</h3>
+<p>NotepadEX v0.6.11 のみで、他のエディターは測定していません。起動は、ウィンドウが表示されるまでと、その表示が変化しなくなるまでの時間です。</p>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">起動条件</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">ファイルなし</th><td>0.20 s, 0.33 s</td><td>1.24 s, 1.66 s</td></tr>
+<tr><th scope="row">Rust、8 KB</th><td>0.17 s, 0.34 s</td><td>0.87 s, 1.26 s</td></tr>
+<tr><th scope="row">Rust, 227 KB</th><td>0.18 s, 0.34 s</td><td>0.86 s, 1.26 s</td></tr>
+<tr><th scope="row">JSON、5 MB</th><td>0.18 s, 0.85 s</td><td>0.80 s, 1.66 s</td></tr>
+<tr><th scope="row">JSON, 50 MB</th><td>0.18 s, 0.89 s</td><td>0.84 s, 1.73 s</td></tr>
+</tbody></table></div>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">操作</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">キャレットを移動<small>左と下、全ファイル</small></th><td>17～21 ミリ秒</td><td>22～29 ミリ秒</td></tr>
+<tr><th scope="row">Page Down（ページが静止するまで）<small>アニメーション無効</small></th><td>約 50 ミリ秒</td><td>約 65 ミリ秒</td></tr>
+<tr><th scope="row">Page Down（ページが静止するまで）<small>アニメーション有効</small></th><td>約 350 ミリ秒</td><td>約 415 ミリ秒</td></tr>
+<tr><th scope="row">閉じる（ウィンドウが消えるまで）<small>全ファイル</small></th><td>25 ミリ秒未満</td><td>25 ミリ秒未満</td></tr>
+</tbody></table></div>
+<ul>
+<li>起動: 新しい設定でプラグインなし、5 回の起動の中央値。NotepadEX は直前に起動していたため、コンピューターの電源を入れた後の初回起動は遅い可能性があります。</li>
+<li>ファイルなしでは、T1200 の起動は 0.8～1.8 秒でばらつきました。</li>
+<li>キャレット: 30 回のキー入力の中央値、各ファイル 3 回。Page Down: 227 KB のファイルで、各数値につき 40 回。</li>
+<li>NotepadEX は、指定がなければここでは Intel グラフィックスを使い、ノート PC の画面はそれに接続されています。</li>
 </ul>
 </section>
 
 <section class="sec" id="matrix">
 <h2>機能の一覧表</h2>
-<div class="key"><span><i class="g y"></i>組み込み</span><span><i class="g p"></i>部分的</span><span><i class="g x"></i>プラグインまたは拡張機能で対応</span><span><i class="g n"></i>なし</span></div>
+<div class="key"><span><i class="g y"></i>内蔵</span><span><i class="g p"></i>部分的: あるが、行内の最良より明らかに劣る</span><span><i class="g x"></i>プラグインや拡張機能で対応</span><span><i class="g n"></i>なし</span></div>
 <div class="ctl" role="group" aria-label="フィルター">
 <button data-k="grp" data-v="" aria-pressed="true">すべての製品</button>
 <button data-k="grp" data-v="code" aria-pressed="false">コードエディター</button>
@@ -176,12 +209,8 @@ wide: yes
 
 <section class="sec" id="register">
 <h2>NotepadEX に足りないもの</h2>
-<p>Notepad++ と Zed と比べて、NotepadEX にまだない機能や一部しかできていない機能のすべてを、状況とおおよその工数とともに示します。工数は S が 1 日まで、M が数日、L が 1～3 週間、XL が 1 か月以上です。</p>
-<div class="cols">
-<div><div class="ctl" role="group" aria-label="一覧のフィルター">
-<button data-r="" aria-pressed="true">両方</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
-<div class="cnt" id="rcnt"></div></div>
-</div>
+<p>Zed と比べて NotepadEX にまだない、または一部しかないものと、その状況とおおよその工数です: S は 1 日まで、M は数日、L は 1～3 週間、XL は 1 か月以上。v0.6.19 時点で、Notepad++ に対してこの一覧に残るものはありません。</p>
+<div class="cnt" id="rcnt"></div>
 <div id="reg"></div>
 </section>
 </div></div>
@@ -189,20 +218,20 @@ wide: yes
 <div class="band foot"><div class="wrap">
 <h2>これらの製品を選んだ理由と確認方法</h2>
 <ul>
-<li><b>Notepad++ と Zed</b> は、NotepadEX の移植元となる 2 つの製品です。その列と未解決の項目の一覧は、両者と NotepadEX のソースコードに基づいています。</li>
-<li><b>VS Code</b> は、多くの人が NotepadEX と比べるであろうエディターです。<b>Sublime Text</b> は、ネイティブで高速、そして有料という点で、考え方が最も近いエディターです。<b>Windows のメモ帳</b>には、今ではタブ、Markdown 書式、表、AI によるテキストツールがあります。</li>
-<li><b>Obsidian</b> と <b>OneNote</b> は最もよく知られたノートアプリです。<b>Typora</b> は Markdown を視覚的に書くための代表的なアプリで、<b>Logseq</b> はリンクとグラフを備えたオープンソースのアウトライナーです。</li>
-<li>対象外としたもの: Notion（ファイルエディターではなく Web のデータベース）、Joplin（ここでは Obsidian に近い）、Cursor などの VS Code のフォーク、JetBrains の IDE、Vim、Helix、Kate。</li>
-<li>NotepadEX の列は、2026 年 12 月 23 日に PR 380 の後の <code>develop</code> のソースコードから読み取りました。最新の変更はまだリリースに含まれていない場合があります。その他の列は、2026 年 12 月時点の各ベンダーのリリースノートとドキュメントに基づいています。スクリーンリーダーといくつかのプラグイン専用機能の評価は、テストではなく最善の判断によるものです。</li>
-<li>バージョン: VS Code 1.150、Sublime Text build 4213、Zed 1.x、Windows 11 のメモ帳、Obsidian 1.14、Microsoft 365 の OneNote、Typora 1.14、Logseq 0.10、および記載がある場合は 2.0 データベースベータ。</li>
-<li>出典: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
+<li><b>Notepad++ と Zed</b> は NotepadEX の移植元です。両者の列と未対応の一覧は、それらと NotepadEX のソースコードによります。</li>
+<li><b>VS Code</b> は多くの人が NotepadEX と比較するエディター、<b>Sublime Text</b> はネイティブで高速な有料ソフトで、考え方が最も近いものです。<b>Windows のメモ帳</b>は、現在タブ、Markdown 書式、表、AI テキストツールがあります。</li>
+<li><b>Obsidian</b> と <b>OneNote</b> は最も有名なノートアプリです。<b>Typora</b> は Markdown のビジュアル編集の基準で、<b>Logseq</b> はリンクとグラフを持つオープンソースのアウトライナーです。</li>
+<li>除外したもの: Notion（ファイルエディターではなく Web データベース）、Joplin（ここでは Obsidian に近い）、Cursor などの VS Code 派生、JetBrains IDE、Vim、Helix、Kate。</li>
+<li>NotepadEX の列は、v0.6.19 について、2026 年 12 月 30 日にソースコードとドキュメントから判定しました。72 点中 65 点で、VS Code は 49.5、Zed は 47.5 です。以前の集計では 71 でした。12 月 29 日に採点を厳しくし、あるが行内の最良の製品より明らかに劣る機能は部分的としたため、NotepadEX は 13 行、他の製品は 4 か所が変わりました。一覧は NotepadEX に有利な面もあります。Notepad++ の機能から始まり、NotepadEX が追加した機能で広がったため、編集の行はすべて NotepadEX にあります。他の列は、2026 年 12 月時点の各社のリリースノートとドキュメントによります。スクリーンリーダーと一部のプラグイン専用機能の評価は、テストではなく最善の判断です。</li>
+<li>バージョン: VS Code 1.150、Sublime Text ビルド 4213、Zed 1.x、Windows 11 のメモ帳、Obsidian 1.14、Microsoft 365 の OneNote、Typora 1.14、Logseq 0.10（明記した箇所は 2.0 データベース版ベータ）。</li>
+<li>出典: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>、<a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>、<a href="https://zed.dev/docs/ai/tools.html">Zed agent tools</a>、<a href="https://zed.dev/docs/remote-development">Zed remote development</a>、<a href="https://zed.dev/docs/debugger">Zed debugger</a>、<a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>、<a href="https://obsidian.md/help/translations">Obsidian Help translations</a>、<a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>、<a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>、<a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>、<a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>、<a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>、<a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>、<a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>、<a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>、<a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>。</li>
 </ul>
 </div></div>
-<noscript><p class="band">比較表を表示するには JavaScript が必要です。</p></noscript>
+<noscript><p class="band">比較表の表示には JavaScript が必要です。</p></noscript>
 </div>
 <script>
 {
-const P=[["ex","NotepadEX","2026 年 12 月 23 日","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 ベータ","note"]];
+const P=[["ex","NotepadEX","0.6.19","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
 const K=P.map(p=>p[0]);
 // codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
 const M=[
@@ -223,68 +252,68 @@ const M=[
 ["編集","矩形（ボックス）選択","yyyyynnnnn",{}],
 ["編集","正規表現による検索と置換","yyyyynpnyn",{ex:"Boost の置換書式: \\U \\L \\E による大文字/小文字の変換と (?1yes:no) の条件式",nt:"通常の検索と置換",ob:"検索では正規表現が使えるが、正規表現での置換は不可"}],
 ["編集","複数ファイルやノート全体の検索","yyyyynyyyy",{}],
-["編集","折り畳み","yyyyynypny",{ob:"見出しとリスト",on:"アウトラインのレベルを折り畳む",lq:"ブロックを折り畳む"}],
+["編集","折り畳み","yyyyynypny",{ex:"各言語のブロック、コメント、#region、インデントによる",ob:"見出しとリスト",on:"アウトラインのレベルを折り畳む",lq:"ブロックを折り畳む"}],
 ["編集","マクロの記録","yynxynnnnn",{st:"マクロを記録して保存"}],
-["編集","Vim のキーバインド","ynyxynynnn",{st:"Vintage モードを内蔵",ob:"設定に Vim モード"}],
-["編集","スペルチェック","yxxxyyyyyy",{np:"DSpellCheck プラグイン。インストーラーで選択可能",zd:"スペルチェック用の言語サーバー拡張機能"}],
-["編集","エンコードと改行コード","yypyypnnpn",{nt:"ANSI、UTF-8、UTF-16",ob:"UTF-8 の Markdown のみ"}],
-["編集","2 つのファイルの比較","yxyypnnnnn",{np:"ComparePlus プラグイン",zd:"差分ビュー",st:"余白部に Git の差分。完全な差分は Sublime Merge で"}],
+["編集","Vim のキーバインド","ynyxynynnn",{ex:"オペレーター、テキストオブジェクト、レジスター、マクロ、: コマンドラインを備えた Vim モード。Helix モードもあり",st:"Vintage モードを内蔵",ob:"設定に Vim モード"}],
+["編集","スペルチェック","yxxxyyyyyy",{ex:"プラグイン &gt; DSpellCheck として内蔵。70 言語の Hunspell 辞書に対応し、英語の文法と文体はオフラインで検査",np:"DSpellCheck プラグイン。インストーラーで選択可能",zd:"スペルチェック用の言語サーバー拡張機能"}],
+["編集","エンコードと改行コード","yypyypnnpn",{ex:"完全なエンコードメニュー（旧コードページの判定付き）",nt:"ANSI、UTF-8、UTF-16",ob:"UTF-8 の Markdown のみ"}],
+["編集","2 つのファイルの比較","yxyypnnnnn",{ex:"表示 &gt; Compare: 両側で入力でき、単語単位の変更と移動ブロックを表示。別の文書、保存済みファイル、クリップボード、直近のコミットと比較でき、フォルダーと 3 方向マージにも対応",np:"ComparePlus プラグイン",zd:"差分ビュー",st:"余白部に Git の差分。完全な差分は Sublime Merge で"}],
 ["編集","ミニマップまたは文書マップ","yyyyynnnnn",{}],
 ["編集","コマンドパレット","ynyyynynny",{ex:"環境設定のすべての項目も検索できる"}],
 ["編集","増えていくファイルを追跡（tail -f）","yynnnnnnnn",{}],
 
 ["コードツール","単語と関数の補完","yyyyynnnnn",{}],
-["コードツール","言語サーバー: 定義、参照、名前変更、ホバー","yxyyxnnnnn",{np:"コミュニティの LSP プラグイン",st:"LSP パッケージ"}],
-["コードツール","診断とクイックフィックス","yxyyxnnnnn",{ex:"言語サーバー経由"}],
-["コードツール","アウトラインまたは関数リスト","yyyyynynyp",{ob:"見出しのアウトライン",ty:"アウトラインパネル",lq:"ページそのものがアウトライン"}],
+["コードツール","言語サーバー: 定義、参照、名前変更、ホバー","yxyyxnnnnn",{ex:"Zed と同じようにインストールする 70 の既知のサーバーと、サーバーのない 38 言語向けの内蔵エンジン。Web アプリは 18 サーバーと、他の言語を名前で読む 1 つ",np:"コミュニティの LSP プラグイン",st:"LSP パッケージ"}],
+["コードツール","診断とクイックフィックス","yxyyxnnnnn",{ex:"言語サーバーと内蔵エンジンによる"}],
+["コードツール","アウトラインまたは関数リスト","yyyyynynyp",{ex:"Notepad++ の関数リストのパーサー、パンくずリスト、パレットの @（構文木か言語サーバーから）",ob:"見出しのアウトライン",ty:"アウトラインパネル",lq:"ページそのものがアウトライン"}],
 ["コードツール","パンくずリスト","ynyynnnnnn",{ex:"各ビューの上に、パスとキャレットを囲むアウトラインの項目"}],
 ["コードツール","整形","yxyyxnnnnn",{ex:"Prettier、settings.json の整形コマンド、言語サーバー、保存時の整形"}],
 ["コードツール","コマンドとビルドタスクの実行","ypyyynnnnn",{ex:"tasks.json、テストや main の横の ▶、実行メニュー",np:"実行メニュー",st:"ビルドシステム"}],
-["コードツール","デバッガー","ynyynnnnnn",{}],
-["コードツール","統合ターミナル","yxyyxnnnnn",{np:"NppExec コンソール",st:"Terminus パッケージ"}],
-["コードツール","Git","ynyypnxnnp",{st:"余白部の差分とステータス。その他は Sublime Merge で",ob:"Obsidian Git プラグイン",lq:"任意で自動コミット"}],
-["コードツール","リモート開発（SSH、コンテナー）","ynyynnnnnn",{}],
+["コードツール","デバッガー","pnyynnnnnn",{ex:"条件付きブレークポイント、ログポイント、例外、ウォッチ、メモリ、値の変化での停止。ただし各言語は先にデバッグアダプターを Zed 拡張機能としてインストールする必要があり、起動には JSON の編集が必要なことも多く、Java のデバッガーはありません"}],
+["コードツール","統合ターミナル","yxyyxnnnnn",{ex:"表示 &gt; Terminal: タブ、分割ペイン、検索、クリックできるパス、画像付きの自分のシェル。デスクトップ版のみ",np:"NppExec コンソール",st:"Terminus パッケージ"}],
+["コードツール","Git","ynyypnxnnp",{ex:"余白部の変更行、インライン blame、ファイルやハンク単位でステージする Git パネル、コミットグラフ、スタッシュ、対話的 rebase、worktree、マージ競合の解決、GitHub と GitLab のプルリクエストとイシュー",st:"余白部の差分とステータス。その他は Sublime Merge で",ob:"Obsidian Git プラグイン",lq:"任意で自動コミット"}],
+["コードツール","リモート開発（SSH、コンテナー）","pnyynnnnnn",{ex:"SSH、WSL、Dev Container のフォルダー。ターミナル、タスク、git、言語サーバー、デバッガーがそこで動作。Windows のサーバーは非対応で、プロファイラーは使えません"}],
 
-["AI","入力中の補完","ynyynnxnnn",{zd:"編集予測",vs:"GitHub Copilot",ob:"コミュニティのプラグイン"}],
-["AI","チャットとエージェント","ynyynnxynx",{zd:"エージェントパネルと外部エージェント",vs:"Copilot のエージェントモード",on:"OneNote の Copilot"}],
-["AI","テキストの書き直しと要約","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) が選択範囲を書き直し、変更を差分で表示",nt:"書く、書き直す、要約する",on:"Copilot"}],
-["AI","ローカルモデル（Ollama）","yxyyxpxnnx",{ex:"エージェントパネルと Inline Assist はローカルの Ollama モデルで動作",np:"サードパーティの AI プラグイン",zd:"モデルプロバイダーとして Ollama と LM Studio",vs:"Manage Models から Ollama",st:"サードパーティのパッケージ",nt:"Copilot+ PC 上のデバイス内モデル。モデルは選べない",ob:"コミュニティのプラグイン",lq:"プラグイン"}],
+["AI","入力中の補完","ynyynnxnnn",{ex:"GitHub Copilot、Zed のオープンな Zeta 2.1、その他のローカル Ollama モデル、または自分のキーを使うクラウドの Claude、OpenAI、Gemini、OpenRouter モデルによる AI 補完",zd:"編集予測",vs:"GitHub Copilot",ob:"コミュニティのプラグイン"}],
+["AI","チャットとエージェント","pnyynnxpnx",{ex:"表示 &gt; Agent Panel。Ollama、Claude、OpenAI、Gemini、OpenRouter のモデルで、ファイルを読み書きし、チェックポイント、複数作業の同時実行、MCP ツールに対応。Zed に劣る点: 独自のエージェントはコマンド実行、言語サーバーのエラー確認、Web ページの表示、他のエージェントへの作業の依頼ができません。Claude Code などの外部エージェントは、デスクトップ版で可能です",zd:"エージェントパネルと外部エージェント",vs:"Copilot のエージェントモード",on:"OneNote の Copilot: エージェントではなくチャット"}],
+["AI","テキストの書き直しと要約","ynyynyxynx",{ex:"編集 &gt; Inline Assist（Ctrl+Shift+I）は、選択範囲の書き換えやキャレット位置への挿入を行い、承認・拒否できる変更として文書内に表示",nt:"書く、書き直す、要約する",on:"Copilot"}],
+["AI","ローカルモデル（Ollama）","yxyyxpxnnx",{ex:"エージェントパネルとインラインアシストは Ollama で動作し、ローカルの全モデルをサイズ、コンテキスト長、ツール対応とともに一覧表示。補完には NotepadEX 内の小さなモデル（任意でダウンロード）も使えます",np:"サードパーティの AI プラグイン",zd:"モデルプロバイダーとして Ollama と LM Studio",vs:"Manage Models から Ollama",st:"サードパーティのパッケージ",nt:"Copilot+ PC 上のデバイス内モデル。モデルは選べない",ob:"コミュニティのプラグイン",lq:"プラグイン"}],
 ["AI","AI が新しいファイルを作成","ynyynnxnnn",{ex:"エージェントパネルは許可を得てファイルを作成・編集。MCP エージェントには create_file ツール",zd:"エージェントがファイルを作成・編集",vs:"エージェントモードでファイルを作成・編集",ob:"コミュニティのプラグイン"}],
 
-["ノートと文書","リッチテキストまたはライブ Markdown","ynnnnpyyyy",{nt:"ツールバー付きの Markdown 書式",ob:"ライブプレビュー",ty:"シームレスな WYSIWYG Markdown"}],
-["ノートと文書","Markdown プレビュー","yxyyxyynyy",{np:"MarkdownViewer++ プラグイン",zd:"プレビュータブ",vs:"プレビュータブ"}],
-["ノートと文書","表","ynnnnyyyyy",{nt:"表の挿入、2026 年 1 月から",ob:"ライブプレビューで表を編集",lq:"2.0 でタグ付きブロックの表ビュー"}],
-["ノートと文書","文書内の画像","ynpppnyyyy",{zd:"画像ビューアータブ",vs:"画像ビューアータブ",st:"画像ビューアータブ"}],
-["ノートと文書","数式と図","ynppnnypyp",{zd:"Markdown プレビューで Mermaid",vs:"プレビューで数式。Mermaid は拡張機能で",ob:"LaTeX と Mermaid",on:"数式エディターと手書き数式",ty:"MathJax 4 と Mermaid 11",lq:"LaTeX。図はプラグインで"}],
-["ノートと文書","ノート間のリンクとバックリンク","ynnnnnypny",{on:"[[Page]] リンク、バックリンクはなし"}],
-["ノートと文書","グラフビュー","ynnnnnynny",{}],
-["ノートと文書","タグ、プロパティ、クエリ","ynnnnnypny",{ob:"プロパティと Bases（データベースビュー）",on:"ノートのタグとタグの概要",lq:"タグ、プロパティ、クエリ"}],
-["ノートと文書","デイリーノートとテンプレート","ynnnnnyyny",{on:"ページのテンプレート",lq:"ジャーナル"}],
-["ノートと文書","キャンバスまたは自由形式のページ","ynnnnnyynp",{ob:"キャンバス",on:"すべてのページが自由形式",lq:"ファイルベース版のホワイトボード"}],
-["ノートと文書","手書き、録音、OCR","pnnnnnxynn",{on:"ペンと手書きの再生、音声、画像からのテキスト"}],
-["ノートと文書","Web クリッパー","ynnnnnyynn",{}],
-["ノートと文書","印刷または PDF へのエクスポート","yynxxyyyyy",{np:"ネイティブの印刷と NppExport",ty:"PDF、HTML、Word など"}],
+["ノートと文書","リッチテキストまたはライブ Markdown","ynnnnpyyyy",{ex:"表示 &gt; Live Markdown Editing は、編集中の行以外をすべて画像も含めて表示",nt:"ツールバー付きの Markdown 書式",ob:"ライブプレビュー",ty:"シームレスな WYSIWYG Markdown"}],
+["ノートと文書","Markdown プレビュー","yxyyxyynyy",{ex:"ライブプレビューパネル（デスクトップと Web アプリ）。画像、数式、Mermaid に対応し、タスクのボックスをチェックできます",np:"MarkdownViewer++ プラグイン",zd:"プレビュータブ",vs:"プレビュータブ"}],
+["ノートと文書","表","ynnnnpyyyy",{ex:"数式、列ごとのフィルター、ピボットテーブル、グラフを備えた表計算として扱う CSV と Excel ファイル。セル間を Tab で移る Markdown の表ツール",nt:"2026 年 1 月から、簡単な表を挿入",ob:"ライブプレビューで表を編集",lq:"2.0 でタグ付きブロックの表ビュー"}],
+["ノートと文書","文書内の画像","ynpppnyyyy",{ex:"Markdown ライブ編集で画像はノート内に表示。貼り付けやドロップした画像は横に保存。画像ビューアーのタブもあり",zd:"画像ビューアータブ",vs:"画像ビューアータブ",st:"画像ビューアータブ"}],
+["ノートと文書","数式と図","ynppnnypyp",{ex:"Markdown プレビューの LaTeX 数式と Mermaid",zd:"Markdown プレビューで Mermaid",vs:"プレビューで数式。Mermaid は拡張機能で",ob:"LaTeX と Mermaid",on:"数式エディターと手書き数式",ty:"MathJax 4 と Mermaid 11",lq:"LaTeX。図はプラグインで"}],
+["ノートと文書","ノート間のリンクとバックリンク","ynnnnnypny",{ex:"[[Wiki リンク]]とバックリンクパネル",on:"[[Page]] リンク、バックリンクはなし"}],
+["ノートと文書","グラフビュー","ynnnnnynny",{ex:"[[Wiki リンク]]の表示 &gt; Graph View（全体または 1 つのノート周辺）"}],
+["ノートと文書","タグ、プロパティ、クエリ","pnnnnnypny",{ex:"タグパネル、項目として編集するプロパティ、Dataview クエリと Obsidian Bases。タスクとカレンダーのクエリ、インライン項目、JavaScript クエリ、Bases の集計は未対応",ob:"プロパティと Bases（データベースビュー）",on:"ノートのタグとタグの概要",lq:"タグ、プロパティ、クエリ"}],
+["ノートと文書","デイリーノートとテンプレート","ynnnnnyyny",{ex:"デイリーノート、スクラッチパッド、テンプレートから新規作成",on:"ページのテンプレート",lq:"ジャーナル"}],
+["ノートと文書","キャンバスまたは自由形式のページ","ynnnnnyynp",{ex:"Obsidian の .canvas 形式のボード。カード、ノート、リンク、グループ、矢印に対応",ob:"キャンバス",on:"すべてのページが自由形式",lq:"ファイルベース版のホワイトボード"}],
+["ノートと文書","手書き、録音、OCR","pnnnnnxynn",{ex:"Markdown ノート内の筆圧対応の手書き、クリックできる文字起こし付き録音、画像のテキスト。インクの再生はなく、録音、再生、画像のテキスト読み取りにはデスクトップ版が必要",on:"ペンと手書きの再生、音声、画像からのテキスト"}],
+["ノートと文書","Web クリッパー","pnnnnnyynn",{ex:"ページを Markdown として保存する Chrome、Edge、Firefox 用の拡張機能。ブラウザーのストアにないため、手動でインストールが必要"}],
+["ノートと文書","印刷または PDF へのエクスポート","yynxxyyyyy",{ex:"プレビュー付きの印刷ウィンドウ、今すぐ印刷、PDF に書き出し",np:"ネイティブの印刷と NppExport",ty:"PDF、HTML、Word など"}],
 
 ["ファイル、同期、履歴","フォルダーまたはプロジェクトのツリー","yyyyynyyyp",{ex:"ワークスペース フォルダーとプロジェクトパネル",on:"ノートブックとセクション",lq:"全ページの一覧"}],
-["ファイル、同期、履歴","ツリーでの作成、名前変更、削除","ynyyynyyyy",{np:"ワークスペース フォルダーは閲覧のみ"}],
+["ファイル、同期、履歴","ツリーでの作成、名前変更、削除","ynyyynyyyy",{ex:"ワークスペースとしてのフォルダー: 新規ファイル・フォルダー、名前変更、ごみ箱への削除、git の色分け。SSH サーバーでも",np:"ワークスペース フォルダーは閲覧のみ"}],
 ["ファイル、同期、履歴","未保存の作業を起動間で保持","yyyyyyyypy",{ty:"自動保存は設定項目"}],
-["ファイル、同期、履歴","デバイス間で文書を同期","pnnnnnyynp",{vs:"設定の同期のみ",ob:"Obsidian Sync（有料）または任意のフォルダー同期",on:"OneDrive",lq:"2.0 ベータで同期"}],
-["ファイル、同期、履歴","リアルタイムの共同編集","ynyxnnnynp",{zd:"共有プロジェクトとチャンネル",vs:"Live Share 拡張機能",on:"共有ノートブック",lq:"2.0 ベータで対応"}],
-["ファイル、同期、履歴","バージョン履歴","ynpynnyypp",{ex:"すべての保存のローカル履歴（比較、復元）と git: 最後のコミット以降の変更、ファイルの履歴と blame",zd:"git 経由",vs:"タイムラインのローカル履歴",ob:"ファイルの復元。Sync がバージョンを保持",on:"ページのバージョン",ty:"オペレーティングシステムによる",lq:"git または同期経由"}],
-["ファイル、同期、履歴","暗号化されたノート","yxnnnnpynp",{np:"NppCrypt プラグイン",ob:"Sync はエンドツーエンドで暗号化",on:"パスワード保護されたセクション",lq:"2.0 で暗号化された同期"}],
+["ファイル、同期、履歴","デバイス間で文書を同期","pnnnnnyynp",{ex:"Dropbox、Google Drive、OneDrive: デスクトップと Web の開いている文書を同期し、異なる行の編集はマージ。フォルダー全体の同期はデスクトップ同士のみで、Web アプリやスマートフォンには同期しません",vs:"設定の同期のみ",ob:"Obsidian Sync（有料）または任意のフォルダー同期",on:"OneDrive",lq:"2.0 ベータで同期"}],
+["ファイル、同期、履歴","リアルタイムの共同編集","pnyxnnnynp",{ex:"ファイル &gt; Collaborate: 暗号化、全員のキャレット、音声通話、画面共有。直接接続できない場合は自分のリレーの運用が必要で、Web アプリには共有ターミナルとチャンネルがありません",zd:"共有プロジェクトとチャンネル",vs:"Live Share 拡張機能",on:"共有ノートブック",lq:"2.0 ベータで対応"}],
+["ファイル、同期、履歴","バージョン履歴","pnpynnyypp",{ex:"git と、同期フォルダーでは 30 日間: 1 つのコマンドでフォルダーをリポジトリにし、直近のコミットからの変更、ファイルの履歴、blame を表示",zd:"git 経由",vs:"タイムラインのローカル履歴",ob:"ファイルの復元。Sync がバージョンを保持",on:"ページのバージョン",ty:"オペレーティングシステムによる",lq:"git または同期経由"}],
+["ファイル、同期、履歴","暗号化されたノート","yxnnnnpynp",{ex:"age 形式のパスワード保護ファイル",np:"NppCrypt プラグイン",ob:"Sync はエンドツーエンドで暗号化",on:"パスワード保護されたセクション",lq:"2.0 で暗号化された同期"}],
 
 ["カスタマイズとアクセシビリティ","テーマ","yyyyypypyy",{nt:"ライトとダーク",on:"ライトとダーク"}],
-["カスタマイズとアクセシビリティ","プラグインまたは拡張機能","yyyyynyppy",{on:"COM アドイン、Windows デスクトップのみ",ty:"テーマと CSS のみ"}],
-["カスタマイズとアクセシビリティ","ショートカットの割り当て変更","yyyyynynpy",{ty:"設定ファイル経由"}],
-["カスタマイズとアクセシビリティ","翻訳されたインターフェイス","yynynyyyyy",{ex:"約 90 言語、Notepad++ の翻訳",zd:"英語のみ",st:"英語のみ"}],
-["カスタマイズとアクセシビリティ","スクリーンリーダー","pypynypypp",{}],
+["カスタマイズとアクセシビリティ","プラグインまたは拡張機能","pypyynyppy",{ex:"Windows の Notepad++ プラグイン、Zed 拡張機能のほとんど、WebAssembly プラグイン、Lua スクリプト。ただし他のエディターのカタログに頼っており、NotepadEX 専用のプラグインは少なく、VS Code のものは動きません",on:"COM アドイン、Windows デスクトップのみ",ty:"テーマと CSS のみ",zd:"言語、テーマ、サーバー、デバッガー。拡張機能はパネルを追加できません"}],
+["カスタマイズとアクセシビリティ","ショートカットの割り当て変更","yyyyynynpy",{ex:"ショートカット管理と、VS Code、Sublime Text、JetBrains、Emacs のキーマップ",ty:"設定ファイル経由"}],
+["カスタマイズとアクセシビリティ","翻訳されたインターフェイス","pynynyyyyy",{ex:"22 言語で完全対応。さらに約 70 言語が Notepad++ のメニューとダイアログを翻訳",zd:"英語のみ",st:"英語のみ"}],
+["カスタマイズとアクセシビリティ","スクリーンリーダー","pypynypypp",{ex:"文書全体、ダイアログ、メニュー、ターミナル、Web アプリに対応して作られていますが、スクリーンリーダー利用者による動作確認はまだありません"}],
 ["カスタマイズとアクセシビリティ","システムトレイのアイコン","yynnnnnnnn",{}],
 ["カスタマイズとアクセシビリティ","コマンドラインオプション","yyyyynynpn",{ex:"Notepad++ のすべてのスイッチと --diff",ob:"1.12 から CLI"}],
 
-["ヘルプと連携","検索付きのオンラインドキュメント","yyyyppyyyy",{ex:"notepadex.com/docs: 検索、プラットフォームの切り替え、スクリーンショット付きの 70 ページ。まず英語、翻訳はこれから",np:"npp-user-manual.org",st:"検索欄のないリファレンスページ",nt:"Microsoft サポートの記事"}],
-["ヘルプと連携","多言語のドキュメント","ynnnnyyypn",{ex:"英語と 22 の翻訳",np:"英語のみ",zd:"英語のみ",vs:"英語のみ。インターフェイスは翻訳済み",nt:"多言語の Microsoft サポート",ob:"コミュニティによって翻訳されたヘルプ",on:"多言語の Microsoft サポート",ty:"英語と中国語"}],
+["ヘルプと連携","検索付きのオンラインドキュメント","yyyyppyyyy",{ex:"notepadex.com/docs: すべての機能を掲載。検索バー、各ページの目次、Windows、macOS、Linux、Web アプリで異なる箇所のプラットフォーム選択があります",np:"npp-user-manual.org",st:"検索欄のないリファレンスページ",nt:"Microsoft サポートの記事"}],
+["ヘルプと連携","多言語のドキュメント","ynnnnyyypn",{ex:"英語と 22 の翻訳版。コマンド、ショートカット、設定のリファレンス一覧は英語のみ",np:"英語のみ",zd:"英語のみ",vs:"英語のみ。インターフェイスは翻訳済み",nt:"多言語の Microsoft サポート",ob:"コミュニティによって翻訳されたヘルプ",on:"多言語の Microsoft サポート",ty:"英語と中国語"}],
 ["ヘルプと連携","アプリから問題を報告","ynyynynynn",{ex:"? > Submit Feedback... でバージョンが入力された新しい GitHub Issue が開く。GitHub の Issue がサポート窓口",np:"報告に貼り付けるデバッグ情報",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Feedback Hub からフィードバックを送信",on:"Help > Feedback"}],
-["ヘルプと連携","他のアプリやサービスとの連携","ynyynnxynx",{ex:"環境設定 > Integrations: Claude とほか 7 つの MCP クライアント、GitHub Gist、Slack・Discord・Mattermost・Google Chat の Webhook、Dropbox。拡張機能のコンテキストサーバー",zd:"MCP コンテキストサーバー、AI プロバイダー、git ホスト",vs:"MCP サーバーと拡張機能",ob:"コミュニティのプラグイン",on:"Outlook、Teams、Power Automate",lq:"プラグイン"}],
+["ヘルプと連携","他のアプリやサービスとの連携","pnpynnxynx",{ex:"Claude や Cursor などの MCP クライアント、GitHub Gist、Slack、Discord、Mattermost、Google Chat の Webhook、Dropbox、Google Drive、OneDrive。VS Code の拡張機能が届く範囲よりはるかに少数です",zd:"MCP コンテキストサーバー、AI プロバイダー、git ホスト",vs:"MCP サーバーと拡張機能",ob:"コミュニティのプラグイン",on:"Outlook、Teams、Power Automate",lq:"プラグイン"}],
 ];
 const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
 const cats=[...new Set(R.map(r=>r.a))];
@@ -298,10 +327,10 @@ const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
 const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
 const nr=R.filter(r=>r.a==="ノートと文書"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
 document.getElementById("figs").innerHTML=[
- ["hi",`${Math.round(tot[0]*100)}%`,"NotepadEX に組み込まれている機能の割合"],
+["hi",`${Math.round(tot[0]*100)}%`,"一覧に占める NotepadEX の割合（部分的な機能は半分）"],
  ["",`10 中 ${rank} 位`,"その割合での順位"],
  ["",R.length,cats.length+" の分野で比較した機能の数"],
- ["",lacks,"他の製品にはあって NotepadEX にはない機能"],
+["",lacks,"他の製品が NotepadEX より優れる分野"],
  ["",`${nr.length} 中 ${notesOnly}`,"NotepadEX にまったくないノートと文書の機能"]
 ].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
 // heat grid
@@ -333,8 +362,8 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
  if(t)w.scrollTop=t.offsetTop-40}));
 sync();render();
 
-// gap register, updated on 23 December 2026 on develop after PR 380
-const D=[["np", "表示とパネル", "ドッキングマネージャー", "p", "S", "Notepad++ プラグインのパネルは専用のドックを使い、NotepadEX のパネルと同じドックには入れられません。", ""], ["np", "プラグイン", "Notepad++ のプラグイン API", "p", "M", "ほとんどのプラグインは動きますが、Notepad++ 自身のウィンドウに描画するものは動かないことがあります。", ""], ["zed", "言語サーバー", "Web アプリでの言語サーバー", "p", "L", "Python、シェルスクリプト、Vue、Svelte、Astro、Markdown、XML、GraphQL、Dockerfile、Prisma、Elm のサーバーもあります。C、C++、C#、Java、Go、Rust など約 50 の言語は、型を使わず名前をもとに調べます。ブラウザーはプログラムを起動できないため、これらの言語本来のサーバーにはデスクトップ版が必要です。", ""], ["zed", "拡張機能", "9 種類以外の拡張機能の詳細", "p", "M", "拡張機能のスニペットはまだ一覧に表示されるだけで、Web アプリでは拡張機能を使えません。", ""], ["zed", "編集", "基本キーマップとキーマップエディター", "p", "M", "VS Code、Sublime Text、JetBrains、Emacs のキーマップはありますが、ショートカットを特定のコンテキストに限定できません。", ""], ["zed", "編集", "編集予測と Copilot", "p", "L", "GitHub Copilot、または Ollama、Claude、OpenAI、OpenRouter のモデルで補完します。Zed 独自の編集予測はありません。", ""], ["zed", "AI と共同編集", "リアルタイムの共同編集", "p", "XL", "開いているドキュメントを共有できます。プロジェクトの共有、チャンネル、通話はなく、公開リレーもまだありません。", ""], ["zed", "ワークスペースと UI", "設定ファイルと設定 UI", "p", "M", "settings.json で設定できるのは編集関連だけで、残りは環境設定にのみあります。", ""], ["zed", "ワークスペースと UI", "リモート開発", "p", "M", "デバッガーはサーバー上やコンテナー内では動きません。", ""]];
+// gap register, updated on 30 December 2026 for v0.6.19
+const D=[["zed", "AI と共同作業", "内蔵エージェントのツール", "p", "L", "ファイルの読み取り、検索、編集ができます。ターミナルでのコマンド実行、言語サーバーのエラーの読み取り、Web ページの表示、作業の一部を担う他のエージェントの起動はできず、ファイル間の動きを追う表示もありません。Claude Code などの外部エージェントは、デスクトップ版で独自のツールを持ちます。", ""], ["zed", "リモート開発", "Windows のサーバー", "m", "L", "リモートフォルダーと Dev Container には、Linux か macOS のサーバーが必要です。", ""], ["zed", "デバッガー", "プログラムに付属するデバッグアダプター", "p", "M", "Zed は拡張機能なしで C、C++、Go、JavaScript、PHP、Python、Rust をデバッグできます。NotepadEX では各言語のアダプターを先に拡張機能としてインストールする必要があり、Java 用はありません。", ""], ["zed", "言語サーバー", "Web アプリの言語サーバー", "p", "L", "開いたフォルダーに対して、JavaScript と TypeScript、Python、シェル、Vue、Svelte、Astro、JSON、CSS、HTML、XML、Markdown、YAML、TOML、GraphQL、Dockerfile、Prisma、Elm の本物の言語サーバー。C、C++、C#、Java、Go、Rust と約 50 のその他の言語は型なしで名前を読みます。それらのサーバーは、ブラウザーでは起動できないプログラムです。", ""], ["zed", "拡張機能", "拡張機能の詳細", "p", "M", "デスクトップではすべて動作します。Web アプリでは、拡張機能の言語サーバーとコンテキストサーバーは、Node.js だけで済む場合に動作します。Rust や Go で書かれたものなど特定システム向けのプログラム、デバッグアダプター、拡張機能の言語に色を付ける文法には、デスクトップ版が必要です。", ""], ["zed", "AI と共同作業", "リアルタイムの共同編集", "p", "S", "開いている文書、プロジェクトフォルダー、ターミナル、画面を共有でき、キャレットの表示と追従があります。音声通話と、共有ノート付きのチャンネルもあります。ターミナル共有とチャンネル以外は、Web アプリも自分のリレーを通して使えます。公開リレーは予定していません。", ""]];
 const SL={m:"未対応",p:"部分的",s:"スタブ"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

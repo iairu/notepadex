@@ -1,0 +1,45 @@
+<!--
+title: Liveförhandsvisning av webbsidor
+nav: Liveförhandsvisning av webbsidor
+seo: Liveförhandsvisning av HTML i webbläsaren
+description: Se en HTML-sida uppdateras i webbläsaren medan du skriver i NotepadEX, med CSS och JavaScript, innan du sparar. Du kan öppna den på telefonen också.
+-->
+<p><b>Visa &gt; Direktförhandsgranskning i webbläsare</b> öppnar HTML-sidan du redigerar i webbläsaren och uppdaterar den medan du skriver, innan du sparar. Ändringar i dess stilmallar, skript och bilder syns också, även när ett annat program gör dem.</p>
+
+<h2 id="start">Visa en sida</h2>
+<ol class="steps" data-howto="Förhandsvisa en HTML-sida live i webbläsaren">
+<li>Öppna en sparad HTML-fil (<code>.html</code> eller <code>.htm</code>).</li>
+<li>Välj <b>Visa &gt; Direktförhandsgranskning i webbläsare</b>, eller kör det från <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> (<kbd>Ctrl+Shift+P</kbd>). Sidan öppnas i din standardwebbläsare.</li>
+<li>Redigera sidan, eller en stilmall eller ett skript som den använder, och titta på webbläsaren.</li>
+</ol>
+<p>Ett litet fönster har adressen, en länk att kopiera till en annan webbläsare och <b>Stoppa förhandsgranskning</b>. Förhandsvisningen fortsätter när du stänger fönstret, tills du stoppar den eller stänger NotepadEX.</p>
+<p>Hur sidan uppdateras beror på vad du ändrar:</p>
+<ul>
+<li><b>Stilmallar</b> byts ut direkt. Sidan behåller sin position och det du har skrivit i den.</li>
+<li><b>Sidor utan skript</b> ändras också på plats.</li>
+<li><b>Skript, bilder och sidor som har skript</b> laddar sidan på nytt efter en kort paus i ditt skrivande.</li>
+</ul>
+<p><b>Visa &gt; Visa aktuell fil i</b> fungerar som i Notepad++: det öppnar den sparade filen, utan uppdateringar. Om NotepadEX inte hittar din Chrome väljer du dess program under <b>Inställningar &gt; Inställningar &gt; Integrationer</b>.</p>
+
+<h2 id="folder">Filer i en mapp ovanför</h2>
+<p>Webbläsaren får filerna i sidans egen mapp och mapparna i den. När en sida använder något från en mapp ovanför, till exempel <code>../style.css</code>, listar fönstret det under <b>Not in this folder</b>. Klicka på <b>...</b> bredvid <b>Mapp</b> och välj mappen som har allt.</p>
+
+<h2 id="phone">Öppna den på telefonen</h2>
+<ol>
+<li>Anslut telefonen till samma nätverk som datorn.</li>
+<li>Slå på <b>Låt telefoner och andra enheter i mitt nätverk öppna den</b> i förhandsvisningens fönster.</li>
+<li>Skanna koden med telefonens kamera. Om Windows frågar om brandväggen tillåter du NotepadEX i privata nätverk.</li>
+</ol>
+<p>Om telefonen inte hittar något och fönstret erbjuder flera adresser väljer du en annan. Vissa gästnätverk håller enheter åtskilda; där fungerar det inte.</p>
+<p>Detta är avstängt från början, och avstängt igen vid varje ny förhandsvisning. Medan det är på kan den som har länken öppna filerna i mappen. Anslutningen är inte krypterad, så använd det i nätverk du litar på.</p>
+
+<h2 id="safety">Vad andra kan nå</h2>
+<ul>
+<li>Bara webbläsare på den här datorn kan ansluta, om du inte släpper in andra enheter.</li>
+<li>Sidan öppnas bara med länken från NotepadEX. Andra program, andra användare av datorn och andra webbplatser nekas.</li>
+<li>Dolda filer som <code>.env</code> och <code>.git</code> skickas aldrig, inte heller filer utanför mappen eller fillistor.</li>
+<li>Sidans egna skript kan läsa andra filer i mappen om de känner till deras namn. Förhandsvisa bara sidor du litar på, och inte från en mapp full av privata filer, till exempel Hämtade filer.</li>
+</ul>
+
+<h2 id="limits">Vad den inte gör</h2>
+<p>Förhandsvisningen visar filer. Den kör ingen PHP eller andra serverprogram, och formulär som skickar något får inget svar. Sidor på en server öppnade över SFTP och lösenordsskyddade filer kan inte förhandsvisas. Webbappen har ingen liveförhandsvisning, eftersom en webbsida inte kan vara server.</p>

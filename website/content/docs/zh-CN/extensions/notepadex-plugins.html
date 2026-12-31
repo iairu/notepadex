@@ -1,0 +1,41 @@
+<!--
+title: NotepadEX 插件
+seo: 可在各平台运行的 NotepadEX 插件
+description: 安装 NotepadEX 自己的插件（在 Windows、macOS、Linux 和网页版的沙箱中运行），决定每个插件可做什么，或用 Rust 编写一个。插件只能做你允许的事。
+-->
+<p>NotepadEX 插件是一个可在 Windows、macOS、Linux 和网页版运行的 <code>.wasm</code> 文件。它可以添加命令、菜单项、面板、编辑器中的标记和设置。它在沙箱中运行，只能做你允许的事。</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="NotepadEX Plugins 窗口，带 Install Plugin、Install the Sample、Reload 和 Write a Plugin 按钮"><figcaption>安装第一个插件之前的 NotepadEX Plugins 窗口。</figcaption></figure>
+
+<h2>安装插件</h2>
+<ol class="steps">
+<li>选择 <b>插件 &gt; NotepadEX 插件...</b> 并点击 <b>安装插件...</b>。</li>
+<li>选取 <code>.wasm</code> 文件。NotepadEX 显示该插件请求的权限。</li>
+<li>取消勾选你不想授予的权限，然后点击 <b>允许并开启</b>。在此之前插件的任何内容都不会运行。</li>
+</ol>
+<p><b>安装示例</b> 安装 TODO Lens，它高亮显示 TODO 和 FIXME 并在面板中列出。</p>
+
+<h2>权限</h2>
+<table>
+<thead><tr><th>权限</th><th>插件可以做什么</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>读取打开的文档，但绝不读取受密码保护的文档</td></tr>
+<tr><td><code>documents:write</code></td><td>修改打开的文档并新建文档</td></tr>
+<tr><td><code>workspace:read</code></td><td>列出并读取资源管理器文件夹中的文件</td></tr>
+<tr><td><code>workspace:write</code></td><td>在那里创建和覆盖文件</td></tr>
+</tbody>
+</table>
+<p>以后可在同一窗口中修改这些权限。请求更多权限的更新需要你再次答复。该窗口还显示每个插件的设置和日志，并可关闭或移除插件。</p>
+
+<h2>编写插件</h2>
+<p>插件用 Rust 编写，使用 <code>nex-plugin</code> 库。让选中文本变大写的命令只需这么短：</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">插件指南</a>逐步讲解第一个插件，并列出插件可使用的全部内容。</p>
+
+<h2>其他类型的附加组件</h2>
+<p>NotepadEX 在 Windows 上还支持 <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ 插件</a>，在桌面版中支持 <a href="/docs/extensions/zed-extensions/">Zed 扩展</a>。</p>

@@ -9,16 +9,21 @@ description: 터미널에서 NotepadEX 실행하기: 특정 줄에서 파일 열
 <h2>notepadex 명령</h2>
 <div class="os">
 <div data-os="windows">
-<p><code>notepadex</code>와 <code>nex</code> 명령은 선택 사항입니다. 설치 프로그램의 마지막 페이지에서 <b>Install the notepadex and nex commands</b>를 선택하거나, 나중에 환경 설정의 <b>MISC.</b> 페이지에서 켜고 끄세요. 그러면 <code>C:\Program Files\NotepadEX\bin</code>이 사용자 <code>PATH</code>에 추가되므로, 명령 프롬프트, PowerShell, Windows 터미널에서 <code>notepadex</code>를 쓸 수 있습니다(설치한 뒤에는 터미널을 새로 여세요). WSL 셸 안에서도 동작하며, 이때 Linux 경로는 자동으로 Windows 경로로 바뀝니다. <a href="/docs/code/wsl/">WSL</a>을 참고하세요.</p>
-<p>포터블 .zip을 쓴다면 <code>bin</code> 폴더를 직접 <code>PATH</code>에 추가하거나, <code>notepadex.exe</code>를 전체 경로로 실행하세요.</p>
+<p><code>notepadex</code> 및 <code>nex</code> 명령은 선택 사항입니다. 설치 프로그램 마지막 페이지에서 <b>notepadex 및 nex 명령 설치</b> 확인란을 선택하거나 나중에 <b>기타</b> 페이지의 환경설정에서 켜고 끕니다. 이렇게 하면 <code>PATH</code>에 <code>C:\Program Files\NotepadEX\bin</code>가 추가되어 <code>notepadex</code> 및 짧은 <code>nex</code>가 명령 프롬프트, PowerShell, Windows Terminal에서 동작합니다(설치 후 새 터미널을 여세요). Linux 경로를 Windows 경로로 바꿔 주므로 WSL 셸에서도 됩니다. <a href="/docs/code/wsl/">WSL</a>을 참고하세요.</p>
+<p>휴대용 .zip은 <b>기타</b> 페이지의 환경설정에서 명령을 켜거나 <code>notepadex.exe</code>를 전체 경로로 실행합니다.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>앱 번들 안의 프로그램이 스위치를 받습니다. 셸 프로필에 짧은 이름을 추가하세요.</p>
-<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>NotepadEX를 응용 프로그램 폴더로 옮긴 뒤 <b>기타</b> 페이지의 환경설정에서 <b>notepadex 및 nex 명령 설치</b> 옵션을 켭니다. <code>notepadex</code> 및 짧은 <code>nex</code>가 Terminal이 찾는 <code>/usr/local/bin</code>에 놓입니다. macOS가 관리자 비밀번호를 물을 수 있습니다. 같은 설정으로 다시 제거합니다.</p>
+<p>0.6.14 이하에서는 Mac에서 이 설정이 비활성입니다. 대신 셸 프로필에 짧은 이름을 추가하세요.</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
+alias nex=notepadex</code></pre>
 <p>또는 평소처럼 앱으로 파일을 열어도 됩니다: <code>open -a NotepadEX file.txt</code>.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>.deb는 <code>/usr/bin/notepadex</code>를 설치합니다. .tar.gz를 쓴다면 해당 폴더에서 <code>./notepadex</code>를 실행하거나, <code>PATH</code>에 있는 폴더에 링크를 만드세요. 예: <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p>.deb는 <code>/usr/bin/notepadex</code>를 설치하며, 다른 프로그램(nvi 등)이 그 이름을 쓰지 않으면 짧은 <code>nex</code>도 설치합니다.</p>
+<p>AppImage나 .tar.gz는 <b>기타</b> 페이지의 환경설정에서 <b>notepadex 및 nex 명령 설치</b> 옵션을 켭니다. <code>PATH</code>에 <code>~/.local/bin</code> 폴더가 있으면 두 명령을 거기에, 아니면 관리자 비밀번호를 요청하는 <code>/usr/local/bin</code>에 둡니다. 같은 설정으로 제거합니다. 파일을 옮기거나 이름을 바꾸면 설정을 다시 켜세요.</p>
+<p>설정이 비활성인 버전에서는 대신 <code>PATH</code>의 폴더에 파일을 링크하세요. 예: <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code></p>
+<p>터미널에서 <kbd data-fixed="">Ctrl+C</kbd> 키를 누르면 거기서 시작한 NotepadEX가 닫힙니다. 터미널은 바로 다시 쓸 수 있습니다. NotepadEX는 백그라운드에서 세션을 저장하며, 세션에 보관하지 않는 저장하지 않은 문서는 창이 묻습니다. 터미널을 닫아도 같은 방식으로 닫힙니다.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>웹 앱에는 명령줄이 없습니다. 설치한 뒤에는 컴퓨터의 <b>연결 프로그램</b> 메뉴에서 파일을 웹 앱으로 열 수 있습니다. <a href="/docs/getting-started/web-app/">웹 앱</a>을 참고하세요.</p>
@@ -31,7 +36,7 @@ description: 터미널에서 NotepadEX 실행하기: 특정 줄에서 파일 열
 <tbody>
 <tr><td><code>notepadex notes.txt todo.md</code></td><td>파일을 엽니다. 실행 중인 NotepadEX가 있으면 그 창에서 엽니다</td></tr>
 <tr><td><code>nex .</code></td><td>현재 폴더를 프로젝트로 엽니다. <code>nex</code>는 <code>notepadex</code>의 줄임말입니다</td></tr>
-<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>폴더를 폴더를 작업 영역으로 패널에서 엽니다</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Folder as Workspace 패널의 폴더에 추가합니다</td></tr>
 <tr><td><code>notepadex -n120 -c5 main.rs</code></td><td><code>main.rs</code>를 120번째 줄, 5번째 열에서 엽니다</td></tr>
 <tr><td><code>notepadex --diff old.json new.json</code></td><td>두 파일을 나란히 비교합니다(<code>-compare</code>도 가능)</td></tr>
 <tr><td><code>notepadex -lpython script</code></td><td>파일을 Python 구문 강조로 엽니다</td></tr>
@@ -56,6 +61,7 @@ description: 터미널에서 NotepadEX 실행하기: 특정 줄에서 파일 열
 <tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>화면에서 창의 위치를 정합니다</td></tr>
 <tr><td><code>-monitor</code></td><td>모니터링(tail -f)을 켠 상태로 파일을 엽니다</td></tr>
 <tr><td><code>-nosession</code></td><td>세션을 읽지도 쓰지도 않습니다</td></tr>
+<tr><td><code>-safeStart</code></td><td><a href="/docs/help/troubleshooting/#safe-start">플러그인, 확장, 세션 없이</a> 시작합니다</td></tr>
 <tr><td><code>-notabbar</code></td><td>탭 바를 숨깁니다</td></tr>
 <tr><td><code>-ro</code></td><td>파일을 읽기 전용으로 엽니다</td></tr>
 <tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>모든 파일을 읽기 전용으로 엽니다. 두 번째 스위치는 저장도 금지합니다</td></tr>
@@ -67,14 +73,18 @@ description: 터미널에서 NotepadEX 실행하기: 특정 줄에서 파일 열
 <tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>고스트 타이핑: 이스터 에그, 텍스트, 파일 내용을 자동으로 입력합니다</td></tr>
 <tr><td><code>-quickPrint</code></td><td>파일을 인쇄하고 종료합니다</td></tr>
 <tr><td><code>-settingsDir="folder"</code></td><td>이번 실행의 모든 설정 파일을 그 폴더에 둡니다</td></tr>
-<tr><td><code>-openFoldersAsWorkspace</code></td><td>폴더를 폴더를 작업 영역으로 패널에서 엽니다</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Folder as Workspace 패널에 폴더를 추가합니다. 없으면 폴더가 기존 것을 대신합니다</td></tr>
 <tr><td><code>-titleAdd="text"</code></td><td>제목 표시줄에 텍스트를 덧붙입니다</td></tr>
 <tr><td><code>-pluginMessage="text"</code></td><td>텍스트를 플러그인에 전달합니다</td></tr>
 <tr><td><code>-z</code></td><td>다음 인수를 무시합니다(Windows 메모장을 대체할 때 사용)</td></tr>
 <tr><td><code>-notepadStyleCmdline</code></td><td>메모장처럼 줄의 나머지를 하나의 파일 이름으로 읽습니다</td></tr>
-<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td><code>new</code>를 <code>old</code>와 비교하여 엽니다(NotepadEX)</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td><code>new</code>을 <code>old</code>와 비교해 엽니다. 파일 두 개 또는 폴더 두 개(NotepadEX)</td></tr>
+<tr><td><code>--merge current incoming base result</code></td><td>3방향 병합 편집기를 엽니다. <code>base</code> 및 <code>result</code>는 생략할 수 있습니다(NotepadEX)</td></tr>
+<tr><td><code>--wait</code></td><td>git처럼 기다리는 프로그램을 위해 닫을 때까지 별도 창에서 실행합니다(NotepadEX)</td></tr>
 <tr><td><code>--session id</code></td><td>이 id로 저장된 세션을 엽니다(NotepadEX)</td></tr>
 <tr><td><code>--new-window</code></td><td>자체 세션을 가진 빈 창을 엽니다(NotepadEX)</td></tr>
+<tr><td><code>-graphics=opengl|directx|software</code></td><td>OpenGL, DirectX, 또는 그래픽 카드 없이 창을 그리며, 실패하면 다음을 시도합니다. <code>directx</code> 및 <code>software</code>는 Windows용입니다(NotepadEX)</td></tr>
+<tr><td><code>-action=convert -format=pdf -filename=file.uxf</code></td><td>창을 열지 않고 <a href="/docs/files/umlet-diagrams/">UMLet 다이어그램</a>을 SVG, PDF, PNG, JPG, GIF, BMP, EPS로 변환합니다. <code>-output=</code>은 결과 이름, <code>-action=convertoverwrite</code>는 덮어씁니다(NotepadEX)</td></tr>
 <tr><td><code>--mcp-stdio</code></td><td>AI 도우미를 위한 MCP 브리지로 실행됩니다(NotepadEX)</td></tr>
 </tbody>
 </table>

@@ -1,0 +1,30 @@
+<!--
+title: AI
+seo: Tác tử AI, trợ lý tại chỗ và gợi ý hoàn thành
+description: Dùng AI trong NotepadEX với mô hình trên máy bạn hoặc khóa API của bạn: tác tử làm việc trên tệp của bạn, sửa tại chỗ và gợi ý hoàn thành.
+-->
+<p>NotepadEX không có dịch vụ AI riêng và không gửi gì đi đâu cho đến khi bạn thiết lập một dịch vụ. Bạn chọn nơi mô hình chạy: trên máy tính của bạn bằng <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">ngay bên trong NotepadEX</a> cho việc hoàn thành và tìm kiếm, hoặc tại Anthropic, OpenAI hay OpenRouter bằng khóa API của chính bạn.</p>
+<figure><img src="/docs-img/agent-panel.webp" alt="Bảng tác tử bên cạnh một tệp Rust: tác tử đã đọc tệp và hỏi có được sửa tệp không, với các nút Allow, Always Allow và Deny"><figcaption>Bảng tác tử hỏi trước khi thay đổi một tệp.</figcaption></figure>
+<div class="cards">
+<a class="card" href="/docs/ai/agent-panel/"><b>Bảng agent</b><span>Hỏi về dự án của bạn, hoặc cho tạo và sửa tệp, với sự chấp thuận của bạn cho từng thay đổi.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Trợ lý tại chỗ và gợi ý hoàn thành</b><span>Viết lại vùng chọn theo mô tả của bạn, và thấy gợi ý hoàn thành khi bạn gõ.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Tìm theo ý nghĩa</b><span>Tìm đoạn văn theo nội dung chúng nói.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Kết nối Claude</b><span>Để trợ lý AI bên ngoài NotepadEX đọc và sửa các tài liệu đang mở.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Đọc chính tả</b><span>Nói thay vì gõ, với một mô hình trên máy tính này.</span></a>
+</div>
+
+<h2>Thiết lập Ollama</h2>
+<ol class="steps">
+<li>Cài Ollama từ <a href="https://ollama.com/download">ollama.com/download</a> rồi khởi chạy nó.</li>
+<li>Tải một mô hình. Trong tác tử, mô hình biết dùng công cụ hoạt động tốt nhất, ví dụ <code>ollama pull qwen3</code>.</li>
+<li>Mở <b>Xem &gt; Bảng agent</b>. Nó tìm Ollama trên máy tính này và liệt kê các mô hình. Với Ollama trên máy khác, hãy đặt <b>URL API</b> trong thiết đặt của bảng.</li>
+</ol>
+
+<h2>Dùng khóa API</h2>
+<p>Mở <b>⚙ Settings</b> của bảng tác tử, dán khóa vào mục <b>Mô hình trực tuyến</b> rồi nhấn <b>Lưu</b>. Khi đó bộ chọn mô hình liệt kê các mô hình của nhà cung cấp đó bên cạnh các mô hình của Ollama. Nhà cung cấp tính phí theo mức bạn dùng.</p>
+<table>
+<thead><tr><th>Nhà cung cấp</th><th>Lấy khóa</th><th>Hoặc đặt biến</th></tr></thead>
+<tbody>
+<tr><td>Anthropic (Claude)</td><td><a href="https://platform.claude.com/settings/keys">platform.claude.com</a></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>OpenAI</td><td><a href="https://platform.openai.com/api-keys">platform.openai.com</a></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+</tbody>
+</table>
+<p>Khóa được giữ trong kho thông tin đăng nhập của hệ thống: Windows Credential Manager, macOS Keychain hoặc Secret Service trên Linux. Trên hệ Linux không có kho này, khóa được ghi vào một tệp trong thư mục thiết đặt mà chỉ bạn đọc được. Ứng dụng web giữ khóa ở dạng mã hóa trong trình duyệt. Mã hóa cần <code>https</code>, và một số cửa sổ riêng tư không có. Khi đó, khóa chỉ dùng được cho đến khi bạn đóng trang. <b>Loại bỏ</b> xóa khóa đã lưu.</p>
+<p>Trong ứng dụng web, Ollama phải cho phép trang: hãy khởi chạy nó bằng <code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code>.</p>

@@ -6,11 +6,31 @@ description: Come NotepadEX ti avvisa di una nuova versione e come aggiornarlo s
 -->
 <p>Una nuova versione di NotepadEX viene pubblicata ogni volta che si è accumulato abbastanza lavoro, spesso più volte alla settimana. Ognuna ha le sue note nella <a href="/downloads/">pagina di download</a>, nelle <a href="/news/">notizie</a> e nelle <a href="{{repo}}/releases">release su GitHub</a>.</p>
 
-<h2>Come lo scopri</h2>
-<p>All'avvio, NotepadEX chiede a GitHub qual è la versione più recente. Se è più nuova della tua, viene scaricata in background (la barra di stato mostra l'avanzamento) e installata dopo che hai chiuso NotepadEX. <b>? &gt; Aggiorna NotepadEX</b> controlla in qualsiasi momento e propone il download.</p>
-<p>Il controllo all'avvio si imposta in <b>Preferenze &gt; Varie &gt; Aggiornamento automatico</b>. Se sei dietro un proxy, inseriscilo in <b>? &gt; Imposta proxy aggiornamento</b>.</p>
+<h2>Gli aggiornamenti si installano da soli</h2>
+<p>All'avvio, NotepadEX chiede a GitHub la release più recente. Se è più nuova della tua, viene scaricata in background mentre lavori. La barra di stato mostra a che punto è il download; fai clic lì per annullarlo o leggere le novità.</p>
+<p>Una nuova versione arriva prima a un computer su dieci, alla metà un giorno dopo e a tutti dopo due giorni, così un difetto viene scoperto prima che lo abbiano tutti. Il tuo computer estrae da sé il proprio posto, di nuovo per ogni versione, e non lo invia da nessuna parte. Finché non arriva il suo turno, riceve la versione precedente. Per avere subito la più recente, scegli <b>? &gt; Aggiorna NotepadEX</b>.</p>
+<p>Se il download si interrompe, perché la connessione cade o esci da NotepadEX o spegni il computer, riprende da dove era al prossimo avvio. Un'installazione interrotta viene ritentata una volta senza scaricare di nuovo l'aggiornamento.</p>
+<p>L'aggiornamento viene installato dopo che esci da NotepadEX, qualunque sia il tempo che passa. Un'AppImage viene sostituita sul posto e mantiene il nome del file. Non chiude mai NotepadEX e aspetta l'ultima finestra. Per averlo subito, fai clic su <b>Aggiornamento pronto</b> nella barra di stato e scegli <b>Riavvia ora</b>: la sessione torna. Con il programma di installazione di Windows e il pacchetto .deb, il sistema chiede il permesso prima di installare. Se rifiuti, quella versione non viene ritentata finché non la chiedi.</p>
+<p>Ogni aggiornamento è firmato dallo sviluppatore con una chiave che non è conservata su GitHub. NotepadEX controlla la firma prima di installare qualsiasi cosa e rifiuta un aggiornamento senza firma. Una release appena pubblicata può richiedere un po' per essere firmata; NotepadEX la propone dopo.</p>
+<p>I pacchetti macOS di una release possono arrivare qualche tempo dopo gli altri. La <a href="/downloads/">pagina di download</a> e l'app web restano alla versione precedente finché non ci sono.</p>
+<p><b>Preferenze &gt; Varie &gt; Aggiornamento automatico</b> offre tre scelte:</p>
+<ul>
+<li><b>Abilita all'avvio di NotepadEX</b> funziona come descritto sopra.</li>
+<li><b>Abilita all'uscita da NotepadEX</b> cerca un aggiornamento, lo scarica e installa solo dopo che esci. Un download interrotto riprende alla successiva uscita.</li>
+<li><b>Disattiva</b> lascia fare a te: <b>? &gt; Aggiorna NotepadEX</b> controlla in qualsiasi momento.</li>
+</ul>
+<p>Anche il programma di installazione di Windows lo chiede, con <b>Update NotepadEX automatically</b> nell'ultima pagina. La casella parte come l'avevi lasciata, e un aggiornamento che NotepadEX installa da sé non lo richiede di nuovo.</p>
+<p>Dietro un proxy, inseriscilo in <b>? &gt; Imposta proxy aggiornamento</b>. Una copia proveniente da un gestore di pacchetti diverso da winget, o in una cartella in cui non puoi scrivere, non si aggiorna da sé; la barra di stato ti avvisa solo della nuova versione.</p>
 
-<h2>Installare l'aggiornamento</h2>
+<h2 id="winget">Installato con winget</h2>
+<p>NotepadEX non si aggiorna da sé quando è stato installato con winget. Ti avvisa solo di una nuova versione. Per aggiornare, esci da NotepadEX ed esegui questo in un terminale:</p>
+<pre><code>winget upgrade iairu.notepadex</code></pre>
+<p>Una nuova versione può richiedere un po' per arrivare in winget. Se hai installato con winget prima che NotepadEX avesse questa regola, quella copia si aggiorna ancora da sé. Per restituirla a winget, disinstallala e installala di nuovo con winget; le impostazioni restano.</p>
+
+<h2 id="return">Tornare alla versione precedente</h2>
+<p>Se una nuova versione va in crash o si blocca entro i primi 20 secondi, apri di nuovo NotepadEX: propone di tornare alla versione che avevi. La build portatile per Windows, l'app macOS, l'AppImage e il .tar.gz conservano quella versione finché la nuova non si è avviata bene, quindi torna subito. Con il programma di installazione di Windows e il pacchetto .deb, NotepadEX <a href="/docs/help/troubleshooting/#safe-start">si avvia in sicurezza</a>, scarica la versione precedente e la installa dopo che esci; funziona dalla seconda versione che ha questa funzione. La versione che hai lasciato non viene più installata da sé.</p>
+
+<h2>Installare un aggiornamento a mano</h2>
 <div class="os">
 <div data-os="windows">
 <p>Scarica il nuovo <b>.msi</b> ed eseguilo. Sostituisce la versione installata in un solo passaggio e mantiene impostazioni e sessione. Per la build portable, estrai la nuova versione sopra la vecchia cartella.</p>
@@ -19,7 +39,7 @@ description: Come NotepadEX ti avvisa di una nuova versione e come aggiornarlo s
 <p>Scarica il nuovo <b>.dmg</b>, trascina NotepadEX in Applicazioni e scegli <b>Sostituisci</b>. Prima chiudi NotepadEX.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>Per il .deb, scarica il nuovo pacchetto ed esegui di nuovo <code>sudo apt install ./notepadex_*_amd64.deb</code>. Per il .tar.gz, estrai la nuova versione sopra la vecchia cartella.</p>
+<p>Per il .deb, scarica il nuovo pacchetto ed esegui di nuovo <code>sudo apt install ./notepadex_*_amd64.deb</code>. Per il .tar.gz, estrai la nuova versione sopra la vecchia cartella. Per l'AppImage, sostituisci il file con quello nuovo.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>L'app web si aggiorna da sola: ricarica la pagina, oppure chiudi e riapri l'app installata. I documenti aperti restano.</p>

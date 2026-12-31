@@ -1,19 +1,26 @@
 <!--
 title: Terminal
 seo: Terminalul integrat din NotepadEX
-description: Deschide un shell sub editor în NotepadEX: PowerShell, bash, zsh sau o distribuție WSL într-un terminal real, cu culori, programe pe tot ecranul și file.
+description: Un terminal real sub editor în NotepadEX: PowerShell, bash, zsh sau WSL, cu panouri divizate, căutare, căi pe care se poate da clic și marcaje.
 -->
-<p><b>Afișare &gt; Terminal &gt; Show Terminal</b> deschide shell-ul tău într-un panou sub editor, ca în Zed și VS Code. Este un terminal adevărat (ConPTY pe Windows, un pseudoterminal pe macOS și Linux), așa că funcționează culorile, prompturile, <code>vim</code>, <code>htop</code> și alte programe pe tot ecranul, cu istoric de derulare.</p>
+<p><b>Afișare &gt; Terminal &gt; Afișează terminalul</b> deschide shell-ul tău într-un panou sub editor, ca în Zed și VS Code. Este un terminal adevărat (ConPTY pe Windows, un pseudoterminal pe macOS și Linux), așa că funcționează culorile, prompturile, <code>vim</code>, <code>htop</code> și alte programe pe tot ecranul, cu istoric de derulare.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Panoul terminal sub editor, rulând ls cu ieșire colorată într-un folder de proiect, cu panoul Git și previzualizarea Markdown lângă editor"><figcaption>Panoul terminal, andocat jos.</figcaption></figure>
 
 <h2>Deschide un terminal</h2>
 <table>
 <thead><tr><th>Comandă (Afișare &gt; Terminal)</th><th>Ce deschide</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>Afișează sau ascunde panoul, cu un shell în folderul spațiului de lucru</td></tr>
+<tr><td>Show Terminal</td><td>Afișează panoul, cu un shell în folderul spațiului de lucru. Îl ascunde când e afișat; shellurile din el continuă</td></tr>
 <tr><td>New Terminal</td><td>Încă un shell, într-o filă a panoului</td></tr>
+<tr><td>New Terminal, Choose Shell...</td><td>Încă un terminal, cu shellul pe care îl alegi dintr-o listă</td></tr>
+<tr><td>Choose Default Shell...</td><td>Setează shellul terminalelor noi</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>Un shell în folderul fișierului curent</td></tr>
 <tr><td>New WSL Terminal</td><td>Shell-ul distribuției WSL implicite (Windows); paleta listează câte unul pentru fiecare distribuție instalată</td></tr>
+<tr><td>Split Terminal Right, Split Terminal Down</td><td>Încă o dată același shell, în același folder, lângă sau sub acesta</td></tr>
+<tr><td>Close Terminal</td><td>Închide terminalul în care scrii și shellul din el</td></tr>
+<tr><td>Find in Terminal</td><td>Caută în textul de pe ecran și în ultimele 5.000 de linii de deasupra</td></tr>
+<tr><td>Previous Command, Next Command</td><td>Derulează de la o comandă la următoarea</td></tr>
+<tr><td>Copy Last Command Output</td><td>Copiază ce a scris ultima comandă</td></tr>
 <tr><td>Run Selection in Terminal</td><td>Trimite textul selectat sau linia curentă către shell</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: Deschide un shell sub editor în NotepadEX: PowerShell, bash, zsh s
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>Shellul tău implicit</h2>
+<p>Când deschizi primul terminal și există mai multe shelluri, NotepadEX întreabă care să pornească în terminalele noi. Alege unul sau <b>Întreabă-mă întotdeauna</b> ca să alegi de fiecare dată.</p>
+<p>Ca să schimbi mai târziu, folosește <b>Afișare &gt; Terminal &gt; Alege shell-ul implicit...</b> sau <b>Setări &gt; Preferințe &gt; MISC. &gt; Terminal</b>. Pentru un singur terminal cu alt shell, dă clic pe ▾ lângă <b>Nou</b>. Folderele din WSL și de pe servere deschid shellul acelui loc.</p>
+
+<h2>Când un shell se încheie</h2>
+<p>Scrie <code>exit</code>, iar terminalul se închide împreună cu shellul. Panoul se închide odată cu ultimul terminal din el. Un shell care nu pornește rămâne deschis, ca să poți citi de ce, la fel și o <a href="/docs/code/tasks/">sarcină</a> încheiată.</p>
+
 <h2>Folosirea lui</h2>
 <ul>
-<li>Antetul panoului are <b>Copy</b> și <b>New</b>; selectează text cu mouse-ul ca să-l copiezi.</li>
-<li>Tastele ajung la shell cât timp terminalul are focalizarea, așa că <kbd>Ctrl+C</kbd> oprește un program acolo. Dă clic în editor ca să scrii din nou în document.</li>
+<li>Antetul panoului are <b>Nou</b>, <b>Împarte</b>, <b>Căutare</b> și <b>Copiere</b> și un buton pentru fiecare filă când sunt mai multe. Clic dreapta pe terminal pentru restul.</li>
+<li>Selectează text cu mouse-ul (dublu clic pentru un cuvânt sau o cale, triplu clic pentru o linie) și copiază-l cu <kbd>Ctrl+C</kbd> sau <kbd>Ctrl+Shift+C</kbd>.</li>
+<li>Tastele merg la shell cât terminalul are focalizarea, deci <kbd data-fixed="">Ctrl+C</kbd> oprește acolo un program când nu e selectat text (pe Mac, indiferent dacă e selectat text: <kbd>Cmd+C</kbd> copiază). Clic în editor ca să scrii din nou în document.</li>
 <li>Panoul poate fi andocat pe orice latură sau lăsat flotant, ca celelalte panouri: trage-i bara de titlu sau folosește meniul său ▾.</li>
 <li><a href="/docs/code/tasks/">Sarcinile</a> rulează în terminale proprii, lângă shell-urile tale.</li>
+<li><b>Restricționat</b> deasupra unui terminal înseamnă că rulează în <a href="/docs/files/workspace-and-projects/#restricted-mode">Modul restricționat</a>, pentru că nu ai încredere în folder sau ai activat modul. Deschide proiectul, nu celelalte fișiere ale tale, și nu se conectează la niciun site până nu permiți. Clic pe el ca să schimbi asta.</li>
 </ul>
 
 <h2>Taste în terminal</h2>
-<p><kbd>Ctrl+Shift+D</kbd> și <kbd>Ctrl+Shift+E</kbd> împart terminalul la dreapta și în jos, <kbd>Alt+Arrow</kbd> trece la cel vecin, iar <kbd>Ctrl+Shift+W</kbd> îl închide. <kbd>Ctrl+Shift+F</kbd> caută, <kbd>Ctrl+Shift+Up</kbd> și <kbd>Ctrl+Shift+Down</kbd> merg la comanda anterioară și la următoarea, <kbd>Shift+Page Up</kbd> și <kbd>Shift+Page Down</kbd> derulează.</p>
+<table>
+<thead><tr><th>Tastă</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>Divizare la dreapta, divizare în jos</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>Scrie în terminalul de lângă acesta, când există panouri divizate</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>Închide terminalul</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Căutare; <kbd>Enter</kbd> merge la potrivirea anterioară, <kbd>Shift+Enter</kbd> la următoarea</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Comanda anterioară, comanda următoare</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>Derulare</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>, <kbd>Ctrl+-</kbd> sau <kbd>Ctrl</kbd> cu rotița mouse-ului</td><td>Mărește sau micșorează textul terminalelor; <kbd>Ctrl+0</kbd> sau <kbd>Ctrl+/</kbd> readuce dimensiunea obișnuită. Textul editorului își păstrează dimensiunea</td></tr>
+</tbody>
+</table>
 
-<h2>Comenzile și rezultatele lor</h2>
-<p>Fiecare comandă are un semn lângă prompt: un punct verde dacă a reușit, o cruce roșie dacă a eșuat. Puneți cursorul pe el pentru codul de ieșire, durată și folder, sau faceți clic pentru a copia comanda ori rezultatul ei. Funcționează în bash, zsh, fish și PowerShell; în Command Prompt semnele sunt gri. Pentru dezactivare, puneți <code>"terminal": { "shell_integration": false }</code> în <code>settings.json</code>.</p>
+<h2 id="paste">Lipire sigură</h2>
+<p>NotepadEX arată textul și întreabă înainte să îl lipească în două cazuri:</p>
+<ul>
+<li><b>Comenzile ar rula imediat.</b> Unele programe, precum PowerShell și Linia de comandă, nu deosebesc textul lipit de cel tastat, deci fiecare sfârșit de linie se comportă ca <kbd>Enter</kbd>. Dacă doar finalul are un sfârșit de linie, <b>Lipește fără a executa</b> lasă comanda la prompt ca să o verifici.</li>
+<li><b>Textul are caractere ascunse</b>, pe care paginile web le pot folosi ca să deghizeze o comandă. Sunt marcate în text și omise la lipire.</li>
+</ul>
+<p>bash, zsh și fish așteaptă de obicei <kbd>Enter</kbd> după o lipire, deci acolo mai multe linii se lipesc fără întrebare. Ca să nu fii întrebat niciodată, setează <code>"terminal": { "warn_before_paste": false }</code> în <code>settings.json</code>.</p>
 
-<h2>Deschiderea fișierelor și a linkurilor</h2>
-<p>Țineți apăsat <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> pe macOS) și faceți clic pe o adresă web sau pe un nume de fișier din rezultat. Un loc precum <code>src/main.rs:10:5</code> se deschide la acea linie și coloană.</p>
+<h2>Comenzi și rezultatele lor</h2>
+<p>Fiecare comandă primește un marcaj lângă prompt: un punct verde când a reușit, o cruce roșie când a eșuat. Indică marcajul pentru codul de ieșire, durata și folderul. Clic pe el ca să copiezi comanda sau rezultatul, ori să tastezi comanda din nou.</p>
+<p>Funcționează în bash, zsh, fish, PowerShell și Linia de comandă, care nu raportează dacă o comandă a eșuat, deci marcajele ei sunt gri. NotepadEX pornește aceste shelluri cu un mic script; fișierele tale de pornire sunt citite ca de obicei. Shellurile din WSL și de pe servere arată marcaje doar dacă le trimit singure, cum face fish 4. Ca să dezactivezi scriptul, setează <code>"terminal": { "shell_integration": false }</code> în <code>settings.json</code>.</p>
+
+<h2>Deschide fișiere și linkuri</h2>
+<p>Ține apăsat <kbd data-fixed="">Ctrl</kbd> (<kbd>Cmd</kbd> pe macOS) și dă clic pe o adresă web sau pe numele unui fișier din rezultat. Un loc ca <code>src/main.rs:10:5</code> sau <code>app.ts(12,7)</code> se deschide la acea linie și coloană. Fișierele sunt căutate în folderul shellului, apoi în folderele spațiului de lucru.</p>
 
 <h2>Imagini</h2>
-<p>Programele pot afișa imagini cu protocoalele iTerm2 și kitty sau cu Sixel, de exemplu <code>chafa picture.png</code>. Pe Windows, unele versiuni de ConPTY omit imaginile.</p>
+<p>Programele pot afișa imagini cu imaginile în linie din iTerm2, protocolul grafic kitty sau Sixel, de exemplu <code>chafa picture.png</code>. Pe Windows, ConPTY stă între program și terminal, iar unele versiuni elimină imaginile sau pun text peste ele.</p>
 
-<h2>După o repornire</h2>
-<p>Terminalele revin odată cu sesiunea: filele și împărțirile, fiecare cu shell-ul, folderul și ultimele 500 de linii. Programele care rulau nu sunt repornite. Textul rămâne doar pe acest computer. Pentru dezactivare, puneți <code>"terminal": { "restore": false }</code>.</p>
+<h2>Comenzile și rezultatele lor</h2>
+<p>Terminalele revin odată cu sesiunea: filele și panourile divizate, fiecare cu shellul, folderul și ultimele 500 de linii. Programele care s-au încheiat între timp, de exemplu pentru că s-a repornit calculatorul, nu sunt pornite din nou. Textul este păstrat doar pe acest calculator, în folderul <code>terminal/sessions</code> din folderul de setări. Ca să dezactivezi, setează <code>"terminal": { "restore": false }</code>.</p>
+
+<h2>Programe care rulează în continuare</h2>
+<p>Un shell și programele din el continuă cât NotepadEX este actualizat, repornit sau a avut o eroare. Când NotepadEX revine, terminalul arată ce au scris între timp și poți tasta mai departe.</p>
+<ul>
+<li>După o eroare și cât se instalează o actualizare, așteaptă până la 24 de ore.</li>
+<li>După ce închizi NotepadEX, se termină într-un minut dacă nu îl deschizi din nou.</li>
+<li>Închiderea unui terminal îi termină programele imediat.</li>
+<li>Sarcinile și shellurile containerelor de dezvoltare se termină odată cu NotepadEX, iar nimic nu supraviețuiește repornirii calculatorului.</li>
+<li>Un terminal în Modul restricționat rămâne la fel de limitat ca înainte.</li>
+</ul>
+<p>Fiecare shell are pentru aceasta un mic proces propriu, pe care îl vezi în lista de procese ca <code>notepadex --terminal-host</code> sau <code>notepadex-terminal</code> pe Windows. Ca shellurile să se termine odată cu NotepadEX, setează <code>"terminal": { "keep_running": false }</code>.</p>

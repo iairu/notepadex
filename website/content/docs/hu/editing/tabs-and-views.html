@@ -8,7 +8,7 @@ description: Fülek kezelése: váltás, mozgatás, kitűzés, színezés és be
 
 <h2>Váltás a fülek között</h2>
 <table>
-<thead><tr><th>Feladat</th><th>Billentyűk</th></tr></thead>
+<thead><tr><th>Mire való</th><th>Billentyűk</th></tr></thead>
 <tbody>
 <tr><td>Következő vagy előző fül</td><td><kbd>Ctrl+Page Down</kbd>, <kbd>Ctrl+Page Up</kbd></td></tr>
 <tr><td>Következő vagy előző dokumentum (a használat sorrendjében, ha a Dokumentumváltó be van kapcsolva)</td><td><kbd>Ctrl+Tab</kbd>, <kbd>Ctrl+Shift+Tab</kbd></td></tr>
@@ -25,23 +25,24 @@ description: Fülek kezelése: váltás, mozgatás, kitűzés, színezés és be
 <p>Kattintson jobb gombbal egy fülre a menüjéért: bezárhatja a fület vagy egyszerre többet (az összeset ezen kívül, az összeset a kitűzötteken kívül, a balra lévőket, a jobbra lévőket, a módosítatlanokat), kitűzheti, mentheti, átnevezheti vagy a Lomtárba helyezheti, megnyithatja a mappáját, ott egy parancssort vagy a mappáját munkaterületként, másolhatja az elérési útját vagy a nevét, írásvédetté teheti, áthelyezheti vagy klónozhatja a másik nézetbe, és színt adhat neki.</p>
 <figure><img src="/docs-img/tab-context-menu.webp" alt="A fül jobb gombos menüje kibontott Close Multiple Tabs almenüvel: Close All BUT This, Close All BUT Pinned, Close All to the Left, Close All to the Right és Close All Unchanged"><figcaption>A fül menüje.</figcaption></figure>
 <ul>
-<li>A <b>Pin Tab</b> a fület a sáv elején tartja, és kihagyja <b>Az összes bezárása</b> parancsból.</li>
+<li>A <b>Fül kitűzése</b> a fület a sáv elején tartja, és kihagyja <b>Az összes bezárása</b> parancsból.</li>
 <li>A <b>Fülszín alkalmazása</b> öt szín egyikét adja a fülnek, hogy csoportosíthassa az összetartozó fájlokat.</li>
 <li>Középső kattintással bezárhat egy fület. Dupla kattintással is bezárhatja, ha a <b>Gépház &gt; Dokumentumfülek &gt; Bezárás dupla kattintással</b> be van kapcsolva.</li>
 </ul>
 
-<h2>Két nézet egymás mellett</h2>
-<p>Kattintson jobb gombbal egy fülre, és válassza az <b>Áthelyezés másik nézetbe</b> vagy a <b>Megnyitás másik nézetben is</b> parancsot, vagy használja a <b>Nézet &gt; A dokumentum nézetműveletei</b> menüt. Az ablak két nézetre válik, köztük egy húzható elválasztó sávval.</p>
+<h2>Osztott nézetek</h2>
+<p>Kattintson jobb gombbal egy fülre, és válassza a(z) <b>Áthelyezés másik nézetbe</b> vagy <b>Megnyitás másik nézetben is</b> parancsot, vagy használja a(z) <b>Nézet &gt; A dokumentum nézetműveletei</b> menüpontot. Az ablak két nézetre oszlik, köztük egy húzható sávval. Tetszőleges számú nézetre oszthatja tovább, egymás mellé és egymás fölé.</p>
 <ul>
-<li>Az <b>Áthelyezés</b> a dokumentumot a másik nézetbe viszi.</li>
+<li>A <b>Move</b> a dokumentumot a másik nézetbe viszi: abba, amelyet ez előtt utoljára használt.</li>
 <li>A <b>Klónozás</b> ugyanazt a dokumentumot mutatja mindkét nézetben. Amit az egyikben gépel, az azonnal megjelenik a másikban is, ami hasznos, ha egy hosszú fájl két helyét szeretné egyszerre látni.</li>
-<li>Az <kbd>F8</kbd> (<b>Nézet &gt; Fókuszálás a másik nézetre</b>) a billentyűzetet a nézetek között váltja.</li>
-<li>A <b>Nézet &gt; Függőleges görgetés szinkronizálása</b> és a <b>Vízszintes görgetés szinkronizálása</b> együtt görgeti a két nézetet.</li>
+<li><b>Húzzon egy fület</b> bármely nézet bal, jobb, felső vagy alsó szélére, hogy annak azon az oldalán új nézetben nyíljon meg. Az egész szerkesztő szélére ejtve a teljes szél mentén nyílik nézet. Egy kiemelés mutatja, hová kerül, mielőtt elengedné. Húzzon egy fület egy másik nézetre vagy annak fülsávjára, hogy odakerüljön. Egy nézet bezárul, amikor az utolsó füle elhagyja.</li>
+<li>Az <kbd>F8</kbd> (<b>Nézet &gt; Fókuszálás a másik nézetre</b>) a billentyűzetet a következő nézetre viszi, balról jobbra és fentről lefelé.</li>
+<li>A(z) <b>Nézet &gt; Függőleges görgetés szinkronizálása</b> és a <b>Vízszintes görgetés szinkronizálása</b> az összes nézetet együtt görgeti.</li>
 </ul>
 <p>Ha inkább soronként szeretne összehasonlítani két fájlt, használja az <a href="/docs/code/compare/">Összehasonlítást</a>.</p>
 
 <h2>Fülek más ablakokban</h2>
-<p>Az asztali programban húzzon ki egy fület az ablakból, hogy új ablakban nyissa meg, vagy egy másik NotepadEX-ablakra, hogy oda helyezze át, a mentetlen módosításokkal együtt. Lásd: <a href="/docs/files/windows-and-tabs/">Ablakok és fülek</a>.</p>
+<p>Asztali gépen húzzon egy fület az ablakon kívülre vagy a szerkesztő közepére, hogy új ablakban nyíljon meg, vagy egy másik NotepadEX-ablakra, hogy oda kerüljön, a mentetlen módosításokkal együtt. Lásd: <a href="/docs/files/windows-and-tabs/">ablakok és fülek</a>.</p>
 
 <h2>A fülsáv megjelenése</h2>
 <p>A <b>Gépház &gt; Dokumentumfülek</b> oldalon állíthatja be a megjelenést: elrejtés, rögzítés, csökkentett méret, több sorban elhelyezett fülek, függőleges fülek, a bezárás- és kitűzés gombok, valamint hogy milyen hosszúra nőhet egy fül neve. Lásd: <a href="/docs/customize/toolbar-and-tab-bar/">Eszköztár és fülsáv</a>.</p>

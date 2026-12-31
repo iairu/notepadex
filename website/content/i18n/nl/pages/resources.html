@@ -1,15 +1,15 @@
 title: Bronnen
-summary: Bronnen voor NotepadEX: de GPL-3.0-licentie, de broncode, releases controleren, het huisstijlboek, en de stand van plugins, vertalingen en UDL-bestanden.
+summary: NotepadEX-bronnen: de GPL-3.0-licentie, de broncode, releases controleren, het merkboek en waar je plug-ins, vertalingen en UDL-bestanden vindt.
 seotitle: NotepadEX-bronnen: licentie, broncode, plugins
-updated: 2026-12-08
+updated: 2026-12-30
 ---
 <h1 class="title">Bronnen</h1>
 
 <h2 class="heading sub">Toestemming om NotepadEX te gebruiken</h2>
-<p>Je hebt geen toestemming nodig om NotepadEX te gebruiken. Installeer het op zoveel computers als je wilt, thuis of op het werk, ook voor commercieel gebruik. NotepadEX is vrije software onder de <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, versie 3</a>, dezelfde licentie als Notepad++, waarvan het is afgeleid.</p>
+<p>Je hebt geen toestemming nodig om NotepadEX te gebruiken. Installeer het op zoveel computers als je wilt, thuis of op het werk, ook voor commercieel gebruik. NotepadEX is vrije software onder de <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, versie 3 of later</a>. Het is afgeleid van, en gebruikt code van, Notepad++ (GPL versie 3) en Zed via de fork zedex (GPL versie 3 of later, met enkele bibliotheekcrates onder de Apache License 2.0, die verenigbaar zijn met de GPL). Het licentiebestand bevat de voorwaarden van beide projecten. De <a href="/terms/">servicevoorwaarden</a> leggen in gewone woorden uit wat dat voor jou betekent, en voor wat je bijdraagt.</p>
 
 <h2 class="heading sub">Toegang tot de broncode</h2>
-<p>De broncode staat op GitHub: <a href="{{repo}}">iairu/notepadex</a>. Pull requests worden automatisch gecontroleerd: opmaak, Clippy met waarschuwingen als fouten, de tests en een Windows-releasebuild. De <a href="{{repo}}#contributing">README</a> legt uit hoe je dezelfde controles uitvoert voordat je een wijziging stuurt.</p>
+<p>De broncode staat op GitHub: <a href="{{repo}}">iairu/notepadex</a>. Iedereen kan een wijziging sturen: <a href="{{repo}}/blob/develop/CONTRIBUTING.md">CONTRIBUTING.md</a> zegt hoe, en welke controles je eerst uitvoert.</p>
 
 <h2 class="heading sub">Oude releases</h2>
 <p>De huidige versie is <a href="{{latest}}">{{version}}</a>. Elke release blijft beschikbaar op de <a href="{{repo}}/releases">GitHub-releasepagina</a> en in de <a href="/downloads/">lijst met downloads</a>.</p>
@@ -17,19 +17,19 @@ updated: 2026-12-08
 <h2 class="heading sub">Releases controleren</h2>
 <p>Elk releasebestand, het installatieprogramma en de zip, heeft een <code>.sha256</code>-bestand ernaast. Download beide en vergelijk daarna de hash in PowerShell:</p>
 <pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
-<p>De uitvoer moet overeenkomen met de inhoud van het <code>.sha256</code>-bestand. Releases hebben nog geen codehandtekening, en er is nog geen GPG-releasesleutel.</p>
+<p>De uitvoer moet overeenkomen met de inhoud van het bestand <code>.sha256</code>. Dat bestand is ook ondertekend: het <a href="/code-signing-policy/#check">beleid voor codeondertekening</a> zegt hoe je het controleert. De pakketten zelf zijn nog niet met een code ondertekend.</p>
 
 <h2 class="heading sub">Binaire vertalingen</h2>
-<p>Nog niet overgezet. NotepadEX zal de klassieke indeling van vertaalbestanden lezen, zodat een bestaande vertaling blijft werken.</p>
+<p>De hele interface is vertaald in de 22 talen van deze website, en ongeveer 70 andere komen van Notepad++. <a href="/docs/customize/interface-language/">Taal van de interface</a> legt uit hoe je die wijzigt.</p>
 
 <h2 class="heading sub">Plugins</h2>
-<p>Plugins zijn nog niet overgezet. Ondersteuning voor plugins hoort bij de port. Los daarvan installeert het menu Zed Extensions extensies uit het extensieregister van Zed: thema's, talen en snippets.</p>
+<p>NotepadEX draait <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-plug-ins</a> op Windows, <a href="/docs/extensions/zed-extensions/">Zed-extensies</a> op elk systeem en <a href="/docs/extensions/notepadex-plugins/">eigen plug-ins</a>, die van je bestanden worden weggehouden. Kleine taken kunnen <a href="/docs/extensions/lua-scripts/">Lua-scripts</a> zijn.</p>
 
 <h2 class="heading sub">Bestanden met aangepaste syntaxis</h2>
-<p>Nog niet overgezet. NotepadEX zal bestaande bestanden met aangepaste syntaxis (UDL) lezen zoals ze zijn. Zie <a href="/online-help/">Online hulp</a> voor de documentatie.</p>
+<p>NotepadEX leest bestaande <a href="/docs/code/user-defined-languages/">bestanden met aangepaste syntaxis</a> zoals ze zijn, en slaat de eigen op in hetzelfde formaat.</p>
 
 <h2 class="heading sub">Kladblok vervangen</h2>
-<p>Nog niet beschikbaar. Het installatieprogramma kan NotepadEX .md- en .txt-bestanden laten openen. Hoe je Kladblok van Windows zelf vervangt, wordt bij de eerste release beschreven.</p>
+<p>Het installatieprogramma kan NotepadEX .md- en .txt-bestanden laten openen, en <strong>Voorkeuren &gt; Bestandsassociaties</strong> voegt meer typen toe. Het vervangt het Kladblok van Windows zelf niet.</p>
 
 <h2 class="heading sub">Huisstijlboek en logo</h2>
 <p>Het logo, het kleurenpalet van NotepadEX en de regels voor het gebruik ervan staan in het <a href="/brand/">huisstijlboek</a>. Download het logo als SVG, PNG en ICO via de pagina <a href="/brand/downloads/">logobestanden</a>. Gebruik het volledige logo overal waar het project bij naam verschijnt.</p>

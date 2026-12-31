@@ -1,5 +1,5 @@
 <!--
-title: Klávesové skratky a Nastavenie klávesových skratiek
+title: Klávesové skratky a ich nastavenie
 nav: Klávesové skratky
 seo: Klávesové skratky a ich nastavenie
 description: NotepadEX má klávesové skratky Notepad++. Ktorúkoľvek zmeníte v Nastavení klávesových skratiek, vrátane makier, príkazov Spustiť a kláves Scintilla.
@@ -9,7 +9,7 @@ description: NotepadEX má klávesové skratky Notepad++. Ktorúkoľvek zmeníte
 
 <h2 id="mac">Na macOS</h2>
 <div class="os">
-<div data-os="mac" data-label="macOS"><p>Skratky používajú kláves <kbd>Cmd</kbd> namiesto <kbd>Ctrl</kbd> a ponuky ich tak zobrazujú: <kbd>Cmd+S</kbd> ukladá. Kde tieto stránky uvádzajú <kbd>Ctrl</kbd>, stlačte <kbd>Cmd</kbd>. Niekoľko týchto klávesov si macOS necháva pre seba a skratka tam zostáva na klávese Control: <kbd>Ctrl+H</kbd> (Nahradiť), <kbd>Ctrl+M</kbd> (Označiť), <kbd>Ctrl+Q</kbd> (komentár), <kbd>Ctrl+Tab</kbd> (ďalší dokument) a <kbd>Ctrl+Space</kbd> (dokončenie slova). Control funguje aj pri ostatných skratkách, okrem terminálu, kde patrí shellu.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Skratky používajú kláves <kbd>Cmd</kbd> namiesto <kbd data-fixed="">Ctrl</kbd> a ponuky ich tak zobrazujú: <kbd>Cmd+S</kbd> ukladá. Kde tieto stránky uvádzajú <kbd data-fixed="">Ctrl</kbd>, stlačte <kbd>Cmd</kbd>. Niekoľko týchto klávesov si macOS necháva pre seba a skratka tam zostáva na klávese Control: <kbd>Ctrl+H</kbd> (Nahradiť), <kbd>Ctrl+M</kbd> (Označiť), <kbd>Ctrl+Q</kbd> (komentár), <kbd>Ctrl+Tab</kbd> (ďalší dokument) a <kbd>Ctrl+Space</kbd> (dokončenie slova). Control funguje aj pri ostatných skratkách, okrem terminálu, kde patrí shellu.</p></div><!-- /panel -->
 <div data-os="windows,linux,web" data-label="Windows, Linux a web"><p>Skratky sú ako v Notepad++. Vo webovej aplikácii si prehliadač niekoľko kláves necháva pre seba, v niektorých prehliadačoch napríklad <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> a <kbd>Ctrl+W</kbd>; pre tie použite ponuku alebo paletu príkazov.</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -34,11 +34,43 @@ description: NotepadEX má klávesové skratky Notepad++. Ktorúkoľvek zmeníte
 </tbody>
 </table>
 
+<p><a href="/docs/reference/shortcuts/">Referencia</a> ich uvádza všetky.</p>
+
 <h2 id="mapper">Zmena skratky</h2>
 <ol class="steps" data-howto="Zmeňte klávesovú skratku v NotepadEX">
 <li>Zvoľte <b>Nastavenia &gt; Nastavenie klávesových skratiek...</b>.</li>
 <li>Vyberte kartu: <b>Hlavná ponuka</b>, <b>Makrá</b>, <b>Ponuka Spustiť</b>, <b>Príkazy doplnkov</b> alebo <b>Príkazy editora Scintilla</b> (vlastné klávesy editora). Príkaz nájdete písaním do poľa <b>Filter</b>.</li>
-<li>Dvakrát naň kliknite, alebo ho vyberte a kliknite na <b>Upraviť</b>. Podľa potreby zaškrtnite <b>Ctrl</b>, <b>Alt</b> a <b>Shift</b>, vyberte kláves a kliknite na <b>OK</b>.</li>
+<li>Dvakrát na ňu kliknite alebo ju vyberte a kliknite na <b>Upraviť</b>. Stlačte klávesy skratky naraz a potom stlačte <kbd>Enter</kbd> alebo kliknite na <b>OK</b>.</li>
 </ol>
-<p>Skratka, ktorú už používa iný príkaz, sa v dolnej časti okna ohlási ako konflikt. <b>Vymazať</b> skratku odstráni a <b>Odstrániť</b> odstráni makro alebo príkaz Spustiť.</p>
+<p>Skratka, ktorú už používa iný príkaz, sa hlási ako konflikt v spodnej časti okna spolu s názvom tohto príkazu. <b>Vymazať</b> skratku odstráni a <b>Odstrániť</b> odstráni makro alebo príkaz Spustiť.</p>
+
+<h2 id="press">Stlačte klávesy</h2>
+<p>Pole so skratkou počúva hneď po otvorení okna z kroku 3. Podržte <kbd>Ctrl</kbd>, <kbd>Alt</kbd> alebo <kbd>Shift</kbd> a stlačte kláves: pole ukáže, čo ste stlačili, a nič iné v NotepadEX na to nereaguje. Stlačením iných klávesov to zmeníte, alebo kliknite na × v poli, aby skratka nebola.</p>
+<p><kbd>Tab</kbd>, <kbd>Enter</kbd> a <kbd>Esc</kbd> samotné ovládajú okno. Ak chcete niektorý z nich alebo klávesy, ktoré si berie systém či prehliadač, použiť ako skratku, zaškrtnite políčka a vyberte kláves v zozname pod poľom.</p>
+
+<h2 id="place">Skratka pre jedno miesto</h2>
+<p>Kláves môže v termináli robiť jednu vec a všade inde inú. V okne z kroku 3 vyberte miesto v <b>Funguje v</b>: <b>Editor</b>, <b>Terminál</b>, <b>Prieskumník</b>, <b>Výsledky vyhľadávania</b> alebo <b>Panel agenta</b>. Kláves potom spustí príkaz, len kým je tam klávesnica, a má prednosť pred tým, čo s ním robí dané miesto. Napríklad dajte príkazu <b>Súbor &gt; Nový</b> v termináli kláves <kbd>Ctrl+T</kbd>: shell ho už nedostane a v editore <kbd>Ctrl+T</kbd> robí, čo robil.</p>
+<p>Príkaz môže mať jeden kláves všade a iný na každom mieste. Ten istý kláves na dvoch miestach nie je konflikt.</p>
+
+<h2 id="condition">Skratka pre jeden jazyk</h2>
+<p>Kláves môže fungovať aj za podmienky: v jednom jazyku, keď je vybraný text, v jednom režime Vim. V tom istom okne zvoľte <b>Za podmienky...</b> v <b>Funguje v</b> a napíšte <b>Podmienka</b> alebo vyberte, čo vyžaduje, v <b>Pridať</b>. Dokument vpredu je v zozname prvý.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="Okno Shortcut s Ctrl+Alt+U, Works in nastavené na On a condition a podmienka Editor and language is Python"><figcaption>Skratka pre súbory Pythonu.</figcaption></figure>
+<p>Podmienky sa píšu ako v <code>context</code> v súbore <code>keymap.json</code> editora Zed:</p>
+<table>
+<thead><tr><th>Podmienka</th><th>Kláves funguje</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>v dokumentoch Pythonu. Názov s medzerou dajte do úvodzoviek: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>v súboroch s koncovkou .md</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>keď je vybraný text alebo je viac kurzorov</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>v dokumente iba na čítanie, keď je otvorený zoznam dokončovania, keď vypĺňate snippet</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>v režime Vim alebo Helix: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (príkaz je napísaný spolovice) alebo <code>command</code> (príkazový riadok)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>keď je tam klávesnica</td></tr>
+<tr><td><code>debugger_running</code></td><td>počas ladenia programu</td></tr>
+<tr><td><code>os == windows</code></td><td>na jednom systéme: <code>windows</code>, <code>macos</code>, <code>linux</code> alebo <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Spájajte ich cez <code>&amp;&amp;</code> (a), <code>||</code> (alebo), <code>!</code> (nie), <code>!=</code> a zátvorky: <code>language == Python &amp;&amp; !selection</code>. To, čo sa pýta na dokument, platí, len kým je klávesnica v jeho texte. Keď má tú istú skratku viac príkazov, prednosť má podmienka, ktorá vyžaduje viac, potom miesto a potom kláves fungujúci všade.</p>
+<p>Profil importovaný z VS Code tieto podmienky prináša so sebou, napríklad <code>editorLangId == python</code>.</p>
+
+<h2 id="file">Súbor skratiek</h2>
 <p>Skratky sa uchovávajú v <code>shortcuts.xml</code> v priečinku nastavení vo formáte Notepad++, takže si tie svoje môžete skopírovať z Notepad++. <b>Spustiť &gt; Overiť súbor shortcuts.xml</b> skontroluje súbor po tom, čo ho upravíte ručne.</p>

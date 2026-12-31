@@ -1,0 +1,134 @@
+<!--
+title: HTTP 클라이언트
+seo: .http 파일용 HTTP 클라이언트
+description: .http 파일에 HTTP 요청을 작성해 편집기에서 보내고 옆에서 응답을 읽으세요. WebSocket, gRPC, 테스트 스크립트, 변수, cURL도 지원합니다.
+-->
+<p><code>.http</code> 또는 <code>.rest</code> 파일에 HTTP 요청을 작성해 편집기에서 보내고 옆에서 응답을 읽습니다. 형식은 VS Code의 REST Client 확장과 JetBrains IDE의 HTTP Client와 같아서 그쪽 파일 대부분이 그대로 동작합니다.</p>
+<figure><img src="/docs-img/http-client.webp" alt="요청 세 개가 있고 각각 옆에 초록색 화살표가 있는 .http 파일, 그중 하나의 JSON 응답이 HTTP Response 패널에 표시됩니다"><figcaption>.http 파일의 요청과 옆의 응답.</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>여백의 ▶ 버튼을 누르거나 캐럿을 요청에 놓고 <kbd>Ctrl+Shift+Enter</kbd> 키를 누릅니다. 나머지는 <b>실행 &gt; HTTP 클라이언트</b> 메뉴에 있습니다. <b>새 HTTP 요청</b> 항목은 시작용 예제를 엽니다.</p>
+
+<h2>요청</h2>
+<ul>
+<li><code>###</code> 표시는 요청 사이를 구분합니다. 뒤의 텍스트는 제목입니다.</li>
+<li>요청은 메서드와 주소, 헤더, 빈 줄, 본문 순서입니다. 메서드가 없으면 <code>GET</code> 요청입니다.</li>
+<li><code>#</code> 및 <code>//</code> 표시는 본문 앞의 주석을 시작합니다.</li>
+<li>본문의 한 줄이 <code>&lt; ./file.json</code> 형식이면 그 파일을 보내며, <code>&lt;@ ./file.json</code> 형식은 먼저 파일의 변수를 채웁니다.</li>
+<li><code>Authorization: Basic user:password</code> 헤더는 자동으로 인코딩합니다.</li>
+<li><code>GRAPHQL address</code> 형식은 GraphQL 쿼리를 보냅니다: 쿼리, 빈 줄, JSON 변수.</li>
+<li>요청 자리에 <code>curl</code> 명령을 쓰면 그대로 보냅니다.</li>
+</ul>
+<table>
+<thead><tr><th>주석</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>요청에 이름을 붙여 다른 요청이 응답을 사용할 수 있게 합니다</td></tr>
+<tr><td><code># @no-redirect</code></td><td>리디렉션을 따라가지 않고 그대로 보여 줍니다</td></tr>
+<tr><td><code># @timeout 5</code></td><td>대기 시간(초), 없으면 120</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>쿠키를 보내지도 저장하지도 않습니다</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>gRPC 서비스를 설명합니다</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>그 파일의 import를 찾을 위치</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>HTTP/2를 지원하는 <code>https</code> 서버와는 HTTP/2로, 그 밖에는 HTTP/1.1로 통신합니다. <code>GET https://example.com/ HTTP/2</code> 처럼 주소 뒤에 <code>HTTP/1.1</code> 또는 <code>HTTP/2</code> 표시를 써서 고를 수 있습니다. 패널에 사용한 버전이 표시됩니다.</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p>한 줄의 <code>===</code> 표시는 메시지를 구분하고, <code>=== wait-for-server</code> 표시는 다음 메시지 전에 응답을 기다립니다. 패널은 양쪽 메시지를 오는 대로 보여 줍니다. 연결은 계속 열려 있습니다. 아래 입력란에 메시지를 더 입력해 <kbd>Ctrl+Enter</kbd> 키로 보내고, 끝나면 <b>연결 끊기</b> 버튼을 누릅니다. <b>파일의 모든 요청 보내기</b> 항목은 마지막 메시지 후 연결을 닫습니다.</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>주소는 서비스와 메서드로 끝나고, 헤더는 메타데이터, 메시지는 JSON입니다. <code># @proto</code> 주석이 없으면 서버에 자체 설명을 요청합니다(서버 리플렉션). 암호화 연결은 주소 앞에 <code>grpcs://</code> 접두사를 씁니다. 스트림 메서드도 동작합니다. 메시지 여러 개를 <code>===</code> 표시로 나누며, 응답은 오는 대로 표시됩니다.</p>
+
+<h2 id="scripts">응답을 검사하는 스크립트</h2>
+<p>요청 뒤의 <code>&gt; {% ... %}</code> 안의 JavaScript는 그 응답을 받습니다. 요청 앞의 <code>&lt; {% ... %}</code> 안의 코드는 보내기 전에 실행됩니다. <code>&gt; ./check.js</code> 형식은 파일을 실행합니다.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>패널의 <b>테스트</b> 페이지에는 통과한 테스트, 스크립트의 로그, 설정한 변수가 표시됩니다. 통과한 개수는 요청 줄 뒤에도 표시됩니다.</p>
+<table>
+<thead><tr><th>스크립트에서</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>테스트. 함수가 예외를 던지면 실패합니다</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>조건이 거짓이면 예외를 던집니다</td></tr>
+<tr><td><code>client.log(...)</code></td><td><b>테스트</b> 페이지에 기록합니다</td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>NotepadEX를 닫을 때까지 이후 모든 요청에 쓸 변수를 설정합니다</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>이 요청에만 쓸 변수를 설정합니다</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>응답. 본문이 JSON이면 객체입니다</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>응답 헤더 하나</td></tr>
+<tr><td><code>response.messages</code></td><td>WebSocket의 메시지</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>gRPC 호출이 끝난 상태, 예: <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>스크립트는 파일과 네트워크에 접근할 수 없으며 10초 후 중지됩니다.</p>
+
+<h2>변수</h2>
+<p>이중 중괄호 안의 이름은 파일(<code>@name = value</code>)에서, 그다음 선택한 환경에서 찾습니다. 값이 없는 변수는 빈 텍스트가 아니라 오류입니다.</p>
+<table>
+<thead><tr><th>변수</th><th>값</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>임의의 UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>1~99의 숫자</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Unix 시간, 원하면 이동 가능</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>UTC 날짜. <code>$localDatetime</code> 변수는 현지 시간</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>시스템의 환경 변수 또는 가장 가까운 <code>.env</code> 파일의 값</td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td><code>login</code> 이름의 요청에 대한 응답에서 가져옵니다</td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>응답 헤더 하나</td></tr>
+</tbody>
+</table>
+
+<h2>환경</h2>
+<p>문서 폴더나 상위 폴더의 <code>http-client.env.json</code> 파일에 환경별 변수가 있습니다. <code>$shared</code> 항목은 모든 환경에 적용됩니다. 응답 패널 위쪽에서 환경을 고릅니다.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>비밀 값은 같은 형식의 <code>http-client.private.env.json</code> 파일에 둡니다. 이 값이 다른 값보다 우선합니다. 이 파일은 git에 넣지 마세요.</p></div>
+
+<h2>응답</h2>
+<p>패널에는 상태, 시간, 크기와 색이 입혀진 본문 또는 그림이 표시됩니다. JSON과 XML은 들여쓰며, <b>원본</b> 항목은 받은 그대로 보여 줍니다. <b>헤더</b> 페이지에는 리디렉션도 있고, <b>요청</b> 페이지는 보낸 내용을 보여 주며, <b>저장…</b> 버튼은 본문을 파일에 저장합니다.</p>
+<p><b>기록</b> 목록에는 최근 요청 200개가 있습니다. 실행 사이에는 시간, 주소, 파일, 결과만 보관하며 헤더, 본문, 비밀 값은 보관하지 않습니다.</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>요청을 cURL로 복사</b> 항목은 캐럿 위치의 요청을 변수 값(비밀 값 포함)과 함께 셸용으로 복사합니다.</li>
+<li><b>cURL을 HTTP 요청으로 붙여넣기</b> 항목은 브라우저의 <b>Copy as cURL</b>처럼 클립보드에 있는 명령을 요청으로 바꿉니다.</li>
+</ul>
+
+<h2>제한 사항</h2>
+<ul>
+<li>인증서는 유효해야 하며 HTTP/3은 없습니다.</li>
+<li>본문은 최대 50 MB까지 보관합니다.</li>
+<li>응답을 파일에 쓰는 JetBrains 클라이언트의 줄(<code>&gt;&gt; file</code>)은 무시하며, 패널이 알려 줍니다.</li>
+<li>웹 앱에서는 브라우저가 요청을 보내므로 이를 허용하는 서버(CORS)에만 도달합니다. 브라우저는 gRPC를 보낼 수 없고 WebSocket에 헤더를 넣을 수 없습니다.</li>
+</ul>

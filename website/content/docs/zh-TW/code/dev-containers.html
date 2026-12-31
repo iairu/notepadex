@@ -1,0 +1,76 @@
+<!--
+title: 開發容器（Docker 與 Podman）
+nav: 開發容器
+seo: 在開發容器中開啟專案
+description: 在 devcontainer.json 描述的 Docker 或 Podman 容器中開啟資料夾，檔案、終端機、工作、git 和語言伺服器都在容器內執行。
+-->
+<p>開發容器是一個 Docker 或 Podman 容器，內含處理專案所需的一切：編譯器、工具及其版本。專案在 <code>devcontainer.json</code> 檔案中描述它，這是 VS Code 和 GitHub Codespaces 使用的格式。NotepadEX 在你的電腦上執行，並在容器<i>中</i>開啟資料夾：終端機、工作、git 和語言伺服器都在那裡執行。</p>
+
+<figure><img src="/docs-img/dev-container.webp" alt="從開發容器開啟的 Python 檔案：檔案總管顯示容器名稱，型別錯誤被加上底線，下方終端機在容器內執行該檔案"><figcaption>在開發容器中開啟的資料夾。語言伺服器和終端機在容器內執行。</figcaption></figure>
+
+<h2>開始之前</h2>
+<p>安裝 Docker（Windows 和 macOS 上為 Docker Desktop）或 Podman，並啟動它。兩者皆安裝且執行中時，NotepadEX 使用 Docker。它不需要其他程式：不需要 VS Code，也不需要 <code>devcontainer</code> 命令。</p>
+
+<h2>在容器中開啟資料夾</h2>
+<ol>
+<li>選擇 <b>檔案 &gt; 開發容器 &gt; 在開發容器中開啟資料夾</b>。工作區的資料夾會自動填入；<b>瀏覽</b> 可選擇其他資料夾。</li>
+<li>視窗會顯示找到的設定檔：<code>.devcontainer/devcontainer.json</code>、<code>.devcontainer.json</code> 或 <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>。有多個時請挑一個。沒有設定檔的資料夾可以從現成映像清單中取得，例如 Python、Node.js、Rust、Go 等。</li>
+<li>請閱讀它的要求：它在你自己電腦上執行的命令、掛載的資料夾和特殊權限都會列出。只開啟你信任的專案。</li>
+<li>按一下 <b>在容器中開啟</b>。第一次會下載或建置映像，可能需要幾分鐘；記錄會顯示進度。之後只需啟動容器即可。</li>
+</ol>
+<p>接著檔案總管中的資料夾會顯示 <b>[Dev Container: name]</b>，該資料夾中開啟中的檔案也會一併移入。VS Code 或 <code>devcontainer</code> 命令為該資料夾建立的容器會直接沿用。</p>
+
+<h2>在容器中工作</h2>
+<ul>
+<li><b>檔案：</b> 檔案總管、前往檔案和在檔案中尋找顯示容器中的資料夾內容。當容器中的命令變更專案中開啟中的檔案時，NotepadEX 會察覺，就像對本機檔案一樣。</li>
+<li><b>Terminal:</b> 新的終端機是容器的殼層，位於專案資料夾中。</li>
+<li><code>.zed/tasks.json</code> 和 <code>.vscode/tasks.json</code> 的<b>工作</b>在容器中執行。</li>
+<li><b>Git</b> 使用容器的 <code>git</code>。映像中沒有時，變更標記和 Git 面板會是空的。</li>
+<li><b>語言伺服器</b>是容器中安裝的那些。缺少某個時，狀態列會指出是哪一個；將它加到 <code>postCreateCommand</code> 或 features 中，重建後也會存在。</li>
+<li><code>forwardPorts</code> 中的<b>連接埠</b>可在你電腦上的 <code>localhost</code> 存取。<b>顯示記錄與連接埠</b> 以連結列出它們。若本機的埠號已被佔用，會使用下一個可用的埠號。</li>
+</ul>
+
+<h2>在容器中偵錯與測試</h2>
+<p><a href="/docs/code/debugger/#elsewhere">偵錯工具</a>和<a href="/docs/code/test-explorer/">測試總管</a>會在容器中執行你的程式及其測試。將它們需要的東西（例如 Python 測試所需的 <code>debugpy</code>）加到 <code>postCreateCommand</code>。</p>
+
+<h2 id="ssh">在伺服器的容器中開啟資料夾</h2>
+<p>當專案位於 SSH 伺服器上時，其容器也可以在那裡執行。伺服器需要有你的使用者可以使用的 Docker 或 Podman；你自己的電腦兩者都不需要。</p>
+<ol>
+<li>用 <b>檔案 &gt; 開啟遠端資料夾 (SSH)</b> 開啟資料夾。若它有開發容器，狀態列會告訴你。</li>
+<li>選擇 <b>檔案 &gt; 開發容器 &gt; 在開發容器中開啟資料夾</b>。資料夾會填入為 <code>sftp://user@server/folder</code>；你也可以自己輸入這類位址並按 <kbd>Enter</kbd>。</li>
+<li>按一下 <b>在容器中開啟</b>。映像會在伺服器上建置，容器也在伺服器上執行。</li>
+</ol>
+<p>接著檔案總管會顯示 <b>[Dev Container: name on user@server]</b>，本頁的一切都以相同方式運作，只是由伺服器取代你的電腦：</p>
+<ul>
+<li><code>initializeCommand</code>、<code>mounts</code>、<code>${localWorkspaceFolder}</code> 和 <code>${localEnv:NAME}</code> 指的是伺服器。</li>
+<li><code>forwardPorts</code> 中的連接埠仍在你電腦上的 <code>localhost</code> 存取。<code>appPort</code> 中的埠則在伺服器上開放。</li>
+<li><b>在本機重新開啟資料夾</b> 會在容器外重新開啟伺服器上的資料夾。</li>
+<li>每個命令都會重新連線到伺服器，因此請使用金鑰或 SSH agent。密碼在你於 <b>開啟遠端資料夾 (SSH)</b> 中輸入一次後即可使用，直到 NotepadEX 關閉。</li>
+<li>當容器中的命令變更了你開啟中的檔案時，請關閉該檔案再重新開啟以查看變更。</li>
+</ul>
+<p>伺服器必須執行 Linux 或 macOS；執行 Windows 的伺服器無法使用。</p>
+
+<h2>停止、啟動與重建</h2>
+<ul>
+<li><b>在本機重新開啟資料夾</b> 會重新開啟你電腦上的資料夾並停止容器。</li>
+<li><b>重新建置開發容器</b> 會重新建立容器。變更 <code>devcontainer.json</code> 後請執行此操作；當容器與設定不再相符時，NotepadEX 會告訴你。在舊容器中手動安裝的內容會遺失，專案資料夾不受影響。</li>
+<li><b>停止</b> 和 <b>啟動開發容器</b> 就只做這兩件事。</li>
+<li>NotepadEX 啟動的容器會在它結束時停止，除非設定了 <code>"shutdownAction": "none"</code>。下次啟動時，仍開啟中的資料夾會啟動其容器。</li>
+</ul>
+
+<h2>devcontainer.json 中使用的部分</h2>
+<ul>
+<li><b>來源：</b><code>image</code>、<code>build</code>（一個 Dockerfile，包含其引數、target 和選項），以及搭配 <code>service</code> 和 <code>runServices</code> 的 <code>dockerComposeFile</code>。</li>
+<li><b>功能：</b> 來自 <code>ghcr.io</code> 等公開登錄庫、網址，或專案中的資料夾。</li>
+<li><b>命令：</b> <code>initializeCommand</code> 在你的電腦上執行；<code>onCreateCommand</code>、<code>updateContentCommand</code>、<code>postCreateCommand</code>、<code>postStartCommand</code> 和 <code>postAttachCommand</code> 在容器中執行。</li>
+<li><b>設定：</b> 使用者、環境變數、<code>mounts</code>、<code>workspaceMount</code>、<code>runArgs</code>、<code>appPort</code>、<code>forwardPorts</code>，以及 <code>${localWorkspaceFolder}</code> 等變數。</li>
+</ul>
+<p>其他編輯器的 <code>customizations</code>（例如 VS Code 的擴充功能）保持原樣，不予處理。</p>
+
+<h2>哪些功能無法運作</h2>
+<ul>
+<li>你的 git 認證和 SSH 金鑰不會交給容器。若要透過它們 pull 和 push，請在容器內登入，或在本機開啟資料夾時操作。</li>
+<li>映像需要殼層（<code>/bin/sh</code>）；只含一個程式的映像無法開啟。</li>
+<li>私有登錄庫的 features 和映像：映像在 <code>docker login</code> 後可用，features 則不行。</li>
+<li>網頁版無法執行容器。</li>
+</ul>

@@ -216,15 +216,15 @@ impl Job {
     pub fn title(&self) -> String {
         match self {
             Job::Run(t, _) => (*t).into(),
-            Job::Rebase(_) => "Rebase".into(),
-            Job::Reset(..) => "Reset".into(),
-            Job::Tag(t) => format!("Create tag {}", t.name.trim()),
-            Job::DeleteTag(n) => format!("Delete tag {n}"),
-            Job::PushTag(n) => format!("Push tag {n}"),
-            Job::Branch(b) => format!("Create branch {}", b.name.trim()),
-            Job::AddWorktree(..) => "Add worktree".into(),
-            Job::RemoveWorktree { .. } => "Remove worktree".into(),
-            Job::Undo(e) => format!("Undo {}", e.title.to_lowercase()),
+            Job::Rebase(_) => crate::native_lang::ui("Rebase").into_owned(),
+            Job::Reset(..) => crate::native_lang::ui("Reset").into_owned(),
+            Job::Tag(t) => crate::said!("Create tag {}", t.name.trim()),
+            Job::DeleteTag(n) => crate::said!("Delete tag {n}"),
+            Job::PushTag(n) => crate::said!("Push tag {n}"),
+            Job::Branch(b) => crate::said!("Create branch {}", b.name.trim()),
+            Job::AddWorktree(..) => crate::native_lang::ui("Add worktree").into_owned(),
+            Job::RemoveWorktree { .. } => crate::native_lang::ui("Remove worktree").into_owned(),
+            Job::Undo(e) => crate::said!("Undo {}", e.title.to_lowercase()),
         }
     }
 }
@@ -497,7 +497,7 @@ mod run {
                 }
                 let force = !warning.is_empty();
                 Ok(Dialog::Confirm(Confirm {
-                    title: "Remove Worktree".into(),
+                    title: crate::native_lang::ui("Remove Worktree").into_owned(),
                     text: format!(
                         "Remove the worktree and delete its folder?\n\n{path}\n\n{}",
                         match &tree.branch {
@@ -533,7 +533,7 @@ mod run {
                 .map_err(|_| format!("{branch} has no upstream branch to push to"))?;
                 let gone = count(root, &["HEAD..@{upstream}"]);
                 Ok(Dialog::Confirm(Confirm {
-                    title: "Force Push".into(),
+                    title: crate::native_lang::ui("Force Push").into_owned(),
                     text: format!(
                         "Make {upstream} the same as {branch} here?\n\nGit refuses if someone else pushed commits you have not fetched."
                     ),
@@ -558,7 +558,7 @@ mod run {
     }
 
     fn files_text(n: usize) -> String {
-        format!("{n} file{}", if n == 1 { "" } else { "s" })
+        crate::said!("{n} file{}", if n == 1 { "" } else { "s" })
     }
 
     fn blob(root: &Path, text: &str) -> Result<String, String> {
@@ -657,7 +657,7 @@ mod run {
                     name: name.into(),
                     object,
                 };
-                tracked(&[], Some(how), &|| Ok(format!("Tagged {}", t.label)))
+                tracked(&[], Some(how), &|| Ok(crate::said!("Tagged {}", t.label)))
             }
             Job::DeleteTag(name) => {
                 let object = match git(root, &["rev-parse", &format!("refs/tags/{name}")]) {

@@ -9,16 +9,21 @@ description: 從終端機啟動 NotepadEX：在指定行開啟檔案、比較兩
 <h2>notepadex 命令</h2>
 <div class="os">
 <div data-os="windows">
-<p><code>notepadex</code> 和 <code>nex</code> 命令是選用的：在安裝程式的最後一頁勾選 <b>Install the notepadex and nex commands</b>，或之後在偏好設定的 <b>MISC.</b> 頁面開啟或關閉。這會把 <code>C:\Program Files\NotepadEX\bin</code> 加入您的 <code>PATH</code>，因此在命令提示字元、PowerShell 和 Windows Terminal 中都能使用 <code>notepadex</code>（安裝後請開啟新的終端機）。在 WSL 殼層中也能使用，Linux 路徑會自動轉換成 Windows 路徑；請參閱 <a href="/docs/code/wsl/">WSL</a>。</p>
-<p>若使用免安裝版 .zip，請自行把其中的 <code>bin</code> 資料夾加入 <code>PATH</code>，或以完整路徑執行 <code>notepadex.exe</code>。</p>
+<p><code>notepadex</code> 和 <code>nex</code> 命令為選用：在安裝程式最後一頁勾選 <b>安裝 notepadex 與 nex 指令</b>，或日後在偏好設定的 <b>其他</b> 頁開啟或關閉。這會將 <code>C:\Program Files\NotepadEX\bin</code> 加入 <code>PATH</code>，使 <code>notepadex</code> 及簡寫 <code>nex</code> 可在命令提示字元、PowerShell 和 Windows 終端機中使用（安裝後請開新終端機）。在 WSL 殼層中也可使用，Linux 路徑會自動轉為 Windows 路徑；參見 <a href="/docs/code/wsl/">WSL</a>。</p>
+<p>使用可攜版 .zip 時，在偏好設定的 <b>其他</b> 頁開啟命令，或以完整路徑執行 <code>notepadex.exe</code>。</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>App 套件內的程式可以接受參數。在你的殼層設定檔中為它加上一個簡短的名稱：</p>
-<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>將 NotepadEX 移到「應用程式」資料夾，再於偏好設定的 <b>其他</b> 頁開啟 <b>安裝 notepadex 與 nex 指令</b>。這會把 <code>notepadex</code> 及簡寫 <code>nex</code> 放到終端機找得到的 <code>/usr/local/bin</code>；macOS 可能要求系統管理員密碼。同一設定可再移除它們。</p>
+<p>在 0.6.14 及更早版本中，此設定在 Mac 上呈灰色。這時請改在殼層設定檔加入簡短名稱：</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
+alias nex=notepadex</code></pre>
 <p>或者像平常一樣用這個 App 開啟檔案：<code>open -a NotepadEX file.txt</code>。</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>.deb 套件會安裝 <code>/usr/bin/notepadex</code>。若使用 .tar.gz，請在其資料夾中執行 <code>./notepadex</code>，或把它連結到 <code>PATH</code> 中的某個資料夾，例如 <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>。</p>
+<p>.deb 會安裝 <code>/usr/bin/notepadex</code>，以及簡寫 <code>nex</code>（除非另一個程式已使用該名稱，nvi 就有一個）。</p>
+<p>使用 AppImage 或 .tar.gz 時，在偏好設定的 <b>其他</b> 頁開啟 <b>安裝 notepadex 與 nex 指令</b>。若你的 <code>PATH</code> 包含 <code>~/.local/bin</code> 資料夾，兩個命令會放在那裡，否則放在 <code>/usr/local/bin</code>（需要系統管理員密碼）。同一設定可再移除它們。移動或重新命名檔案後，請重新開啟該設定。</p>
+<p>在此設定呈灰色的版本中，改將檔案連結到 <code>PATH</code> 上的資料夾，例如 <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>。</p>
+<p>在終端機按 <kbd data-fixed="">Ctrl+C</kbd> 會關閉從那裡啟動的 NotepadEX。終端機可立即再使用：NotepadEX 在背景儲存工作階段，若未儲存文件不保留在工作階段中，其視窗會詢問。關閉終端機時也以同樣方式關閉。</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>網頁版沒有命令列。安裝後，你可以從電腦的<b>開啟檔案</b>選單用它開啟檔案；請參閱<a href="/docs/getting-started/web-app/">網頁版</a>。</p>
@@ -31,7 +36,7 @@ description: 從終端機啟動 NotepadEX：在指定行開啟檔案、比較兩
 <tbody>
 <tr><td><code>notepadex notes.txt todo.md</code></td><td>開啟這些檔案；若 NotepadEX 已在執行，就在該視窗中開啟</td></tr>
 <tr><td><code>nex .</code></td><td>將目前資料夾作為專案開啟。<code>nex</code> 是 <code>notepadex</code> 的簡寫</td></tr>
-<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>在資料夾工作區面板中開啟該資料夾</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>將資料夾加入「資料夾即工作區」面板中既有的資料夾</td></tr>
 <tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>在第 120 行、第 5 欄開啟 <code>main.rs</code></td></tr>
 <tr><td><code>notepadex --diff old.json new.json</code></td><td>並排比較這兩個檔案（也可以用 <code>-compare</code>）</td></tr>
 <tr><td><code>notepadex -lpython script</code></td><td>以 Python 語法醒目提示開啟檔案</td></tr>
@@ -56,6 +61,7 @@ description: 從終端機啟動 NotepadEX：在指定行開啟檔案、比較兩
 <tr><td><code>-x&lt;left&gt;</code>、<code>-y&lt;top&gt;</code></td><td>設定視窗在螢幕上的位置</td></tr>
 <tr><td><code>-monitor</code></td><td>開啟檔案並啟用監控 (tail -f)</td></tr>
 <tr><td><code>-nosession</code></td><td>既不讀取也不寫入工作階段</td></tr>
+<tr><td><code>-safeStart</code></td><td>啟動時<a href="/docs/help/troubleshooting/#safe-start">不載入外掛程式、擴充功能和工作階段</a></td></tr>
 <tr><td><code>-notabbar</code></td><td>隱藏頁籤列</td></tr>
 <tr><td><code>-ro</code></td><td>以唯讀方式開啟檔案</td></tr>
 <tr><td><code>-fullReadOnly</code>、<code>-fullReadOnlySavingForbidden</code></td><td>以唯讀方式開啟所有檔案；後者還會禁止儲存</td></tr>
@@ -67,14 +73,18 @@ description: 從終端機啟動 NotepadEX：在指定行開啟檔案、比較兩
 <tr><td><code>-qn="name"</code>、<code>-qt="text"</code>、<code>-qf="file"</code>、<code>-qSpeed1|2|3</code></td><td>幽靈打字：自動輸入彩蛋、一段文字或某個檔案的內容</td></tr>
 <tr><td><code>-quickPrint</code></td><td>列印檔案後結束程式</td></tr>
 <tr><td><code>-settingsDir="folder"</code></td><td>這次執行的所有設定檔都存放在該資料夾中</td></tr>
-<tr><td><code>-openFoldersAsWorkspace</code></td><td>在資料夾工作區面板中開啟資料夾</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>將資料夾加入「資料夾即工作區」面板；不加此參數時，資料夾會取代原有的</td></tr>
 <tr><td><code>-titleAdd="text"</code></td><td>在標題列加上文字</td></tr>
 <tr><td><code>-pluginMessage="text"</code></td><td>把文字傳給外掛</td></tr>
 <tr><td><code>-z</code></td><td>忽略下一個引數（用於取代 Windows 記事本）</td></tr>
 <tr><td><code>-notepadStyleCmdline</code></td><td>像記事本一樣，把該行其餘部分視為單一檔名</td></tr>
-<tr><td><code>--diff old new</code>、<code>-compare old new</code></td><td>開啟 <code>new</code> 並與 <code>old</code> 比較（NotepadEX）</td></tr>
+<tr><td><code>--diff old new</code>、<code>-compare old new</code></td><td>開啟 <code>new</code> 與 <code>old</code> 的比較，可為兩個檔案或兩個資料夾（NotepadEX）</td></tr>
+<tr><td><code>--merge current incoming base result</code></td><td>開啟三方合併編輯器；<code>base</code> 和 <code>result</code> 可省略（NotepadEX）</td></tr>
+<tr><td><code>--wait</code></td><td>在獨立視窗中執行直到關閉，供會等待它的程式使用，例如 git（NotepadEX）</td></tr>
 <tr><td><code>--session id</code></td><td>開啟具有此 ID 的已儲存工作階段（NotepadEX）</td></tr>
 <tr><td><code>--new-window</code></td><td>開啟一個擁有獨立工作階段的空白視窗（NotepadEX）</td></tr>
+<tr><td><code>-graphics=opengl|directx|software</code></td><td>以 OpenGL、DirectX 或不用顯示卡繪製視窗，失敗時嘗試下一個；<code>directx</code> 和 <code>software</code> 僅限 Windows（NotepadEX）</td></tr>
+<tr><td><code>-action=convert -format=pdf -filename=file.uxf</code></td><td>不開視窗將 <a href="/docs/files/umlet-diagrams/">UMLet 圖表</a>轉成 SVG、PDF、PNG、JPG、GIF、BMP 或 EPS；<code>-output=</code> 指定結果名稱，<code>-action=convertoverwrite</code> 覆寫原檔（NotepadEX）</td></tr>
 <tr><td><code>--mcp-stdio</code></td><td>作為 AI 助理的 MCP 橋接程式執行（NotepadEX）</td></tr>
 </tbody>
 </table>

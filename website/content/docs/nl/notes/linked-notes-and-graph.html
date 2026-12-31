@@ -1,0 +1,54 @@
+<!--
+title: Koppelingen, tags en de graaf
+seo: Wikilinks, tags en grafiekweergave
+description: Koppel Markdown-notities met [[wikilinks]], zie wat naar een notitie linkt, vind notities op tag en verken ze als graaf met groepen en filters.
+-->
+<p>Notities kunnen naar elkaar linken, zoals in Obsidian. NotepadEX toont de koppelingen van en naar een notitie, en tekent alle notities en hun koppelingen als <b>graaf</b>. De bestanden blijven gewone Markdown.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="De vergrote Graph View, met notities als stippen, pijlen voor hun koppelingen, twee kleurgroepen en de opties rechts geopend"><figcaption>De Graph View, vergroot, met twee groepen en pijlen.</figcaption></figure>
+
+<h2 id="links">Notities koppelen</h2>
+<ul>
+<li><code>[[Name]]</code> linkt naar de notitie <code>Name.md</code>, waar ze ook staat in de in de <a href="/docs/files/workspace-and-projects/">Verkenner</a> geopende mappen. <code>[[folder/Name]]</code> kiest er een van meerdere, <code>[[Name#Heading]]</code> gaat naar een kop en <code>[[Name|text]]</code> toont andere tekst.</li>
+<li>Markdown-koppelingen naar bestanden, zoals <code>[text](folder/Name.md)</code>, tellen ook als koppelingen tussen notities. Koppelingen in code niet.</li>
+<li>Dubbelklik op een <code>[[link]]</code> om de notitie te openen. Een notitie die nog niet bestaat, wordt gemaakt. <b>Notities: Koppeling bij cursor volgen</b> in het opdrachtenpalet doet hetzelfde met het toetsenbord.</li>
+<li><code>[[diagram.png]]</code> linkt naar een bestand dat geen notitie is.</li>
+<li><b>Beeld &gt; Backlinks</b> toont de notities die naar de huidige linken, met de regel van elke koppeling, en de uitgaande koppelingen.</li>
+</ul>
+
+<h2 id="rename">Een notitie hernoemen of verplaatsen</h2>
+<p>Als je een bestand of map in de Verkenner of met <b>Bestand &gt; Naam wijzigen</b> hernoemt of verplaatst, zoekt NotepadEX in de notities van de geopende mappen naar koppelingen die er niet meer naartoe zouden leiden. Zijn die er, dan toont <b>Koppelingen bijwerken</b> elk ervan, met de regel voor en na. Er is nog niets gewijzigd.</p>
+<ul>
+<li>Vink het vakje van een koppeling uit om haar te laten zoals ze is, en klik dan op <b>Bijwerken</b>. <b>Koppelingen ongewijzigd laten</b> wijzigt er geen.</li>
+<li><code>[[links]]</code>, Markdown-koppelingen, afbeeldingen en de notities op een <a href="/docs/notes/canvas/">canvas</a> worden bijgewerkt, net als de relatieve koppelingen van een verplaatste notitie. Koppen en getoonde tekst blijven.</li>
+<li>In een tabblad geopende notities worden daar gewijzigd en niet opgeslagen. Andere notities worden meteen opgeslagen.</li>
+<li><b>Ongedaan maken</b> draait de koppelingen en het hernoemen samen terug. Later kies je <b>Zoeken &gt; Naamswijziging en koppelingen ongedaan maken</b>.</li>
+</ul>
+<p>Koppelingen in externe mappen worden niet bijgewerkt.</p>
+
+<h2 id="tags">Notities taggen</h2>
+<p>Schrijf <code>#tag</code> in de tekst van een notitie, of <code>tags: [a, b]</code> in de front matter. Tags met een schuine streep, zoals <code>#work/ideas</code>, zijn genest. <b>Beeld &gt; Tags</b> toont alle tags en eigenschappen en hoeveel notities elk hebben. Klik op een tag om de notities te zien, of typ een zoekopdracht zoals <code>#work status:open</code>.</p>
+
+<h2 id="graph">De graaf openen</h2>
+<p>Kies <b>Beeld &gt; Grafiekweergave</b>, of voer <b>Beeld: Grafiekweergave</b> uit vanuit het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a>. Elke notitie is een stip, groter naarmate ze meer koppelingen heeft, en de huidige notitie heeft een ring. De knop met twee pijlen, of <b>Beeld &gt; Grafiekopties &gt; Grote grafiek</b>, vergroot het paneel over het venster en zet het terug.</p>
+<table>
+<tr><th>Om</th><th>Doe dit</th></tr>
+<tr><td>Een notitie openen</td><td>Klik op haar stip. Een open stip is een notitie die nog niet bestaat: een klik maakt haar.</td></tr>
+<tr><td>Zien waaraan een notitie is gekoppeld</td><td>Wijs haar stip aan.</td></tr>
+<tr><td>Rondbewegen</td><td>Sleep de achtergrond en draai het wiel. Na een klik op de achtergrond verplaatsen de pijltoetsen de graaf en zoomen <kbd>+</kbd> en <kbd>-</kbd>.</td></tr>
+<tr><td>Een stip verplaatsen</td><td>Sleep haar.</td></tr>
+<tr><td>Een koppeling kopiëren, de map openen en meer</td><td>Klik met rechts op een stip of de achtergrond.</td></tr>
+</table>
+<p><b>Beeld &gt; Lokale grafiek</b> toont alleen de notities rond de huidige en volgt je van notitie naar notitie. Onder <b>Opties</b> stel je in hoeveel koppelingen ver het gaat en of het inkomende, uitgaande of beide volgt.</p>
+
+<h2 id="options">Filteren, kleuren en schikken</h2>
+<p>Het veld bovenaan accepteert dezelfde zoekopdrachten als het paneel Tags, zoals <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> of <code>-#done</code>. <b>Opties</b> opent de rest:</p>
+<ul>
+<li><b>Filters</b> tonen of verbergen tags als eigen stippen, bijlagen, nog niet gemaakte notities en notities zonder koppelingen.</li>
+<li><b>Groepen</b> geven de notities die een zoekopdracht vindt een kleur. De eerste overeenkomende groep wint; de andere worden gekleurd op hun eerste tag.</li>
+<li><b>Weergeven</b> bevat pijlen, wanneer namen verschijnen, de grootte van stippen en lijnen, en <b>Timelapse afspelen</b>, dat de notities toont in de volgorde waarin ze zijn gemaakt.</li>
+<li><b>Krachten</b> stellen in hoe sterk notities naar het midden worden getrokken, uit elkaar worden geduwd en door hun koppelingen bij elkaar worden gehouden.</li>
+</ul>
+<p>De opties worden bewaard voor de volgende keer. De meest gebruikte staan ook onder <b>Beeld &gt; Grafiekopties</b> en in het opdrachtenpalet als <b>Graph: ...</b>, samen met <b>Grafiek opslaan als SVG</b>.</p>
+
+<h2 id="limits">Goed om te weten</h2>
+<p>De graaf omvat de geopende mappen en documenten en pikt wijzigingen op schijf binnen ongeveer tien seconden op. Ze tekent tot 3.000 notities en laat daarboven de minst gekoppelde weg. De timelapse speelt niet af terwijl animaties zijn uitgeschakeld in <b>Voorkeuren &gt; Overig</b> In de web-app open je een map om de notities te koppelen; zonder map werken koppelingen tussen de geopende documenten.</p>

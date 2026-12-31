@@ -26,6 +26,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'bench'))
+import train  # noqa: E402
 CARGO_HOME = Path(os.environ.get('CARGO_HOME') or Path.home() / '.cargo')
 DATE = 1577836800  # 2020-01-01
 
@@ -49,7 +51,7 @@ def key():
         return hashlib.sha256(output('git', 'ls-files', '-s', '--', *files).encode()).hexdigest()[:12]
 
     rust = output('rustc', '-V').split()[1]
-    print(f'{rust}-{checksum(vendored())}-{checksum(["Cargo.lock", "Cargo.toml", "crates/*/Cargo.toml"])}')
+    print(f'{rust}-{checksum(vendored())}-{checksum(["Cargo.lock", "Cargo.toml", "crates/*/Cargo.toml", ".cargo/config.toml"])}')
 
 
 def date():
@@ -77,7 +79,9 @@ def build(name):
 
     def cargo(command, *arguments, **options):
         env = {k: v.replace('{root}', ROOT.as_posix()) for k, v in command.get('env', {}).items()}
-        return subprocess.run(['cargo', *command['cargo'].split(), *arguments],
+        # with the profile, as the releases are built (bench/train.py)
+        flags = train.flags(cache['profile']) if 'profile' in cache else []
+        return subprocess.run(['cargo', *command['cargo'].split(), *flags, *arguments],
                               cwd=ROOT, env={**os.environ, **env}, check=True, **options)
 
     for command in cache['commands']:

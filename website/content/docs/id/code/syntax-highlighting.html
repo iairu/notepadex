@@ -1,7 +1,7 @@
 <!--
 title: Penyorotan sintaks dan bahasa
 nav: Penyorotan sintaks
-seo: Penyorotan sintaks untuk 90+ bahasa
+seo: Penyorotan sintaks untuk 120+ bahasa
 description: Cara NotepadEX menyorot kode dengan tree-sitter untuk setiap bahasa Notepad++ ditambah grammar dari ekstensi, cara mengatur bahasa, dan cara mengubah warna.
 -->
 <p>NotepadEX menyorot kode dengan grammar tree-sitter, parser yang sama dengan yang dipakai Zed, untuk hampir semua bahasa yang dikenal Notepad++, dan untuk lebih banyak bahasa lagi dari ekstensi Zed. Parser memahami struktur kode, sehingga nama fungsi, tipe, dan kata kunci masing-masing mendapat warnanya sendiri, dan kode di dalam kode lain, seperti JavaScript dan CSS di halaman HTML atau blok kode di Markdown, disorot dalam bahasanya sendiri.</p>
@@ -10,7 +10,7 @@ description: Cara NotepadEX menyorot kode dengan tree-sitter untuk setiap bahasa
 <h2>Bahasa dokumen</h2>
 <p>NotepadEX memilih bahasa dari ekstensi nama berkas, atau dari nama-nama terkenal seperti <code>Makefile</code>, <code>CMakeLists.txt</code>, dan <code>Gemfile</code>. Bilah status menampilkannya di sebelah kiri.</p>
 <ul>
-<li>Untuk mengubahnya, pilih salah satu di menu <b>Bahasa</b>, yang diurutkan menurut huruf pertama.</li>
+<li>Untuk mengubahnya, pilih satu di menu <b>Bahasa</b>, diurutkan menurut huruf pertama, atau ketik namanya di palet perintah (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Untuk memakai sebuah bahasa bagi ekstensi yang tidak dikenalnya, tambahkan ekstensi itu ke kolom <b>Ekst. pengguna</b> bahasa tersebut di <b>Pengaturan &gt; Konfigurator Gaya</b>.</li>
 <li><b>Preferensi &gt; Bahasa</b> menyembunyikan bahasa yang tidak pernah Anda pakai dari menu, bisa membuat menu menjadi satu daftar datar, dan mengatur ukuran tab serta pilihan tab atau spasi untuk setiap bahasa.</li>
 <li>Di baris perintah, <code>-l&lt;language&gt;</code> membuka berkas dalam bahasa tertentu.</li>
@@ -20,12 +20,12 @@ description: Cara NotepadEX menyorot kode dengan tree-sitter untuk setiap bahasa
 <p>Warna penyorotan berasal dari salah satu dari dua tempat:</p>
 <ul>
 <li><a href="/docs/customize/dark-mode-and-styles/">Konfigurator Gaya</a> (<b>Pengaturan &gt; Konfigurator Gaya</b>) dengan tema-tema Notepad++, seperti Default, Obsidian, Monokai, Zenburn, dan Solarized. Gaya setiap bahasa, seperti kata kunci, komentar, dan string, bisa diubah satu per satu.</li>
-<li>Tema dari <a href="/docs/extensions/themes-and-icon-themes/">ekstensi Zed</a>, seperti Catppuccin, Dracula, atau One Dark, yang dipilih di <b>Zed Extensions &gt; Theme</b>. Tema ini mewarnai kode berdasarkan nama-nama dari parser, seperti yang dilakukan Zed.</li>
+<li>Tema dari <a href="/docs/extensions/themes-and-icon-themes/">ekstensi Zed</a>, seperti Catppuccin, Dracula, atau One Dark, yang dipilih di <b>Ekstensi Zed &gt; Tema</b>. Tema ini mewarnai kode berdasarkan nama-nama dari parser, seperti yang dilakukan Zed.</li>
 </ul>
 <figure><img src="/docs-img/highlight-rust.webp" alt="Kode Rust dalam mode gelap dengan makro, atribut, lifetime, tipe, dan string dalam warna yang berbeda-beda"><figcaption>Rust dalam mode gelap.</figcaption></figure>
 
 <h2>Lebih banyak bahasa dari ekstensi</h2>
-<p>Pasang ekstensi Zed yang membawa sebuah bahasa, seperti Kotlin, Zig, Elixir, atau Svelte, dari <b>Zed Extensions &gt; Zed Extensions Manager</b>. Grammar-nya dikompilasi saat berkas bahasa itu pertama kali dibuka, dan bahasanya muncul di menu Bahasa.</p>
+<p>Selain bahasa Notepad++, NotepadEX punya Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL, dan lainnya secara bawaan. Untuk bahasa lain, pasang ekstensi Zed yang membawanya, seperti Roc atau Racket, dari <b>Ekstensi Zed &gt; Pengelola Ekstensi Zed</b>. Grammar-nya dikompilasi saat pertama kali berkas bahasa itu dibuka, dan bahasanya muncul di menu Bahasa.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Berkas Kotlin yang disorot oleh grammar dari ekstensi zedex kotlin"><figcaption>Kotlin, disorot oleh grammar dari sebuah ekstensi.</figcaption></figure>
 
 <h2>Bahasa Anda sendiri</h2>
@@ -33,7 +33,17 @@ description: Cara NotepadEX menyorot kode dengan tree-sitter untuk setiap bahasa
 
 <h2>Sintaks yang salah</h2>
 <p>NotepadEX memberi garis bawah bergelombang merah pada sintaks yang salah saat Anda mengetik, misalnya kurung yang tidak pernah ditutup, dan tanda merah di bilah gulir. Arahkan mouse ke sana untuk melihat apa yang salah. Ini bekerja tanpa server bahasa di sebagian besar bahasa, antara lain JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML, dan YAML. Di C, C++, SQL, Pascal, PowerShell, dan bahasa dari ekstensi, hanya kurung dan tanda kutip tanpa pasangan yang ditandai, dan di C serta C++ juga sebagian titik koma yang hilang.</p>
-<p>Untuk mematikannya, hapus centang <b>Preferensi &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, atau atur <code>"syntax_errors": false</code> untuk satu bahasa di <a href="/docs/customize/settings-json/">settings.json</a>. File di atas 16 MB tidak diperiksa.</p>
+<p>Untuk mematikannya, hapus centang <b>Preferensi &gt; Penyorotan &gt; Garis bawahi sintaks yang salah saat mengetik</b>, atau atur <code>"syntax_errors": false</code> untuk satu bahasa di <a href="/docs/customize/settings-json/">settings.json</a>. File di atas 16 MB tidak diperiksa.</p>
+
+<h2>Karakter yang menipu</h2>
+<p>Sebagian karakter membuat kode tampak seperti sesuatu yang bukan. NotepadEX menandainya di setiap dokumen, dan sebuah bilah di bawah jendela menyebutkan jumlahnya:</p>
+<ul>
+<li><b>Karakter tersembunyi yang mengubah urutan teks</b> diberi garis merah di tempatnya. NotepadEX menampilkan kode di sekitarnya dalam urutan penulisannya, kecuali baris itu berisi teks Arab atau Ibrani.</li>
+<li><b>Karakter tak terlihat</b> juga diberi garis merah. Bila menyembunyikan teks, tooltip menampilkannya.</li>
+<li><b>Huruf yang hanya tampak seperti huruf Latin</b>, seperti “а” Kiril dalam sebuah nama, diberi kotak.</li>
+</ul>
+<p>Diamkan tetikus di atas tanda untuk melihat apa yang ada di sana, atau klik kanan untuk menghapus karakter itu atau menggantinya dengan huruf Latin. Di bilah, <b>Tampilkan Selanjutnya</b> berpindah dari satu ke berikutnya, <b>Perbaiki Semua</b> memperbaiki semuanya dalam satu langkah yang bisa dibatalkan dengan <b>Urungkan</b>, dan <b>Jangan Sekarang</b> menutup bilah. Teks biasa dalam bahasa lain dan emoji tidak ditandai.</p>
+<p>Untuk mematikannya, hapus centang <b>Preferensi &gt; Penyorotan &gt; Tandai karakter tersembunyi dan yang tampak serupa</b>, atau atur <code>"deceptive_characters": false</code> untuk satu bahasa di <a href="/docs/customize/settings-json/">settings.json</a>. Berkas di atas ukuran di <b>Preferensi &gt; Performa</b> (200 MB) tidak diperiksa, begitu pula berkas di atas 4 MB di aplikasi web.</p>
 
 <h2>Mematikannya</h2>
-<p><b>Tampilan &gt; Syntax Highlighting</b> mematikan dan menyalakan penyorotan untuk semua dokumen. Berkas besar juga disorot: di atas 16 MB hanya bagian di sekitar baris yang tampil di layar yang dibaca, agar tetap cepat.</p>
+<p><b>Tampilan &gt; Penyorotan Sintaks</b> mematikan dan menyalakan penyorotan untuk semua dokumen. Berkas besar juga disorot: di atas 16 MB hanya bagian di sekitar baris yang tampil di layar yang dibaca, agar tetap cepat.</p>

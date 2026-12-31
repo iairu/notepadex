@@ -1,0 +1,58 @@
+<!--
+title: Pull requesty z GitHub a GitLab
+seo: Pull requesty z GitHub a GitLab v editoru
+nav: Pull requesty
+description: V NotepadEX vypisujte, recenzujte, vytvářejte, slučujte, zavírejte a štítkujte pull requesty GitHub a merge requesty GitLab a pracujte s issues.
+-->
+<p>Panel Pull Requests ukazuje vedle kódu pull requesty a issues repozitáře, ve kterém pracujete. Pull request si můžete přečíst, komentovat jeho řádky, odeslat recenzi, udělat jeho checkout, sloučit ho a otevřít nový bez odchodu do prohlížeče. U GitLab ukazuje místo nich merge requesty.</p>
+<p>Otevřete ho přes <b>Zobrazit &gt; Git &gt; Pull requesty a issues</b>. Funguje v desktopové aplikaci pro repozitáře s remote na github.com nebo gitlab.com, nebo na vlastním serveru, v jehož adrese je „github“ nebo „gitlab“.</p>
+<figure><img src="/docs-img/github-panel.webp" alt="Panel GitHub vpravo s kartou Files pull requestu: změněné řádky souboru zeleně, komentář recenzenta pod řádkem a nový rozepsaný komentář"><figcaption>Komentář k řádku pull requestu.</figcaption></figure>
+
+<h2 id="sign-in">Přihlášení</h2>
+<p>Veřejné repozitáře lze číst bez účtu až do limitu požadavků daného webu. GitLab ukazuje komentáře a štítky jen přihlášeným. Pro komentování, recenze, vytváření, slučování nebo soukromé repozitáře klikněte na <b>Přihlásit se…</b> a zvolte jednu z možností:</p>
+<ul>
+<li><b>Use the GitHub CLI's Sign-In</b> (nebo GitLab CLI), když je <code>gh</code> nebo <code>glab</code> nainstalované a přihlášené. NotepadEX si token vyžádá pokaždé a nekopíruje ho.</li>
+<li><b>Osobní přístupový token</b>. <b>Vytvořit token…</b> otevře správnou stránku. Na GitHub potřebuje klasický token rozsah <code>repo</code> a detailně nastavitelný (fine-grained) token potřebuje Pull requests, Issues a Contents (čtení a zápis) a Checks a Commit statuses (čtení). Contents může zůstat jen pro čtení, pokud z NotepadEX neslučujete. Na GitLab potřebuje token rozsah <code>api</code>.</li>
+</ul>
+<p>Token se uchovává ve Správci přihlašovacích údajů ve Windows, v Klíčence v macOS nebo v Secret Service v Linuxu. Na linuxovém systému bez takového úložiště se uchovává v souboru ve složce nastavení, který můžete číst jen vy. Posílá se jen na server, ke kterému jste se přihlásili. Odhlásíte se kliknutím na své jméno nahoře v panelu.</p>
+
+<h2>Hledání pull requestu nebo issue</h2>
+<ul>
+<li>Přepínejte mezi <b>Pull requesty</b> a <b>Issues</b>, mezi otevřenými, zavřenými, sloučenými a všemi a mezi těmi od všech, vašimi vlastními, přiřazenými vám a čekajícími na vaši recenzi.</li>
+<li>Pište do vyhledávacího pole a stiskněte Enter. Fungují i vlastní výrazy GitHub, například <code>label:bug</code> nebo <code>author:ada</code>. Na GitLab fungují <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code> a <code>milestone:</code>.</li>
+<li>U několika remote nebo ve forku vyberte repozitář nahoře. Remote pojmenovaný <code>upstream</code> je první.</li>
+<li><b>Zobrazit &gt; Git &gt; Pull request této větve</b> přejde na pull request checkoutnuté větve.</li>
+</ul>
+
+<h2>Čtení a checkout</h2>
+<ul>
+<li><b>Konverzace</b> obsahuje popis, komentáře a recenze a pole pro přidání komentáře.</li>
+<li><b>Soubory</b> obsahuje změny všech souborů. Zaškrtněte políčko souboru, když ho projdete. Shift a kolečko myši posouvají dlouhé řádky do stran. Dvojklikem na řádek ho otevřete v editoru a <b>Otevřít diff na kartě</b> ukáže vše jako jeden dokument.</li>
+<li><b>Kontroly</b> ukazuje stav každé kontroly, neúspěšné nahoře, a sleduje ty, které ještě běží. Kliknutím některou otevřete v prohlížeči.</li>
+<li><b>Checkout</b> stáhne změny a přepne na ně. Větev samotného repozitáře se checkoutne pod svým názvem, takže do ní můžete odesílat. Pull request z forku se stane větví <code>pr/123</code> (na GitLab <code>mr/123</code>), kterou <b>Pull</b> v panelu Git udržuje aktuální. Pokud byste přišli o své změny přepsáním, git odmítne a panel ukáže proč.</li>
+</ul>
+
+<h2>Recenze</h2>
+<ol>
+<li>V <b>Soubory</b> klikněte na <b>+</b> před řádkem. Shift+kliknutím na <b>+</b> jiného řádku okomentujete všechny řádky mezi nimi.</li>
+<li>Napište komentář a klikněte na <b>Přidat do revize</b>. Nikdo ho zatím nevidí. <b>Komentovat hned</b> ho odešle hned samostatně.</li>
+<li>Otevřete nahoře <b>Revize</b>, napište, co si myslíte o celku, a klikněte na <b>Komentář</b>, <b>Schválit</b> nebo <b>Vyžádat změny</b>.</li>
+</ol>
+<p>Neodeslaná recenze se při zavření NotepadEX zachová. Když se pull request pod některým z vašich komentářů změní, panel vám to řekne před odesláním. GitHub neumožňuje schválit vlastní pull request.</p>
+<p>Na GitLab před verzí 19.7 odeslání recenze zveřejní i komentáře, které jste u téhož merge requestu nechali čekat na webu GitLab. Pokud GitLab nezaznamená, že jste požádali o změny, panel vám to řekne.</p>
+<p>Komentáře ostatních se zobrazují pod svými řádky s <b>Odpovědět</b>. Ty k řádkům, které se od té doby změnily, jsou na konci souboru.</p>
+
+<h2>Vytvoření</h2>
+<p><b>Nový pull request</b> (také v <b>Zobrazit &gt; Git</b>) vyplní název a text z commitů větve nebo ze šablony pull requestu v repozitáři. Vyberte cílovou větev, zaškrtněte <b>Koncept</b>, pokud není hotový, a klikněte na <b>Push and Create Pull Request</b>: pokud větev ještě není na serveru, nejdřív se odešle, nikdy vynuceně. <b>Nová issue</b> je vedle seznamu issues.</p>
+
+<h2>Sloučení, zavření a štítky</h2>
+<p>Otevřete pull request nebo issue, když jste přihlášeni. Tlačítka pod jeho názvem jsou ta, která smí váš účet použít.</p>
+<ul>
+<li><b>Sloučení…</b> se nejdřív zeptá jak: <b>Sloučení</b>, <b>Squash a sloučit</b> nebo <b>Rebase a sloučit</b>, pokud to repozitář dovoluje. Napište zprávu commitu, nebo ji nechte prázdnou pro obvyklou. Na GitHub je její první řádek názvem commitu. Zaškrtnutím <b>Delete branch</b> větev potom odstraníte. Nic se nesloučí, dokud nekliknete na tlačítko se jménem cílové větve.</li>
+<li>Sloučí se jen commity, které vidíte. Pokud mezitím někdo odeslal nové, sloučení se zastaví a můžete si je nejdřív prohlédnout.</li>
+<li>Řádek pod názvem říká, co stojí v cestě, například konflikty, chybějící schválení nebo neúspěšná kontrola. Při konfliktech udělejte checkout pull requestu a vyřešte je v <a href="/docs/code/git/">panelu Git</a>.</li>
+<li><b>Připraveno k revizi</b> je k dispozici u konceptu, který předtím sloučit nelze.</li>
+<li><b>Close Pull Request</b> a <b>Close Issue</b> ho zavřou a <b>Reopen</b> to vrátí. Na GitHub zavře <b>Zavřít jako neplánované</b> issue, které se nebude řešit.</li>
+<li><b>Štítky…</b> vypisuje štítky repozitáře. Zaškrtněte ty, které má mít, a klikněte na <b>Uložit štítky</b>.</li>
+</ul>
+<p>Na GitLab nastavení projektu určuje, zda <b>Sloučení</b> přidá merge commit. Řešení vláken, přiřazování lidí a výběr recenzentů se dělají na webu: tam vede <b>Open on GitHub</b> nebo <b>Open on GitLab</b>.</p>

@@ -82,7 +82,7 @@ impl DeceptiveView {
 }
 
 pub fn colour(kind: Kind) -> Color32 {
-    crate::lsp_ui::severity_color(match kind {
+    crate::lsp_ui::severity_line(match kind {
         Kind::Order | Kind::Invisible => 1,
         Kind::LookAlike => 2,
     })
@@ -378,7 +378,7 @@ pub fn context_items(ui: &mut egui::Ui, (mark, text): &(Mark, String), read_only
         ui.add(egui::Label::new(egui::RichText::new(why).weak()).wrap());
     });
     let label = match mark.kind {
-        Kind::LookAlike => format!("Replace with \"{}\"", deceptive::plain(text, mark.kind)),
+        Kind::LookAlike => crate::said!("Replace with \"{}\"", deceptive::plain(text, mark.kind)),
         _ if mark.end - mark.start == 1 => "Delete Hidden Character".to_string(),
         _ => format!("Delete {} Hidden Characters", mark.end - mark.start),
     };
@@ -454,7 +454,7 @@ fn summary(counts: [usize; 3], more: bool) -> String {
     let last = parts.pop().unwrap_or_default();
     match parts.is_empty() {
         true => last,
-        false => format!("{} and {last}", parts.join(", ")),
+        false => crate::said!("{} and {last}", parts.join(", ")),
     }
 }
 
@@ -529,7 +529,7 @@ fn bar(
                 .show(ui, |ui| {
                     ui.visuals_mut().override_text_color = Some(t.text);
                     ui.horizontal(|ui| {
-                        ui.label(format!("Deceptive characters: {summary}"))
+                        ui.label(crate::said!("Deceptive characters: {summary}"))
                             .on_hover_text(
                                 "This text may not be what it looks like. Rest the mouse on a \
                                  mark to see what is there.",

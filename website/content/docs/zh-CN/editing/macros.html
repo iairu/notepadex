@@ -13,7 +13,7 @@ description: 在 NotepadEX 中将按键和命令录制为宏，回放宏，多�
 <li>选择<b>宏 &gt; 停止录制</b>，或再次按 <kbd>Ctrl+Shift+R</kbd>。</li>
 <li>选择<b>宏 &gt; 回放</b>，或点击工具栏上的播放按钮，运行一次宏。</li>
 </ol>
-<div class="callout"><p>在 Notepad++ 中，<kbd>Ctrl+Shift+P</kbd> 是回放的快捷键，而在 NotepadEX 中它会打开命令面板。请使用菜单或工具栏按钮，或者在<b>首选项 &gt; Title Bar</b>中关闭命令面板，把这个快捷键还给回放。</p></div>
+<div class="callout"><p>在 Notepad++ 中，<kbd>Ctrl+Shift+P</kbd> 是回放的快捷键，而在 NotepadEX 中它会打开命令面板。请使用菜单或工具栏按钮，或者在<b>首选项 &gt; 标题栏</b>中关闭命令面板，把这个快捷键还给回放。</p></div>
 <figure><img src="/docs-img/macro-save.webp" alt="宏菜单，包含开始录制、停止录制、回放、保存录制宏和重复运行宏，下方是用于将宏命名为 Bullet list 的快捷键对话框，带有 Ctrl、Alt 和 Shift 复选框"><figcaption>宏菜单，以及用于为宏设置名称和快捷键并保存的对话框。</figcaption></figure>
 
 <h2>多次运行宏</h2>
@@ -21,7 +21,7 @@ description: 在 NotepadEX 中将按键和命令录制为宏，回放宏，多�
 <figure><img src="/docs-img/macro-run.webp" alt="一个水果列表，录制的宏运行到文件末尾后，每一行前都加上了项目符号"><figcaption>一个添加项目符号的宏，一直运行到文件末尾。</figcaption></figure>
 
 <h2>保存宏</h2>
-<p><b>宏 &gt; 保存录制宏</b>会要求你输入名称，还可以设置快捷键。已保存的宏会列在宏菜单底部和<a href="/docs/customize/title-bar-and-palette/">命令面板</a>中，并以与 Notepad++ 相同的格式保存在设置文件夹的 <code>shortcuts.xml</code> 中，因此从 Notepad++ 复制过来的宏也可以使用。</p>
+<p><b>宏 &gt; 保存录制宏</b> 会询问名称以及可选的快捷键。保存的宏列在“宏”菜单底部和<a href="/docs/customize/title-bar-and-palette/">命令面板</a>中，以与 Notepad++ 相同的格式保存在设置文件夹的 <code>shortcuts.xml</code> 中，因此从 Notepad++ 复制的宏（包括其中的搜索）也能用。</p>
 <p>要重命名宏、修改其快捷键或删除宏，请打开<b>设置 &gt; 管理快捷键</b>中的<b>宏</b>标签页，或者选择宏菜单底部的<b>管理快捷键</b>。</p>
 
 <h2>宏可以录制哪些操作</h2>
@@ -29,6 +29,8 @@ description: 在 NotepadEX 中将按键和命令录制为宏，回放宏，多�
 <li>使用键盘进行的输入、删除、移动光标和选择。</li>
 <li>剪切、复制和粘贴。</li>
 <li>菜单命令，例如行操作或大小写转换。</li>
-<li>在查找对话框中进行的查找和替换，包括文本和选项。</li>
+<li>查找对话框中的搜索：查找下一个、计数、查找全部、替换、全部替换、在文件中查找、标记等，各带其文本和选项。<b>搜索 &gt; 查找下一个</b>（<kbd>F3</kbd>）保留它查找过的文本，但在 <b>选中并查找下一个</b> 之后除外，它每次取光标处的单词。</li>
 </ul>
-<p>在文本中的鼠标点击，以及在其他对话框中输入的选项，都不会被录制：录制时请用键盘移动光标。</p>
+<p>播放宏不影响查找对话框中你已有的内容。在文件、项目或所有打开的文档中替换的宏，运行前询问一次。设为运行到文件末尾时，搜索不会回绕，搜索不到更多内容时宏结束。</p>
+<p>文本中的鼠标点击以及在其他对话框中输入的选项不会被录制：录制时请用键盘移动。</p>
+<p><b>宏 &gt; 将宏转换为脚本</b>（桌面版程序中）将录制或保存的宏作为 <a href="/docs/extensions/lua-scripts/">Lua 脚本</a>打开。脚本能做宏做不到的事：判断、计数和向你提问。</p>

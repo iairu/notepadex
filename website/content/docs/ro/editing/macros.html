@@ -13,7 +13,7 @@ description: Înregistrează tastele și comenzile ca macrocomandă în NotepadE
 <li>Alege <b>Macrocomenzi &gt; Oprește înregistrarea</b> sau apasă din nou <kbd>Ctrl+Shift+R</kbd>.</li>
 <li>Alege <b>Macrocomenzi &gt; Redare</b> sau butonul de redare din bara de unelte ca s-o rulezi o dată.</li>
 </ol>
-<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, tasta pentru Redare în Notepad++, deschide în NotepadEX paleta de comenzi. Folosește meniul sau butonul din bara de unelte ori dezactivează paleta în <b>Preferințe &gt; Title Bar</b> ca să-i dai tasta înapoi comenzii Redare.</p></div>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, tasta pentru Redare în Notepad++, deschide în NotepadEX paleta de comenzi. Folosește meniul sau butonul din bara de unelte ori dezactivează paleta în <b>Preferințe &gt; Bara de titlu</b> ca să-i dai tasta înapoi comenzii Redare.</p></div>
 <figure><img src="/docs-img/macro-save.webp" alt="Meniul Macrocomenzi cu Start Recording, Stop Recording, Playback, Save Current Recorded Macro și Run a Macro Multiple Times, deasupra dialogului de scurtătură în care o macrocomandă este numită Bullet list, cu casetele Ctrl, Alt și Shift"><figcaption>Meniul Macrocomenzi și dialogul care salvează o macrocomandă cu un nume și o scurtătură.</figcaption></figure>
 
 <h2>Rulează o macrocomandă de multe ori</h2>
@@ -21,7 +21,7 @@ description: Înregistrează tastele și comenzile ca macrocomandă în NotepadE
 <figure><img src="/docs-img/macro-run.webp" alt="O listă de fructe în care o macrocomandă înregistrată a adăugat o buliță la fiecare linie, după ce a rulat până la sfârșitul fișierului"><figcaption>O macrocomandă care adaugă o buliță, rulată până la sfârșitul fișierului.</figcaption></figure>
 
 <h2>Salvează o macrocomandă</h2>
-<p><b>Macrocomenzi &gt; Salvează macrocomanda înregistrată în prezent</b> îți cere un nume și, dacă vrei, o scurtătură. Macrocomenzile salvate sunt listate în partea de jos a meniului Macrocomenzi și în <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> și sunt păstrate în <code>shortcuts.xml</code>, în folderul de setări, în același format ca în Notepad++, așa că funcționează și macrocomenzile copiate din Notepad++.</p>
+<p><b>Macrocomenzi (Macro-uri) &gt; Salvează macrocomanda înregistrată curentă</b> cere un nume și, dacă vrei, o scurtătură. Macrourile salvate sunt listate la finalul meniului Macro și în <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> și sunt păstrate în <code>shortcuts.xml</code> din folderul de setări, în același format ca în Notepad++, deci și macrourile copiate din Notepad++ merg, cu tot cu căutările.</p>
 <p>Ca să redenumești o macrocomandă, să-i schimbi scurtătura sau s-o ștergi, deschide <b>Setări &gt; Lista combinațiilor de taste</b> și fila ei <b>Macrocomenzi</b> sau alege <b>Modifică scurtătura/ Șterge macrocomanda</b> din partea de jos a meniului Macrocomenzi.</p>
 
 <h2>Ce poate înregistra o macrocomandă</h2>
@@ -29,6 +29,8 @@ description: Înregistrează tastele și comenzile ca macrocomandă în NotepadE
 <li>Scrierea, ștergerea, mutarea cursorului și selectarea, de la tastatură.</li>
 <li>Decuparea, copierea și lipirea.</li>
 <li>Comenzi din meniu, cum ar fi o operație pe linii sau o conversie a literelor.</li>
-<li>Căutările și înlocuirile din dialogul Căutare, cu textul și opțiunile lor.</li>
+<li>Căutările din dialogul Căutare: Find Next, Count, Find All, Replace, Replace All, Find in Files, Mark și celelalte, fiecare cu textul și opțiunile ei. <b>Căutare &gt; Caută următorul</b> (<kbd>F3</kbd>) păstrează textul căutat, cu excepția de după <b>Selectează și găsește următorul</b>, care ia de fiecare dată cuvântul de la cursor.</li>
 </ul>
-<p>Clicurile mouse-ului în text și opțiunile scrise în alte dialoguri nu sunt înregistrate: mută-te cu tastatura în timpul înregistrării.</p>
+<p>Redarea unui macro nu atinge ce ai în dialogul Căutare. Un macro care înlocuiește în fișiere, în proiecte sau în toate documentele deschise întreabă o dată înainte să ruleze. Rulat până la sfârșitul fișierului, o căutare nu o ia de la capăt, iar macroul se termină când o căutare nu mai găsește nimic.</p>
+<p>Clicurile de mouse în text și opțiunile tastate în alte dialoguri nu sunt înregistrate: deplasează-te cu tastatura în timpul înregistrării.</p>
+<p><b>Macrocomenzi (Macro-uri) &gt; Convertește macrocomanda în script</b> (în programul de desktop) deschide un macro înregistrat sau salvat ca <a href="/docs/extensions/lua-scripts/">script Lua</a>. Un script poate face ce un macro nu poate: decide, numără și îți pune întrebări.</p>

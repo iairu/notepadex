@@ -1,0 +1,113 @@
+<!--
+title: Birlikte düzenleme
+seo: Bir belgeyi gerçek zamanlı birlikte düzenleyin
+description: NotepadEX'ten açık belgeleri paylaşın, başkalarıyla aynı anda düzenleyin ve konuşun; uçtan uca şifreli, arada hesap ya da sunucu olmadan.
+-->
+<p>Birkaç kişi aynı belgeleri aynı anda düzenleyip birbirinin imlecini görebilir. Bir kişi paylaşır, diğerleri doğrudan o kişinin NotepadEX'ine bağlanır. Hesap yoktur. Masaüstü programında <b>Dosya &gt; Ortak Çalışma</b> altındadır. Web uygulaması <a href="#who-can-connect">röle</a> kullanan bir oturuma katılabilir ve <a href="#web">kendisi de başlatabilir</a>.</p>
+<figure><img src="/docs-img/collab-share.webp" alt="Bir belge paylaşıldıktan sonra Copy Invitation düğmesi, oturumdaki kişiler ve paylaşılan belgelerle Collaborate penceresi"><figcaption>Paylaşılan belge. Daveti birlikte çalışmak istediğiniz kişilere gönderin.</figcaption></figure>
+
+<h2>Belge paylaşma</h2>
+<ol class="steps">
+<li>Belgeyi açıp <b>Dosya &gt; Ortak Çalışma &gt; Bu Belgeyi Paylaş…</b> seçin.</li>
+<li>Diğerlerinin göreceği adı, düzenleyip düzenleyemeyeceklerini ya da yalnızca izleyip izleyemeyeceklerini, internetteki kişilerin katılıp katılamayacağını ve davetlerin ne zaman süresinin dolacağını denetleyin. <b>Paylaş</b> düğmesine basın.</li>
+<li><b>Daveti Kopyala</b> düğmesine basın ve <code>notepadex-share:</code> ile başlayan satırı diğerlerine gönderin.</li>
+<li>Biri onunla geldiğinde NotepadEX size sorar. <b>İçeri Al</b> ya da <b>Reddet</b> düğmesine basın.</li>
+</ol>
+<div class="callout"><p>Sorudaki ad, diğer kişinin yazdığıdır. Onu beklemiyorsanız reddedin.</p></div>
+<p>Başka bir belgede aynı komut onu oturuma ekler. Collaborate penceresi kişileri ve belgeleri listeler, birini paylaşmayı durdurur, birini çıkarır ve oturumu bitirir. Parola korumalı belgeler, resimler, PDF'ler ve 32 MB üzerindeki belgeler paylaşılamaz.</p>
+<h3 id="secrets">Paylaşılan belgelerde parolalar ve anahtarlar</h3>
+<p>NotepadEX parola ya da anahtar içeriyor görünen bir belgeyi paylaşmadan önce sorar. Paylaşılan bir belgeye birini yapıştırırsanız değişiklikleriniz siz onu çıkarana ya da <b>Yine de Gönder</b> düğmesine basana kadar bekler.</p>
+
+<h2 id="let-in">Kimin gireceğini seçme</h2>
+<p>Siz içeri almadan kimse oturumdan hiçbir şey görmez. Bağlantısı kopan biri üç dakika içinde sorulmadan geri gelir.</p>
+<ul>
+<li>Davetin süresi en son kopyaladığınızdan bir saat sonra dolar. <b>Davetlerin geçerlilik süresi</b> bunu 15 dakika, 8 saat ya da 1 güne çevirir.</li>
+<li>Sonrasında <b>Daveti Kopyala</b> yenisini oluşturur.</li>
+<li><b>Yeni Davet</b> hemen bir tane oluşturur ve önceden gönderilenler artık kimseyi içeri almaz.</li>
+</ul>
+<p>Zaten oturumda olanlar kalır. <a href="#channels">Kanal</a> her kişi için yalnızca bir kez sorar.</p>
+
+<h2 id="project-folder">Proje klasörü paylaşma</h2>
+<p><b>Dosya &gt; Ortak Çalışma &gt; Proje Klasörünü Paylaş…</b> tüm bir klasörü paylaşır: Folder as Workspace'te açık olanı ya da başka birini. Diğerleri <b>Paylaşılan Proje</b> panelini alır ve şunları yapabilir:</p>
+<ul>
+<li>dosyalara göz atmak, ada göre süzmek ve kimin hangi dosyada olduğunu görmek,</li>
+<li>bir dosyayı tek tıkla açmak ve açık tutan herkesle düzenlemek,</li>
+<li>kaydedilmemiş değişiklikler dahil tüm dosyaların metninde aramak,</li>
+<li><kbd>Ctrl+S</kbd> ile dosyayı sizin klasörünüze yazarak kaydetmek,</li>
+<li>dosyaların üstündeki düğmelerle ya da sağ tıkla dosya ve klasör oluşturmak, yeniden adlandırmak ve silmek.</li>
+</ul>
+<p>Açtıkları dosyalar sizinkilerin arkasında sekmelerde görünür ve kimse kullanmayınca kapanır. Diğerlerinin sildikleri bilgisayarınızın çöpüne gider ve kimin neyi değiştirdiği size bildirilir. Yalnızca izleyenler hiçbir şeyi değiştiremez.</p>
+<p>Gizli dosyalar, <code>.gitignore</code> içinde adı geçen dosyalar ve <code>.env</code> ya da <code>id_rsa</code> gibi genellikle anahtar tutan dosyalar atlanır: diğerleri göremez, açamaz ve arayamaz.</p>
+<p>NotepadEX'in parola ya da anahtar bulduğu dosya diğerlerine yalnızca siz onayladıktan sonra açılır ve aramalar yerine <code>*</code> gösterir.</p>
+<div class="callout"><p>Dosyadaki her parola tanınamaz ve düzenleyebilen biri sonradan çalıştırdığınız dosyaları değiştirebilir. Klasörü yalnızca güvendiğiniz kişilerle paylaşın ya da yalnızca izlemelerine izin verin.</p></div>
+<p>İki tarafın da bu özelliğe sahip bir NotepadEX sürümü gerekir.</p>
+
+<h2 id="terminal">Terminal paylaşma</h2>
+<p>Diğerlerine bir terminal gösterebilir ve yazmalarına izin verebilirsiniz. Siz açana kadar kapalıdır ve her oturumda yeniden açılır.</p>
+<ol class="steps">
+<li><b>Dosya &gt; Ortak Çalışma &gt; Terminali Paylaş…</b> seçin.</li>
+<li>İzlemekten fazlasını yapacaklarsa <b>Diğerleri içine yazabilir</b> kutusunu işaretleyin.</li>
+<li><b>Terminali Paylaş</b> düğmesine basın. Terminal panelinizde yeni bir kabuk başlar ve diğerleri onu <b>Paylaşılan Terminal</b> panelinde görür. Diğer terminalleriniz gizli kalır.</li>
+</ol>
+<div class="callout"><p>Yazabilen herkes bilgisayarınızda sizin adınıza her komutu çalıştırabilir ve yalnızca paylaşılan klasöre değil tüm dosyalarınıza erişebilir. Bunu yalnızca klavyenizin başına oturmasına izin vereceğiniz kişilere verin.</p></div>
+<p>Terminalin üstündeki <b>Paylaşmayı Durdur</b> hemen geri alır. Kabuk sizin için açık kalır ve içinde başlatılan programlar siz bitirene kadar çalışır.</p>
+
+<h2 id="web">Web uygulamasından paylaşma</h2>
+<p>Web uygulamasında <b>Dosya &gt; Ortak Çalışma &gt; Bu Belgeyi Paylaş…</b> kendi <a href="#who-can-connect">rölenizden</a> bir oturum başlatır. Sayfayı açık tutun: kapattığınızda ya da yeniden yüklediğinizde oturum biter. İçinde konuşabilir ve <a href="#screen">ekranınızı gösterebilirsiniz</a>.</p>
+<p>Proje klasörleri klasör açan tarayıcılardan paylaşılabilir. Chrome ve Edge içlerine kaydedebilir de. Bunları aklınızda tutun:</p>
+<ul>
+<li>Sayfayı görünür bırakın, örneğin kendi penceresinde. Tarayıcılar gizli sayfayı durdurur ve dosyalar diğerlerine yalnızca geri geldiğinde açılır.</li>
+<li>Tarayıcılarda geri dönüşüm kutusu olmadığından biri bir dosyayı silmeden önce size sorulur.</li>
+</ul>
+<p>Terminaller ve kanallar masaüstü programını gerektirir.</p>
+
+<h2 id="screen">Ekranınızı gösterme</h2>
+<p>Oturumdaki ya da kanaldaki herkes ekran gösterebilir, diğerleri bakıp bakmayacağını seçer. Aynı anda en fazla dört kişi yapabilir.</p>
+<ol class="steps">
+<li>Collaborate ya da Channels penceresinde <b>Ekranı Paylaş…</b> düğmesine basın ya da <b>Dosya &gt; Ortak Çalışma &gt; Ekranı Paylaş…</b> seçin.</li>
+<li>Ekranı seçip <b>Ekranı Paylaş</b> düğmesine basın. Web uygulamasında tarayıcı sorar ve tek pencere ile sekmeleri de sunar.</li>
+<li>Diğerleri adınızın altındaki <b>İzle</b> düğmesine basar. Ekranınızla <b>Pencereye Sığdır</b> ya da <b>Gerçek Boyut</b> görünümünde bir pencere açılır.</li>
+</ol>
+<div class="callout"><p>İzleyenler o ekrandaki her şeyi görür: beliren iletileri ve diğer pencereleri. NotepadEX bu sırada kendi pencerelerinde bulduğu <a href="/docs/files/password-protected-files/#hide">parola ve anahtarları gizler</a>, ama birini kaçırabilir. Onlara göre olmayanları önce kapatın.</p></div>
+<p><b>Ekran Paylaşımını Durdur</b> bitirir. Ekranınız gösterilirken durum çubuğu bunu söyler. Kimse izlemezken hiçbir şey gönderilmez. Metin keskin kalır ama videolar akıcı oynamaz ve ses gönderilmez.</p>
+<p>macOS, NotepadEX'in ekranı kaydedip kaydedemeyeceğini bir kez sorar. Wayland'li Linux'ta masaüstünüz hangi ekranın gösterileceğini sorar ve NotepadEX'in PipeWire eklentili GStreamer gerekir.</p>
+
+<h2>Oturuma katılma</h2>
+<p><b>Dosya &gt; Ortak Çalışma &gt; Oturuma Katıl…</b> seçip daveti yapıştırın ve <b>Birleştirme</b> düğmesine basın. Paylaşan kişiye sizi içeri alıp almayacağı sorulur. Ardından paylaşılan belgeler sekmelerde açılır. Bilgisayarınızda hiçbir dosyada değildirler; kopya tutmak için birini kaydedin.</p>
+
+<h2>Birlikte çalışırken</h2>
+<ul>
+<li>Herkesin bir rengi vardır ve imleci hareket edince adı orada görünür.</li>
+<li><b>Git</b> birinin nerede olduğunu gösterir, <b>Takip Et</b> ise siz imlecinizi oynatana kadar göstermeye devam eder.</li>
+<li>Geri Al ve Yinele yalnızca kendi değişikliklerinizi geri alır.</li>
+<li>Bağlantı koptuğunda iki taraf da düzenlemeye devam edebilir. NotepadEX yaklaşık üç dakika yeniden bağlanmaya çalışır ve sonra ikisi de kaçırdıklarını alır.</li>
+</ul>
+
+<h2 id="calls">Birbirinizle konuşma</h2>
+<p>Çalışırken konuşmak için Collaborate penceresinde <b>Arama Başlat</b> düğmesine basın. Diğerleri aramanın açık olduğunu görür ve <b>Aramaya Katıl</b> düğmesine basar. <a href="/docs/sync/voice-calls/">Sesli aramalar</a> sesi kapatmayı, mikrofon seçmeyi ve sorun çözmeyi anlatır.</p>
+
+<h2 id="channels">Kanalda yeniden buluşma</h2>
+<p>Oturum, paylaşan kişi durduğunda biter. Kanal kalır; sık çalıştığınız kişiler içindir. Sunucu gerekmez: ilk gelen açar ve son kişi ayrılana kadar sürer.</p>
+<ol class="steps">
+<li><b>Dosya &gt; Ortak Çalışma &gt; Kanallar…</b> seçip bir ad girin ve <b>Kanal Oluştur</b> düğmesine basın. Üyeler aynı ağda ya da VPN'de değilse bir <a href="#who-can-connect">röle</a> girin.</li>
+<li><b>Daveti Kopyala</b> düğmesine basın ve <code>notepadex-channel:</code> ile başlayan satırı diğerlerine gönderin.</li>
+<li>Onu <b>Davet edildiğiniz bir kanalı ekleyin</b> altına yapıştırırlar. Kanaldaki herkese sorulur: <b>İçeri Al</b> ya da <b>Reddet</b> düğmesine basın.</li>
+<li>Sonrasında üyedirler ve <b>Enter</b> yeter.</li>
+</ol>
+<ul>
+<li><b>Arama Başlat</b> orada olanlarla bir <a href="/docs/sync/voice-calls/">sesli arama</a> başlatır.</li>
+<li><b>Notları Aç</b> kanaldaki herkesin yazabileceği bir belge açar. Her üye bir kopya tutar ve ayrı yazılanlar buluştuğunuzda birleştirilir.</li>
+<li><b>Share "…" Here</b> geçerli belgeyi paylaşıp kanala gösterir.</li>
+<li><b>Diğer &gt; NotepadEX Başladığında Gir</b> kendiliğinden içeri girer.</li>
+<li>Kanalı oluşturan bir üyeyi, uzakta olanı da, <b>Kaldır</b> düğmesiyle çıkarabilir. Diğerleri üye kalır.</li>
+</ul>
+<p>Davet, oturumunki gibi süresini doldurur ve yalnızca birinin sormasını sağlar. Sorudaki adın yanında diğer kişinin de gördüğü bir kod vardır: kim olduğundan emin olmak için onu isteyin.</p>
+<div class="callout"><p>Eski sürümle oluşturulan kanalda daveti olan herkes sorulmadan girebilir. Kanalı siz oluşturduysanız <b>Biri Katılmadan Önce Sor…</b> düğmesine basın ve diğerlerine yeni davet gönderin.</p></div>
+
+<h2>Kim bağlanabilir</h2>
+<ul>
+<li><b>Aynı ağda ya da VPN'de</b> olduğu gibi çalışır. Sistem, NotepadEX'in bağlantı kabul edip edemeyeceğini bir kez sorabilir.</li>
+<li><b>İnternet üzerinden</b> için <b>Let people on the internet join</b> kutusunu işaretleyin. NotepadEX yönlendiricinizden bir bağlantı noktası açmasını ister ve sonunda kapatır. Pencere işe yarayıp yaramadığını söyler.</li>
+<li><b>Röle üzerinden</b>, doğrudan bağlantı mümkün olmadığında: iki tarafın bağlandığı ve geçirdiğini okuyamayan küçük bir sunucu. Henüz herkese açık bir tane yoktur; <a href="{{repo}}/blob/main/docs/COLLABORATION.md">talimatlar</a> kendinizinkini nasıl çalıştıracağınızı anlatır.</li>
+</ul>
+<p>Bağlantılar bir katılımcıdan diğerine yalnızca davette bulunan bir gizli anahtarla şifrelenir.</p>

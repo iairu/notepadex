@@ -15,10 +15,36 @@ description: NotepadEX 常見問題的解決方法：第一次啟動、視窗無
 
 <h2 id="window">視窗沒有出現或顯示異常</h2>
 <ul>
-<li>NotepadEX 使用 OpenGL 繪圖。在沒有可正常運作之顯示驅動程式的電腦或虛擬機器上，請先更新驅動程式。</li>
+<li id="graphics">NotepadEX 使用 OpenGL 繪製。在沒有可用 OpenGL 驅動程式的 Windows 上（例如遠端桌面、虛擬機器或舊驅動程式），改用 DirectX 12，必要時不用顯示卡。<b>? &gt; 偵錯資訊</b> 在 <b>圖形</b> 之後顯示目前使用哪一種。</li>
+<li>若視窗在 Windows 上開啟但畫面異常，請關閉 NotepadEX，以 <code>notepadex -graphics=directx</code> 啟動，或用 <code>notepadex -graphics=software</code> 不使用顯示卡繪製（較慢）。要固定使用其他方式或顯示卡（Linux 亦同），請在<a href="/docs/customize/preferences/#graphics">偏好設定 &gt; 圖形</a>中選擇。若 NotepadEX 無法使用你的選擇，會自行恢復。</li>
+<li id="rendering-mode">若 Windows 上字元看起來異常或太細，請在 <b>偏好設定 &gt; 其他</b> 嘗試其他<b>算繪模式</b>：GDI、DirectWrite，或 DirectWrite 繪製到 GDI DC（依 Windows 的 ClearType 對比設定）。立即生效。各模式繪製字元方式不同；欄位和連字維持不變。</li>
+<li>若訊息指出無法繪製視窗，請更新顯示卡或虛擬機器的驅動程式。訊息會列出嘗試過的方式。</li>
+<li>若圖形驅動程式使 NotepadEX 啟動時關閉，請<a href="#safe-start">安全啟動</a>：在 Windows 上，安全啟動以 DirectX 取代 OpenGL 繪製。</li>
 <li>如果你更換螢幕後 NotepadEX 開啟在畫面之外，請以 <code>notepadex -x0 -y0</code> 啟動，讓它出現在左上角。</li>
-<li>如果標題列不適合你的桌面環境，請在<a href="/docs/customize/title-bar-and-palette/">偏好設定 &gt; Title Bar</a> 中勾選 <b>Use the system's title bar</b>。</li>
+<li>如果標題列不適合你的桌面環境，請在<a href="/docs/customize/title-bar-and-palette/">偏好設定 &gt; Title Bar</a> 中勾選 <b>使用系統的標題列</b>。</li>
 </ul>
+
+<h2 id="safe-start">NotepadEX 啟動後立即關閉或停止回應</h2>
+<p>再次開啟它。若 NotepadEX 在啟動 20 秒內當機，或停止回應直到你結束它，它會詢問這次如何啟動：</p>
+<ul>
+<li><b>安全啟動</b> 不載入外掛程式、啟動指令碼、Zed 擴充功能和上次工作階段。不會刪除任何東西：工作階段及其未儲存文字在下次正常啟動時開啟。安全啟動沒有自己的工作階段，因此請儲存你在那裡寫的內容。在其 <b>安全啟動</b> 視窗中按 <b>正常重新啟動</b> 可結束安全啟動。</li>
+<li>當 NotepadEX 更新後新版本尚未順利啟動時，會出現<b>回到</b>上一版的選項。參見<a href="/docs/getting-started/updating/#return">更新</a>。</li>
+<li><b>正常啟動</b> 以完整功能再試一次。</li>
+</ul>
+<p>在 Windows 上按鈕名為 <b>儲存</b>、<b>不儲存</b>、<b>確定</b> 和 <b>取消</b>，文字說明各自的作用。要隨時安全啟動，請執行 <code>notepadex -safeStart</code>。</p>
+
+<h2 id="slow-start">NotepadEX 啟動緩慢</h2>
+<p><b>? &gt; 偵錯資訊</b> 在 <b>開始</b> 之後顯示本次啟動耗時及最長的三個步驟。最近 20 次啟動記錄在這台電腦設定資料夾的 <code>starts.log</code> 中，因此之後可查閱緩慢的啟動。檔案只含步驟和時間，不含你的檔名。在 Windows 上第一行是 NotepadEX 自身程式碼開始前的時間，花在 Windows 和防毒程式上。</p>
+<p>若你<a href="{{newissue}}">回報啟動緩慢</a>，請附上該檔案。</p>
+
+<h2 id="freeze">NotepadEX 停止回應或某部分故障</h2>
+<p>當 NotepadEX 某部分故障，或視窗超過一秒沒有回應時，NotepadEX 會在你的電腦上寫入報告。<b>? &gt; 當機報告...</b> 列出它們：</p>
+<ul>
+<li><b>顯示報告</b> 開啟其中一份。停止回應報告說明 NotepadEX 卡在程式何處、當時執行什麼以及持續多久。不含文件名稱或文字。</li>
+<li><b>在 GitHub 上回報...</b> 在瀏覽器中開啟新議題，並開啟放有報告的資料夾供你附加。NotepadEX 絕不自行傳送報告。</li>
+<li><b>計入此當機</b> 告訴開發者當機發生了。按一次會將版本、系統和失敗的函式傳送到 notepadex.com，不傳送其他內容；視窗會事先顯示該行內容。</li>
+</ul>
+<p>若你在停止回應時結束了 NotepadEX，下次啟動會顯示報告，你的<a href="/docs/files/sessions-and-backup/#snapshot">未儲存文件</a>會回來。網頁版不寫報告。</p>
 
 <h2 id="reset">以乾淨的設定啟動</h2>
 <p>如果想知道問題是否由某項設定造成，可以用空的設定資料夾啟動一次，而不影響你自己的設定：</p>
@@ -28,16 +54,17 @@ description: NotepadEX 常見問題的解決方法：第一次啟動、視窗無
 <h2 id="plugins">外掛或擴充功能行為異常</h2>
 <ul>
 <li>以 <code>notepadex -noPlugin</code> 啟動，即可在不載入 Notepad++ 外掛的情況下啟動。</li>
-<li>在 <b>Zed Extensions &gt; Zed Extensions Manager</b> 中逐一停用擴充功能。</li>
+<li>若 Notepad++ 外掛程式缺少某些功能，讓它<a href="/docs/extensions/notepad-plus-plus-plugins/#separate">在 NotepadEX 內部執行</a>。</li>
+<li>在 <b>Zed 延伸模組 &gt; Zed 延伸模組管理員</b> 中逐一停用擴充功能。</li>
 </ul>
 
 <h2 id="lsp">自動完成或錯誤沒有顯示</h2>
-<p>必須為該程式語言安裝<a href="/docs/code/language-servers/">語言伺服器</a>。缺少語言伺服器時，狀態列會顯示提示：請選擇 <b>外掛 &gt; Language Server &gt; Install for This Language</b>（也可在命令選擇區中找到），或自行安裝並在 <code>lsp.json</code>（<b>外掛 &gt; Language Server &gt; Settings (lsp.json)</b>）中指定其路徑。</p>
+<p>必須為該程式語言安裝<a href="/docs/code/language-servers/">語言伺服器</a>。缺少語言伺服器時，狀態列會顯示提示：請選擇 <b>外掛 &gt; 語言伺服器 &gt; 為此語言安裝</b>（也可在命令選擇區中找到），或自行安裝並在 <code>lsp.json</code>（<b>外掛 &gt; 語言伺服器 &gt; 設定 (lsp.json)</b>）中指定其路徑。</p>
 
 <h2 id="unsaved">我關閉了 NotepadEX，文字卻不見了</h2>
 <ul>
 <li>開啟<a href="/docs/files/sessions-and-backup/#snapshot">工作階段快照</a>（預設值）時，未儲存的文件會在下次啟動時回來。請以一般方式啟動 NotepadEX，不要加上 <code>-nosession</code>。</li>
-<li>對於已儲存的檔案，<a href="/docs/files/local-history/">檔案 &gt; Local History</a> 會保存它先前的儲存版本。</li>
+<li>對已儲存的檔案，若其資料夾<a href="/docs/files/local-history/">在 git 中</a>，可回到較早的提交。</li>
 <li>在網頁版中，文字存放在瀏覽器中該網站的儲存空間：必須使用相同的瀏覽器和設定檔，而且不能清除該網站的資料。</li>
 </ul>
 
@@ -46,7 +73,7 @@ description: NotepadEX 常見問題的解決方法：第一次啟動、視窗無
 
 <h2 id="sync">Dropbox 同步停止</h2>
 <ul>
-<li>開啟 <b>設定 &gt; Dropbox Sync...</b>：它會顯示任何錯誤。<b>Sync now</b> 會立即重試。</li>
+<li>開啟 <b>設定 &gt; 雲端同步...</b>：它會顯示任何錯誤。<b>立即同步</b> 立即再試。</li>
 <li>如果 Dropbox 不允許你連結，請<a href="/docs/sync/own-dropbox-app/">使用你自己的 Dropbox 應用程式</a>。</li>
 <li>名為 <b>(conflicted copy)</b> 的頁籤表示某份文件同時在兩台裝置上被編輯；請參閱<a href="/docs/sync/dropbox-sync/#conflicts">在兩台裝置上編輯</a>。</li>
 </ul>

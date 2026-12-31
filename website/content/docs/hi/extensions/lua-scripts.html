@@ -1,0 +1,126 @@
+<!--
+title: Lua स्क्रिप्ट
+seo: Lua स्क्रिप्ट से NotepadEX को स्वचालित करें
+description: ऐसी Lua स्क्रिप्ट लिखें जो दस्तावेज़ संपादित करें, मेनू कमांड चलाएँ और घटनाओं पर प्रतिक्रिया दें, उन्हें console में परखें और शॉर्टकट दें।
+-->
+<p>NotepadEX में Lua 5.4 स्क्रिप्टिंग भाषा अंदर ही है, उन संपादनों के लिए जो <a href="/docs/editing/macros/">macro</a> या search and replace के लिए बहुत बड़े हैं। स्क्रिप्ट दस्तावेज़ पढ़ती और बदलती है, कोई भी मेनू कमांड चलाती है, आपसे पूछती है, और फ़ाइल खुलने, बदलने या सेव होने पर प्रतिक्रिया दे सकती है। यह Windows, macOS और Linux पर वही करती है जो Notepad++ के PythonScript और LuaScript प्लगइन करते हैं, बिना कुछ इंस्टॉल किए।</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="पंक्तियों को लंबाई से सॉर्ट करने वाली Lua स्क्रिप्ट एडिटर में खुली, नीचे आउटपुट, टाइप की पंक्ति और एक त्रुटि वाला Script Console"><figcaption>एक स्क्रिप्ट और Script Console।</figcaption></figure>
+<div class="callout"><p>स्क्रिप्ट के लिए डेस्कटॉप प्रोग्राम चाहिए। वे आपके अधिकारों से चलती हैं और किसी भी प्रोग्राम की तरह आपकी फ़ाइलें पढ़ और बदल सकती हैं: सिर्फ़ भरोसेमंद स्क्रिप्ट चलाएँ।</p></div>
+
+<h2>स्क्रिप्ट लिखें और चलाएँ</h2>
+<ol class="steps" data-howto="NotepadEX में Lua स्क्रिप्ट लिखें">
+<li><b>प्लगिन्स &gt; Lua स्क्रिप्ट &gt; नई स्क्रिप्ट...</b> चुनें और उसे नाम दें। यह एक छोटी स्क्रिप्ट के साथ खुलती है जो चुने टेक्स्ट को बड़े अक्षरों में बदलती है।</li>
+<li>उसे बदलें, और आज़माने के लिए उसी मेनू में <b>मौजूदा दस्तावेज़ को स्क्रिप्ट के रूप में चलाएँ</b> चुनें। कोई भी खुला दस्तावेज़, सेव हो या न हो, इस तरह चलाया जा सकता है।</li>
+<li>उसे सेव करें। अब वह <b>प्लगिन्स &gt; Lua स्क्रिप्ट</b> और <a href="/docs/customize/title-bar-and-palette/">कमांड पैलेट</a> (<kbd>Ctrl+Shift+P</kbd>) में सूचीबद्ध है।</li>
+</ol>
+<p>स्क्रिप्ट दस्तावेज़ में जो भी बदलती है वह एक ही स्टेप है: <kbd>Ctrl+Z</kbd> सब वापस ले लेता है। <b>उदाहरण स्क्रिप्ट जोड़ें</b> सीखने के लिए कुछ स्क्रिप्ट मेनू में रखता है।</p>
+<p>स्क्रिप्ट सेटिंग फ़ोल्डर के <code>scripts</code> फ़ोल्डर में <code>.lua</code> फ़ाइलें होती हैं; <b>स्क्रिप्ट फ़ोल्डर खोलें</b> उसे खोलता है। उसमें का फ़ोल्डर उप-मेनू बन जाता है। <code>scripts/lib</code> की फ़ाइलें सूचीबद्ध नहीं होतीं: वे मॉड्यूल हैं जिन्हें स्क्रिप्ट <code>require</code> से लोड करती हैं।</p>
+
+<h2>स्क्रिप्ट को शॉर्टकट दें</h2>
+<p><b>प्लगिन्स &gt; Lua स्क्रिप्ट &gt; शॉर्टकट बदलें...</b>, या <b>सेटिंग &gt; शॉर्टकट मेपर</b> का <b>प्लगिन कमांडस</b> टैब, चुनें और स्क्रिप्ट पर डबल-क्लिक करें। <a href="/docs/customize/keyboard-shortcuts/">कीबोर्ड शॉर्टकट</a> में और पढ़ें।</p>
+
+<h2>Script console</h2>
+<p><b>प्लगिन्स &gt; Lua स्क्रिप्ट &gt; स्क्रिप्ट कंसोल दिखाएँ</b> दिखाता है कि स्क्रिप्ट क्या <code>print</code> करती हैं, और उनकी त्रुटियाँ: किसी त्रुटि पर क्लिक करके उसकी पंक्ति पर जाएँ। नीचे की पंक्ति में Lua टाइप करके चलाने के लिए <kbd>Enter</kbd> दबाएँ; एक्सप्रेशन का मान छापा जाता है, और <kbd>Up</kbd> पहले टाइप की पंक्तियाँ लौटाता है। <b>रोकें</b> बहुत समय लेने वाली स्क्रिप्ट को रोकता है।</p>
+
+<h2>macro को स्क्रिप्ट बनाएँ</h2>
+<p><b>मेक्रो &gt; मैक्रो को स्क्रिप्ट में बदलें</b> रिकॉर्ड किए और सेव किए macro सूचीबद्ध करता है, और आपका चुना स्क्रिप्ट के रूप में खोलता है। उसके चरण ऐसी पंक्तियाँ बन जाते हैं, जिन्हें आप जैसे चाहें बदल सकते हैं:</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>घटनाओं पर प्रतिक्रिया दें</h2>
+<p><code>startup.lua</code> स्क्रिप्ट NotepadEX शुरू होने पर चलती है: उसे बनाने के लिए <b>स्टार्टअप स्क्रिप्ट संपादित करें</b> चुनें। यह उन function की जगह है जो कुछ होने पर चलते हैं। यह वाला हर बार Python फ़ाइल सेव होने पर पंक्तियों के अंत के स्पेस हटाता है:</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>function स्क्रिप्ट खत्म होने के बाद भी पंजीकृत रहते हैं। स्क्रिप्ट दोबारा चलाने से वे बदल जाते हैं, <b>इवेंट हैंडलर और टाइमर हटाएँ</b> सबको हटाता है, और जो विफल हो वह हटा दिया जाता है और उसकी त्रुटि console में दिखती है। <code>-noPlugin</code> के साथ NotepadEX शुरू करने पर <code>startup.lua</code> नहीं चलती।</p>
+<table>
+<thead><tr><th>घटना</th><th>कब</th><th>function को मिलता है</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>कोई फ़ाइल खुली, नया दस्तावेज़ बना</td><td>दस्तावेज़</td></tr>
+<tr><td><code>close</code></td><td>कोई दस्तावेज़ बंद हुआ</td><td>उसका नाम</td></tr>
+<tr><td><code>activate</code></td><td>कोई दूसरा टैब सामने आया</td><td>दस्तावेज़</td></tr>
+<tr><td><code>change</code></td><td>आपने सक्रिय दस्तावेज़ बदला</td><td>दस्तावेज़</td></tr>
+<tr><td><code>select</code></td><td>कर्सर या चयन हिला</td><td>दस्तावेज़, शुरू, अंत</td></tr>
+<tr><td><code>char</code></td><td>कोई कैरेक्टर टाइप हुआ</td><td>दस्तावेज़, कैरेक्टर</td></tr>
+<tr><td><code>beforesave</code></td><td>दस्तावेज़ सेव होने से ठीक पहले। उसके बदलाव भी सेव होते हैं; यह डायलॉग नहीं दिखा सकता</td><td>दस्तावेज़</td></tr>
+<tr><td><code>save</code></td><td>दस्तावेज़ सेव हुआ</td><td>दस्तावेज़</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX बंद होता है</td><td>कुछ नहीं</td></tr>
+</tbody>
+</table>
+
+<h2>संदर्भ: <code>npp</code></h2>
+<p><code>npp</code> NotepadEX है। उसके function डॉट से बुलाए जाते हैं।</p>
+<table>
+<thead><tr><th>Function</th><th>यह क्या करता है</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>मेनू कमांड चलाता है, उसके पाथ (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), Notepad++ नाम (<code>"IDM_EDIT_UPPERCASE"</code>) या संख्या से। वह धूसर हो तो <code>false</code></td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>Find डायलॉग का कोई बटन दबाता है, जैसे <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>, और डायलॉग को वैसा ही रहने देता है। <code>find</code> या <code>replace</code> को कुछ न मिले तो <code>false</code></td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>किसी टेक्स्ट वाले कमांड के पाथ</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>सक्रिय दस्तावेज़; सबकी सूची</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>कोई फ़ाइल या नया दस्तावेज़ खोलता है, और उसे लौटाता है</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>हर दस्तावेज़ सेव करता है</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>संदेश दिखाता है</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>हाँ या ना पूछता है: <code>true</code> या <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>टेक्स्ट पूछता है; रद्द करने पर <code>nil</code></td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>सूची से चुनने देता है: उसकी संख्या, या <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>स्टेटस बार में टेक्स्ट दिखाता है</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>क्लिपबोर्ड पर रखा टेक्स्ट</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td>प्रोग्राम शुरू करता है, जैसा <b>चलाये &gt; चलाये</b> करता है</td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>कर्सर दस्तावेज़ के अंत पर पहुँचने तक function चलाता है</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>इंतज़ार करता है; NotepadEX इस्तेमाल लायक रहता है</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>किसी घटना पर function चलाता है</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>function को बाद में एक बार, या बार-बार चलाता है</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td><code>on</code>, <code>after</code> या <code>every</code> का लौटाया हुआ हटाता है</td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>भाषाओं के नाम, Folder as Workspace के फ़ोल्डर, सेटिंग फ़ोल्डर</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>संस्करण और स्क्रिप्ट फ़ोल्डर, टेक्स्ट के रूप में</td></tr>
+</tbody>
+</table>
+
+<h2>संदर्भ: दस्तावेज़</h2>
+<p><code>editor</code> सक्रिय दस्तावेज़ है, उस समय जो भी हो। <code>npp.current()</code>, <code>npp.open()</code> और घटनाएँ आपको कोई निश्चित दस्तावेज़ देती हैं। function कोलन से बुलाए जाते हैं, और दोनों के लिए एक जैसे हैं।</p>
+<p>स्थितियाँ कैरेक्टर को 0 से गिनती हैं, इसलिए <code>editor:slice(0, 3)</code> पहले तीन हैं। पंक्तियाँ और कॉलम 1 से गिने जाते हैं, जैसे स्टेटस बार में। नई पंक्ति के लिए <code>\n</code> लिखें: वह दस्तावेज़ की अपनी लाइन एंडिंग बन जाती है।</p>
+<table>
+<thead><tr><th>Function</th><th>यह क्या करता है</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>पूरा टेक्स्ट</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>कितने कैरेक्टर और पंक्तियाँ</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>एक पंक्ति, उसकी लाइन एंडिंग के बिना</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>पंक्तियाँ सूची के रूप में; संख्याओं के बिना सभी</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>हर चुनी पंक्ति के लिए, या कुछ न चुना हो तो हर पंक्ति के लिए, <code>f(text, number)</code> बुलाता है। वह नया टेक्स्ट, पंक्ति मिटाने के लिए <code>false</code>, या वैसी छोड़ने के लिए <code>nil</code> लौटाता है</td></tr>
+<tr><td><code>change_lines(f)</code></td><td><code>f</code> को उन पंक्तियों की सूची देता है, सॉर्ट, फ़िल्टर या बदलने के लिए</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>हर चयन के लिए, या कुछ न चुना हो तो पूरे टेक्स्ट के लिए, <code>f(text)</code> बुलाता है, और उसका लौटाया वहाँ रखता है</td></tr>
+<tr><td><code>line_range()</code></td><td>पहली और आखिरी चुनी पंक्ति</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>दो स्थितियों के बीच का टेक्स्ट</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>हर कर्सर पर (चयन की जगह), अंत में, या किसी स्थिति पर डालता है</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>टेक्स्ट का हिस्सा बदलता है</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>आपकी तरह टेक्स्ट टाइप करता है या की दबाता है</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>चयन काटता या कॉपी करता है</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>कर्सर कहाँ है, और उसे हिलाता है</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>चयन: उसका टेक्स्ट, शुरू और अंत</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>सभी चयन, <code>{start, stop}</code> की सूची के रूप में</td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>स्थितियों को पंक्तियों में और वापस बदलता है</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>वहाँ के शब्द का शुरू और अंत</td></tr>
+<tr><td><code>find(what, options)</code></td><td>पहले मिलान का शुरू और अंत, फिर उसके group; कोई न हो तो <code>nil</code></td></tr>
+<tr><td><code>matches(what, options)</code></td><td>सभी मिलान: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>सभी मिलान बदलता है और गिनती लौटाता है। <code>with</code> एक टेक्स्ट है (<code>$1</code> पहला group है) या ऐसा function जिसे मिलान और उसके group मिलते हैं</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>बुकमार्क वाली पंक्तियाँ</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>एक स्टेप पीछे या आगे</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>टैब का नाम, फ़ाइल (न हो तो <code>nil</code>), और क्या उसमें बिना सेव किए बदलाव हैं</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>जो स्टेटस बार दिखाता है; <code>set_language</code>, <code>set_eol("crlf")</code>, <code>set_encoding("utf-8")</code> और <code>set_read_only(true)</code> उसे बदलते हैं</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>टैब को सामने लाता है, सेव करता है, बंद करता है। <code>close()</code> बिना सेव बदलावों के बारे में पूछता है, <code>close(true)</code> उन्हें हटा देता है</td></tr>
+</tbody>
+</table>
+<p><code>npp.search</code> के बटन हैं <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code> और <code>clear_marks</code>। इसके विकल्प हैं टेक्स्ट <code>find</code>, <code>replace</code>, <code>folder</code> और <code>filters</code>, और, <code>true</code> पर सेट करने पर, <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code> और <code>project1</code> से <code>project3</code> तक, उन बटनों के लिए जिनमें ये हैं। फ़ाइलों में बदलना पहले बदलाव सूचीबद्ध करता है, और सभी खुले दस्तावेज़ों में बदलना डायलॉग की तरह पूछता है।</p>
+<p><code>find</code>, <code>matches</code> और <code>replace</code> के विकल्प एक table हैं: <code>regex</code>, <code>case</code> (अक्षरों के बड़े-छोटे रूप का मेल), <code>word</code> (पूरे शब्द), <code>dotall</code> (<code>.</code> पंक्ति विराम से मेल खाता है), और <code>from</code> व <code>to</code>, वे स्थितियाँ जिनके बीच खोजना है।</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>Lua की अपनी लाइब्रेरी (<code>string</code>, <code>table</code>, <code>math</code>, <code>io</code>, <code>os</code>, <code>utf8</code>) भी हैं। उनका विवरण <a href="https://www.lua.org/manual/5.4/">Lua मैनुअल</a> में है।</p>

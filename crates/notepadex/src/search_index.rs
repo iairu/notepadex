@@ -9,9 +9,15 @@
 //! faster. The indexes are in `search-index/` in this computer's settings
 //! folder. They hold the names of the files and which sequences of three
 //! characters are in them, not their text.
+//!
+//! The windows of NotepadEX have one index together: it is in the memory of
+//! the process they share (crate nex-share), and each search asks that one
+//! ([`shared`]). Without it a window keeps its own.
 
 use crate::disk_watch::Subscription;
 use crate::file_search::{read_text, LARGE};
+pub use shared::{serve, serve_search, SearchIndex, SEARCH, SERVICE};
+
 use nex_core::fs::SKIPPED;
 use nex_index::{Entry, Folder, Maker, Need, Signature, Stamp, Verdict};
 use std::collections::{HashMap, HashSet};
@@ -21,6 +27,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::{Duration, Instant, SystemTime};
+
+mod shared;
 
 /// The most an index holds: about three gigabytes of source code. What is
 /// beyond is read by each search.
@@ -139,9 +147,9 @@ enum Message {
     Stop,
 }
 
-/// The indexes of one window. Dropped, the indexing ends.
+/// The indexes, as this process keeps them. Dropped, the indexing ends.
 #[derive(Clone)]
-pub struct SearchIndex(Arc<Inner>);
+pub struct Engine(Arc<Inner>);
 
 struct Inner {
     shared: Arc<Shared>,
@@ -152,9 +160,9 @@ struct Inner {
     times: Mutex<HashMap<PathBuf, u32>>,
 }
 
-impl std::fmt::Debug for SearchIndex {
+impl std::fmt::Debug for Engine {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_tuple("SearchIndex").field(&self.files()).finish()
+        f.debug_tuple("Engine").field(&self.files()).finish()
     }
 }
 
@@ -171,16 +179,16 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-impl SearchIndex {
+impl Engine {
     /// `store`: where the indexes are kept.
-    pub fn new(store: PathBuf) -> SearchIndex {
+    pub fn new(store: PathBuf) -> Engine {
         let shared = Arc::new(Shared::default());
         let (tell, told) = channel();
         let s = shared.clone();
         let made = std::thread::Builder::new().name("search index".into());
         // (without the thread, every search reads every file)
         let _ = made.spawn(move || Worker::new(s, store).run(&told));
-        SearchIndex(Arc::new(Inner {
+        Engine(Arc::new(Inner {
             shared,
             tell: Mutex::new(tell),
             roots: Mutex::default(),
@@ -196,6 +204,12 @@ impl SearchIndex {
     pub fn files(&self) -> usize {
         let folders = self.0.shared.folders();
         folders.iter().map(|f| f.read().1.len()).sum()
+    }
+
+    /// Whether all folders last given are found: otherwise they are to be
+    /// given again.
+    fn is_settled(&self, roots: &[PathBuf]) -> bool {
+        *lock(&self.0.roots) == roots
     }
 
     /// Indexes the workspace folders `roots`, and no longer those that
@@ -270,7 +284,7 @@ impl SearchIndex {
 
     /// The files a search of `dir` (or of files anywhere) for the regular
     /// expression `pattern` need not read.
-    pub fn search(&self, dir: Option<&Path>, pattern: &str) -> Lookup {
+    pub fn search(&self, dir: Option<&Path>, pattern: &str) -> Near {
         self.0.shared.searches.fetch_add(1, Ordering::Relaxed);
         let real = dir.and_then(|d| std::fs::canonicalize(d).ok());
         let mut places = Vec::new();
@@ -303,7 +317,7 @@ impl SearchIndex {
             }
         }
         let covered = |d: &PathBuf| places.iter().any(|p| d.starts_with(&p.folder.real));
-        Lookup {
+        Near {
             again: real.filter(|d| !covered(d)).and(dir).map(Into::into),
             index: self.clone(),
             decoder: decoder(),
@@ -349,8 +363,8 @@ fn plain(rel: &Path) -> PathBuf {
 }
 
 /// The index as one search uses it.
-pub struct Lookup {
-    index: SearchIndex,
+pub struct Near {
+    index: Engine,
     decoder: u32,
     need: Need,
     places: Vec<Place>,
@@ -361,7 +375,7 @@ pub struct Lookup {
     again: Option<PathBuf>,
 }
 
-impl Lookup {
+impl Near {
     /// Whether the file `path`, which is as `meta` says, has no match.
     pub fn rules_out(&self, path: &Path, meta: &Metadata) -> bool {
         let Some((at, rel)) = self
@@ -390,7 +404,7 @@ impl Lookup {
     }
 }
 
-impl Drop for Lookup {
+impl Drop for Near {
     fn drop(&mut self) {
         let shared = &self.index.0.shared;
         shared.searches.fetch_sub(1, Ordering::Relaxed);
@@ -434,6 +448,9 @@ struct Waiting {
     /// Files changed a moment ago: looked at once more.
     fresh: HashSet<PathBuf>,
     rescan: bool,
+    /// Not gone through since it was opened: that does not wait until
+    /// nothing changes in it.
+    new: bool,
     /// When the last change was told.
     at: Instant,
     /// The files indexed or forgotten since the index was written.
@@ -505,10 +522,8 @@ impl Worker {
                 changed: HashSet::new(),
                 fresh: HashSet::new(),
                 rescan: false,
-                // (a folder just opened is indexed at once)
-                at: Instant::now()
-                    .checked_sub(QUIET)
-                    .unwrap_or_else(Instant::now),
+                new: true,
+                at: Instant::now(),
                 unsaved: 0,
                 saved: Instant::now(),
             });
@@ -588,9 +603,9 @@ fn work(shared: &Shared, store: &Path, w: &mut Waiting) {
         *folder.write() = (now, Folder::default());
         w.rescan = true;
     }
-    if w.at.elapsed() >= QUIET {
+    if w.at.elapsed() >= QUIET || (w.new && w.rescan) {
         if w.rescan {
-            w.rescan = false;
+            (w.rescan, w.new) = (false, false);
             // (it leaves out hidden folders: what a search found there is
             // looked at after it)
             w.changed.retain(|rel| is_hidden(rel));
@@ -887,7 +902,7 @@ mod tests {
         let need = Need::of_pattern(text);
         let name = plain(Path::new(rel));
         let name = name.to_str().unwrap();
-        index.0.shared.folders().iter().any(|f| {
+        index.own().0.shared.folders().iter().any(|f| {
             let stamp = std::fs::metadata(f.real.join(rel))
                 .ok()
                 .and_then(|m| Stamp::of(&m));
@@ -1030,7 +1045,7 @@ mod tests {
         index.set_roots(&[p.root()]);
         wait("indexed", || index.files() == 2);
         wait("watched", || {
-            let folders = index.0.shared.folders();
+            let folders = index.own().0.shared.folders();
             folders[0]
                 .watch
                 .get()
@@ -1041,12 +1056,47 @@ mod tests {
         std::fs::remove_file(p.root().join("a.txt")).unwrap();
         wait("followed", || knows(&index, "made/c.txt", "needle"));
         wait("forgotten", || {
-            index.0.shared.folders()[0].read().1.get("a.txt").is_none()
+            index.own().0.shared.folders()[0]
+                .read()
+                .1
+                .get("a.txt")
+                .is_none()
         });
         // the thread ends with the last of those who hold the index
-        let folder = Arc::downgrade(&index.0.shared.folders()[0]);
+        let folder = Arc::downgrade(&index.own().0.shared.folders()[0]);
         drop(index);
         wait("ended", || folder.upgrade().is_none());
+    }
+
+    /// Files that are searched or change all the time do not put off the
+    /// first look at their folder.
+    #[test]
+    fn a_new_folder_does_not_wait_for_quiet() {
+        let p = Place::new("restless");
+        p.write("a.txt", "a needle");
+        // (a file changed a moment ago is not trusted)
+        std::thread::sleep(Duration::from_millis(2500));
+        let (tell, told) = channel();
+        let shared = Arc::new(Shared::default());
+        let engine = Engine(Arc::new(Inner {
+            shared: shared.clone(),
+            tell: Mutex::new(tell),
+            roots: Mutex::default(),
+            times: Mutex::default(),
+        }));
+        engine.set_roots(&[p.root()]);
+        let change = || {
+            let folder = engine.0.shared.folders()[0].clone();
+            engine.tell(Message::Changed(folder, vec!["b.txt".into()]));
+        };
+        // told before the thread takes the folder, as on a busy computer
+        change();
+        let store = p.store();
+        std::thread::spawn(move || Worker::new(shared, store).run(&told));
+        wait("indexed", || {
+            change();
+            engine.files() == 1
+        });
     }
 
     #[test]
@@ -1056,24 +1106,24 @@ mod tests {
         let first = SearchIndex::new(p.store());
         first.set_roots(&[p.root()]);
         // (by its name: a file next to it is written first)
-        let file = stored(&p.store(), &first.0.shared.folders()[0]);
+        let file = stored(&p.store(), &first.own().0.shared.folders()[0]);
         wait("saved", || file.exists());
         drop(first);
         let shared = Shared::default();
-        let index = SearchIndex(Arc::new(Inner {
+        let index = SearchIndex::with(Engine(Arc::new(Inner {
             shared: Arc::new(shared),
             // no thread: only what was kept
             tell: Mutex::new(channel().0),
             roots: Mutex::default(),
             times: Mutex::default(),
-        }));
+        })));
         index.set_roots(&[p.root()]);
         assert_eq!(index.files(), 0);
-        load(&p.store(), &index.0.shared.folders()[0]);
+        load(&p.store(), &index.own().0.shared.folders()[0]);
         assert!(knows(&index, "a.txt", "needle"));
         // another folder's index is not taken for this one's
         index.set_roots(std::slice::from_ref(&p.0));
-        let folders = index.0.shared.folders();
+        let folders = index.own().0.shared.folders();
         let own = std::fs::read_dir(p.store()).unwrap().next().unwrap();
         std::fs::copy(own.unwrap().path(), stored(&p.store(), &folders[0])).unwrap();
         load(&p.store(), &folders[0]);
@@ -1090,7 +1140,7 @@ mod tests {
             assert_eq!(found(&p.root(), &q, Some(&index)).len(), 1);
             // (the search ends a moment after its last result)
             wait("over", || {
-                index.0.shared.searches.load(Ordering::Relaxed) == 0
+                index.own().0.shared.searches.load(Ordering::Relaxed) == 0
             });
             wait("indexed", || times == 1 || index.files() == 1);
             assert_eq!(index.files(), times - 1);

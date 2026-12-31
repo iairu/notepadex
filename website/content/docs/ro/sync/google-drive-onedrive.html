@@ -1,0 +1,44 @@
+<!--
+title: Sincronizează cu Google Drive sau OneDrive
+nav: Google Drive și OneDrive
+seo: Sincronizează cu Google Drive sau OneDrive
+description: Ține documentele deschise în NotepadEX în Google Drive sau OneDrive în loc de Dropbox, cu o aplicație proprie dacă versiunea ta nu are una.
+-->
+<p>Sincronizarea funcționează cu trei servicii: Dropbox, Google Drive și OneDrive. Oricare alegi, se poartă la fel: documentele deschise sunt păstrate într-un folder al contului tău care aparține doar NotepadEX, se deschid pe fiecare dispozitiv legat la același cont, iar închiderea unuia îl elimină din cloud și de pe celelalte dispozitive. <a href="/docs/sync/synced-sessions/">Sesiunile sincronizate</a> merg cu toate trei.</p>
+<figure><img src="/docs-img/cloud-services.webp" alt="Fereastra Cloud Sync cu lista de servicii deschisă: Dropbox, Google Drive și OneDrive"><figcaption>Alege serviciul în Cloud Sync.</figcaption></figure>
+
+<h2 id="turn-on">Leagă Google Drive sau OneDrive</h2>
+<ol class="steps" data-howto="Sincronizează NotepadEX cu Google Drive sau OneDrive">
+<li>Alege <b>Setări &gt; Sincronizare în cloud...</b>. Dacă e legat un serviciu, dă întâi clic pe <b>Anulează asocierea</b>: serviciul poate fi schimbat doar când nimic nu e legat.</li>
+<li>Alege <b>Google Drive</b> sau <b>OneDrive</b> la <b>Serviciu</b>.</li>
+<li>Dacă fereastra spune că această versiune nu are o aplicație pentru serviciu, înregistrează una proprie cum e descris mai jos.</li>
+<li>Clic pe <b>Link Google Drive...</b> sau <b>Link OneDrive...</b> și permite NotepadEX pe pagina care se deschide în browser.</li>
+<li>Fă la fel pe celelalte dispozitive, cu același cont și aceeași aplicație.</li>
+</ol>
+
+<h2>Unde ajung documentele</h2>
+<ul>
+<li><b>Google Drive</b>: folderul ascuns de date ale aplicației din Drive. Nu îl vezi în Drive și nicio altă aplicație nu îl poate citi. NotepadEX cere acces doar la acel folder, nu la restul Drive.</li>
+<li><b>OneDrive</b>: <code>Apps/NotepadEX</code> (sau <code>Apps/&lt;your app's name&gt;</code>), câte un folder pentru fiecare document deschis, ca în Dropbox. NotepadEX cere acces doar la acel folder.</li>
+</ul>
+<p>Trecerea de la un serviciu la altul nu mută documentele: leagă noul serviciu, iar documentele deschise sunt trimise la el.</p>
+
+<h2 id="google">Propria aplicație Google</h2>
+<ol class="steps" data-howto="Înregistrează o aplicație Google pentru sincronizarea NotepadEX">
+<li>În <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud console</a>, creează un proiect și activează <b>Google Drive API</b>.</li>
+<li>În <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a>, configureaz-o pentru utilizatori <b>Extern</b>, adaugă permisiunea <code>.../auth/drive.appdata</code> la <b>Data Access</b> și adaugă contul tău Google la <b>Audience &gt; Test users</b>.</li>
+<li>La <b>Clients</b>, creează un client. Pentru programul de desktop, alege <b>Desktop app</b>: Google trimite atunci browserul înapoi la <code>http://127.0.0.1:48735/</code> fără vreo setare. Pentru aplicația web, alege <b>Web application</b>, cu <code>https://www.notepadex.com</code> ca origine JavaScript autorizată și <code>https://www.notepadex.com/app/</code> ca URI de redirecționare autorizat.</li>
+<li>Lipește <b>client ID</b> și <b>client secret</b> în <b>Propria aplicație Google</b> și dă clic pe <b>Folosește această aplicație</b>. (Google le dă clienților de desktop un „secret” pe care nu îl tratează ca atare; NotepadEX îl trimite doar la Google.)</li>
+</ol>
+
+<h2 id="onedrive">Propria aplicație Microsoft</h2>
+<ol class="steps" data-howto="Înregistrează o aplicație Microsoft pentru sincronizarea NotepadEX">
+<li>Deschide <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> în Microsoft Entra și dă clic pe <b>New registration</b>. La tipurile de conturi acceptate, alege <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
+<li>La <b>Authentication</b>, adaugă o platformă: <b>Mobile and desktop applications</b> cu URI-ul de redirecționare <code>http://127.0.0.1:48735/</code> pentru programul de desktop și <b>Single-page application</b> cu <code>https://www.notepadex.com/app/</code> pentru aplicația web.</li>
+<li>La <b>API permissions</b>, adaugă permisiunile delegate Microsoft Graph <code>Files.ReadWrite.AppFolder</code> și <code>offline_access</code>. Nu e necesar un client secret.</li>
+<li>Lipește <b>ID aplicație (client)</b> în <b>Propria aplicație Microsoft</b> și dă clic pe <b>Folosește această aplicație</b>.</li>
+</ol>
+<p>Microsoft limitează o legătură făcută în browser la o zi fără folosire: dacă aplicația web nu a fost deschisă mai mult, leagă din nou OneDrive. Programul de desktop rămâne legat.</p>
+
+<h2>Fiecare dispozitiv are nevoie de aceeași aplicație</h2>
+<p>Fiecare aplicație are folderul ei, deci fiecare dispozitiv care trebuie să partajeze documente are nevoie de același client ID. Pe desktop, variabilele <code>NOTEPADEX_GOOGLE_CLIENT_ID</code>, <code>NOTEPADEX_GOOGLE_CLIENT_SECRET</code> și <code>NOTEPADEX_ONEDRIVE_CLIENT_ID</code> setează și ele aplicația și au prioritate față de fereastră.</p>

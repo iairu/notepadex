@@ -1,0 +1,134 @@
+<!--
+title: HTTP-клиент
+seo: HTTP-клиент для файлов .http
+description: Пишите HTTP-запросы в файле .http, отправляйте из редактора и читайте ответ рядом: WebSocket, gRPC, тестовые скрипты, переменные и cURL.
+-->
+<p>Пишите HTTP-запросы в файле <code>.http</code> или <code>.rest</code>, отправляйте их из редактора и читайте ответы рядом. Формат тот же, что у расширения REST Client для VS Code и HTTP Client в IDE от JetBrains, поэтому большинство их файлов работают без изменений.</p>
+<figure><img src="/docs-img/http-client.webp" alt="Файл .http с тремя запросами, у каждого зелёная стрелка, и ответ JSON одного из них на панели HTTP Response"><figcaption>Запросы в файле .http и ответ рядом.</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>Нажмите ▶ на полях или <kbd>Ctrl+Shift+Enter</kbd>, когда курсор стоит в запросе. Остальное есть в <b>Запуск &gt; HTTP-клиент</b>. <b>Новый HTTP-запрос</b> открывает пример, с которого можно начать.</p>
+
+<h2>Запросы</h2>
+<ul>
+<li><code>###</code> разделяет запросы. Текст после него — заголовок.</li>
+<li>Запрос состоит из метода и адреса, затем заголовков, пустой строки и тела. Без метода это <code>GET</code>.</li>
+<li><code>#</code> и <code>//</code> начинают комментарии перед телом.</li>
+<li><code>&lt; ./file.json</code> отдельной строкой тела отправляет этот файл, а <code>&lt;@ ./file.json</code> сначала подставляет в него переменные.</li>
+<li><code>Authorization: Basic user:password</code> кодируется за вас.</li>
+<li><code>GRAPHQL address</code> отправляет запрос GraphQL: запрос, пустая строка и переменные в JSON.</li>
+<li>Команда <code>curl</code> вместо запроса отправляется как есть.</li>
+</ul>
+<table>
+<thead><tr><th>Комментарий</th><th>Что делает</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>Даёт запросу имя, чтобы другие могли использовать его ответ</td></tr>
+<tr><td><code># @no-redirect</code></td><td>Показывает перенаправление вместо перехода по нему</td></tr>
+<tr><td><code># @timeout 5</code></td><td>Сколько секунд ждать, без неё 120</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Не отправляет и не сохраняет cookie</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>Описывает службу gRPC</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>Где искать импорты этого файла</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>С сервером <code>https</code>, поддерживающим HTTP/2, обмен идёт по нему, с остальными — по HTTP/1.1. Чтобы выбрать, напишите <code>HTTP/1.1</code> или <code>HTTP/2</code> после адреса, например <code>GET https://example.com/ HTTP/2</code>. Панель показывает, какая версия использована.</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p><code>===</code> на отдельной строке разделяет сообщения, а <code>=== wait-for-server</code> ждёт ответа перед следующим. Панель показывает сообщения обеих сторон по мере поступления. Соединение остаётся открытым: вводите новые сообщения в поле внизу, отправляйте клавишами <kbd>Ctrl+Enter</kbd> и нажмите <b>Отключиться</b>, когда закончите. <b>Отправить все запросы из файла</b> закрывает его после последнего сообщения.</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>Адрес заканчивается службой и методом, заголовки — это метаданные, а сообщение — JSON. Без <code># @proto</code> сервер просят описать себя (server reflection). Для шифрованного соединения напишите перед адресом <code>grpcs://</code>. Потоковые методы тоже работают: несколько сообщений разделяются <code>===</code>, а ответы показываются по мере поступления.</p>
+
+<h2 id="scripts">Скрипты, проверяющие ответы</h2>
+<p>JavaScript в <code>&gt; {% ... %}</code> после запроса получает его ответ. В <code>&lt; {% ... %}</code> перед запросом он выполняется до отправки. <code>&gt; ./check.js</code> выполняет файл.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>Страница <b>Тесты</b> панели показывает, какие тесты пройдены, что вывели скрипты и какие переменные они задали. Число пройденных тестов стоит и после строки запроса.</p>
+<table>
+<thead><tr><th>В скрипте</th><th>Что делает</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>Тест, который не пройден, если функция выбрасывает исключение</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>Выбрасывает исключение, если условие ложно</td></tr>
+<tr><td><code>client.log(...)</code></td><td>Пишет на страницу <b>Тесты</b></td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>Задаёт переменную для всех следующих запросов до закрытия NotepadEX</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>Задаёт переменную только для этого запроса</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>Ответ; тело является объектом, если это JSON</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>Один из его заголовков</td></tr>
+<tr><td><code>response.messages</code></td><td>Сообщения WebSocket</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>Чем закончился вызов gRPC, например <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>Скрипты не имеют доступа к файлам и сети и останавливаются через 10 секунд.</p>
+
+<h2>Переменные</h2>
+<p>Имя в двойных фигурных скобках ищется в файле (<code>@name = value</code>), затем в выбранном окружении. Переменная без значения — это ошибка, а не пустой текст.</p>
+<table>
+<thead><tr><th>Переменная</th><th>Значение</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>Случайный UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>Число от 1 до 99</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Время Unix, при желании сдвинутое</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>Дата в UTC; <code>$localDatetime</code> — в местном времени</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>Переменная окружения системы или из ближайшего файла <code>.env</code></td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td>Из ответа на запрос с именем <code>login</code></td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>Один из его заголовков</td></tr>
+</tbody>
+</table>
+
+<h2>Окружения</h2>
+<p><code>http-client.env.json</code> в папке документа или выше содержит переменные каждого окружения. <code>$shared</code> действует для всех. Окружение выбирается вверху панели ответа.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>Секреты кладите в <code>http-client.private.env.json</code> того же формата. Его значения имеют приоритет над остальными. Не добавляйте этот файл в git.</p></div>
+
+<h2>Ответ</h2>
+<p>Панель показывает статус, время и размер, тело с подсветкой или картинку. JSON и XML выводятся с отступами; <b>Исходный вид</b> показывает их как пришли. <b>Заголовки</b> содержит и перенаправления, <b>Запрос</b> показывает, что было отправлено, а <b>Сохранить…</b> записывает тело в файл.</p>
+<p><b>История</b> хранит последние 200 запросов. Между запусками сохраняются только время, адрес, файл и результат, без заголовков, тел и секретов.</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Копировать запрос как cURL</b> копирует запрос у курсора для командной оболочки со значениями переменных, включая секреты.</li>
+<li><b>Вставить cURL как HTTP-запрос</b> превращает в запрос команду из буфера обмена, например ту, что даёт <b>Copy as cURL</b> в браузере.</li>
+</ul>
+
+<h2>Ограничения</h2>
+<ul>
+<li>Сертификаты должны быть действительными, HTTP/3 не поддерживается.</li>
+<li>Сохраняется до 50 МБ тела.</li>
+<li>Строки клиента JetBrains, записывающие ответ в файл (<code>&gt;&gt; file</code>), пропускаются, и панель сообщает об этом.</li>
+<li>В веб-приложении запросы отправляет браузер, поэтому они доходят только до серверов, которые это разрешают (CORS). Браузер не может отправлять gRPC и заголовки с WebSocket.</li>
+</ul>

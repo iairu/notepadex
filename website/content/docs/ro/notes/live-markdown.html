@@ -1,0 +1,50 @@
+<!--
+title: Editare Markdown live
+seo: Editare Markdown vizuală în NotepadEX
+description: Editează Markdown redat pe loc în NotepadEX. Bară de formatare, scurtături, tabele, formule, diagrame Mermaid, casete și liste automate.
+-->
+<p><b>Afișare &gt; Editare Markdown live</b> (<kbd>Ctrl+Shift+M</kbd>) arată un document Markdown redat chiar în editor, ca în Obsidian și Typora. Linia cu cursorul arată Markdown-ul, celelalte linii arată ce înseamnă. Fișierul rămâne Markdown simplu.</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="O notiță în NotepadEX cu titluri, o listă de sarcini, o casetă, un tabel și o formulă redate în editor și bara de formatare deasupra"><figcaption>O notiță, editată cum arată.</figcaption></figure>
+<p>Este tot editorul: fiecare linie își păstrează numărul, iar căutarea, cursoarele multiple și celelalte comenzi funcționează ca de obicei. Alege din nou comanda ca să vezi sursa simplă. Fiecare document ține minte dacă e activată, și după repornire, iar un document deschis apoi pornește cu ultima alegere.</p>
+
+<h2>Ce se afișează</h2>
+<ul>
+<li>Titlurile la mărimea lor, și cât le editezi, și aldine, cursive, tăiate, <code>==highlighted==</code>, cod, linkuri, <code>[[note links]]</code> și <code>#tags</code>.</li>
+<li>Tabele cu coloane aliniate. Textul prea lung pentru o coloană se încadrează în celulă.</li>
+<li>Formule între <code>$</code> sau <code>$$</code>, diagrame <code>mermaid</code> și imagini. Și desene <a href="/docs/notes/handwriting-and-recordings/">de mână</a> și înregistrări. Cu cursorul într-o formulă sau diagramă, sursa apare deasupra desenului, care urmează pe măsură ce scrii. O diagramă care se desenează mai mult de 20 de secunde este oprită; aplicația web desenează diagrame de până la 100 de săgeți (diagramele de secvență de orice mărime).</li>
+<li>Casete precum <code>&gt; [!tip]</code>, <code>&gt; [!warning]</code> și <code>&gt; [!question]</code> în culoarea lor.</li>
+<li>Blocuri de cod colorate și un buton <b>Copiere</b> sub indicator.</li>
+</ul>
+<p>Clic pe caseta unei sarcini ca să o bifezi. <kbd>Ctrl</kbd>+clic deschide un link sau o notiță.</p>
+<p>Liniile se încadrează la marginea ferestrei, după textul pe care îl vezi. <b>Afișare &gt; Încadrează liniile în Markdown live</b> dezactivează asta.</p>
+
+<h2>Formatează text</h2>
+<p>Bara de deasupra documentului are nivelul titlului, aldine, cursive, liste, linkuri, tabele și blocuri. Un buton e aprins când cursorul e în ce creează, iar folosit din nou elimină formatarea. <b>Afișare &gt; Bara de formatare Markdown</b> o ascunde.</p>
+
+<h2 id="font">Fontul documentului</h2>
+<p>Lista de fonturi din bara de formatare, lângă nivelul titlului, dă întregului document un font propriu, cum ar fi un font cu serife pentru un text lung. Este lista din <a href="/docs/customize/fonts/">Preferințe &gt; Fonts</a>, cu căutare, filtre și previzualizare, iar fonturile alese recent sunt în vârf. Codul rămâne într-un font monospațiat: cel al editorului, când e unul.</p>
+<p>NotepadEX ține minte fontul fiecărui fișier. Fișierul nu se modifică, iar celelalte documente îl păstrează pe al lor. Alege <b>(editor font)</b> ca să revii. Aplicația web nu are lista, pentru că browserele nu o lasă să îți citească fonturile.</p>
+
+<p>Fiecare comandă este și în <b>Editare &gt; Markdown</b>, în meniul contextual și în <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a>: scrie <code>Markdown:</code>. Acolo poți și să faci o notă de subsol, o casetă sau un cuprins și să renumerotezi o listă.</p>
+<p>Cât e activată editarea Markdown live, aceste taste funcționează într-un document Markdown. În alte documente fac ce fac în Notepad++, iar o tastă dată altei comenzi în Lista combinațiilor de taste rămâne a acelei comenzi.</p>
+<table>
+<thead><tr><th>Tastă</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>Aldine</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Cursive</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Cod în linie</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>Link</td></tr>
+<tr><td><kbd>Ctrl+1</kbd> până la <kbd>Ctrl+6</kbd></td><td>Titlu 1 până la 6</td></tr>
+</tbody>
+</table>
+
+<h2>Liste, citate și tabele</h2>
+<ul>
+<li><kbd>Enter</kbd> continuă o listă, o listă de sarcini sau un citat. Pe un element gol încheie lista. <kbd>Shift+Enter</kbd> începe o linie nouă în același element.</li>
+<li><kbd>Tab</kbd> și <kbd>Shift+Tab</kbd> mută un element înăuntru și în afară, cu elementele de sub el. Listele numerotate se renumerotează.</li>
+<li>Într-un tabel, <kbd>Tab</kbd> merge la celula următoare, iar <kbd>Enter</kbd> la celula de dedesubt. După ultimul rând adaugă unul.</li>
+<li>Lipește o adresă peste textul selectat ca să faci din el un link.</li>
+<li>Cu text selectat, scrie <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code> sau <code>`</code> ca să îl pui în jurul textului.</li>
+</ul>
+<p>Toate în afară de ultima și <kbd>Enter</kbd> din tabel funcționează și cu editarea Markdown live dezactivată.</p>
+<p>Ca să vezi în schimb documentul redat lângă text, folosește <a href="/docs/files/markdown-preview/">previzualizarea Markdown</a>. Pentru comenzile de tabel, vezi <a href="/docs/files/csv-tables/#markdown-tables">tabele Markdown</a>.</p>

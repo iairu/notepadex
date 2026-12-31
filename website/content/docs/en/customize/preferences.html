@@ -26,7 +26,7 @@ new: 0.6.8
 <li><b>Preferences as in Zed</b>: pages and sections on the left, each setting with a description and its control on the right. An arrow beside a changed setting puts its default back.</li>
 <li><b>Preferences as in VS Code</b>: one list of all settings, sorted by ID. Changed settings have a blue bar, <code>@modified</code> in the search lists them, and the gear beside a setting resets it or copies it as JSON.</li>
 </ul>
-<p>The settings themselves are the same in all three, with the names, order and descriptions you know from that editor.</p>
+<p>The settings themselves are the same in all three, with the names, order and descriptions you know from that editor. The styles of Zed and VS Code also have the rest of the <b>Settings</b> menu as buttons, such as the Style Configurator, Profiles and Cloud Sync.</p>
 
 <h2 id="pages">The pages</h2>
 <table>
@@ -37,7 +37,7 @@ new: 0.6.8
 <tr><td>Tab Bar</td><td>Vertical or multi-line tabs, close and pin buttons, behaviour</td></tr>
 <tr><td>Title Bar</td><td>NotepadEX's own title bar or the system's, and the command palette (NotepadEX)</td></tr>
 <tr><td>Editing 1, Editing 2</td><td>Current line, caret, line wrap, multi-editing, scrolling, non-printing characters</td></tr>
-<tr><td>Dark Mode</td><td>Light, dark or following the system, and the tones</td></tr>
+<tr><td>Dark Mode</td><td>Light, dark or following the system, the tones, and high contrast</td></tr>
 <tr><td>Margins/Border/Edge</td><td>Line numbers, bookmarks, folding style, vertical edge, padding</td></tr>
 <tr><td>New Document</td><td>Line endings, encoding and language of new documents</td></tr>
 <tr><td>Default Directory</td><td>Where Open and Save start, and what a dropped folder does</td></tr>
@@ -108,6 +108,7 @@ new: 0.6.8
 <h2 id="animations">Turn animations off</h2>
 <p><b>Disable all animations</b> on the <b>MISC.</b> page is checked by default. While it is, nothing in NotepadEX moves on its own: the wheel scrolls at once, menus and dialogs show and hide without fading, the caret does not blink (whatever its <b>Blink rate</b>), and waiting shows three still dots instead of a turning ring.</p>
 <p>On Windows it also turns off the system's effects as NotepadEX's windows and its Open and Save dialogs open, close, minimize and maximize. On macOS and Linux those belong to the system's own settings.</p>
+<p>With it unchecked, NotepadEX still stands still when your system asks for less motion. Uncheck <b>Follow the system's reduced motion setting</b> below it to have animations anyway. See <a href="/docs/customize/accessibility/#system">what NotepadEX takes over from your system</a>, which also has the text size.</p>
 
 <h2 id="menu-bar">The menu bar and the keyboard</h2>
 <p>These are on the <b>General</b> page:</p>
@@ -132,7 +133,7 @@ new: 0.6.8
 <p>The editor always scrolls by whole rows, so no row is cut off at the top. How far a notch of the mouse wheel goes is up to you: enter the <b>Rows per wheel notch</b> and the <b>Columns per notch sideways</b> (with <kbd>Shift</kbd>, or a wheel that tilts) under <b>Scrolling</b> on the <b>MISC.</b> page. With <b>0</b>, NotepadEX takes what is set in Windows, and 3 on other systems. A larger number makes a touchpad scroll faster too.</p>
 <p>To scroll five times as far, hold the Windows key (<kbd>Super</kbd> on Linux), or <kbd>Control</kbd> on macOS, and turn the wheel. With <kbd>Shift</kbd> as well, it goes sideways. This works in the text and in lists and panels. Some Linux desktops keep <kbd>Super</kbd> and the wheel for themselves: GNOME switches workspaces with it. <kbd>Ctrl</kbd> and the wheel, or <kbd>Cmd</kbd> and the wheel on macOS, change the size of the text.</p>
 <p><b>Disable smooth-scrolling</b> on the same page is checked by default, like <b>Disable all animations</b>. It makes the wheel scroll at once instead of gliding, also when the other animations are on. Uncheck both for smooth scrolling.</p>
-<p>With either of them, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> and other keys that move far jump there at once. They also do when you turn off <b>Animation effects</b> in the Windows settings, under <b>Accessibility &gt; Visual effects</b>.</p>
+<p>With either of them, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> and other keys that move far jump there at once. They also do when your system asks for less motion.</p>
 
 <h2 id="foreign-code">Code of other programs</h2>
 <p>On Windows, some programs load a library of their own into every window you open. NotepadEX refuses those. If a program that works inside other windows, such as a window manager, a macro recorder or a dictionary, does nothing in NotepadEX, uncheck <b>Block code of other programs</b> on the <b>MISC.</b> page and start NotepadEX again. <b>? &gt; Debug Info</b> shows the state after <b>Foreign Code</b>.</p>

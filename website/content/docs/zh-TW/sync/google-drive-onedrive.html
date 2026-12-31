@@ -1,0 +1,44 @@
+<!--
+title: 與 Google Drive 或 OneDrive 同步
+nav: Google Drive 與 OneDrive
+seo: 與 Google Drive 或 OneDrive 同步文件
+description: 將你在 NotepadEX 中開啟的文件保存在自己的 Google Drive 或 OneDrive，而不是 Dropbox；如果你取得的版本沒有內建對應的應用程式，也可以自行註冊一個來使用。
+-->
+<p>同步支援三種服務：Dropbox、Google Drive 和 OneDrive。無論選哪一個，行為都相同：開啟中的文件保存在你帳戶中僅屬於 NotepadEX 的資料夾，在連結同一帳戶的每部裝置上開啟，關閉文件即從雲端和其他裝置移除。<a href="/docs/sync/synced-sessions/">同步工作階段</a>在三者上都可用。</p>
+<figure><img src="/docs-img/cloud-services.webp" alt="雲端同步視窗，服務清單開啟中：Dropbox、Google Drive 和 OneDrive"><figcaption>在雲端同步中選擇服務。</figcaption></figure>
+
+<h2 id="turn-on">連結 Google Drive 或 OneDrive</h2>
+<ol class="steps" data-howto="讓 NotepadEX 與 Google Drive 或 OneDrive 同步">
+<li>選 <b>設定 &gt; 雲端同步...</b>。若已連結某服務，先按一下 <b>取消連結</b>：只有未連結時才能變更服務。</li>
+<li>在 <b>服務</b> 底下選 <b>Google 雲端硬碟</b> 或 <b>OneDrive</b>。</li>
+<li>若視窗說明此版本沒有該服務的應用程式，請依下述方式註冊你自己的。</li>
+<li>按一下 <b>Link Google Drive...</b> 或 <b>Link OneDrive...</b>，在瀏覽器開啟的頁面上允許 NotepadEX。</li>
+<li>在其他裝置上以相同帳戶和相同應用程式重複上述步驟。</li>
+</ol>
+
+<h2>文件存放位置</h2>
+<ul>
+<li><b>Google 雲端硬碟</b>：你雲端硬碟中隱藏的應用程式資料夾。在 Drive 中看不到它，其他應用程式也無法讀取。NotepadEX 只要求存取該資料夾，不含 Drive 其他部分。</li>
+<li><b>OneDrive</b>：<code>Apps/NotepadEX</code>（或 <code>Apps/&lt;your app's name&gt;</code>），每份開啟的文件一個資料夾，與 Dropbox 相同。NotepadEX 只要求存取該資料夾。</li>
+</ul>
+<p>換用另一個服務不會搬移文件：連結新服務後，開啟中的文件會傳送到它。</p>
+
+<h2 id="google">你自己的 Google 應用程式</h2>
+<ol class="steps" data-howto="為 NotepadEX 同步註冊 Google 應用程式">
+<li>在 <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud 主控台</a>建立專案並啟用 <b>Google Drive API</b>。</li>
+<li>在 <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a> 中設定為供 <b>External</b> 使用者使用，在 <b>Data Access</b> 底下加入範圍 <code>.../auth/drive.appdata</code>，並在 <b>Audience &gt; Test users</b> 底下加入你的 Google 帳戶。</li>
+<li>在 <b>Clients</b> 底下建立用戶端。桌面版程式選 <b>Desktop app</b>：Google 之後會將瀏覽器導回 <code>http://127.0.0.1:48735/</code>，不需任何設定。網頁版選 <b>Web application</b>，以 <code>https://www.notepadex.com</code> 為已授權的 JavaScript 來源、<code>https://www.notepadex.com/app/</code> 為已授權的重新導向 URI。</li>
+<li>將<b>用戶端 ID</b> 和<b>用戶端密鑰</b>貼到 <b>您自己的 Google 應用程式</b> 並按一下 <b>使用此應用程式</b>。（Google 給桌面用戶端的「密鑰」它並不視為機密；NotepadEX 只傳送給 Google。）</li>
+</ol>
+
+<h2 id="onedrive">你自己的 Microsoft 應用程式</h2>
+<ol class="steps" data-howto="為 NotepadEX 同步註冊 Microsoft 應用程式">
+<li>在 Microsoft Entra 開啟 <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> 並按一下 <b>New registration</b>。支援的帳戶類型選 <b>Accounts in any organizational directory and personal Microsoft accounts</b>。</li>
+<li>在 <b>Authentication</b> 底下新增平台：桌面版程式用 <b>Mobile and desktop applications</b>，重新導向 URI 為 <code>http://127.0.0.1:48735/</code>；網頁版用 <b>Single-page application</b>，URI 為 <code>https://www.notepadex.com/app/</code>。</li>
+<li>在 <b>API permissions</b> 底下加入 Microsoft Graph 委派權限 <code>Files.ReadWrite.AppFolder</code> 和 <code>offline_access</code>。不需用戶端密鑰。</li>
+<li>將 <b>Application (client) ID</b> 貼到 <b>您自己的 Microsoft 應用程式</b> 並按一下 <b>使用此應用程式</b>。</li>
+</ol>
+<p>Microsoft 將瀏覽器中建立的連結限制為閒置一天：若網頁版超過一天未開啟，請重新連結 OneDrive。桌面版程式保持連結。</p>
+
+<h2>每部裝置需要相同的應用程式</h2>
+<p>每個應用程式有自己的資料夾，因此要共用文件的每部裝置需要相同的用戶端 ID。桌面版上，變數 <code>NOTEPADEX_GOOGLE_CLIENT_ID</code>、<code>NOTEPADEX_GOOGLE_CLIENT_SECRET</code> 和 <code>NOTEPADEX_ONEDRIVE_CLIENT_ID</code> 也可設定應用程式，且優先於視窗中的設定。</p>

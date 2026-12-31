@@ -1,0 +1,45 @@
+<!--
+title: Živý náhľad webových stránok
+nav: Živý náhľad webových stránok
+seo: Živý náhľad HTML vo vašom prehliadači
+description: Sledujte, ako sa HTML stránka v prehliadači mení počas písania v NotepadEX aj s CSS a JavaScriptom, ešte pred uložením. Otvoríte ju aj v telefóne.
+-->
+<p><b>Zobraziť &gt; Živá ukážka v prehliadači</b> otvorí upravovanú HTML stránku v prehliadači a aktualizuje ju pri písaní ešte pred uložením. Zmeny jej štýlov, skriptov a obrázkov sa ukážu tiež, aj keď ich robí iný program.</p>
+
+<h2 id="start">Zobrazenie stránky</h2>
+<ol class="steps" data-howto="Živý náhľad HTML stránky v prehliadači">
+<li>Otvorte uložený súbor HTML (<code>.html</code> alebo <code>.htm</code>).</li>
+<li>Zvoľte <b>Zobraziť &gt; Živá ukážka v prehliadači</b> alebo ho spustite z <a href="/docs/customize/title-bar-and-palette/">palety príkazov</a> (<kbd>Ctrl+Shift+P</kbd>). Stránka sa otvorí v predvolenom prehliadači.</li>
+<li>Upravujte stránku alebo štýl či skript, ktorý používa, a sledujte prehliadač.</li>
+</ol>
+<p>Malé okno obsahuje adresu, odkaz na skopírovanie do iného prehliadača a <b>Zastaviť ukážku</b>. Náhľad pokračuje po zatvorení tohto okna, kým ho nezastavíte alebo nezatvoríte NotepadEX.</p>
+<p>Ako sa stránka aktualizuje, závisí od toho, čo meníte:</p>
+<ul>
+<li><b>Štýly</b> sa vymenia hneď. Stránka si ponechá polohu aj to, čo ste do nej napísali.</li>
+<li><b>Stránky bez skriptov</b> sa tiež menia na mieste.</li>
+<li><b>Skripty, obrázky a stránky so skriptmi</b> po krátkej prestávke v písaní načítajú stránku znova.</li>
+</ul>
+<p><b>Zobraziť &gt; Zobraziť aktuálny súbor v prehliadači</b> funguje ako v Notepad++: otvorí samotný uložený súbor bez aktualizácií. Ak NotepadEX nenájde váš Chrome, vyberte jeho program v <b>Nastavenia &gt; Predvoľby &gt; Integrácie</b>.</p>
+
+<h2 id="folder">Súbory v nadradenom priečinku</h2>
+<p>Prehliadač dostane súbory z priečinka stránky a priečinkov v ňom. Keď stránka používa niečo z nadradeného priečinka, napríklad <code>../style.css</code>, okno to vypíše pod <b>Not in this folder</b>. Kliknite na <b>...</b> vedľa <b>Priečinok</b> a vyberte priečinok, ktorý obsahuje všetko.</p>
+
+<h2 id="phone">Otvorenie v telefóne</h2>
+<ol>
+<li>Pripojte telefón do rovnakej siete ako počítač.</li>
+<li>V okne náhľadu zapnite <b>Dovoliť telefónom a iným zariadeniam v mojej sieti otvoriť ju</b>.</li>
+<li>Naskenujte kód fotoaparátom telefónu. Ak sa Windows pýta na bránu firewall, povoľte NotepadEX v súkromných sieťach.</li>
+</ol>
+<p>Ak telefón nič nenájde a okno ponúka viac adries, vyberte inú. Niektoré hosťovské siete držia zariadenia oddelene; tam to nefunguje.</p>
+<p>Toto je spočiatku vypnuté a s každým novým náhľadom opäť vypnuté. Kým je zapnuté, ktokoľvek s odkazom môže otvoriť súbory v priečinku. Pripojenie nie je šifrované, preto ho používajte v sieťach, ktorým dôverujete.</p>
+
+<h2 id="safety">Čo sa dostane k ostatným</h2>
+<ul>
+<li>Pripojiť sa môžu len prehliadače na tomto počítači, ak iné zariadenia nevpustíte.</li>
+<li>Stránka sa otvorí len cez odkaz z NotepadEX. Ostatné programy, iní používatelia počítača a iné webové stránky sú odmietnuté.</li>
+<li>Skryté súbory ako <code>.env</code> a <code>.git</code> sa nikdy neposielajú, ani súbory mimo priečinka či zoznamy súborov.</li>
+<li>Vlastné skripty stránky môžu čítať iné súbory v priečinku, ak poznajú ich názvy. Náhľad robte len pri stránkach, ktorým dôverujete, a nie z priečinka plného súkromných súborov, napríklad Stiahnuté súbory.</li>
+</ul>
+
+<h2 id="limits">Čo nerobí</h2>
+<p>Náhľad zobrazuje súbory. Nespúšťa PHP ani iné serverové programy a formuláre, ktoré niečo posielajú, nedostanú odpoveď. Stránky na serveri otvorené cez SFTP a súbory chránené heslom sa náhľadom zobraziť nedajú. Webová aplikácia živý náhľad nemá, lebo stránka v prehliadači nemôže byť serverom.</p>

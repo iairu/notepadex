@@ -1,0 +1,55 @@
+<!--
+title: Đọc chính tả và chép lời từ âm thanh
+seo: Đọc chính tả và chép lời ngoại tuyến
+description: Đọc chính tả tại con trỏ và biến bản ghi thành tài liệu hay phụ đề trong NotepadEX, bằng mô hình Whisper chạy trên máy của bạn.
+-->
+<p>NotepadEX ghi lại những gì bạn nói tại con trỏ, và biến tệp âm thanh thành tài liệu hoặc phụ đề. Mô hình nhận dạng giọng nói Whisper làm việc đó <b>trên máy của bạn</b>: không âm thanh hay văn bản nào được gửi đi đâu, và sau khi tải mô hình thì không cần internet. Đọc chính tả có trong ứng dụng máy tính. Ứng dụng web không có.</p>
+<figure><img src="/docs-img/dictation.webp" alt="Đọc chính tả vào một tài liệu trong NotepadEX, với thanh đọc chính tả ở cuối cửa sổ"><figcaption>Thanh ở dưới cho biết micrô đang bật.</figcaption></figure>
+
+<h2 id="set-up">Thiết lập đọc chính tả</h2>
+<ol class="steps" data-howto="Thiết lập đọc chính tả trong NotepadEX">
+<li>Chọn <b>Sửa &gt; Đọc chính tả &gt; Thiết đặt đọc chính tả</b>.</li>
+<li>Nhấp <b>Tải xuống</b> bên cạnh một mô hình giọng nói. <b>Base</b> là điểm khởi đầu tốt.</li>
+<li>Chọn <b>Ngôn ngữ</b> bạn nói. NotepadEX tự nhận ra được, nhưng chọn thì nhanh và chính xác hơn.</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="Cửa sổ Dictation Settings của NotepadEX với bốn mô hình giọng nói"><figcaption>Không có gì được tải cho đến khi bạn nhấp Download.</figcaption></figure>
+<table>
+<thead><tr><th>Mô hình</th><th>Tải xuống</th><th>Phù hợp với</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>Máy chậm, chủ yếu cho tiếng Anh.</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>Tiếng Anh và các ngôn ngữ phổ biến khác.</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>Đa số ngôn ngữ. Chậm hơn Base khoảng ba lần.</td></tr>
+<tr><td>Large v3 Turbo</td><td>1,1 GB</td><td>Chính xác nhất ở mọi ngôn ngữ, cho tệp âm thanh. Chậm, và cần 2 GB bộ nhớ.</td></tr>
+</tbody>
+</table>
+<p>Các mô hình biết khoảng 100 ngôn ngữ. Với ngôn ngữ ít dùng hơn, như tiếng Slovak hay tiếng Séc, hãy dùng Small hoặc Large v3 Turbo.</p>
+
+<h2 id="dictate">Đọc chính tả</h2>
+<p>Đặt con trỏ ở nơi cần văn bản rồi nhấn <kbd>Ctrl+F9</kbd>, hoặc chọn <b>Sửa &gt; Đọc chính tả &gt; Đọc chính tả tại con trỏ</b>. Nói, rồi ngừng một chút: văn bản được ghi sau mỗi lần ngừng. Nhấn <kbd>Ctrl+F9</kbd> lần nữa để dừng. Đọc chính tả cũng tự dừng sau một phút im lặng, bạn đổi được trong thiết đặt.</p>
+<p>Mô hình tự viết dấu câu. Bạn cũng có thể đọc dấu câu, trong 19 ngôn ngữ:</p>
+<table>
+<thead><tr><th>Nói</th><th>Để được</th></tr></thead>
+<tbody>
+<tr><td>comma, period, question mark, colon</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>open quote, close quote, open parenthesis, close parenthesis</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>new line, new paragraph</td><td>Ngắt dòng, một dòng trống</td></tr>
+<tr><td>literal comma</td><td>Từ “comma” (bằng tiếng Anh)</td></tr>
+<tr><td>undo that</td><td>Xóa phần vừa được ghi</td></tr>
+<tr><td>stop dictation</td><td>Kết thúc đọc chính tả</td></tr>
+</tbody>
+</table>
+<p>Nói riêng <b>undo that</b> và <b>stop dictation</b>, có ngừng trước và sau. <b>What you can say</b> trong thiết đặt liệt kê các từ của ngôn ngữ bạn. Ở <b>Dấu câu</b>, bạn chọn chỉ lấy dấu do bạn đọc, hoặc chỉ dấu do mô hình viết.</p>
+<p>Thêm tên riêng và từ hiếm vào <b>Tên và từ</b> để mô hình viết đúng.</p>
+
+<h2 id="audio-files">Biến tệp âm thanh thành văn bản</h2>
+<ol class="steps" data-howto="Chép lời một tệp âm thanh trong NotepadEX">
+<li>Chọn <b>Sửa &gt; Đọc chính tả &gt; Chép lời tệp âm thanh</b> rồi chọn một bản ghi hoặc video.</li>
+<li>Chọn ngôn ngữ, và kiểu ghi: văn bản, văn bản kèm thời gian, hoặc phụ đề (SRT hay WebVTT).</li>
+<li>Nhấp <b>Chép lời</b>. Văn bản hiện trong một tài liệu mới khi đang được ghi.</li>
+</ol>
+<p>NotepadEX đọc tệp MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF và CAF, cùng âm thanh của video MP4, MOV, MKV và WebM. <b>Dịch sang tiếng Anh</b> viết tiếng Anh dù tiếng nói là gì, với mọi mô hình trừ Large v3 Turbo.</p>
+
+<p>Để giữ bản ghi trong một ghi chú, kèm bản chép lời nhấp được để nghe lại đoạn, xem <a href="/docs/notes/handwriting-and-recordings/">Viết tay và bản ghi âm</a>.</p>
+
+<h2 id="problems">Nếu nó không nghe thấy bạn</h2>
+<p>Trên Windows, cho phép ứng dụng máy tính dùng micrô trong <b>Thiết đặt &gt; Privacy &amp; security &gt; Micrô</b>. Trên macOS, cho phép NotepadEX trong <b>System Settings &gt; Privacy &amp; Security &gt; Micrô</b>. Trên Linux, NotepadEX ghi âm bằng <code>parec</code>, <code>pw-record</code> hoặc <code>arecord</code>, và một trong số đó phải được cài. Nếu có nhiều micrô, chọn đúng cái trong thiết đặt đọc chính tả.</p>

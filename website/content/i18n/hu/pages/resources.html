@@ -1,15 +1,15 @@
 title: Források
-summary: NotepadEX-források: a GPL-3.0 licenc, a forráskód, a kiadások ellenőrzése, az arculati kézikönyv, valamint a pluginek, fordítások és UDL-fájlok állapota.
+summary: NotepadEX-források: a GPL-3.0 licenc, a forráskód, a kiadások ellenőrzése, az arculati kézikönyv, és hol találhatók bővítmények, fordítások és UDL-fájlok.
 seotitle: NotepadEX források: licenc, forráskód, pluginek
-updated: 2026-12-08
+updated: 2026-12-30
 ---
 <h1 class="title">Források</h1>
 
 <h2 class="heading sub">Engedély a NotepadEX használatára</h2>
-<p>A NotepadEX használatához nincs szükség engedélyre. Telepítse annyi számítógépre, amennyire csak szeretné, otthon vagy munkahelyen, kereskedelmi célra is. A NotepadEX szabad szoftver a <a href="{{repo}}/blob/main/LICENSE">GNU General Public License 3-as verziója</a> alatt, ugyanazzal a licenccel, mint a Notepad++, amelyből származik.</p>
+<p>A NotepadEX használatához nem kell engedély. Telepítse annyi számítógépre, amennyire szeretné, otthon vagy munkahelyen, kereskedelmi célra is. A NotepadEX szabad szoftver a <a href="{{repo}}/blob/main/LICENSE">GNU General Public License 3-as vagy újabb verziója</a> alatt. A Notepad++ (GPL 3-as verzió) és a Zed származéka, és ezekből használ kódot, a Zedét a zedex forkon át (GPL 3-as vagy újabb verzió, néhány Apache License 2.0 alatti könyvtár-crate-tel, amelyek kompatibilisek a GPL-lel). A licencfájl mindkét projekt feltételeit tartalmazza. A <a href="/terms/">felhasználási feltételek</a> közérthetően elmagyarázzák, mit jelent ez Önnek, és mit a hozzájárulásaira nézve.</p>
 
 <h2 class="heading sub">Hozzáférés a forráskód tárolójához</h2>
-<p>A forráskód a GitHubon található: <a href="{{repo}}">iairu/notepadex</a>. A pull requestek automatikusan ellenőrzésre kerülnek: formázás, Clippy a figyelmeztetéseket hibaként kezelve, a tesztek és egy windowsos kiadási build. A <a href="{{repo}}#contributing">README</a> leírja, hogyan futtathatja ugyanezeket az ellenőrzéseket, mielőtt elküld egy módosítást.</p>
+<p>A forráskód a GitHubon van: <a href="{{repo}}">iairu/notepadex</a>. Bárki küldhet módosítást: a <a href="{{repo}}/blob/develop/CONTRIBUTING.md">CONTRIBUTING.md</a> leírja, hogyan, és mely ellenőrzéseket kell előbb lefuttatni.</p>
 
 <h2 class="heading sub">Régi kiadások</h2>
 <p>A jelenlegi verzió a <a href="{{latest}}">{{version}}</a>. Minden kiadás elérhető marad a <a href="{{repo}}/releases">GitHub kiadási oldalán</a> és a <a href="/downloads/">letöltések listájában</a>.</p>
@@ -17,19 +17,19 @@ updated: 2026-12-08
 <h2 class="heading sub">Kiadások ellenőrzése</h2>
 <p>Minden kiadási fájl, a telepítő és a zip mellett ott van egy <code>.sha256</code> fájl. Miután mindkettőt letöltötte, hasonlítsa össze a kivonatot PowerShellben:</p>
 <pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
-<p>A kimenetnek egyeznie kell a <code>.sha256</code> fájl tartalmával. A kiadások még nincsenek digitálisan aláírva, és GPG-kiadási kulcs sincs még.</p>
+<p>A kimenetnek meg kell egyeznie a(z) <code>.sha256</code> fájl tartalmával. Az a fájl is alá van írva: a <a href="/code-signing-policy/#check">kódaláírási irányelvek</a> leírják, hogyan ellenőrizheti. Maguk a csomagok még nincsenek kódaláírva.</p>
 
 <h2 class="heading sub">Bináris fordítások</h2>
-<p>Még nincs átírva. A NotepadEX a klasszikus honosítási fájlformátumot fogja olvasni, így a meglévő fordítások tovább működnek.</p>
+<p>A teljes felület le van fordítva e webhely 22 nyelvére, további mintegy 70 pedig a Notepad++-ból származik. A nyelv módosításáról <a href="/docs/customize/interface-language/">A felület nyelve</a> oldal szól.</p>
 
 <h2 class="heading sub">Pluginek</h2>
-<p>A pluginek még nincsenek átírva. A plugintámogatás az átírás része. Ettől külön a Zed Extensions menü a Zed bővítményjegyzékéből telepít bővítményeket: témákat, nyelveket és kódrészleteket.</p>
+<p>A NotepadEX futtat <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-bővítményeket</a> Windowson, <a href="/docs/extensions/zed-extensions/">Zed-kiterjesztéseket</a> minden rendszeren, és <a href="/docs/extensions/notepadex-plugins/">saját bővítményeket</a>, amelyek nem férnek hozzá a fájljaihoz. Kisebb feladatok lehetnek <a href="/docs/extensions/lua-scripts/">Lua-szkriptek</a>.</p>
 
 <h2 class="heading sub">Felhasználói nyelvek fájljai</h2>
-<p>Még nincs átírva. A NotepadEX a meglévő felhasználói nyelvfájlokat változtatás nélkül fogja beolvasni. A dokumentációt lásd az <a href="/online-help/">Online súgóban</a>.</p>
+<p>A NotepadEX a meglévő <a href="/docs/code/user-defined-languages/">User Defined Language fájlokat</a> változtatás nélkül olvassa, a sajátjait pedig ugyanabban a formátumban menti.</p>
 
 <h2 class="heading sub">A Jegyzettömb helyettesítése</h2>
-<p>Még nem érhető el. A telepítő beállíthatja, hogy a .md és .txt fájlok a NotepadEX-szel nyíljanak meg. Magának a Windows Jegyzettömbnek a helyettesítését az első kiadással dokumentáljuk.</p>
+<p>A telepítő beállíthatja, hogy a NotepadEX nyissa meg az .md és .txt fájlokat, a(z) <strong>Gépház &gt; Fájltársítások</strong> pedig további típusokat ad hozzá. Magát a Windows Notepadot nem cseréli le.</p>
 
 <h2 class="heading sub">Arculati kézikönyv és logó</h2>
 <p>A logó, a NotepadEX színpalettája és a használatuk szabályai az <a href="/brand/">arculati kézikönyvben</a> találhatók. A logót SVG, PNG és ICO formátumban a <a href="/brand/downloads/">logófájlok</a> oldaláról töltheti le. Használja a logó és a név együttesét mindenhol, ahol a projekt név szerint megjelenik.</p>

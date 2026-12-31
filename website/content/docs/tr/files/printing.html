@@ -2,12 +2,54 @@
 title: Yazdırma ve PDF olarak kaydetme
 nav: Yazdırma
 seo: Bir belgeyi yazdırın ya da PDF olarak kaydedin
-description: NotepadEX'ten bir belgeyi sözdizimi renkleri, satır numaraları, kenar boşlukları, üst ve alt bilgiyle yazdırın ya da Windows, macOS, Linux ve web'de PDF olarak kaydedin.
+description: Kodu, Markdown önizlemesini, tabloları, resimleri ve PDF'leri önizlemeyle yazdırın ya da herhangi bir dosyayı PDF olarak kaydedin.
 -->
-<p><b>Dosya &gt; Yazdır...</b> (<kbd>Ctrl+P</kbd>), etkin belgeyi sözdizimi renkleriyle, <b>Ayarlar &gt; Tercihler &gt; Yazdır</b> içindeki ayarlara göre düzenleyerek yazdırır.</p>
+<p><b>Dosya &gt; Yazdır...</b> (<kbd>Ctrl+P</kbd>), sayfaların önizlemesi ve haklarında seçebileceğiniz her şeyle Print penceresini açar. <b>Dosya &gt; Dosyaya Yazdır (PDF)...</b> aynı sayfaları PDF olarak kaydeder.</p>
+
+<h2 id="print">Yazdır</h2>
+<figure><img src="/docs-img/print-window.webp" alt="Markdown önizlemesi için işaretli bir kutu, sayfa, kâğıt ve renk seçenekleri ve yazdırılacak sayfanın önizlemesiyle Print penceresi"><figcaption>Bir Markdown belgesiyle Print penceresi.</figcaption></figure>
+<ul>
+<li><b>Sayfalar</b>: tümü, seçim ya da <code>1-3, 5</code> gibi sayfalar; yalnızca tek ya da çift sayfalar; son sayfa önce.</li>
+<li><b>Kâğıt</b>: hazır ya da kendi boyutunuz, dikey ya da yatay, bir kâğıtta en fazla 16 sayfa ya da katlanacak bir <b>Kitapçık</b>.</li>
+<li><b>Görünüş</b>: renkler, satır numaraları, gri tonlama, üstbilgi ve altbilgi, sayfa numaraları, ölçek, kenar boşlukları ve “Draft” gibi filigran.</li>
+</ul>
+<p>Siz seçtikçe önizleme güncellenir ve seçimler bir sonraki sefer için saklanır. <b>Dosya &gt; Hemen Yazdır</b> aynı seçimlerle, sormadan varsayılan yazıcıda yazdırır.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Print penceresindeki <b>Yazdır...</b> sonrasında Windows'un Yazdır iletişim kutusu yazıcıyı, özelliklerini ve kopya sayısını sorar.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS ve Linux"><p>Print penceresi sistemin yazıcılarını, kopya sayısı ve iki yüze yazdırma ile listeler.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması"><p>Sayfalar tarayıcının yazdırma penceresinde açılır; cihazın yazıcıları orada listelenir. Hiçbir şey açılmazsa sitenin açılır pencerelerine izin verip yeniden yazdırın.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">Kâğıt için renkler</h2>
+<p>Koyu temada metin açık temanın renkleriyle yazdırılır ve beyaz kâğıt için hâlâ çok soluk olan renkler koyulaştırılır; böylece her şey okunur. Temanızın renkleri için <b>Renkler</b> altında <b>Ekrandaki gibi</b> ya da <b>Ters çevrilmiş</b> seçin.</p>
+
+<h2 id="kinds">Markdown önizlemesi, tablolar ve diğer dosyalar</h2>
+<p>Markdown için <b>Markdown önizlemesini yazdır</b> başlıkları, listeleri, tabloları, resimleri, renkli açıklama kutularını, <code>==highlighted==</code> metni, matematik ve Mermaid şemalarını önizlemedeki gibi yazdırır. Kaynağı yazdırmak için işareti kaldırın. İçindekiler tablosuyla başlayabilir, her ana başlıkta sayfa başlatabilir ve bağlantı adreslerini gösterebilir.</p>
+<table>
+<thead><tr><th>Dosya</th><th>Yazdırılan</th></tr></thead>
+<tbody>
+<tr><td>CSV ve Excel</td><td>Tablo ya da dosyanın metni</td></tr>
+<tr><td>Not defterleri</td><td>Metin, kod ve sonuçlar ya da yalnızca kod</td></tr>
+<tr><td>Web sayfaları</td><td>Kaynak ya da biçimlendirilmiş metin olarak sayfa</td></tr>
+<tr><td>Word ve EPUB</td><td>Biçimlendirilmiş metin olarak belge</td></tr>
+<tr><td>Resimler, draw.io, Excalidraw, UMLet ve canvas dosyaları</td><td>Resim ya da çizim</td></tr>
+<tr><td>PDF</td><td>Sayfaları: küçültülmüş, kâğıdı dolduran ya da gerçek boyutta; yorum ve form alanlarıyla ya da onlarsız</td></tr>
+<tr><td>Metin olmayan dosyalar</td><td>Hex görünümündeki gibi baytları</td></tr>
+</tbody>
+</table>
+<p>Normal düzenleyici için çok büyük dosyalar yazdırılamaz.</p>
+
+<h2 id="pdf-file">PDF dosyasına yazdırma</h2>
+<p><b>Dosya &gt; Dosyaya Yazdır (PDF)...</b> yukarıdaki tablodaki her dosyada çalışır. Kâğıt seçeneklerine ek olarak şunları içerir:</p>
+<ul>
+<li>Biçimlendirilmiş metin için başlıklardan yer imleri ve tıklanabilir bağlantılar.</li>
+<li>Sürüm: PDF 1.4, 1.7 ya da 2.0, veya arşiv için PDF/A-2b ve PDF/A-3b.</li>
+<li>Yazar, sıkıştırma ve kaydedilince PDF'yi açma.</li>
+</ul>
+<p>Siz bir kâğıt seçmedikçe resimler, çizimler ve PDF'ler kendi sayfalarının boyutunu korur.</p>
 
 <h2>Yazdırma ayarları</h2>
-<p><b>Ayarlar &gt; Tercihler &gt; Yazdır</b>, Notepad++'takiyle aynı seçeneklere sahiptir:</p>
+<p><b>Ayarlar &gt; Tercihler &gt; Yazdır</b> Notepad++'taki seçeneklerin aynısını içerir. Satır numaraları, renkler ve kenar boşlukları Print penceresinde de değiştirilebilir:</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="Satır numaraları, renk seçenekleri, kenar boşlukları ve üst ile alt bilgi bölümleri bulunan Tercihler'in Yazdır sayfası"><figcaption>Tercihler &gt; Yazdır.</figcaption></figure>
 <ul>
 <li><b>Satır Numaralarını Yazdır</b>: her satırın solunda satır numaraları.</li>

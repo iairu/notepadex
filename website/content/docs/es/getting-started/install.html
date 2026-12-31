@@ -2,7 +2,7 @@
 title: Instalar NotepadEX
 nav: Instalación
 seo: Instalar NotepadEX en Windows, macOS y Linux
-description: Cómo descargar e instalar NotepadEX: el instalador o el zip portable de Windows, la imagen de disco de macOS, el .deb o .tar.gz de Linux y la aplicación web.
+description: Cómo descargar e instalar NotepadEX: instalador o zip portátil para Windows, imagen de macOS, .deb, AppImage o .tar.gz para Linux, y la web.
 -->
 <p>NotepadEX es libre y de código abierto bajo la licencia GPL-3.0. Cada versión tiene compilaciones para Windows, macOS y Linux, además de la aplicación web. Consigue la más reciente en la <a href="/downloads/">página de descargas</a> o en las <a href="{{repo}}/releases/latest">versiones de GitHub</a>. Cada archivo tiene al lado un archivo <code>.sha256</code> para comprobar la descarga.</p>
 
@@ -11,16 +11,16 @@ description: Cómo descargar e instalar NotepadEX: el instalador o el zip portab
 <div data-os="windows">
 <p>Se admiten Windows 10 y Windows 11 en x64. Hay dos versiones:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Instalador (.msi)</b></a>: se instala en <code>C:\Program Files\NotepadEX</code>, añade una entrada al menú Inicio y añade <b>Edit with NotepadEX</b> al menú contextual del Explorador.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Instalador (.msi)</b></a>: instala en <code>C:\Program Files\NotepadEX</code>, añade una entrada al menú Inicio y añade <b>Editar con NotepadEX</b> al menú contextual del Explorador.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Portable (.zip)</b></a>: descomprímelo donde quieras, por ejemplo en una memoria USB, y ejecuta <code>notepadex.exe</code>. No se escribe nada en el registro.</li>
 </ul>
 <ol class="steps" data-howto="Instalar NotepadEX en Windows">
-<li>Descarga <b>NotepadEX-windows-x64.msi</b> desde la página de descargas.</li>
+<li>Descarga <b>NotepadEX-windows-x64.msi</b> de la página de descargas.</li>
 <li>Ejecútalo. El instalador aún no está firmado digitalmente, así que Microsoft Defender SmartScreen puede mostrar una advertencia la primera vez: elige <b>Más información</b> y después <b>Ejecutar de todas formas</b>.</li>
 <li>Sigue el asistente: bienvenida, licencia, carpeta de instalación y listo para instalar.</li>
-<li>En la última página, marca lo que quieras: <b>Launch NotepadEX</b>, abrir los archivos <b>.md</b> con NotepadEX y abrir los archivos <b>.txt</b> con NotepadEX. Haz clic en <b>Finish</b>. Los comandos <code>notepadex</code> y <code>nex</code> son opcionales: marca <b>Install the notepadex and nex commands</b> en la última página del instalador, o actívalos y desactívalos después en Preferencias, en la página <b>MISC.</b></li>
+<li>En la última página, marca lo que quieras: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, abrir los archivos <b>.md</b> con NotepadEX y abrir los archivos <b>.txt</b> con NotepadEX. Haz clic en <b>Finalizar</b>. Los comandos <code>notepadex</code> y <code>nex</code> son opcionales: marca <b>Instalar los comandos notepadex y nex</b> en la última página del instalador, o actívalos o desactívalos más tarde en Preferencias, en la página <b>Varios</b>.</li>
 </ol>
-<figure><img src="/docs-img/installer-wizard.webp" alt="Las seis páginas del instalador de NotepadEX para Windows: bienvenida, licencia, carpeta de destino, listo para instalar, un aviso de actualización y la página final con tres casillas"><figcaption>Las páginas del instalador. Una versión existente se sustituye en el mismo paso y se conserva tu configuración.</figcaption></figure>
+<figure><img src="/docs-img/installer-wizard.webp" alt="Las seis páginas del instalador de NotepadEX para Windows: bienvenida, licencia, carpeta de destino, listo para instalar, un aviso de actualización y la página final con casillas"><figcaption>Las páginas del instalador. Una versión existente se sustituye en el mismo paso y se conserva tu configuración.</figcaption></figure>
 <p>Windows protege una aplicación predeterminada que ya hayas elegido. Si los archivos .txt o .md ya se abren con otro programa, el instalador abre <b>Configuración &gt; Aplicaciones predeterminadas</b> en la página de NotepadEX, donde basta un clic para confirmar el cambio.</p>
 <p>Para quitar NotepadEX, usa <b>Configuración &gt; Aplicaciones &gt; Aplicaciones instaladas</b>. Tu configuración se queda en <code>%APPDATA%\NotepadEX</code>; borra también esa carpeta si quieres una eliminación completa.</p>
 </div><!-- /panel -->
@@ -39,11 +39,14 @@ description: Cómo descargar e instalar NotepadEX: el instalador o el zip portab
 <ul>
 <li><a href="/downloads/latest/linux-deb/"><b>Paquete (.deb)</b></a> para Debian, Ubuntu, Linux Mint, Pop!_OS y otros sistemas basados en Debian. Añade NotepadEX al menú de aplicaciones y <code>notepadex</code> al <code>PATH</code>.</li>
 <li><a href="/downloads/latest/linux-tar/"><b>Portable (.tar.gz)</b></a> para cualquier distribución.</li>
+<li><a href="/downloads/latest/linux-appimage/"><b>AppImage</b></a> para cualquier distribución: un solo archivo, sin nada que descomprimir ni instalar.</li>
 </ul>
 <ol class="steps" data-howto="Instalar NotepadEX en Linux">
-<li>Descarga el .deb o el .tar.gz desde la página de descargas.</li>
+<li>Descarga el .deb, el .tar.gz o el AppImage de la página de descargas.</li>
 <li>Para el .deb, ejecuta <code>sudo apt install ./notepadex_*_amd64.deb</code> en la carpeta donde lo hayas descargado.</li>
-<li>Para el .tar.gz, descomprímelo y ejecuta <code>./notepadex</code>. Para añadirlo al menú de aplicaciones con su icono, ejecuta <code>packaging/linux/install.sh</code> desde la carpeta descomprimida.</li>
+<li>Con el .tar.gz, descomprímelo y ejecuta <code>./notepadex</code>.</li>
+<li>Con el AppImage, ejecuta <code>chmod +x NotepadEX-*.AppImage</code> (o permite que se ejecute en las propiedades del archivo) y ábrelo. Si dice que falta FUSE, instala el paquete <code>fuse3</code> de tu distribución, o inícialo con <code>--appimage-extract-and-run</code>.</li>
+<li>Para tener el AppImage o el programa descomprimido en el menú de aplicaciones con su icono, mueve el archivo a donde vaya a quedarse, inícialo y elige <b>Configuración &gt; Añadir al menú de aplicaciones...</b>. <b>Para todos los usuarios</b> escribe <code>/usr/share/applications/notepadex.desktop</code> y pide la contraseña de un administrador; <b>Solo para mí</b> escribe en <code>~/.local/share/applications</code> y no pide nada. La misma ventana vuelve a quitar la entrada.</li>
 </ol>
 <p>Tu configuración se guarda en <code>~/.config/notepadex</code> (o <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
 </div><!-- /panel -->
@@ -54,7 +57,7 @@ description: Cómo descargar e instalar NotepadEX: el instalador o el zip portab
 </div><!-- /os -->
 
 <h2>Dónde guarda NotepadEX tu configuración</h2>
-<p>Las preferencias, los atajos, los temas, las sesiones, las macros y el historial local son archivos de una única carpeta de configuración, con la misma estructura que la de Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code>, etc.):</p>
+<p>Las preferencias, atajos, temas, sesiones y macros son archivos en una carpeta de ajustes, con la misma forma que los de Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code>, etc.):</p>
 <table>
 <thead><tr><th>Plataforma</th><th>Carpeta de configuración</th></tr></thead>
 <tbody>
@@ -76,5 +79,5 @@ cargo build --release</code></pre>
 <h2>Preguntas frecuentes</h2>
 <details class="faq"><summary>¿NotepadEX es gratuito?</summary><p>Sí. NotepadEX es software libre bajo la Licencia Pública General de GNU, versión 3. No hay edición de pago, ni cuenta, ni telemetría.</p></details>
 <details class="faq"><summary>¿Por qué Windows muestra una advertencia con el instalador?</summary><p>El instalador aún no está firmado digitalmente, así que SmartScreen no lo conoce. Elige Más información y después Ejecutar de todas formas. Puedes comprobar la descarga con el archivo .sha256 publicado a su lado.</p></details>
-<details class="faq"><summary>¿Puedo usar NotepadEX sin instalarlo?</summary><p>Sí. Usa el .zip portable en Windows, el .tar.gz en Linux o abre la aplicación web en un navegador.</p></details>
+<details class="faq"><summary>¿Puedo usar NotepadEX sin instalarlo?</summary><p>Sí. Usa el .zip portátil en Windows, el AppImage o el .tar.gz en Linux, o abre la aplicación web en un navegador.</p></details>
 <details class="faq"><summary>¿Se pueden instalar NotepadEX y Notepad++ a la vez?</summary><p>Sí. Usan carpetas y configuraciones distintas, y NotepadEX nunca modifica los archivos de Notepad++.</p></details>

@@ -15,11 +15,40 @@ description: Keresés és csere egy mappában és almappáiban a Keresés fájlo
 <li>Jelölje be az <b>Almappákban is</b> lehetőséget, hogy alatta is keressen, és a <b>Rejtett mappákban is</b> lehetőséget, hogy az olyan mappákat is bevonja, mint a <code>.git</code>.</li>
 <li>Kattintson <b>Az összes keresése</b> gombra.</li>
 </ol>
+<p>A találatok megtaláláskor megjelennek a panelen, miközben a keresés folyik. A fölöttük lévő sor a keresett fájlokat számolja. A keresés korai befejezéséhez kattintson a(z) <b>Leállítás</b> gombra ott vagy a párbeszédablakban, ahol a(z) <b>Az összes keresése</b> helyén áll: az addigi találatok megmaradnak.</p>
 <p>A kis- és nagybetűk megkülönböztetése, a teljes szavak és a keresési mód, beleértve a <a href="/docs/search/regular-expressions/">reguláris kifejezéseket</a>, ugyanúgy működik, mint egyetlen dokumentumban.</p>
 
 <h2>Csere fájlokban</h2>
-<p>Töltse ki a <b>Csere erre</b> mezőt, és kattintson a <b>Csere a fájlokban</b> gombra. A NotepadEX megerősítést kér, majd minden egyező fájlt módosít és ment, a meg nem nyitottakat is.</p>
-<div class="callout warn"><p><b>A Csere a fájlokban nem vonható vissza</b> a meg nem nyitott fájloknál, mert azok azonnal mentésre kerülnek. Előbb <b>Az összes keresése</b> gombbal ellenőrizze a találatokat, és dolgozzon gitben lévő mappában, ahol a <a href="/docs/code/git/">Git</a> megmutatja és visszaállítja a módosításokat.</p></div>
+<p>Töltse ki a(z) <b>Csere erre</b> mezőt, és kattintson a(z) <b>Csere a fájlokban</b> gombra. A NotepadEX a háttérben keres, és előbb felsorol minden módosítást az előtte és utána lévő sorral. Még semmi nem változik.</p>
+<ol class="steps">
+<li>Vegye ki a jelölést a nem kívánt módosításokból vagy egy teljes fájlból. Kattintson egy sorra, hogy a szerkesztőben lássa.</li>
+<li>Kattintson a <b>Replace … matches in … files</b> gombra. A(z) <b>Leállítás</b> korán befejezi, az addigi módosítások visszavonhatók.</li>
+<li>A visszavételhez kattintson a(z) <b>Visszavonás</b> gombra, vagy később válassza a(z) <b>Keresés &gt; Fájlokban végzett csere visszavonása</b> parancsot. Ez egyszerre állítja vissza az összes fájlt. Újbóli kiválasztásra az azt megelőző cserét veszi vissza.</li>
+</ol>
+<p>A megnyitott dokumentumok a szerkesztőben módosulnak, és nem mentődnek. A többi fájl azonnal mentődik.</p>
+<p>Egy fájl kimarad, és az ablak megmondja, miért, ha a keresés után módosult, írásvédett, vagy a kódolása nem tudja tárolni az új szöveget.</p>
+
+<p><a href="/docs/files/sftp/">Távoli mappában</a> a fájlok a szerveren módosulnak, ugyanezen szabályok szerint. A teljes új szöveg az első fájl módosítása előtt elküldésre kerül, így a megszakadt kapcsolat nem hagy félig megírt fájlt.</p>
+
+<h2 id="undo">Csere visszavonása újraindítás után</h2>
+<p>A cserét 30 napig visszavonhatja, akkor is, ha bezárta a NotepadEX-et, vagy az összeomlott. Újraindítás előttinél a NotepadEX előbb megmondja, mit cserélt le, hány fájlban és mikor, és a(z) <b>Visszavonás</b> gombra kattintva visszavonja. Ha a NotepadEX-et a csere közben zárták be, a következő indításkor jelzi.</p>
+<ul>
+<li>Az utolsó 20 csere marad meg. A csere után Ön által módosított fájlok kimaradnak.</li>
+<li>A visszavonáshoz szükséges adat a lecserélt szöveget is tartalmazza. <a href="/docs/files/sessions-and-backup/#encryption">A mentetlen szöveghez hasonlóan titkosított</a>.</li>
+<li>A megnyitott <a href="/docs/files/password-protected-files/">jelszóval védett dokumentumok</a> módosításai csak a NotepadEX bezárásáig vonhatók vissza.</li>
+<li>A webalkalmazásban a visszavonás az oldal bezárásáig működik.</li>
+</ul>
+
+<h2 id="big-projects">Nagy projektek</h2>
+<p>A NotepadEX indexet tart az <a href="/docs/files/workspace-and-projects/">Explorerben</a> lévő mappákról, így a keresés csak a találatot esetleg tartalmazó fájlokat nyitja meg. Semmit nem kell beállítani: az index a háttérben készül a mappa megnyitásakor, bármely más mappa pedig akkor kap egyet, ha ugyanabban a munkamenetben kétszer keresett benne.</p>
+<ul>
+<li>Az eredmények ugyanazok, mint index nélkül. Minden keresés ellenőrzi minden fájl méretét és idejét, és beolvassa a változottakat.</li>
+<li>A ritka szavak nyernek a legtöbbet. Az egy-két karakteres, vagy a legtöbb fájlban meglévő dolgok keresése továbbra is beolvassa a fájlokat.</li>
+<li>A millió találatot adó keresés mindet felsorolja, és a panel továbbra is simán görgethető, a(z) <b>A hosszú sorok tördelése</b> mellett is. Nagyon hosszú sorból, például tömörített fájlban, a panel az első 2048 karaktert mutatja, mint a Notepad++. Másoláskor a teljes sort kapja.</li>
+<li>Az index a gép beállításmappájának <code>search-index</code> mappájában van, és nem szinkronizálódik. A fájlok nevét és a bennük előforduló háromkarakteres csoportokat tárolja, a szövegüket nem. Bármikor törölheti.</li>
+<li>A OneDrive vagy iCloud Drive által csak online tárolt fájlokat nem tölti le az indexhez.</li>
+<li>A távoli mappákban a szerverükön keres, index nélkül. A webalkalmazásban sincs index.</li>
+</ul>
 
 <h2>Keresés projektekben</h2>
 <p>A <b>Keresés projektekben</b> fül egy mappa helyett a <a href="/docs/files/workspace-and-projects/">projektpanelek</a> fájljaiban keres. Jelölje be az 1., 2. vagy 3. projektpanelt, majd kattintson <b>Az összes keresése</b> vagy a <b>Csere a projektekben</b> gombra.</p>

@@ -24,6 +24,20 @@ description: Cómo detecta NotepadEX los archivos cambiados por otros programas,
 <figure><img src="/docs-img/prefs-misc.webp" alt="La página Varios de Preferencias con Autodetectar estado del archivo y sus opciones entre otros ajustes"><figcaption>Preferencias &gt; Varios.</figcaption></figure>
 <p>Un documento con cambios sin guardar nunca se recarga sin preguntar, porque la recarga descartaría tus cambios.</p>
 
+<h2>Cuando guardas sobre un archivo cambiado</h2>
+<p>Justo antes de guardar, la aplicación de escritorio vuelve a mirar el archivo, incluso con la detección automática del estado de archivos desactivada. Si otro programa ha cambiado el archivo desde que lo abriste o guardaste por última vez, no se escribe nada hasta que elijas:</p>
+<table>
+<thead><tr><th>Botón</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td>Compare</td><td>Aún no guarda y muestra tu texto junto al archivo del disco</td></tr>
+<tr><td>Merge...</td><td>Abre el editor de fusión con los dos conjuntos de cambios. Solo quedan por decidir las líneas que habéis cambiado ambos. <b>Completar fusión</b> guarda el resultado</td></tr>
+<tr><td>Overwrite</td><td>Guarda tu texto. Los cambios del otro programa se pierden</td></tr>
+<tr><td>Save As...</td><td>Guarda tu texto en otro archivo</td></tr>
+<tr><td>Cancel</td><td>No guarda</td></tr>
+</tbody>
+</table>
+<p>Un archivo que solo se ha tocado, con el mismo texto que antes, se guarda sin preguntar. Comparar y Fusionar no se ofrecen en libros de Excel, archivos protegidos con contraseña ni archivos de más de 16 MB.</p>
+
 <h2>Seguir un archivo de registro</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="Un archivo de registro en modo de monitorización, con el icono de monitorización en su pestaña y las líneas más recientes abajo"><figcaption>Un archivo de registro seguido con Vista &gt; Monitorizando.</figcaption></figure>
 <ol class="steps" data-howto="Seguir un archivo de registro en NotepadEX">
@@ -32,5 +46,6 @@ description: Cómo detecta NotepadEX los archivos cambiados por otros programas,
 <li>El documento pasa a ser de solo lectura y se recarga solo cada vez que el archivo crece, quedándose en la última línea.</li>
 <li>Vuelve a elegir el comando para detenerlo.</li>
 </ol>
+<p>Para ver sus niveles en color, filtrar sus líneas o fusionarlo con otros registros, usa el <a href="/docs/files/log-viewer/">visor de registros</a>.</p>
 <p>La monitorización necesita un documento guardado en un archivo. Para empezar con un archivo ya seguido, ejecuta <code>notepadex -monitor app.log</code>.</p>
-<div class="callout"><p>La aplicación web solo ve la copia del archivo que abriste, no el archivo del disco, así que ni detecta cambios ni monitoriza archivos.</p></div>
+<div class="callout"><p>En Chrome, Edge y otros navegadores Chromium, la aplicación web detecta en pocos segundos que un archivo que abriste ha cambiado en el disco. En otros navegadores solo tiene la copia que abriste.</p></div>

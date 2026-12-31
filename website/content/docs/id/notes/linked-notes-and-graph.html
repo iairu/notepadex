@@ -1,0 +1,54 @@
+<!--
+title: Tautan, tag, dan graf
+seo: Wiki link, tag, dan tampilan graf
+description: Tautkan catatan Markdown dengan [[wiki link]], lihat apa yang menautkan, cari catatan lewat tag, dan jelajahi graf dengan grup dan saringan.
+-->
+<p>Catatan bisa saling menautkan, seperti di Obsidian. NotepadEX mendaftar tautan ke dan dari sebuah catatan, dan menggambar semua catatan serta tautannya sebagai <b>graf</b>. Berkasnya tetap Markdown biasa.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="Graph View yang diperbesar, dengan catatan sebagai titik, panah untuk tautannya, dua grup warna, dan opsi terbuka di kanan"><figcaption>Graph View, diperbesar, dengan dua grup dan panah.</figcaption></figure>
+
+<h2 id="links">Menautkan catatan</h2>
+<ul>
+<li><code>[[Name]]</code> menautkan ke catatan <code>Name.md</code>, di mana pun letaknya di folder yang terbuka di <a href="/docs/files/workspace-and-projects/">Explorer</a>. <code>[[folder/Name]]</code> memilih salah satu dari beberapa, <code>[[Name#Heading]]</code> menuju sebuah judul, dan <code>[[Name|text]]</code> menampilkan teks lain.</li>
+<li>Tautan Markdown ke berkas, seperti <code>[text](folder/Name.md)</code>, juga dihitung sebagai tautan antar catatan. Tautan di dalam kode tidak.</li>
+<li>Klik ganda <code>[[link]]</code> untuk membuka catatannya. Catatan yang belum ada dibuat. <b>Catatan: Ikuti Tautan di Posisi Kursor</b> di palet perintah melakukan hal yang sama dari keyboard.</li>
+<li><code>[[diagram.png]]</code> menautkan ke berkas yang bukan catatan.</li>
+<li><b>Tampilan &gt; Tautan balik</b> mendaftar catatan yang menautkan ke catatan saat ini, dengan baris tiap tautan, serta tautan yang keluar darinya.</li>
+</ul>
+
+<h2 id="rename">Mengganti nama atau memindahkan catatan</h2>
+<p>Saat Anda mengganti nama atau memindahkan berkas atau folder di Explorer, atau dengan <b>Berkas &gt; Ganti Nama</b>, NotepadEX memeriksa catatan di folder terbuka untuk tautan yang tidak lagi menuju ke sana. Bila ada, <b>Perbarui Tautan</b> mendaftar masing-masing, dengan baris sebelum dan sesudahnya. Belum ada yang diubah.</p>
+<ul>
+<li>Kosongkan kotak sebuah tautan untuk membiarkannya, lalu klik <b>Perbarui</b>. <b>Biarkan Tautan</b> tidak mengubah satu pun.</li>
+<li><code>[[links]]</code>, tautan Markdown, gambar, dan catatan di <a href="/docs/notes/canvas/">canvas</a> diperbarui, begitu pula tautan relatif dari catatan yang Anda pindahkan. Judul dan teks yang ditampilkan tetap.</li>
+<li>Catatan yang terbuka di tab diubah di sana dan tidak disimpan. Catatan lain langsung disimpan.</li>
+<li><b>Urungkan</b> membatalkan tautan dan penggantian nama bersama-sama. Nanti, pilih <b>Cari &gt; Urungkan Ganti Nama dan Tautannya</b>.</li>
+</ul>
+<p>Tautan di folder jarak jauh tidak diperbarui.</p>
+
+<h2 id="tags">Memberi tag catatan</h2>
+<p>Tulis <code>#tag</code> di teks catatan, atau <code>tags: [a, b]</code> di front matter-nya. Tag dengan garis miring, seperti <code>#work/ideas</code>, bersarang. <b>Tampilan &gt; Tag</b> mendaftar semua tag dan properti serta berapa catatan yang memiliki masing-masing. Klik salah satu untuk melihat catatannya, atau ketik pencarian seperti <code>#work status:open</code>.</p>
+
+<h2 id="graph">Membuka graf</h2>
+<p>Pilih <b>Tampilan &gt; Tampilan Graf</b>, atau jalankan <b>Tampilan: Tampilan Graf</b> dari <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>. Setiap catatan adalah titik, makin besar makin banyak tautannya, dan catatan saat ini punya cincin. Tombol berpanah dua, atau <b>Tampilan &gt; Opsi Graf &gt; Graf Besar</b>, memperbesar panel menutupi jendela dan mengembalikannya.</p>
+<table>
+<tr><th>Untuk</th><th>Lakukan ini</th></tr>
+<tr><td>Membuka catatan</td><td>Klik titiknya. Titik berongga adalah catatan yang belum ada: klik membuatnya.</td></tr>
+<tr><td>Melihat apa yang ditautkan sebuah catatan</td><td>Arahkan penunjuk ke titiknya.</td></tr>
+<tr><td>Bergeser</td><td>Seret latar belakang dan putar roda. Setelah klik pada latar, tombol panah menggerakkan graf serta <kbd>+</kbd> dan <kbd>-</kbd> memperbesar dan memperkecil.</td></tr>
+<tr><td>Memindahkan titik</td><td>Seret.</td></tr>
+<tr><td>Menyalin tautan, membuka folder, dan lainnya</td><td>Klik kanan titik atau latar belakang.</td></tr>
+</table>
+<p><b>Tampilan &gt; Graf Lokal</b> hanya menampilkan catatan di sekitar yang saat ini, dan mengikuti Anda dari catatan ke catatan. Di bawah <b>Opsi</b>, atur sejauh berapa tautan dan apakah mengikuti tautan masuk, keluar, atau keduanya.</p>
+
+<h2 id="options">Menyaring, mewarnai, dan menatanya</h2>
+<p>Kolom di atas menerima pencarian yang sama seperti panel Tags, seperti <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code>, atau <code>-#done</code>. <b>Opsi</b> membuka selebihnya:</p>
+<ul>
+<li><b>Filter</b> menampilkan atau menyembunyikan tag sebagai titik tersendiri, lampiran, catatan yang belum dibuat, dan catatan tanpa tautan.</li>
+<li><b>Grup</b> memberi warna pada catatan yang ditemukan sebuah pencarian. Grup pertama yang cocok menang; yang lain diwarnai menurut tag pertamanya.</li>
+<li><b>Tampilan</b> memuat panah, kapan nama muncul, ukuran titik dan tautan, serta <b>Putar selang waktu</b>, yang menampilkan catatan sesuai urutan dibuatnya.</li>
+<li><b>Gaya tarik dan tolak</b> mengatur seberapa kuat catatan ditarik ke tengah, didorong menjauh, dan diikat oleh tautannya.</li>
+</ul>
+<p>Opsi disimpan untuk kali berikutnya. Yang paling sering dipakai juga ada di <b>Tampilan &gt; Opsi Graf</b> dan di palet perintah sebagai <b>Graph: ...</b>, beserta <b>Simpan Graf sebagai SVG</b>.</p>
+
+<h2 id="limits">Perlu diketahui</h2>
+<p>Graf mencakup folder dan dokumen yang terbuka, dan menangkap perubahan di disk dalam sekitar sepuluh detik. Ia menggambar sampai 3.000 catatan dan membuang yang paling sedikit tertaut selebihnya. Timelapse tidak diputar saat animasi dimatikan di <b>Preferensi &gt; Lain-lain</b> Di aplikasi web, buka folder untuk menautkan catatannya; tanpa folder, tautan berfungsi antar dokumen terbuka.</p>

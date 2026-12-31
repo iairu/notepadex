@@ -1,5 +1,5 @@
 <!--
-title: Carpeta como espacio de trabajo y Paneles de proyectos
+title: Carpeta como espacio de trabajo y proyectos
 nav: Espacio de trabajo y proyectos
 seo: Carpeta como espacio de trabajo y proyectos
 description: Abre una carpeta como espacio de trabajo en NotepadEX para explorar, crear, renombrar y borrar archivos, o agrupa archivos en un Panel de proyecto.
@@ -13,7 +13,7 @@ description: Abre una carpeta como espacio de trabajo en NotepadEX para explorar
 <ol class="steps" data-howto="Abrir una carpeta como espacio de trabajo en NotepadEX">
 <li>Elige <b>Archivo &gt; Abrir carpeta como espacio de trabajo...</b>, o suelta una carpeta en la ventana.</li>
 <li>Elige la carpeta. Se abre el panel <b>Carpeta como espacio de trabajo</b> con su árbol.</li>
-<li>Haz doble clic en un archivo para abrirlo. Abre más carpetas del mismo modo: cada una se convierte en otra raíz del árbol.</li>
+<li>Haz doble clic en un archivo para abrirlo, o arrástralo al editor. Una carpeta arrastrada ahí abre todos sus archivos y los de sus subcarpetas; si hay más de 200, NotepadEX te dice cuántos y pregunta antes. Abre más carpetas del mismo modo: cada una pasa a ser otra raíz del árbol.</li>
 </ol>
 <p>Desde un terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> hace lo mismo. Haz clic derecho en una pestaña y elige <b>Abrir en &gt; Abrir carpeta contenedora como espacio de trabajo</b> para añadir la carpeta de ese archivo.</p>
 </div><!-- /panel -->
@@ -21,24 +21,103 @@ description: Abre una carpeta como espacio de trabajo en NotepadEX para explorar
 <p>En Chrome, Edge y otros navegadores Chromium en un ordenador, <b>Archivo &gt; Abrir carpeta como espacio de trabajo...</b> abre una carpeta y <b>Archivo &gt; Guardar</b> escribe en los propios archivos. En la siguiente visita, haga clic en <b>Allow Access</b> en el Explorador para continuar. Los demás navegadores abren una copia de solo lectura de la carpeta, y al guardar se descarga el archivo.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Si una carpeta soltada en la ventana se abre como espacio de trabajo o abre todos sus archivos se define en <b>Configuración &gt; Preferencias &gt; Carpeta predeterminada</b>.</p>
+<p>Que una carpeta soltada en la ventana se abra como espacio de trabajo o abra todos sus archivos se define en <b>Configuración &gt; Preferencias &gt; Carpeta predeterminada</b>. Allí también se pregunta por más de 200 archivos.</p>
 
 <h2>Crear, renombrar y borrar archivos</h2>
 <p>El panel de Notepad++ solo sirve para explorar. En NotepadEX, haz clic derecho en una carpeta o un archivo del árbol para obtener:</p>
 <ul>
-<li><b>New File...</b> y <b>New Folder...</b>, que se crean dentro de la carpeta en la que has hecho clic;</li>
-<li><b>Renombrar...</b> y <b>Borrar</b> (un archivo abierto en una pestaña se renombra con ella);</li>
+<li><b>Nuevo archivo...</b> y <b>Nueva carpeta...</b>, que se crean dentro de la carpeta en la que has hecho clic;</li>
+<li><b>Renombrar...</b> y <b>Borrar</b> (un archivo abierto en una pestaña se renombra con ella, y los <a href="/docs/notes/linked-notes-and-graph/#rename">enlaces de las notas</a> pueden seguirlo);</li>
 <li><b>Copiar ruta</b> y <b>Copiar nombre de archivo</b>;</li>
 <li><b>Open Terminal Here</b>, que abre el <a href="/docs/code/terminal/">terminal</a> en esa carpeta;</li>
-<li><b>Reveal in File Manager</b>, que lo muestra en el Explorador, en Finder o en tu gestor de archivos.</li>
+<li><b>Mostrar en el gestor de archivos</b>, que lo muestra en el Explorador, en Finder o en tu gestor de archivos.</li>
 </ul>
 <p>En un repositorio git, los nombres se colorean según su <a href="/docs/code/git/">estado en git</a>, como en Zed y VS Code. Los enlaces simbólicos solo se siguen cuando <b>Preferencias &gt; Varios</b> lo permite.</p>
+
+<h2 id="trust">Confiar en una carpeta</h2>
+<p>Los archivos de un proyecto pueden iniciar programas: sus ajustes nombran un formateador, sus archivos de compilación se ejecutan al cargarlos un servidor de lenguaje y sus ajustes de git pueden contener comandos. Por eso NotepadEX pregunta <b>¿Confía en esta carpeta?</b> la primera vez que se iniciaría uno de ellos. Puedes leer, buscar y editar todo antes de responder.</p>
+<p>Hasta que confíes en la carpeta:</p>
+<ul>
+<li><a href="/docs/code/formatting/">Prettier y otros programas de formato</a> no se ejecutan, y al guardar el archivo se guarda tal cual.</li>
+<li><a href="/docs/code/language-servers/">Los servidores de lenguaje</a> no se inician ni se descargan para ella. El autocompletado y las comprobaciones propios de NotepadEX siguen funcionando.</li>
+<li><a href="/docs/code/git/">Git</a> muestra la rama y tus cambios, pero no ejecuta hooks, y pregunta antes de hacer stage, commit, pull o push. Cuando los ajustes del repositorio pueden iniciar un programa, git espera del todo.</li>
+<li>Las pruebas no se ejecutan en cada guardado, el entorno de Python del proyecto no se usa en terminales y notebooks nuevos, los dev containers no se inician y el agente no hace copias del proyecto.</li>
+</ul>
+<p>Las tareas, pruebas, depuraciones, celdas de notebook y terminales que inicies tú se ejecutan en <a href="#restricted-mode">modo restringido</a>, sin tus otros archivos y sin internet.</p>
+<p><b>Confiar en la carpeta</b> vale también para todas las carpetas que contiene, y <b>Trust Everything in</b> la carpeta superior es para el sitio donde guardas tus propios proyectos. <b>No confiar</b> también se recuerda: la barra de estado dice entonces <b>No es de confianza</b>, y un clic en ella vuelve a preguntar. Si cierras la pregunta, NotepadEX vuelve a preguntar la próxima vez que se inicie. <b>Archivo &gt; Carpetas de confianza...</b> lista tus respuestas y permite cambiarlas. Se quedan en este equipo y no se sincronizan.</p>
+<p>Un archivo que abres por sí solo, fuera de una carpeta, recibe la mayoría de los servidores de lenguaje sin preguntar, ya que no ven el proyecto que lo rodea.</p>
+
+<h2 id="program-access">Qué pueden abrir los programas</h2>
+<p>Los agentes de IA como Claude Code, los servidores MCP y los servidores de lenguaje son programas independientes. En Linux y macOS, NotepadEX los limita al proyecto, a sus propios archivos y a las herramientas instaladas en tu equipo. Tus documentos, otros proyectos, claves SSH, contraseñas guardadas y navegadores quedan cerrados para ellos y para todo programa que inicien.</p>
+<p><b>Archivo &gt; Acceso de programas...</b> cambia esto:</p>
+<ul>
+<li>Desmarca una casilla de arriba para dejar de limitar a los agentes, servidores MCP o servidores de lenguaje.</li>
+<li>Desmarca la casilla de un programa en <b>Programas</b> cuando necesite todos tus archivos. Los programas aparecen una vez que se han ejecutado.</li>
+<li><b>Permitir una carpeta...</b> abre otra carpeta a todos ellos, como una biblioteca junto a tu proyecto. Marca <b>Puede cambiarla</b> si también pueden escribir en ella.</li>
+</ul>
+<p>Los programas se vuelven a iniciar con la nueva elección. Se queda en este equipo y no se sincroniza.</p>
+<p>Un agente no puede usar tus claves SSH, así que haz push por SSH desde NotepadEX o un terminal. Si fallan los comandos que ejecuta Codex, deja fuera a Codex: tiene un límite propio. Las tareas, las pruebas, los terminales y los notebooks tienen <a href="#restricted-mode">límites propios</a>. En Linux se necesita para ello la versión 5.13 o posterior. Los agentes y servidores de lenguaje que se ejecutan en un servidor SSH, en WSL o en un contenedor de desarrollo también están limitados allí, si ejecuta Linux 5.13 o posterior en un procesador x64 o ARM64.</p>
+<p>En Windows, los servidores de lenguaje que se sabe que funcionan con estos límites los tienen desde el principio. Puedes marcar la casilla de otro programa para probarlo, pero entonces los agentes de IA que se ejecutan en Node.js no pueden iniciar comandos. Para limitar todos los programas, pulsa <b>Configurar...</b> en esa ventana. NotepadEX añade entonces un usuario de Windows con el que se ejecutan, y Windows pide un administrador una vez. Hasta entonces, un programa sin marca puede abrir todos tus archivos. Después, los programas siguen pudiendo leer, pero no modificar, las carpetas fuera de tu carpeta de usuario que cualquier usuario del equipo puede leer. El primer inicio en un proyecto grande tarda más. Los programas de Microsoft Store no se ejecutan de esta forma. <b>Borrar...</b> vuelve a eliminar el usuario.</p>
+
+<h2 id="program-sites">Adónde pueden conectarse los programas</h2>
+<p>En <b>Archivo &gt; Acceso de programas...</b>, elige <b>Solo estos sitios</b> junto a un programa y escribe un sitio por línea: <code>api.example.com</code>, <code>*.example.com</code> para todos sus subdominios o <code>localhost:3000</code> para algo de tu equipo. La lista empieza con los sitios que el programa ha usado hasta ahora. Cuando pide otro, NotepadEX lo bloquea y propone permitirlo.</p>
+<p><b>Archivo &gt; Conexiones de programas...</b> muestra qué programa se conectó a qué sitio, cuándo, cuánto envió y qué se bloqueó. Solo se guardan los nombres de los sitios, en este equipo. Un programa que puede conectarse a cualquier sitio también puede conectarse de formas que no aparecen.</p>
+<p>Un programa limitado que no sepa usar un proxy, como uno escrito en Java, no puede conectarse en absoluto. En Windows, el Firewall de Windows tiene que estar activado, y si configuraste el acceso de los programas con una versión anterior, pulsa <b>Configurar sitios...</b> una vez.</p>
+<p>En Windows, la lista tiene además tus plugins de Notepad++. Consulta <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">qué puede abrir un plugin limitado</a>.</p>
+
+<h2 id="restricted-mode">Modo restringido: ejecutar el código de un proyecto sin tus otros archivos</h2>
+<p>En una carpeta en la que no <a href="#trust">confías</a>, o por la que aún no has respondido, las tareas del proyecto, sus pruebas, los programas que depuras, los terminales y los notebooks se ejecutan en modo restringido. Abren el proyecto, el sistema y las herramientas instaladas en tu equipo. Tus documentos, otros proyectos, claves SSH, contraseñas guardadas y navegadores quedan cerrados para ellos, y no reciben las claves ni las contraseñas de tus variables de entorno, como <code>GITHUB_TOKEN</code>. El terminal dice <b>(restricted)</b> junto al nombre de la tarea, y <b>Restringido</b> encima de un terminal.</p>
+<p>El código no se conecta a ningún sitio hasta que lo permitas. Cuando lo intenta, NotepadEX nombra el sitio y propone permitirlo. Lo que se ejecuta en tu propio equipo, como un servidor de desarrollo o una base de datos, sigue accesible.</p>
+<p><b>Ejecutar &gt; Modo restringido...</b> cambia esto:</p>
+<ul>
+<li>En <b>Usar el Modo restringido</b>, elige las carpetas en las que no confías, todas las carpetas o solo las que elijas. En una carpeta de confianza cubre también los formateadores.</li>
+<li>Desmarca <b>También para terminales y cuadernos</b> para ejecutarlos sin límites.</li>
+<li><b>Ejecutar el código de este proyecto en Modo restringido</b> lo activa o desactiva para el proyecto del archivo abierto.</li>
+<li><b>Permitir una carpeta...</b> abre otra carpeta al código de este proyecto, como una biblioteca junto a él. Marca <b>Puede cambiarla</b> si también puede escribir en ella.</li>
+<li><b>Puede conectarse a</b> contiene los sitios que puede usar el código de este proyecto, uno por línea, como para <a href="#program-sites">otros programas</a>. <b>Cualquier sitio</b> quita el límite.</li>
+</ul>
+<p>Lo que no hace:</p>
+<ul>
+<li>El código puede cambiar el propio proyecto y las cachés de descarga de herramientas como cargo y npm. Lo que deje ahí puede ejecutarse más tarde sin límites.</li>
+<li>También se aplica en servidores SSH, en WSL y en contenedores de desarrollo, si ejecutan Linux 5.13 o posterior en un procesador x64 o ARM64. En otro servidor, como un Mac, el código de las carpetas en las que no confías se ejecuta sin límites. En un contenedor de desarrollo, un código con mala intención puede saltarse el límite de sitios. Los servidores de lenguaje y los agentes que se ejecutan allí tienen <a href="#program-access">límites propios</a>.</li>
+<li>Un terminal restringido no usa tus archivos de inicio ni tu historial, y <code>sudo</code> y las claves SSH no funcionan en él. Un terminal ya abierto conserva sus límites: abre uno nuevo después de confiar en la carpeta.</li>
+<li>Un programa que no sepa usar un proxy, como uno escrito en Java, no llega a ningún sitio, ni siquiera a uno permitido.</li>
+<li>En Windows, un notebook restringido se puede reiniciar pero no interrumpir.</li>
+<li>En Linux, los programas con ventanas necesitan Wayland, y Docker está cerrado. Algunos sistemas, como las versiones recientes de Ubuntu, no permiten a NotepadEX cerrar los servicios del escritorio, que pueden iniciar programas sin límites. La ventana lo indica entonces.</li>
+<li>El depurador no se puede conectar a un programa que se ejecuta fuera de él.</li>
+</ul>
+<p>Necesita lo mismo que el <a href="#program-access">acceso de los programas</a>: Linux 5.13 o posterior, macOS, o en Windows el usuario que configura <b>Archivo &gt; Acceso de programas...</b>. Sin ello, el código de las carpetas en las que no confías se ejecuta sin límites, y el de los proyectos para los que elegiste el modo restringido no se ejecuta.</p>
+
+<h2 id="new-window">Abrir una subcarpeta en una ventana nueva</h2>
+<p>Haz clic derecho en una carpeta del árbol y elige <b>Abrir en ventana nueva</b>. Se abre una segunda ventana de NotepadEX con esa carpeta como espacio de trabajo, y la primera se queda como está. Cada ventana recuerda sus carpetas. Requiere la aplicación de escritorio.</p>
+
+<h2 id="parent-folder">Ampliar el espacio de trabajo a una carpeta superior</h2>
+<p>Cuando has abierto una carpeta demasiado profunda, haz clic derecho en su nombre en la parte superior del árbol, o en el espacio vacío de debajo, y elige <b>Ampliar el espacio de trabajo a la carpeta superior</b>. Selecciona cualquiera de las carpetas superiores: ocupa el lugar de la carpeta en la misma ventana y el árbol sigue abierto donde estabas. El menú <b>&#8943;</b> del panel tiene la misma entrada.</p>
+<p><b>Deshacer ampliar espacio de trabajo</b>, en los mismos menús, retrocede un paso cada vez, hasta que salgas o cambies las carpetas de otra forma.</p>
+
+<h2 id="narrow">Reducir el espacio de trabajo a una carpeta</h2>
+<p>Haz clic derecho en una carpeta del árbol y elige <b>Reducir el espacio de trabajo a esta carpeta</b>. Pasa a ser la única carpeta del espacio de trabajo en la misma ventana, y tus archivos abiertos siguen abiertos. <b>Deshacer reducir espacio de trabajo</b>, en el menú del nombre de la carpeta en la parte superior del árbol, recupera las carpetas anteriores.</p>
+
+<h2 id="close">Cerrar el espacio de trabajo</h2>
+<p>Haz clic derecho en el nombre de la carpeta en la parte superior del árbol, o en el espacio vacío de debajo, y elige <b>Cerrar este espacio de trabajo</b>, junto a <b>Ampliar el espacio de trabajo a la carpeta superior</b>. Todas las carpetas salen del panel y tus archivos abiertos siguen abiertos, con sus cambios sin guardar. El menú <b>&#8943;</b> del panel tiene la misma entrada. Para sacar solo una de varias carpetas, haz clic derecho en ella y elige <b>Quitar carpeta del espacio de trabajo</b>.</p>
+
+<h2 id="saved-workspaces">Guardar un espacio de trabajo y volver a él</h2>
+<p><b>Archivo &gt; Espacios de trabajo &gt; Guardar espacio de trabajo...</b> da un nombre a lo que tienes abierto. No necesitas una carpeta para ello: bastan unos archivos con una disposición que te guste. Un espacio de trabajo guardado contiene:</p>
+<ul>
+<li>los archivos abiertos, con sus pestañas, cursores y marcadores;</li>
+<li>las vistas divididas y sus tamaños;</li>
+<li>los paneles, incluidos el terminal y el Agent Panel, con su sitio y tamaño;</li>
+<li>las carpetas del Explorer, si las hay.</li>
+</ul>
+<p>Para abrir uno, elige su nombre en <b>Archivo &gt; Espacios de trabajo</b>, o escríbelo en la paleta de comandos. Ocupa el lugar de lo que está abierto. Los documentos con cambios sin guardar y los documentos sin archivo siguen abiertos, así que no se pierde nada, pero no forman parte de un espacio de trabajo hasta que los guardes en un archivo.</p>
+<p>Mientras un espacio de trabajo está abierto, NotepadEX lo mantiene al día: mueve un panel o abre un archivo y ahí estará la próxima vez. También vuelve cuando inicias NotepadEX. <b>Cerrar este espacio de trabajo</b> lo deja como está, igual que abrir una carpeta reciente. Un archivo que falta, por ejemplo en una unidad que no está conectada, se queda en el espacio de trabajo y se abre de nuevo cuando vuelve. Para quitar los archivos que faltan, guarda otra vez el espacio de trabajo con el mismo nombre.</p>
+<p><b>Renombrar espacio de trabajo...</b> y <b>Borrar espacio de trabajo</b> están en el mismo menú. Borrar un espacio de trabajo no borra sus archivos. Los espacios de trabajo se guardan en tu equipo y no se sincronizan; las <a href="/docs/files/sessions-and-backup/#move">copias de seguridad</a> los incluyen.</p>
 
 <h2>Paneles de proyectos</h2>
 <p><b>Vista &gt; Proyecto &gt; Panel de proyecto 1</b> (el 2 y el 3 funcionan igual) abre un panel que contiene un archivo de área de trabajo en el formato de Notepad++, así que las áreas de trabajo que creaste en Notepad++ se abren tal cual.</p>
 <ul>
 <li>El menú <b>Área de trabajo</b> del panel tiene <b>Nuevo área de trabajo</b>, <b>Abrir área de trabajo...</b>, <b>Recargar área de trabajo</b>, <b>Guardar</b>, <b>Guardar como...</b>, <b>Guardar una copia como...</b> y <b>Añadir nuevo proyecto</b>.</li>
-<li>Haz clic derecho en un proyecto o en una de sus carpetas para obtener <b>Añadir carpeta</b>, <b>Añadir archivos...</b>, <b>Añadir archivos de la carpeta...</b>, <b>Add Current Document</b>, <b>Renombrar</b>, <b>Subir</b>, <b>Bajar</b> y <b>Eliminar</b>.</li>
+<li>Haz clic derecho en un proyecto o en una de sus carpetas para obtener <b>Añadir carpeta</b>, <b>Añadir archivos...</b>, <b>Añadir archivos de la carpeta...</b>, <b>Añadir documento actual</b>, <b>Renombrar</b>, <b>Subir</b>, <b>Bajar</b> y <b>Eliminar</b>.</li>
 <li>Las carpetas de un proyecto son solo grupos: no tienen por qué coincidir con carpetas del disco.</li>
 </ul>
 <div class="callout warn"><p>En Windows, NotepadEX pregunta antes de abrir un archivo de área de trabajo en una carpeta compartida en red (<code>\\server\share</code>), porque abrirlo inicia tu sesión en ese servidor. Consulta <a href="/docs/files/sessions-and-backup/#network-paths">Rutas de red</a>.</p></div>

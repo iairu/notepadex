@@ -11,8 +11,11 @@ description: Vytiahnite kartu z NotepadEX a otvorí sa v novom okne alebo sa pre
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop">
 <ul>
-<li>Vytiahnite kartu z panela kariet a pustite ju mimo akéhokoľvek okna NotepadEX: otvorí sa v novom okne tam, kde ste ju pustili.</li>
-<li>Ak ju namiesto toho pustíte na iné okno NotepadEX, presunie sa do neho.</li>
+<li>Potiahnite kartu ľavým tlačidlom myši bez držania klávesu a pustite ju mimo ktoréhokoľvek okna NotepadEX: otvorí sa v novom okne tam, kde ste ju pustili.</li>
+<li>Pustením do stredu editora tiež vznikne nové okno, čo funguje aj pri maximalizovanom okne. Ešte pred pustením to ukáže obrys s nápisom <b>Nové okno</b>. Pri okraji editora sa namiesto toho otvorí v <a href="/docs/editing/tabs-and-views/">rozdelenom pohľade</a>.</li>
+<li>Pustením na iné okno NotepadEX sa presunie doň: medzi dve karty jeho panela kariet, do pohľadu alebo do nového pohľadu na okraji. Okno sa rozsvieti tam, kam karta pôjde.</li>
+<li>Ak chcete dve okná spojiť, potiahnite karty jedného do druhého. Okno sa zatvorí, keď ho opustí posledná karta.</li>
+<li>Stlačením <kbd>Esc</kbd> počas ťahania kartu necháte, kde je.</li>
 <li>V oboch prípadoch si dokument ponechá neuložené zmeny: cestou sa nič neuloží ani nestratí.</li>
 <li>Kliknite pravým tlačidlom na kartu a zvoľte <b>Presunúť do novej inštancie</b> alebo <b>Otvoriť v novej inštancii</b>, ako v Notepad++.</li>
 <li>Spustite <code>notepadex --new-window</code> (alebo <code>-multiInst</code>) a otvoríte nové okno z terminálu.</li>
@@ -20,10 +23,16 @@ description: Vytiahnite kartu z NotepadEX a otvorí sa v novom okne alebo sa pre
 <p>Každé okno má vlastné karty a vlastnú reláciu a okná sa dajú <a href="/docs/sync/synced-sessions/">synchronizovať medzi vašimi zariadeniami</a>.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Webová aplikácia">
-<p>Webová aplikácia má jediné okno, takže ťahanie karty ju iba presunie na iné miesto v paneli kariet. Druhé okno získate otvorením webovej aplikácie na druhej karte prehliadača.</p>
+<p>Webová aplikácia má jedno okno, takže ťahaním karty ju presuniete na iné miesto v paneli kariet alebo do rozdeleného pohľadu. Pre druhé okno otvorte webovú aplikáciu v druhej karte prehliadača.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>Ak chcete zobraziť dva dokumenty v tom istom okne, použite radšej druhé zobrazenie: kliknite pravým tlačidlom na kartu a zvoľte <b>Presunúť do druhého zobrazenia</b> alebo <b>Klonovať do druhého zobrazenia</b>. Pozrite si <a href="/docs/editing/tabs-and-views/">Karty a zobrazenia</a>.</p>
+
+<h2 id="sleeping-tabs">Spiace karty</h2>
+<p>V desktopovej aplikácii karta, ktorá 10 minút nie je na očiach, zaspí: jej text sa v pamäti zbalí, takže veľa veľkých otvorených súborov jej zaberá menej. Kliknite na kartu a je späť aj s kurzorom, záložkami, zbaleniami a krokmi späť. Súbor sa preto znova nečíta.</p>
+<p>Karty zaspia skôr, keď spolu zaberú viac než asi 256 MB: najprv tá, na ktorú ste sa pozerali najdávnejšie. Obrázky, PDF, kresby a logy tiež uvoľnia pamäť a otvoria sa na mieste, kde ste boli.</p>
+<p>Keď sama pamäť počítača dochádza, karty zaspia po minúte a modely vstavanej AI, diktovania a rozpoznávania textu sa uvoľnia, kým ich znova nepoužijete. Keď takmer nič nezostáva, zaspia naraz všetky karty, ktoré nevidíte.</p>
+<p>Karta s neuloženými zmenami si text ponecháva načítaný, pokiaľ text nie je dlhý a počítaču takmer nedochádza pamäť. Potom sa zbalí aj on a nič sa z neho nestratí. Ak chcete zmeniť čas či limit alebo ich vypnúť, nastavte <code>sleep_tabs_after</code> a <code>tabs_memory_limit</code> v <a href="/docs/customize/settings-json/">settings.json</a>.</p>
 
 <h2 id="panels">Panely</h2>
 <p>Panely z ponuky Zobraziť (Priečinok ako pracovný priestor, Zoznam dokumentov, Mapa dokumentu, Zoznam funkcií, Panely projektu, História schránky, Panel ASCII znakov) a tie, ktoré pridáva NotepadEX (Git, Markdown Preview, terminál, Výsledky hľadania), sa všetky ukotvujú rovnako.</p>
@@ -36,9 +45,23 @@ description: Vytiahnite kartu z NotepadEX a otvorí sa v novom okne alebo sa pre
 </ol>
 <figure><img src="/docs-img/dock-drag.webp" alt="Panel ťahaný k pravému okraju okna, ktorý je žlto zvýraznený tam, kde sa panel ukotví"><figcaption>Ťahanie panela: okraj, kde sa ukotví, sa rozsvieti.</figcaption></figure>
 <h3>Ukotvenie z ponuky</h3>
-<p>Tlačidlo ▾ v titulku otvorí ponuku s položkami <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> a <b>Unpin (Float)</b>. Tlačidlo × panel zatvorí.</p>
+<p>Tlačidlo ▾ v titulku otvorí ponuku s položkami <b>Ukotviť vľavo</b>, <b>Ukotviť vpravo</b>, <b>Ukotviť hore</b>, <b>Ukotviť dole</b> a <b>Uvoľniť (plávajúci)</b>. Tlačidlo × panel zatvorí.</p>
 <figure><img src="/docs-img/dock-menu.webp" alt="Ponuka ukotvenia v titulku panela s položkami Dock Left, Dock Right, Dock Top, Dock Bottom a Unpin (Float)"><figcaption>Ponuka ukotvenia.</figcaption></figure>
 <h3>Plávajúce panely</h3>
 <p>Uvoľnený panel pláva nad editorom vo vlastnom okne, ktoré môžete presúvať a meniť jeho veľkosť. Znova ho ukotvíte z jeho ponuky ▾ alebo pretiahnutím k okraju.</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="Panel Git a terminál plávajúce nad editorom"><figcaption>Plávajúce panely.</figcaption></figure>
 <p>Panely ukotvené na tej istej strane sa o ňu delia a každý má dole svoju kartu. Kde bol ktorý panel, sa zapamätá pre ďalšie spustenie.</p>
+<h3 id="panels-by-keyboard">Panely z klávesnice</h3>
+<p>Panel, ktorý má klávesnicu, má nad titulkom oranžovú čiaru, podobne ako aktívna karta. Čiara karty je medzitým bledá.</p>
+<table>
+<thead><tr><th>Klávesy</th><th>Čo robia</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>Prejsť na ďalší alebo predchádzajúci panel a do textu</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>Prejsť na ďalšiu kartu panelov, ktoré zdieľajú stranu</td></tr>
+<tr><td><kbd>Tab</kbd>, šípky</td><td>Prechádzať tlačidlami, poľami a riadkami panela</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Vrátiť sa do textu</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>Presunúť panel alebo zmeniť jeho veľkosť</td></tr>
+</tbody>
+</table>
+<p>Po <kbd>Ctrl+F6</kbd> šípky ukotvia panel na danú stranu, <kbd>Shift</kbd> so šípkou mení jeho veľkosť, <kbd data-fixed="">Space</kbd> ho uvoľní ako plávajúci, <kbd>Ctrl</kbd> so šípkou posúva plávajúci panel a <kbd>Tab</kbd> ho umiestni vedľa ostatných na jeho strane. <kbd>Enter</kbd> nové miesto ponechá a <kbd>Esc</kbd> všetko vráti. Klávesy sa počas toho zobrazujú na obrazovke.</p>
+<p>Rovnaké kroky nájdete v ponuke <b>Zobraziť &gt; Panely</b> a v palete príkazov a každému môžete priradiť kláves v okne <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</p>

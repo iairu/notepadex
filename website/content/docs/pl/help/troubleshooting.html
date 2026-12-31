@@ -15,10 +15,36 @@ description: Rozwiązania typowych problemów z NotepadEX: pierwsze uruchomienie
 
 <h2 id="window">Okno się nie pojawia lub wygląda źle</h2>
 <ul>
-<li>NotepadEX rysuje za pomocą OpenGL. Na komputerze lub maszynie wirtualnej bez działających sterowników grafiki najpierw zaktualizuj sterowniki.</li>
+<li id="graphics">NotepadEX rysuje przez OpenGL. W Windows bez działającego sterownika OpenGL, na przykład na pulpicie zdalnym, w maszynie wirtualnej lub ze starym sterownikiem, używa zamiast tego DirectX 12, w razie potrzeby bez karty graficznej. <b>? &gt; Dane debugowania</b> pokazuje, czego używa, po <b>Grafika</b>.</li>
+<li>Jeśli okno w Windows się otwiera, ale wygląda źle, zamknij NotepadEX i uruchom go poleceniem <code>notepadex -graphics=directx</code> lub <code>notepadex -graphics=software</code>, aby rysować bez karty graficznej, co jest wolniejsze. Aby zawsze rysować inną metodą lub kartą graficzną, także w Linuksie, wybierz ją w <a href="/docs/customize/preferences/#graphics">Ustawienia &gt; Graphics</a>. Jeśli NotepadEX nie działa z twoim wyborem, sam do niego wraca.</li>
+<li id="rendering-mode">Jeśli w Windows litery wyglądają źle lub są za cienkie, wypróbuj inny <b>tryb renderowania</b> w <b>Ustawienia &gt; Inne</b>: GDI, DirectWrite lub DirectWrite rysujący do GDI DC, który stosuje ustawienia kontrastu ClearType z Windows. Zmienia się od razu. Tryby inaczej rysują litery; kolumny i ligatury pozostają te same.</li>
+<li>Jeśli komunikat mówi, że nie można narysować okna, zaktualizuj sterownik karty graficznej lub maszyny wirtualnej. Komunikat wymienia, czego próbowano.</li>
+<li>Jeśli sterownik graficzny sprawia, że NotepadEX zamyka się przy starcie, <a href="#safe-start">uruchom go w trybie bezpiecznym</a>: w Windows taki start rysuje przez DirectX zamiast OpenGL.</li>
 <li>Jeśli po zmianie monitorów NotepadEX otwiera się poza ekranem, uruchom go poleceniem <code>notepadex -x0 -y0</code>, aby umieścić okno w lewym górnym rogu.</li>
-<li>Jeśli pasek tytułu nie pasuje do Twojego środowiska, zaznacz <b>Use the system's title bar</b> na stronie <a href="/docs/customize/title-bar-and-palette/">Ustawienia &gt; Title Bar</a>.</li>
+<li>Jeśli pasek tytułu nie pasuje do Twojego środowiska, zaznacz <b>Użyj systemowego paska tytułu</b> na stronie <a href="/docs/customize/title-bar-and-palette/">Ustawienia &gt; Title Bar</a>.</li>
 </ul>
+
+<h2 id="safe-start">NotepadEX zamyka się lub zawiesza zaraz po uruchomieniu</h2>
+<p>Otwórz go ponownie. Jeśli NotepadEX uległ awarii lub zawiesił się (i go zakończono) w ciągu pierwszych 20 sekund, pyta, jak tym razem wystartować:</p>
+<ul>
+<li><b>Uruchom bezpiecznie</b> pomija wtyczki, skrypty startowe, rozszerzenia Zed i ostatnią sesję. Nic nie jest usuwane: sesja i jej niezapisany tekst otworzą się przy następnym zwykłym starcie. Start bezpieczny nie ma własnej sesji, więc zapisz to, co w nim napiszesz. <b>Uruchom ponownie normalnie</b> w jego oknie <b>Bezpieczne uruchomienie</b> go kończy.</li>
+<li><b>Return to</b> z poprzednią wersją pojawia się, gdy NotepadEX zaktualizowano, a nowa wersja jeszcze się dobrze nie uruchomiła. Zobacz <a href="/docs/getting-started/updating/#return">Aktualizowanie</a>.</li>
+<li><b>Uruchom normalnie</b> próbuje ponownie ze wszystkim.</li>
+</ul>
+<p>W Windows przyciski nazywają się <b>Tak</b>, <b>Nie</b>, <b>OK</b> i <b>Anuluj</b>, a tekst mówi, co robi każdy. Aby w dowolnej chwili wystartować bezpiecznie, uruchom <code>notepadex -safeStart</code>.</p>
+
+<h2 id="slow-start">NotepadEX uruchamia się wolno</h2>
+<p><b>? &gt; Dane debugowania</b> pokazuje, ile trwało to uruchomienie i jego trzy najdłuższe kroki, po <b>Początek</b>. Ostatnie 20 uruchomień jest w <code>starts.log</code> w folderze ustawień tego komputera, więc wolne możesz sprawdzić później. Plik zawiera kroki i czasy, bez nazw twoich plików. W Windows jego pierwsza linia to czas przed rozpoczęciem kodu samego NotepadEX, który idzie na Windows i programy antywirusowe.</p>
+<p>Jeśli <a href="{{newissue}}">zgłaszasz wolne uruchamianie</a>, dołącz ten plik.</p>
+
+<h2 id="freeze">NotepadEX zawiesza się lub jego część zawodzi</h2>
+<p>Gdy część NotepadEX zawiedzie lub okno nie odpowiada ponad sekundę, NotepadEX zapisuje raport na twoim komputerze. <b>? &gt; Raporty o awariach...</b> je wyświetla:</p>
+<ul>
+<li><b>Pokaż raport</b> otwiera jeden. Raport o zawieszeniu mówi, w którym miejscu programu NotepadEX się zawiesił, co działało i jak długo. Nie zawiera nazw ani tekstu twoich dokumentów.</li>
+<li><b>Zgłoś w GitHub...</b> otwiera w przeglądarce nowe zgłoszenie oraz folder z raportem do dołączenia. NotepadEX nigdy sam nie wysyła raportu.</li>
+<li><b>Policz tę awarię</b> informuje programistę, że to się stało. Jedno naciśnięcie wysyła do notepadex.com wersję, system i funkcję, która zawiodła, i nic więcej; okno wcześniej pokazuje ten wiersz.</li>
+</ul>
+<p>Jeśli trzeba było zakończyć zawieszony NotepadEX, następne uruchomienie pokazuje raport, a <a href="/docs/files/sessions-and-backup/#snapshot">niezapisane dokumenty</a> wracają. Aplikacja webowa nie pisze raportów.</p>
 
 <h2 id="reset">Start z czystymi ustawieniami</h2>
 <p>Aby sprawdzić, czy problem powoduje jakieś ustawienie, uruchom program raz z pustym folderem ustawień, bez naruszania własnego:</p>
@@ -28,16 +54,17 @@ description: Rozwiązania typowych problemów z NotepadEX: pierwsze uruchomienie
 <h2 id="plugins">Wtyczka lub rozszerzenie działa nieprawidłowo</h2>
 <ul>
 <li>Uruchom <code>notepadex -noPlugin</code>, aby wystartować bez wtyczek Notepad++.</li>
-<li>Wyłączaj rozszerzenia po jednym w <b>Zed Extensions &gt; Zed Extensions Manager</b>.</li>
+<li>Jeśli wtyczce Notepad++ czegoś brakuje, pozwól jej <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">działać wewnątrz NotepadEX</a>.</li>
+<li>Wyłączaj rozszerzenia po jednym w <b>Rozszerzenia Zed &gt; Menedżer rozszerzeń Zed</b>.</li>
 </ul>
 
 <h2 id="lsp">Nie widać uzupełniania ani błędów</h2>
-<p>Dla danego języka musi być zainstalowany <a href="/docs/code/language-servers/">serwer języka</a>. Pasek stanu informuje, gdy go brakuje: wybierz <b>Wtyczki &gt; Language Server &gt; Install for This Language</b> (dostępne też w palecie poleceń) lub zainstaluj go samodzielnie i podaj jego ścieżkę w <code>lsp.json</code> (<b>Wtyczki &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+<p>Dla danego języka musi być zainstalowany <a href="/docs/code/language-servers/">serwer języka</a>. Pasek stanu informuje, gdy go brakuje: wybierz <b>Wtyczki &gt; Serwer językowy &gt; Zainstaluj dla tego języka</b> (dostępne też w palecie poleceń) lub zainstaluj go samodzielnie i podaj jego ścieżkę w <code>lsp.json</code> (<b>Wtyczki &gt; Serwer językowy &gt; Ustawienia (lsp.json)</b>).</p>
 
 <h2 id="unsaved">Zamknąłem NotepadEX i mój tekst zniknął</h2>
 <ul>
 <li>Gdy włączona jest <a href="/docs/files/sessions-and-backup/#snapshot">migawka sesji</a> (domyślnie), niezapisane dokumenty wracają przy następnym uruchomieniu. Uruchom NotepadEX normalnie, bez <code>-nosession</code>.</li>
-<li>Dla zapisanego pliku <a href="/docs/files/local-history/">Plik &gt; Local History</a> przechowuje wcześniejsze zapisy.</li>
+<li>Dla zapisanego pliku wróć do wcześniejszego commita, jeśli jego folder jest <a href="/docs/files/local-history/">w git</a>.</li>
 <li>W aplikacji webowej tekst znajduje się w pamięci przeglądarki dla tej witryny: trzeba używać tej samej przeglądarki i profilu, a dane witryny nie mogą zostać wyczyszczone.</li>
 </ul>
 
@@ -46,7 +73,7 @@ description: Rozwiązania typowych problemów z NotepadEX: pierwsze uruchomienie
 
 <h2 id="sync">Synchronizacja z Dropboxem się zatrzymuje</h2>
 <ul>
-<li>Otwórz <b>Ustawienia &gt; Dropbox Sync...</b>: okno pokazuje ewentualne błędy. <b>Sync now</b> od razu ponawia próbę.</li>
+<li>Otwórz <b>Ustawienia &gt; Synchronizacja w chmurze...</b>: pokazuje wszelkie błędy. <b>Synchronizuj teraz</b> od razu próbuje ponownie.</li>
 <li>Jeśli Dropbox nie pozwala się połączyć, <a href="/docs/sync/own-dropbox-app/">użyj własnej aplikacji Dropbox</a>.</li>
 <li>Karta o nazwie <b>(conflicted copy)</b> oznacza, że dokument był edytowany na dwóch urządzeniach naraz; zobacz <a href="/docs/sync/dropbox-sync/#conflicts">Edycja na dwóch urządzeniach</a>.</li>
 </ul>

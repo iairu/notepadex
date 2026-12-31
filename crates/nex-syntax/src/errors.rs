@@ -23,14 +23,14 @@ const MAX_NODES: usize = 2_000_000;
 const QUOTED: usize = 30;
 
 /// A mistake in the syntax.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SyntaxError {
     /// The bytes to underline; never empty in a text that is not.
     pub range: Range<usize>,
     pub kind: ErrorKind,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ErrorKind {
     /// This text does not belong here.
     Unexpected(String),
@@ -366,7 +366,7 @@ fn ends_list(mut text: &str) -> bool {
 
 /// Adds the errors of the `<script>` and `<style>` elements of an HTML page.
 fn embedded(tree: &Tree, text: &str, out: &mut Vec<SyntaxError>) {
-    let mut parser = tree_sitter::Parser::new();
+    let mut parser = crate::Parser::new();
     let mut cursor = tree.walk();
     loop {
         let node = cursor.node();
@@ -534,7 +534,7 @@ mod tests {
 
     fn found(grammar: &str, text: &str) -> Vec<(String, String)> {
         let g = crate::grammars::by_name(grammar).unwrap();
-        let mut parser = tree_sitter::Parser::new();
+        let mut parser = crate::Parser::new();
         parser.set_language(&(g.language)()).unwrap();
         let tree = parser.parse(text, None).unwrap();
         check(g.name, &tree, text)

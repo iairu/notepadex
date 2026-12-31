@@ -106,9 +106,9 @@ fn status_error(code: u32, message: &str) -> io::Error {
     };
     let text = if message.is_empty() {
         match code {
-            FX_NO_SUCH_FILE => "No such file".to_string(),
-            FX_PERMISSION_DENIED => "Permission denied".to_string(),
-            _ => format!("SFTP error {code}"),
+            FX_NO_SUCH_FILE => crate::native_lang::ui("No such file").into_owned(),
+            FX_PERMISSION_DENIED => crate::native_lang::ui("Permission denied").into_owned(),
+            _ => crate::said!("SFTP error {code}"),
         }
     } else {
         message.to_string()

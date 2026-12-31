@@ -628,28 +628,16 @@ struct Colours {
 }
 
 fn colours(dark: bool) -> Colours {
-    if dark {
-        Colours {
-            weak: Color32::from_gray(140),
-            ok: Color32::from_rgb(0x6A, 0xC9, 0x6A),
-            error: Color32::from_rgb(0xF4, 0x6A, 0x6A),
-            stdout: Color32::from_gray(215),
-            stderr: Color32::from_rgb(0xE5, 0xA5, 0x0A),
-            result: Color32::from_rgb(0x9C, 0xDC, 0xFE),
-            media: Color32::from_rgb(0xC5, 0x86, 0xC0),
-            link: Color32::from_rgb(0x6C, 0xB2, 0xF5),
-        }
-    } else {
-        Colours {
-            weak: Color32::from_gray(110),
-            ok: Color32::from_rgb(0x2E, 0x7D, 0x32),
-            error: Color32::from_rgb(0xC6, 0x28, 0x28),
-            stdout: Color32::from_gray(35),
-            stderr: Color32::from_rgb(0xA8, 0x5F, 0x00),
-            result: Color32::from_rgb(0x00, 0x55, 0xAA),
-            media: Color32::from_rgb(0x88, 0x2E, 0x88),
-            link: Color32::from_rgb(0x0B, 0x5C, 0xC4),
-        }
+    let r = crate::roles::roles_on(dark);
+    Colours {
+        weak: r.neutral,
+        ok: r.good,
+        error: r.bad,
+        stdout: r.plain,
+        stderr: r.warn,
+        result: r.key,
+        media: r.special,
+        link: r.changed,
     }
 }
 
@@ -754,11 +742,14 @@ fn look_of(run: &Run, dark: bool) -> Look {
         })
         .unwrap_or_default();
     let header = match run.state {
-        RunState::Queued => run_of("\u{25CB} Queued".into(), c.weak),
-        RunState::Running => run_of(format!("\u{25CF} Running{count}\u{2026}"), c.weak),
+        RunState::Queued => run_of(
+            crate::native_lang::ui("\u{25CB} Queued").into_owned(),
+            c.weak,
+        ),
+        RunState::Running => run_of(crate::said!("\u{25CF} Running{count}\u{2026}"), c.weak),
         RunState::Ok => run_of(format!("\u{2714}{count}{secs}"), c.ok),
         RunState::Error => run_of(format!("\u{2716}{count}{secs}"), c.error),
-        RunState::Stored => run_of(format!("Out{count}"), c.weak),
+        RunState::Stored => run_of(crate::said!("Out{count}"), c.weak),
     };
     let mut rows = vec![vec![header]];
     let mut spots = Vec::new();
@@ -816,7 +807,10 @@ fn look_of(run: &Run, dark: bool) -> Look {
         )];
     } else if text_rows > MAX_ROWS {
         cut = Some(rows.len());
-        rows.push(vec![run_of("\u{25B2} Show less".into(), c.link)]);
+        rows.push(vec![run_of(
+            crate::native_lang::ui("\u{25B2} Show less").into_owned(),
+            c.link,
+        )]);
     }
     if run.ask.is_some() {
         spots.push((Spot::Ask, rows.len()));
@@ -1256,6 +1250,12 @@ pub fn runs_builtin(app: &App, di: usize) -> bool {
     session.is_some_and(|s| s.is_builtin())
 }
 
+/// Whether tab `tab` runs a kernel, whose output may go into its text.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn has_kernel(app: &App, tab: u64) -> bool {
+    app.repl.native.sessions.contains_key(&tab)
+}
+
 /// The kernel picked for tab `id` in Select Kernel….
 #[cfg(not(target_arch = "wasm32"))]
 pub fn chosen_kernel(app: &App, id: u64) -> Option<&nex_kernel::kernelspec::KernelSpec> {
@@ -1654,7 +1654,7 @@ mod desktop {
         };
         app.notify(
             ctx,
-            format!(
+            crate::said!(
                 "Starting kernel: {}{}",
                 kernel.spec.display_name,
                 if restricted(&within) {
@@ -1881,7 +1881,7 @@ mod desktop {
                             s.ready = true;
                             let name = s.kernel.spec.display_name.clone();
                             let info = if info.is_empty() { name } else { info };
-                            app.notify(ctx, format!("Kernel ready: {info}"));
+                            app.notify(ctx, crate::said!("Kernel ready: {info}"));
                         }
                     }
                     Event::Busy(_) => {}
@@ -1998,7 +1998,9 @@ mod desktop {
                             "REPL",
                             format!(
                                 "{}\n\n{message}{hint}",
-                                name.unwrap_or_else(|| "The kernel".into())
+                                name.unwrap_or_else(
+                                    || crate::native_lang::ui("The kernel").into_owned()
+                                )
                             ),
                         );
                         break;

@@ -9,7 +9,7 @@ description: NotepadEX 使用 Notepad++ 的快速鍵。你可以在 設定 > 快
 
 <h2 id="mac">在 macOS 上</h2>
 <div class="os">
-<div data-os="mac" data-label="macOS"><p>快速鍵使用 <kbd>Cmd</kbd> 鍵代替 <kbd>Ctrl</kbd>，選單也會這樣顯示：<kbd>Cmd+S</kbd> 是儲存。本文件中寫 <kbd>Ctrl</kbd> 的地方，請按 <kbd>Cmd</kbd>。其中少數按鍵由 macOS 自己使用，這些快速鍵仍使用 Control：<kbd>Ctrl+H</kbd>（取代）、<kbd>Ctrl+M</kbd>（標記）、<kbd>Ctrl+Q</kbd>（切換註解）、<kbd>Ctrl+Tab</kbd>（下一個文件）和 <kbd>Ctrl+Space</kbd>（補全單字）。其他快速鍵也可以用 Control，但在終端機中除外，那裡 Control 屬於 shell。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>快速鍵使用 <kbd>Cmd</kbd> 鍵代替 <kbd data-fixed="">Ctrl</kbd>，選單也會這樣顯示：<kbd>Cmd+S</kbd> 是儲存。本文件中寫 <kbd data-fixed="">Ctrl</kbd> 的地方，請按 <kbd>Cmd</kbd>。其中少數按鍵由 macOS 自己使用，這些快速鍵仍使用 Control：<kbd>Ctrl+H</kbd>（取代）、<kbd>Ctrl+M</kbd>（標記）、<kbd>Ctrl+Q</kbd>（切換註解）、<kbd>Ctrl+Tab</kbd>（下一個文件）和 <kbd>Ctrl+Space</kbd>（補全單字）。其他快速鍵也可以用 Control，但在終端機中除外，那裡 Control 屬於 shell。</p></div><!-- /panel -->
 <div data-os="windows,linux,web" data-label="Windows、Linux 與網頁版"><p>快速鍵和 Notepad++ 相同。在網頁版中，瀏覽器會保留幾個按鍵給自己使用，例如某些瀏覽器中的 <kbd>Ctrl+N</kbd>、<kbd>Ctrl+T</kbd> 和 <kbd>Ctrl+W</kbd>；這些命令請改用選單或命令選擇區。</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -34,11 +34,43 @@ description: NotepadEX 使用 Notepad++ 的快速鍵。你可以在 設定 > 快
 </tbody>
 </table>
 
+<p><a href="/docs/reference/shortcuts/">參考頁面</a>列出全部快速鍵。</p>
+
 <h2 id="mapper">變更快速鍵</h2>
 <ol class="steps" data-howto="在 NotepadEX 中變更快速鍵">
 <li>選擇 <b>設定 &gt; 快速鍵對映表...</b>。</li>
 <li>選擇頁籤：<b>主選單</b>、<b>巨集</b>、<b>自訂指令</b>、<b>外掛指令</b>或 <b>Scintilla 指令</b>（編輯器本身的按鍵）。在 <b>篩選</b> 中輸入文字即可找到命令。</li>
-<li>按兩下該命令，或選取它後按一下 <b>修改</b>。視需要勾選 <b>Ctrl</b>、<b>Alt</b> 和 <b>Shift</b>，選擇按鍵，然後按一下 <b>確定</b>。</li>
+<li>按兩下它，或選取後按 <b>修改</b>。同時按下快速鍵的各按鍵，然後按 <kbd>Enter</kbd> 或按 <b>確定</b>。</li>
 </ol>
-<p>如果快速鍵已被其他命令使用，視窗底部會顯示衝突。<b>清除</b> 會移除快速鍵，<b>刪除</b> 則會移除巨集或自訂指令。</p>
+<p>若快速鍵已被其他命令使用，視窗底部會回報衝突並列出該命令名稱。<b>清除</b> 移除快速鍵，<b>刪除</b> 移除巨集或 Run 命令。</p>
+
+<h2 id="press">按下按鍵</h2>
+<p>步驟 3 的視窗一開啟，快速鍵欄位就開始接收按鍵。按住 <kbd>Ctrl</kbd>、<kbd>Alt</kbd> 或 <kbd>Shift</kbd> 再按按鍵：欄位會顯示你按的組合，NotepadEX 中其他部分不會反應。按其他按鍵可變更，按欄位中的 × 則不設快速鍵。</p>
+<p>單獨的 <kbd>Tab</kbd>、<kbd>Enter</kbd> 和 <kbd>Esc</kbd> 用於操作視窗。若要用其中之一，或系統、瀏覽器保留的按鍵作為快速鍵，請勾選方塊並在欄位下方清單中選擇按鍵。</p>
+
+<h2 id="place">特定位置的快速鍵</h2>
+<p>同一按鍵可以在終端機中做一件事，在其他地方做另一件事。在步驟 3 的視窗中，於 <b>適用於：</b> 選擇位置：<b>編輯器</b>、<b>終端機</b>、<b>在檔案總管</b>、<b>搜尋結果</b> 或 <b>代理程式面板</b>。之後該按鍵只在鍵盤焦點位於該處時執行命令，且優先於該處原本的處理。例如，在終端機中給 <b>檔案 &gt; 新增檔案</b> 指定按鍵 <kbd>Ctrl+T</kbd>：殼層不再收到它，而在編輯器中 <kbd>Ctrl+T</kbd> 仍照原本運作。</p>
+<p>一個命令可以有一個全域按鍵，在每個位置再各有一個。不同位置使用相同按鍵不算衝突。</p>
+
+<h2 id="condition">特定語言的快速鍵</h2>
+<p>按鍵也可以依條件運作：在某種語言中、選取文字時、在 Vim 的某個模式中。在同一視窗中，於 <b>適用於：</b> 選擇 <b>依條件...</b>，然後輸入 <b>條件</b>，或在 <b>加入</b> 中挑選它所問的內容。目前文件的項目排在該清單最前面。</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="快速鍵視窗：按鍵 Ctrl+Alt+U，Works in 設為 On a condition，條件為 Editor 且語言是 Python"><figcaption>用於 Python 檔案的快速鍵。</figcaption></figure>
+<p>條件的寫法與 Zed 的 <code>keymap.json</code> 中的 <code>context</code> 相同：</p>
+<table>
+<thead><tr><th>條件</th><th>按鍵生效時機</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>在 Python 文件中。含空格的名稱要加引號：<code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>在以 .md 結尾的檔案中</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>選取文字時，或有多個游標時</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>在唯讀文件中、自動完成清單開啟時、填寫程式碼片段時</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>在 Vim 或 Helix 的某個模式中：<code>normal</code>、<code>insert</code>、<code>replace</code>、<code>visual</code>、<code>helix_normal</code>、<code>helix_select</code>、<code>waiting</code>（命令輸入到一半）或 <code>command</code>（命令列）</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>鍵盤焦點位於該處時</td></tr>
+<tr><td><code>debugger_running</code></td><td>偵錯程式時</td></tr>
+<tr><td><code>os == windows</code></td><td>在某個系統上：<code>windows</code>、<code>macos</code>、<code>linux</code> 或 <code>web</code></td></tr>
+</tbody>
+</table>
+<p>用 <code>&amp;&amp;</code>（且）、<code>||</code>（或）、<code>!</code>（非）、<code>!=</code> 和括號組合：<code>language == Python &amp;&amp; !selection</code>。針對文件的條件只在鍵盤焦點位於其文字中時成立。多個快速鍵使用同一按鍵時，要求較多的條件優先，其次是位置，最後是全域按鍵。</p>
+<p>從 VS Code 匯入的設定檔會帶入這些條件，例如 <code>editorLangId == python</code>。</p>
+
+<h2 id="file">快速鍵檔案</h2>
 <p>快速鍵以 Notepad++ 的格式儲存在設定資料夾的 <code>shortcuts.xml</code> 中，所以你可以直接從 Notepad++ 複製自己的設定過來。手動編輯該檔案後，可以用 <b>執行 &gt; 驗證 shortcuts.xml 檔案</b> 檢查它。</p>

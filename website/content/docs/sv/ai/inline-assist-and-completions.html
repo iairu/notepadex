@@ -1,0 +1,87 @@
+<!--
+title: Inline-hjälp och kompletteringar
+seo: Inline-hjälp och AI-komplettering när du skriver
+description: Skriv om markerad text genom att beskriva ändringen, få AI-förslag i grått vid markören medan du skriver och få nästa ändring förutsagd i NotepadEX.
+-->
+<h2>Inline-hjälp</h2>
+<p>Inline-hjälpen ändrar texten du har markerat eller skriver ny text vid markören. Den använder modellen eller agenten som är vald i <a href="/docs/ai/agent-panel/">agentpanelen</a>, och du kan välja en annan i själva rutan.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="En funktion i redigeraren med raderna som försvinner i rött och de nya i grönt under dem, och därunder rutan för inline-hjälp: instruktionen, modellen och knapparna Accept, Reject och Regenerate"><figcaption>Inline-hjälpen visar ändringen i dokumentet innan du godkänner den.</figcaption></figure>
+<ol class="steps">
+<li>Markera texten, eller sätt markören där den nya texten ska in.</li>
+<li>Tryck på <kbd>Ctrl+Shift+I</kbd>, eller välj <b>Redigera &gt; Infogad assistent...</b>.</li>
+<li>Skriv vad du vill och tryck på <kbd>Enter</kbd>. Ändringen visas i själva dokumentet: rader som försvinner är röda, nya är gröna.</li>
+<li><b>Accept</b> (<kbd>Ctrl+Enter</kbd>) lägger in ändringen som ett enda ångrasteg, <b>Avvisa</b> (<kbd>Esc</kbd>) lämnar texten orörd och <b>Generera om</b> frågar igen.</li>
+</ol>
+<p>Dokumentet ändras inte förrän du godkänner. Rutan förblir synlig när ändringen är längre än fönstret, och <b>&#9650;</b> och <b>&#9660;</b> går till föregående och nästa ändrade ställe.</p>
+<h3 id="inline-agents">Välj modell eller agent</h3>
+<p>Listan bredvid instruktionen har alla modeller i agentpanelen och, i skrivbordsprogrammet, <b>Externa agenter</b> som Claude Code, Gemini CLI och Codex. För en agent visar en andra lista modellerna som agenten erbjuder. Det du väljer här blir också valt i agentpanelen.</p>
+<p>En agent svarar med en diff precis som en modell. Den får läsa andra filer i projektet. NotepadEX nekar den allt den ber om lov för, till exempel att ändra en fil, så ge sådana jobb till agentpanelen.</p>
+<p>Agentens program fortsätter att köras i bakgrunden, så att nästa Inline Assist inte behöver vänta tills det har startat. Det avslutas när inget har använt det på 30 minuter, och varje Inline Assist startar om den tiden. <b>Inställningar &gt; AI-agent &gt; Fortsätt köra i</b> ställer in en annan tid; 0 avslutar det direkt.</p>
+
+<h2>Kompletteringar medan du skriver</h2>
+<p><b>Redigera &gt; AI-komplettering &gt; Kompletteringar medan du skriver</b> visar modellens gissning om vad som kommer härnäst i grått vid markören, en kort stund efter att du slutat skriva.</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="Inställningarna för AI-komplettering: en kryssruta för att visa kompletteringar medan du skriver, Ollama-servern, modellen, pausen före frågan och högsta antalet rader"><figcaption>Inställningarna för AI-komplettering.</figcaption></figure>
+<table>
+<thead><tr><th>Tangent</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Tar hela kompletteringen</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>Tar nästa ord</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Kastar den</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>Begär en komplettering direkt, även när inställningen är avstängd</td></tr>
+</tbody>
+</table>
+<p><b>Inställningar för AI-komplettering...</b> väljer server, modell, paus och högsta antalet rader för en komplettering. Små modeller gjorda för att fylla i kod svarar snabbast, till exempel:</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="built-in">Kompletteringar utan Ollama</h2>
+<p>I skrivbordsprogrammet kan NotepadEX köra en liten modell själv. Ingenting laddas ner förrän du ber om det, och allt annat fungerar utan den.</p>
+<ol class="steps">
+<li>Välj <b>Redigera &gt; AI-komplettering &gt; Inställningar för AI-komplettering...</b> och markera <b>Inbyggd, offline</b>.</li>
+<li>Tryck på <b>Ladda ned</b> bredvid en modell. <b>Qwen2.5-Coder 0.5B</b> (874 MB) är snabb och bra på att avsluta en rad. <b>Qwen2.5-Coder 1.5B</b> (1,9 GB) skriver bättre kod och är två till tre gånger långsammare.</li>
+<li>Slå på <b>Visa kompletteringar medan du skriver</b>.</li>
+</ol>
+<p>Från och med då fungerar det utan internet, och din text stannar på din dator. Modellen behöver 1 till 2,2 GB minne medan den används. Den förutsäger inte din nästa ändring. <b>Radera</b> tar bort den igen.</p>
+
+<h2 id="next-edit">Din nästa ändring</h2>
+<p>En ändring lämnar ofta något att ändra på andra ställen: en omdöpt variabel används fortfarande under sitt gamla namn, ett nytt fält eller argument saknas där det behövs. <b>Redigera &gt; AI-komplettering &gt; Förutsäg nästa ändring</b> erbjuder den ändringen på plats, med den gamla texten i rött och den nya raden i en grön ruta. Den är på när kompletteringar medan du skriver är på.</p>
+<table>
+<thead><tr><th>Tangent</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Går till ändringen. När markören står på dess rad görs den, som ett enda ångrasteg, och nästa föreslås</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Kastar den. Det gör även skrivande eller en flyttad markör</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td>Begär en direkt, även när <b>Förutsäg nästa ändring</b> är avstängt. Kompletteringar medan du skriver måste vara på, eftersom de håller reda på de senaste ändringarna</td></tr>
+</tbody>
+</table>
+<p>Om ändringen inte syns talar en etikett vid textens kant om på vilken rad den finns. En ändring i en fil leder också till ändringar i andra: byt till en fil som använder det du ändrade, så erbjuds ändringen där.</p>
+<p>Alla chatt- och kodmodeller fungerar, men inte de som bara fyller i mitten. En modell på omkring 3 miljarder parametrar hittar klart mer än en mindre, och <b>Modell för ändringar</b> i inställningsfönstret kan vara en annan än den för kompletteringar:</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">Vad som skickas från andra filer</h3>
+<p>Modellen får dina senaste ändringar som diffar och delar av andra filer som har namn gemensamt med texten runt markören: från dokument som är öppna och från filer i samma mapp som texten nämner, till exempel en import. Filer vars namn visar att de innehåller hemligheter (<code>.env</code>, nycklar, lösenord) och krypterade dokument utelämnas, och <a href="/docs/ai/agent-panel/#hidden-secrets">lösenord och nycklar i andra filer döljs</a>. <b>Send related parts of other files</b> i inställningsfönstret stänger av detta. Molnbaserade modeller får ingenting från andra filer förrän du även bockar för <b>Also to hosted models</b>.</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>I skrivbordsprogrammet kan GitHub Copilot ge kompletteringarna i stället för en modell. Du behöver ett GitHub-konto med ett Copilot-abonnemang; det finns ett gratis.</p>
+<ol class="steps">
+<li>Välj <b>Redigera &gt; AI-komplettering &gt; Inställningar för AI-komplettering...</b> och markera <b>GitHub Copilot</b>.</li>
+<li>Tryck på <b>Installera och logga in</b>. Första gången laddas GitHubs språkserver för Copilot ner, cirka 150 MB.</li>
+<li>Tryck på <b>Kopiera koden och öppna GitHub</b>, klistra in koden på sidan som öppnas och godkänn åtkomsten.</li>
+<li>Slå på <b>Visa kompletteringar medan du skriver</b>.</li>
+</ol>
+<p>Tangenterna är desamma, och <b>Förutsäg nästa ändring</b> fungerar också. För Copilot på en GitHub Enterprise-server anger du dess adress under <b>GitHub-adress</b>.</p>
+<p>Dokumenten där du använder komplettering skickas till GitHub, utom filer vars namn visar att de innehåller hemligheter, dokument där NotepadEX hittar ett lösenord eller en nyckel och krypterade dokument. Copilot får veta om dina övriga öppna filer och projektets mappar bara när du bockar för <b>Låt Copilot använda andra öppna filer och projektets mappar</b>.</p>
+
+<h3 id="zeta">Zeds Zeta</h3>
+<p>Zeta 2.1 är modellen för ändringsförutsägelse i redigeraren Zed. Zed publicerar den under licensen Apache 2.0, och NotepadEX kan använda den med din egen Ollama. Den ger kompletteringar och nästa ändringar, även mitt i en rad. Ingenting skickas till Zed, och du behöver inget Zed-konto. Modellen följer inte med NotepadEX.</p>
+<ol class="steps">
+<li>Installera <a href="https://ollama.com/download">Ollama</a> och starta det.</li>
+<li>Välj <b>Redigera &gt; AI-komplettering &gt; Inställningar för AI-komplettering...</b> och markera <b>Zeds Zeta</b>.</li>
+<li>Tryck på <b>Ladda ned</b>. Ollama hämtar modellen en gång, 5,1 GB från huggingface.co. <b>Radera</b> tar bort den igen.</li>
+<li>Slå på <b>Visa kompletteringar medan du skriver</b>.</li>
+</ol>
+<p>Den behöver omkring 6 GB minne och är långsam utan grafikkort. Nedladdningen är en <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">konvertering för Ollama</a> som Zed inte har gjort; NotepadEX kontrollerar den mot en känd kontrollsumma och tar bort en fil som avviker.</p>
+<p>Om du redan har Zeta 2 eller 2.1 i Ollama, även i en annan storlek, markerar du <b>En AI-modell</b> och väljer den där. Det fungerar även i webbappen.</p>
+
+<h3>I webbappen</h3>
+<p>Sidan pratar med Ollama från din webbläsare, så Ollama måste tillåta sidan. Inställningsfönstret visar det exakta kommandot, som ser ut så här:</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>Safari låter inte webbsidor nå en server på din dator. Använd Chrome, Edge eller Firefox.</p>

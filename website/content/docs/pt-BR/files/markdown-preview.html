@@ -3,16 +3,26 @@ title: Pré-visualização de Markdown
 seo: Pré-visualização de Markdown ao vivo
 description: Ative Visualizar > Markdown Preview para ver o Markdown renderizado ao lado do editor enquanto digita, com tabelas e listas de tarefas.
 -->
-<p><b>Visualizar &gt; Markdown Preview</b> mostra o documento Markdown que você está editando renderizado em um painel ao lado dele, atualizado enquanto você digita, como fazem o Zed e o VS Code.</p>
+<p><b>Visualizar &gt; Pré-visualização de Markdown</b> mostra o documento Markdown que você está editando renderizado em um painel ao lado dele, atualizado enquanto você digita, como fazem o Zed e o VS Code.</p>
 <figure><img src="/docs-img/markdown-preview.webp" alt="Um documento Markdown com uma lista de tarefas e uma tabela no editor, e a pré-visualização renderizada em um painel à direita"><figcaption>Um documento Markdown e sua pré-visualização ao vivo.</figcaption></figure>
 
 <h2>Mostrar a pré-visualização</h2>
 <ol class="steps" data-howto="Pré-visualizar um documento Markdown no NotepadEX">
 <li>Abra um arquivo Markdown (<code>.md</code>).</li>
-<li>Escolha <b>Visualizar &gt; Markdown Preview</b>, ou execute <b>View: Markdown Preview</b> pela <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Escolha <b>Visualizar &gt; Pré-visualização de Markdown</b>, ou execute <b>Visualizar: Pré-visualização de Markdown</b> pela <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>A pré-visualização acompanha o documento Markdown que estiver ativo. Escolha o comando de novo para fechá-la.</li>
 </ol>
-<p>A pré-visualização renderiza títulos, listas, tabelas, listas de tarefas, blocos de código, citações e links. Um arquivo é tratado como Markdown pela extensão, ou quando você define a linguagem dele como Markdown.</p>
+<p>A prévia renderiza títulos, listas, tabelas, listas de tarefas, blocos de código, citações e links. Ela também mostra o que o <a href="/docs/notes/live-markdown/">Live Markdown Editing</a> faz: destaques como <code>&gt; [!warning] Title</code> na cor deles, texto <code>==highlighted==</code>, <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> e <code>&lt;kbd&gt;</code>, <code>#tags</code> e <code>[[note links]]</code>, que abrem a nota quando você clica neles. Um arquivo conta como Markdown pela extensão ou quando você define a linguagem dele como Markdown.</p>
+
+<h2 id="web-pictures">Imagens da web e de servidores de rede</h2>
+<p>Uma imagem na web informa ao site dela que você abriu o documento. Uma em um servidor de rede (<code>\\server\share</code>) pode fazer o Windows enviar ao servidor seus dados de login. Por isso, nenhuma é carregada sozinha. Uma barra na parte de baixo da janela indica os sites e servidores:</p>
+<ul>
+<li><b>Mostrar</b> carrega as imagens da web desses sites até você fechar o NotepadEX.</li>
+<li><b>Mostrar sempre</b> carrega todas as imagens da web daqui em diante. Para voltar atrás, desative <b>Mostrar imagens da web sem perguntar</b> em <b>Preferências &gt; Nuvem e link</b>.</li>
+<li><b>Mostrar...</b> para um servidor de rede pergunta antes com o <a href="/docs/files/sessions-and-backup/#network-paths">aviso de caminho de rede</a>.</li>
+<li><b>Agora não</b> oculta a barra para esses sites ou servidores até você fechar o NotepadEX.</li>
+</ul>
+<p>Imagens em arquivos do seu computador aparecem como antes, assim como as do servidor de onde você abriu o documento. O mesmo vale para o <a href="/docs/notes/live-markdown/">Live Markdown Editing</a>, gravações em notas, canvas, diagramas, pull requests e issues e respostas de IA. Uma exportação deixa de fora o que não foi permitido e o lista.</p>
 
 <h2>Marcar listas de tarefas na pré-visualização</h2>
 <p>As caixas de uma lista de tarefas (<code>- [ ] item</code>) podem ser marcadas na pré-visualização, e o documento acompanha: <code>[ ]</code> vira <code>[x]</code> no texto, como um único passo que você pode desfazer.</p>

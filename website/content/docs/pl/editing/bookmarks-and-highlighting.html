@@ -31,7 +31,7 @@ description: Zakładki w NotepadEX, oznaczanie wyników wyszukiwania, pięć sty
 <li><b>Szukaj &gt; Kopiuj ostylowany tekst</b> kopiuje tekst jednego stylu lub wszystkich.</li>
 <li><b>Szukaj &gt; Usuń wyróżnienia</b> usuwa jeden styl lub wszystkie.</li>
 </ul>
-<p>Menu kontekstowe edytora ma te same polecenia. Kolory ustawisz w <b>Ustawienia &gt; Konfigurator stylów &gt; Global Styles</b>.</p>
+<p>Menu kontekstowe edytora ma te same polecenia. Kolory ustawisz w <b>Ustawienia &gt; Konfigurator stylów &gt; Style globalne</b>.</p>
 
 <h2>Inteligentne wyróżnianie</h2>
 <p>Gdy zaznaczysz słowo lub klikniesz je dwukrotnie, każde inne jego wystąpienie na ekranie zostaje wyróżnione na zielono. Strona <b>Ustawienia &gt; Podświetlanie</b> określa, czy funkcja jest włączona, czy uwzględnia wielkość liter i tylko całe słowa, czy stosuje opcje okna wyszukiwania oraz czy wyróżnia też w drugim widoku. Gdy działa serwer języka, wystąpienia symbolu pod kursorem są wyróżniane w ten sam sposób.</p>
@@ -39,6 +39,16 @@ description: Zakładki w NotepadEX, oznaczanie wyników wyszukiwania, pięć sty
 
 <h2>Historia zmian</h2>
 <p>Margines pokazuje, które linie zmieniono od otwarcia pliku: pomarańczowe to zmiany jeszcze niezapisane, zielone to zmiany zapisane. <b>Szukaj &gt; Historia zmian</b> przechodzi do następnej lub poprzedniej zmiany albo czyści historię. Rodzaj znacznika ustawisz w <b>Ustawienia &gt; Marginesy i krawędzie &gt; Historia zmian</b>. Zmiany względem gita opisuje strona <a href="/docs/code/git/">Git</a>.</p>
+
+<h2 id="partial-opacity">Przyciemnianie tego, co zacommitowane lub zapisane</h2>
+<p><b>Ustawienia &gt; Edycja 1 &gt; Pokazuj zapisany lub zatwierdzony tekst jako półprzezroczysty</b> przyciemnia stary tekst, dzięki czemu wyróżnia się to, co napisano od tamtej pory:</p>
+<ul>
+<li><b>Nie (domyślnie)</b>: cały tekst wygląda tak samo.</li>
+<li><b>Zatwierdzony</b>: tekst taki jak w ostatnim commicie git jest przyciemniony. To, co dodano później, nie, zapisane lub nie.</li>
+<li><b>Zapisany</b>: zapisany tekst jest przyciemniony. To, co wpisano od ostatniego zapisu, nie.</li>
+<li><b>Zatwierdzony (tylko Markdown)</b> i <b>Zapisany (tylko Markdown)</b>: to samo, ale tylko w dokumentach Markdown.</li>
+</ul>
+<p>Działa to także wewnątrz linii: wstaw słowo do starego zdania, a wyróżni się tylko to słowo. Tekst pozostaje zwykły tam, gdzie NotepadEX nie może tego ustalić: poza repozytorium git, w dokumencie, który nie ma jeszcze pliku, oraz przy <b>Zapisany</b> w dokumencie, który wrócił z ostatniej sesji z niezapisanymi zmianami, dopóki go nie zapiszesz. W <code>settings.json</code> to <code>partial_opacity_text</code> w <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> lub <code>saved_markdown</code>.</p>
 
 <h2>Ukrywanie linii</h2>
 <p><b>Widok &gt; Ukryj zaznaczone linie</b> (<kbd>Alt+H</kbd>) ukrywa zaznaczone linie. Dwie strzałki na marginesie oznaczają to miejsce; kliknij je, aby ponownie pokazać linie.</p>

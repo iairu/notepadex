@@ -1,0 +1,58 @@
+<!--
+title: Pull Requests von GitHub und GitLab
+seo: GitHub- und GitLab-Pull-Requests im Editor
+nav: Pull Requests
+description: GitHub-Pull-Requests und GitLab-Merge-Requests auflisten, prüfen, erstellen, mergen, schließen und labeln und mit Issues arbeiten, in NotepadEX.
+-->
+<p>Das Fenster Pull Requests zeigt neben dem Code die Pull Requests und Issues des Repositorys, in dem Sie arbeiten. Sie können einen Pull Request lesen, seine Zeilen kommentieren, ein Review abgeben, ihn auschecken, mergen und einen neuen öffnen, ohne in den Browser zu gehen. Bei GitLab zeigt es stattdessen Merge Requests.</p>
+<p>Öffnen Sie es mit <b>Ansicht &gt; Git &gt; Pull Requests und Issues</b>. Es funktioniert in der Desktop-App für Repositories mit einem Remote auf github.com oder gitlab.com oder auf einem eigenen Server, dessen Adresse „github“ oder „gitlab“ enthält.</p>
+<figure><img src="/docs-img/github-panel.webp" alt="Das GitHub-Fenster rechts mit dem Reiter Files eines Pull Requests: geänderte Zeilen einer Datei in Grün, ein Kommentar eines Prüfers unter einer Zeile und ein neuer Kommentar, der gerade geschrieben wird"><figcaption>Ein Kommentar zu einer Zeile eines Pull Requests.</figcaption></figure>
+
+<h2 id="sign-in">Anmelden</h2>
+<p>Öffentliche Repositories lassen sich ohne Konto lesen, bis zum Anfragelimit der Website. GitLab zeigt Kommentare und Labels nur, wenn Sie angemeldet sind. Um zu kommentieren, zu prüfen, zu erstellen, zu mergen oder private Repositories zu sehen, klicken Sie auf <b>Anmelden…</b> und wählen Sie:</p>
+<ul>
+<li><b>Die Anmeldung der GitHub CLI verwenden</b> (oder der GitLab CLI), wenn <code>gh</code> oder <code>glab</code> installiert und angemeldet ist. NotepadEX fragt jedes Mal dort nach dem Token und kopiert es nicht.</li>
+<li>Ein <b>persönliches Zugriffstoken</b>. <b>Token erstellen…</b> öffnet die passende Seite. Bei GitHub braucht ein klassisches Token den Scope <code>repo</code>, ein fein abgestuftes Token braucht Pull requests, Issues und Contents (Lesen und Schreiben) sowie Checks und Commit statuses (Lesen). Contents kann auf Lesen bleiben, wenn Sie nicht aus NotepadEX mergen. Bei GitLab braucht ein Token den Scope <code>api</code>.</li>
+</ul>
+<p>Das Token wird in der Windows-Anmeldeinformationsverwaltung, im macOS-Schlüsselbund oder im Secret Service unter Linux gespeichert. Auf einem Linux-System ohne einen solchen liegt es in einer Datei im Einstellungsordner, die nur Sie lesen können. Es wird nur an den Server gesendet, bei dem Sie sich angemeldet haben. Zum Abmelden klicken Sie oben im Fenster auf Ihren Namen.</p>
+
+<h2>Einen Pull Request oder ein Issue finden</h2>
+<ul>
+<li>Wechseln Sie zwischen <b>Pull Requests</b> und <b>Issues</b>, zwischen offenen, geschlossenen, gemergten und allen sowie zwischen denen aller, Ihren eigenen, den Ihnen zugewiesenen und denen, die auf Ihr Review warten.</li>
+<li>Tippen Sie in das Suchfeld und drücken Sie die Eingabetaste. Die eigenen Suchbegriffe von GitHub funktionieren auch, etwa <code>label:bug</code> oder <code>author:ada</code>. Bei GitLab funktionieren <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code> und <code>milestone:</code>.</li>
+<li>Bei mehreren Remotes oder in einem Fork wählen Sie oben das Repository. Ein Remote namens <code>upstream</code> steht zuerst.</li>
+<li><b>Ansicht &gt; Git &gt; Pull Request dieses Branches</b> führt zum Pull Request des ausgecheckten Branch.</li>
+</ul>
+
+<h2>Lesen und auschecken</h2>
+<ul>
+<li><b>Unterhaltung</b> enthält die Beschreibung, die Kommentare und die Reviews sowie ein Feld für einen neuen Kommentar.</li>
+<li><b>Dateien</b> enthält die Änderungen jeder Datei. Haken Sie das Kästchen einer Datei an, wenn Sie sie angesehen haben. Umschalt und Mausrad scrollen lange Zeilen seitwärts. Ein Doppelklick auf eine Zeile öffnet sie im Editor, und <b>Diff in einem Tab öffnen</b> zeigt alles als ein Dokument.</li>
+<li><b>Prüfungen</b> zeigt den Stand jedes Checks, die fehlgeschlagenen zuerst, und verfolgt die noch laufenden. Ein Klick öffnet einen im Browser.</li>
+<li><b>Auschecken</b> holt die Änderungen und wechselt zu ihnen. Ein Branch des Repositorys selbst wird unter seinem Namen ausgecheckt, sodass Sie darauf pushen können. Ein Pull Request aus einem Fork wird zum Branch <code>pr/123</code> (bei GitLab <code>mr/123</code>), den <b>Pullen</b> im Git-Fenster aktuell hält. Haben Sie Änderungen, die überschrieben würden, verweigert Git das, und das Fenster zeigt den Grund.</li>
+</ul>
+
+<h2>Review</h2>
+<ol>
+<li>Klicken Sie in <b>Dateien</b> auf das <b>+</b> vor einer Zeile. Umschalt+Klick auf das <b>+</b> einer anderen Zeile kommentiert alle Zeilen dazwischen.</li>
+<li>Schreiben Sie den Kommentar und klicken Sie auf <b>Zum Review hinzufügen</b>. Noch sieht ihn niemand. <b>Jetzt kommentieren</b> veröffentlicht ihn sofort einzeln.</li>
+<li>Öffnen Sie oben <b>Review</b>, schreiben Sie, was Sie vom Ganzen halten, und klicken Sie auf <b>Kommentar</b>, <b>Genehmigen</b> oder <b>Änderungen anfordern</b>.</li>
+</ol>
+<p>Ein nicht abgeschicktes Review bleibt erhalten, wenn Sie NotepadEX schließen. Ändert sich der Pull Request unter einem Ihrer Kommentare, sagt es Ihnen das Fenster, bevor Sie abschicken. GitHub lässt Sie Ihren eigenen Pull Request nicht genehmigen.</p>
+<p>Bei GitLab vor Version 19.7 veröffentlicht das Abschicken eines Reviews auch die Kommentare, die Sie auf der GitLab-Website für denselben Merge Request noch ausstehend hatten. Wenn GitLab nicht festhält, dass Sie Änderungen verlangt haben, sagt es Ihnen das Fenster.</p>
+<p>Kommentare anderer stehen unter ihren Zeilen, mit <b>Antworten</b>. Die zu inzwischen geänderten Zeilen stehen am Ende der Datei.</p>
+
+<h2>Erstellen</h2>
+<p><b>Neuer Pull Request</b> (auch unter <b>Ansicht &gt; Git</b>) füllt Titel und Text aus den Commits des Branch oder aus der Pull-Request-Vorlage des Repositorys aus. Wählen Sie den Ziel-Branch, haken Sie <b>Entwurf</b> an, falls er noch nicht fertig ist, und klicken Sie auf <b>Push and Create Pull Request</b>: Der Branch wird zuerst gepusht, falls er noch nicht auf dem Server ist, nie mit Gewalt. <b>Neues Issue</b> steht neben der Issue-Liste.</p>
+
+<h2>Mergen, schließen und labeln</h2>
+<p>Öffnen Sie einen Pull Request oder ein Issue, während Sie angemeldet sind. Die Schaltflächen unter dem Titel sind die, die Ihr Konto verwenden darf.</p>
+<ul>
+<li><b>Zusammenführen…</b> fragt zuerst nach der Art: <b>Zusammenführen</b>, <b>Squash und Merge</b> oder <b>Rebase und Merge</b>, soweit das Repository sie erlaubt. Schreiben Sie eine Commit-Nachricht oder lassen Sie sie für die übliche leer. Bei GitHub ist ihre erste Zeile der Titel des Commits. Haken Sie <b>Delete branch</b> an, um den Branch danach zu entfernen. Gemergt wird erst, wenn Sie auf die Schaltfläche klicken, die den Basis-Branch nennt.</li>
+<li>Gemergt werden nur die Commits, die Sie sehen. Hat jemand inzwischen neue gepusht, bricht der Merge ab, und Sie können sie erst ansehen.</li>
+<li>Eine Zeile unter dem Titel sagt, was im Weg steht, etwa Konflikte, eine fehlende Genehmigung oder ein fehlgeschlagener Check. Bei Konflikten checken Sie den Pull Request aus und lösen sie im <a href="/docs/code/git/">Git-Fenster</a>.</li>
+<li><b>Bereit zum Review</b> gibt es für einen Entwurf, der vorher nicht gemergt werden kann.</li>
+<li><b>Close Pull Request</b> und <b>Close Issue</b> schließen ihn bzw. es, und <b>Reopen</b> nimmt das zurück. Bei GitHub schließt <b>Als nicht geplant schließen</b> ein Issue, das nicht erledigt wird.</li>
+<li><b>Beschriftungen…</b> listet die Labels des Repositorys auf. Haken Sie die gewünschten an und klicken Sie auf <b>Labels speichern</b>.</li>
+</ul>
+<p>Bei GitLab entscheiden die Projekteinstellungen, ob <b>Zusammenführen</b> einen Merge-Commit hinzufügt. Threads auflösen, Personen zuweisen und Prüfer auswählen geschieht auf der Website: <b>Open on GitHub</b> oder <b>Open on GitLab</b> führt dorthin.</p>

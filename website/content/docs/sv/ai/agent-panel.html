@@ -1,0 +1,101 @@
+<!--
+title: Agentpanelen
+seo: Agentpanelen: en AI-agent för ditt projekt
+description: Låt en AI-agent läsa, skriva och söka i projektets filer i NotepadEX, godkänn varje ändring, ångra den, eller använd Claude Code, Gemini CLI eller Codex.
+-->
+<p><b>Visa &gt; Agentpanel</b> öppnar en chatt med en agent som kan läsa och ändra filerna i ditt projekt: mapparna i utforskaren, eller om där inte finns några, mapparna till de öppna filerna. Den arbetar också med de öppna dokumenten, även osparade. Ställ först in en modell, se <a href="/docs/ai/">AI</a>.</p>
+<div class="callout"><p>Panelen fungerar även i <a href="/docs/getting-started/web-app/">webbappen</a>, med modeller från Ollama, Claude, OpenAI, OpenRouter och Gemini. Externa agenter, MCP-servrar och kopior av projektet kräver skrivbordsprogrammet.</p></div>
+<figure><img src="/docs-img/agent-panel.webp" alt="En tråd i agentpanelen: begäran om att lägga till en cirkel, filen som agenten har läst, dess svar och en ändring som väntar på Allow eller Deny"><figcaption>Agenten har läst en fil och väntar på ditt svar innan den redigerar den.</figcaption></figure>
+
+<h2>Godkänn ändringar</h2>
+<p>Ett verktyg som ändrar något väntar på ett kort som visar ändringen som en diff:</p>
+<ul>
+<li><b>Tillåt</b> kör det en gång.</li>
+<li><b>Always Allow</b> kör det verktyget utan att fråga från och med då, utom utanför projektet och på <a href="#what-it-reads">filer med hemligheter</a>. Inställningarna listar dessa verktyg och kan återkalla tillståndet.</li>
+<li><b>Neka</b> talar om för modellen att den nekades.</li>
+</ul>
+<p>Profilen bredvid modellen avgör vad agenten över huvud taget får använda:</p>
+<table>
+<thead><tr><th>Profil</th><th>Verktyg</th></tr></thead>
+<tbody>
+<tr><td>Write</td><td>Alla</td></tr>
+<tr><td>Ask</td><td>Bara de som läser och söker</td></tr>
+<tr><td>Minimal</td><td>Inga: en vanlig chatt</td></tr>
+</tbody>
+</table>
+<p>En modell som inte kan använda verktyg svarar ändå, och varje kodblock har <b>Ny fil</b>, <b>Infoga</b> och <b>Kopiera</b>.</p>
+<p>I en tom meddelanderuta bläddrar <kbd>↑</kbd> och <kbd>↓</kbd> genom meddelandena du har skickat tidigare. Rutan för inline-hjälpen gör likadant.</p>
+
+<h2 id="what-it-reads">Vad den får läsa</h2>
+<p>Agenten läser projektets filer och de öppna dokumenten utan att fråga. Med en molnbaserad modell skickas det den läser till leverantören. Därför frågar den först, i alla profiler, innan den öppnar:</p>
+<ul>
+<li><b>en fil eller mapp utanför projektet</b>, även när en länk i projektet leder dit;</li>
+<li><b>en fil som kan innehålla lösenord eller nycklar</b>, i projektet eller öppen i en flik: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, allt i <code>.ssh</code> och liknande. Sökningar utelämnar dessa filer.</li>
+</ul>
+<p>Kortet visar var filen egentligen ligger. <b>Tillåt</b> gäller en gång och <b>Tillåt i den här tråden</b> även nästa gånger i samma tråd. <b>Always Allow</b> omfattar inte dessa filer, så även en ändring i en av dem kräver en fråga. Vill du att agenten fritt ska få använda en annan mapp lägger du till den i arbetsytan.</p>
+<h3 id="hidden-secrets">Dolda lösenord och nycklar</h3>
+<p><b>Lösenord och nycklar i vanliga filer döljs.</b> Modellen får en platshållare som <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code> i deras ställe, i agenten, i inline-hjälpen och i kompletteringar. När agenten redigerar filen sätts hemligheten tillbaka. <b>Dölj lösenord och nycklar i texten som modeller får</b> i panelens inställningar stänger av detta.</p>
+<div class="callout"><p>Alla hemligheter går inte att känna igen, så håll dem borta från källfiler där du kan. Externa agenter och MCP-servrar frågar inte innan de läser. I Linux och macOS öppnar de bara <a href="/docs/files/workspace-and-projects/#program-access">projektet och sina egna filer</a>. Ingenting döljs för externa agenter.</p></div>
+<p>Utan arbetsyta gör en fil som öppnas direkt i din hemmapp eller överst på en enhet inte hela den mappen till projektet. Agenten arbetar då bara med den öppna filen.</p>
+
+<h2>Lägg till filer i ett meddelande</h2>
+<p>Skriv <code>@</code> och en del av ett namn för att lägga in en fil från projektet i meddelandet, <code>@selection</code> för den markerade texten eller <code>@open</code> för de öppna dokumenten. En fil som kan innehålla lösenord eller nycklar läggs inte till på det sättet.</p>
+<p><code>/</code> har kommandon: <code>/compact</code> komprimerar konversationen, <code>/clear</code> startar en ny tråd, <code>/rules</code> visar reglerna som används och <code>/skills</code> listar färdigheterna. En färdighet är en mapp med en <code>SKILL.md</code> i projektets mapp <code>skills</code>, eller i mappen <code>skills</code> bredvid NotepadEX:s inställningar.</p>
+
+<h2>Ångra det den har gjort</h2>
+<p>När agenten har ändrat ett dokument visar fältet ovanför hur många rader som är nya och borta. <b>Accept</b> behåller ändringen och <b>Avvisa</b> backar den. Fältet försvinner så fort du redigerar dokumentet själv.</p>
+<p>Under vart och ett av dina meddelanden som ledde till en ändring återställer <b>Återställ kontrollpunkt</b> alla filer och dokument till hur de var före meddelandet. Det finns för meddelanden som skickats sedan NotepadEX startades.</p>
+
+<h2>Långa jobb</h2>
+<ul>
+<li>Efter 200 verktygsrundor, eller när den upprepar sig, pausar agenten tills du trycker på <b>Fortsätt</b>. Antalet anges i inställningarna.</li>
+<li>När en konversation nästan fyller det modellen kan läsa sammanfattas den äldre delen. <b>Komprimera</b> gör det direkt.</li>
+<li><b>Ny tråd</b> startar en ny tråd och <b>Historik</b> går tillbaka till de 100 senaste trådarna. De sparas bara på den här datorn, och det går att stänga av i inställningarna.</li>
+</ul>
+
+<h2 id="several-jobs">Flera jobb samtidigt</h2>
+<p>En tråd fortsätter med sitt jobb när du startar eller öppnar en annan. Listan överst i panelen visar vilka trådar som arbetar, behöver ditt svar eller har ändringar att granska.</p>
+<p>En tråd som startas medan en annan arbetar får en egen kopia av projektet, ett git-worktree. Valet under meddelanderutan, <b>I projektet</b> eller <b>I en egen kopia</b>, avgör det för varje ny tråd. I sin kopia redigerar agenten utan att fråga, och i slutet granskar du allt:</p>
+<ul>
+<li><b>Tillämpa i projektet</b> slår ihop de förbockade filerna med det du har ändrat under tiden. Om ni båda har ändrat samma rader väljer du i redigeraren.</li>
+<li><b>Kasta</b> kastar ändringarna.</li>
+<li><b>Ångra</b> backar båda delarna.</li>
+</ul>
+<p>Projektet måste ligga i ett git-repo på den här datorn. Filer som git ignorerar finns inte med i kopian.</p>
+
+<h2>Inställningar</h2>
+<p><b>Inställningar &gt; Inställningar &gt; AI-agent</b> innehåller leverantören, dess nyckel och modellen, och hur panelen ser ut: <b>Group with panels</b> gör den till en flik bland de andra panelerna. Leverantören <b>OpenAI-compatible</b> är för en egen server, till exempel LM Studio.</p>
+
+<h2 id="unsafe-options">Osäkra alternativ</h2>
+<p><b>Osäkra alternativ...</b> på samma sida har fyra alternativ som är avstängda. Vart och ett anger vad som kan gå fel och slås bara på genom att du skriver dess mening för hand:</p>
+<ul>
+<li><b>Tillåt varje begäran från externa agenter</b>: de kör kommandon och ändrar filer utan att fråga.</li>
+<li><b>Spara API-nycklar som vanlig text</b>: i <code>apiKeys.json</code> i inställningsmappen, i stället för i systemets lagring för inloggningsuppgifter.</li>
+<li><b>Låt agenter skriva över mina ändringar</b>: en fil som en agent ändrar ersätter det öppna dokumentet, inklusive osparade ändringar, och <b>Avvisa</b> backar då även det du skrev efter agenten.</li>
+<li><b>Låt @ bifoga filer med lösenord</b>: de går till modellen som de är, och det gör även filer utanför projektet.</li>
+</ul>
+<p>Panelen visar hur många som är påslagna. De gäller bara den här datorn, sparas där API-nycklarna finns och inte i <code>settings.json</code> eller <code>agent.json</code>, och <b>Stäng av</b> kräver ingen inskrivning.</p>
+
+<h2>Regler</h2>
+<p>Agenten följer den första regelfil den hittar överst i en projektmapp, till exempel <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> eller <code>CLAUDE.md</code>. <b>Inställningar &gt; Regler &gt; Redigera mina regler</b> innehåller dina egna regler för alla projekt.</p>
+
+<h2>När en modell inte kan användas</h2>
+<p>När du väljer en modell eller en extern agent kontrollerar panelen att den fungerar. Om den inte gör det talar tråden om varför: servern går inte att nå, modellen är inte installerad, API-nyckeln nekades eller agentens program saknas. Åtgärda felet och tryck på <b>Kontrollera igen</b>, eller välj en annan. Ett meddelande till den besvaras också med orsaken.</p>
+
+<h2>Externa agenter</h2>
+<p>Överst i modellistan finns <b>Externa agenter</b>. De körs med egna modeller, egen inloggning och debitering, och visar här sin plan, sina svar och ett kort för varje verktygsanrop.</p>
+<table>
+<thead><tr><th>Agent</th><th>Kräver</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>Node.js 22</td></tr>
+<tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
+<tr><td>Codex</td><td>Node.js</td></tr>
+<tr><td>OpenCode</td><td>Programmet <code>opencode</code></td></tr>
+<tr><td>Antigravity</td><td>Programmet <code>agy</code></td></tr>
+</tbody>
+</table>
+<p><b>Inställningar &gt; Externa agenter</b> lägger till vilken annan agent som helst som talar <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, med dess kommandorad.</p>
+<p>Listan bredvid agenten innehåller <b>agentens egna modeller</b>. Ditt val används från och med nästa meddelande och i nya trådar.</p>
+
+<h2>Fler verktyg från MCP-servrar</h2>
+<p><b>Inställningar &gt; MCP-servrar</b> lägger till servrar för Model Context Protocol med ett namn och en kommandorad. Deras verktyg läggs till agentens egna. De som bara läser körs direkt, och alla andra frågar först. Se även <a href="/docs/integrations/context-servers/">kontextservrar</a>.</p>

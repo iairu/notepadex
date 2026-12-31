@@ -1,0 +1,134 @@
+<!--
+title: HTTP-client
+seo: HTTP-client voor .http-bestanden
+description: Schrijf HTTP-verzoeken in een .http-bestand, verstuur ze vanuit de editor en lees het antwoord ernaast, met WebSocket, gRPC, variabelen en cURL.
+-->
+<p>Schrijf HTTP-verzoeken in een bestand <code>.http</code> of <code>.rest</code>, verstuur ze vanuit de editor en lees de antwoorden ernaast. Het formaat is dat van de extensie REST Client van VS Code en de HTTP Client van de JetBrains-IDE's, dus de meeste bestanden daarvan werken zoals ze zijn.</p>
+<figure><img src="/docs-img/http-client.webp" alt="Een .http-bestand met drie verzoeken, naast elk een groene pijl, en het JSON-antwoord van een ervan in het paneel HTTP Response"><figcaption>Verzoeken in een .http-bestand, en het antwoord ernaast.</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>Klik op ▶ in de marge, of druk op <kbd>Ctrl+Shift+Enter</kbd> met de cursor in een verzoek. <b>Uitvoeren &gt; HTTP-client</b> bevat de rest. <b>Nieuw HTTP-verzoek</b> opent een voorbeeld om mee te beginnen.</p>
+
+<h2>Verzoeken</h2>
+<ul>
+<li><code>###</code> staat tussen verzoeken. De tekst erachter is een titel.</li>
+<li>Een verzoek is de methode en het adres, dan de headers, een lege regel en de body. Zonder methode is het een <code>GET</code>.</li>
+<li><code>#</code> en <code>//</code> beginnen commentaar vóór de body.</li>
+<li><code>&lt; ./file.json</code> als regel van de body verstuurt dat bestand, en <code>&lt;@ ./file.json</code> vult eerst de variabelen ervan in.</li>
+<li><code>Authorization: Basic user:password</code> wordt voor je gecodeerd.</li>
+<li><code>GRAPHQL address</code> verstuurt een GraphQL-query: de query, een lege regel en de variabelen als JSON.</li>
+<li>Een <code>curl</code>-opdracht in plaats van een verzoek wordt ongewijzigd verstuurd.</li>
+</ul>
+<table>
+<thead><tr><th>Commentaar</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>Geeft het verzoek een naam, zodat andere het antwoord ervan kunnen gebruiken</td></tr>
+<tr><td><code># @no-redirect</code></td><td>Toont een omleiding in plaats van die te volgen</td></tr>
+<tr><td><code># @timeout 5</code></td><td>Het aantal seconden wachten, 120 zonder deze regel</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Verstuurt en bewaart geen cookies</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>Beschrijft een gRPC-service</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>Waar naar de imports van dat bestand wordt gezocht</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>Met een <code>https</code>-server die HTTP/2 heeft, wordt daarmee gecommuniceerd, met andere via HTTP/1.1. Schrijf <code>HTTP/1.1</code> of <code>HTTP/2</code> na het adres om te kiezen, zoals in <code>GET https://example.com/ HTTP/2</code>. Het paneel toont welke is gebruikt.</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p><code>===</code> op een regel staat tussen berichten, en <code>=== wait-for-server</code> wacht op een antwoord voor het volgende. Het paneel toont de berichten van beide kanten zoals ze binnenkomen. De verbinding blijft open: typ meer berichten in het vak eronder, verstuur ze met <kbd>Ctrl+Enter</kbd> en druk op <b>Verbinding verbreken</b> als je klaar bent. <b>Alle verzoeken in bestand verzenden</b> sluit ze na het laatste bericht.</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>Het adres eindigt op de service en de methode, de headers zijn de metadata en het bericht is JSON. Zonder <code># @proto</code> wordt de server gevraagd zichzelf te beschrijven (server reflection). Schrijf <code>grpcs://</code> vóór het adres voor een versleutelde verbinding. Methoden met streams werken ook: meerdere berichten staan tussen <code>===</code>, en de antwoorden verschijnen zoals ze binnenkomen.</p>
+
+<h2 id="scripts">Scripts die de antwoorden controleren</h2>
+<p>JavaScript in <code>&gt; {% ... %}</code> na een verzoek krijgt het antwoord ervan. In <code>&lt; {% ... %}</code> vóór het verzoek draait het voordat het wordt verstuurd. <code>&gt; ./check.js</code> voert een bestand uit.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>De pagina <b>Tests</b> van het paneel toont welke tests zijn geslaagd, wat de scripts hebben gelogd en welke variabelen ze hebben ingesteld. Hoeveel er zijn geslaagd staat ook achter de regel van het verzoek.</p>
+<table>
+<thead><tr><th>In een script</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>Een test, die mislukt als de functie een fout gooit</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>Gooit een fout als de voorwaarde onwaar is</td></tr>
+<tr><td><code>client.log(...)</code></td><td>Schrijft naar de pagina <b>Tests</b></td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>Stelt een variabele in voor alle latere verzoeken, tot NotepadEX wordt gesloten</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>Stelt een variabele in voor alleen dit verzoek</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>Het antwoord; de body is een object als het JSON is</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>Een van de headers ervan</td></tr>
+<tr><td><code>response.messages</code></td><td>De berichten van een WebSocket</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>Hoe een gRPC-aanroep is geëindigd, zoals <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>Scripts hebben geen toegang tot bestanden of het netwerk en worden na 10 seconden gestopt.</p>
+
+<h2>Variabelen</h2>
+<p>Een naam tussen dubbele accolades wordt opgezocht in het bestand (<code>@name = value</code>), daarna in de gekozen omgeving. Een variabele zonder waarde is een fout, geen lege tekst.</p>
+<table>
+<thead><tr><th>Variabele</th><th>Waarde</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>Een willekeurige UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>Een getal van 1 tot 99</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Unix-tijd, desgewenst verschoven</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>De datum in UTC; <code>$localDatetime</code> in lokale tijd</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>Een omgevingsvariabele van het systeem, of uit het dichtstbijzijnde <code>.env</code>-bestand</td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td>Uit het antwoord op het verzoek met de naam <code>login</code></td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>Een van de headers ervan</td></tr>
+</tbody>
+</table>
+
+<h2>Omgevingen</h2>
+<p><code>http-client.env.json</code>, in de map van het document of een map erboven, bevat de variabelen van elke omgeving. <code>$shared</code> geldt voor allemaal. Kies de omgeving bovenaan het antwoordpaneel.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>Geheimen komen in <code>http-client.private.env.json</code>, dat dezelfde vorm heeft. De waarden daarvan gaan voor op de andere. Houd dat bestand buiten git.</p></div>
+
+<h2>Het antwoord</h2>
+<p>Het paneel toont de status, de tijd en de grootte, en de body met kleuren, of de afbeelding. JSON en XML worden ingesprongen; <b>Onbewerkt</b> toont ze zoals ze binnenkwamen. <b>Headers</b> bevat ook de omleidingen, <b>Verzoek</b> toont wat is verstuurd en <b>Opslaan…</b> schrijft de body naar een bestand.</p>
+<p><b>Geschiedenis</b> bevat de laatste 200 verzoeken. Tussen sessies worden alleen de tijd, het adres, het bestand en het verloop bewaard, nooit headers, bodies of geheimen.</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Verzoek kopiëren als cURL</b> kopieert het verzoek bij de cursor voor een shell, met de waarden van de variabelen, inclusief geheimen.</li>
+<li><b>cURL plakken als HTTP-verzoek</b> maakt van een opdracht op het klembord, zoals die van <b>Copy as cURL</b> van een browser, een verzoek.</li>
+</ul>
+
+<h2>Beperkingen</h2>
+<ul>
+<li>Certificaten moeten geldig zijn, en er is geen HTTP/3.</li>
+<li>Tot 50 MB van een body wordt bewaard.</li>
+<li>Regels van de JetBrains-client die het antwoord naar een bestand schrijven (<code>&gt;&gt; file</code>) worden weggelaten, en het paneel zegt dat.</li>
+<li>In de web-app verstuurt de browser de verzoeken, dus ze bereiken alleen servers die dat toestaan (CORS). Een browser kan geen gRPC versturen, en geen headers bij een WebSocket.</li>
+</ul>

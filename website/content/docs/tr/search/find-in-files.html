@@ -15,15 +15,44 @@ description: Dosyalarda Bul ile bir klasör ve alt klasörlerinde arayın ve de�
 <li>Altındaki klasörlerde de aramak için <b>Tüm alt klasörlerde</b>, <code>.git</code> gibi klasörleri dahil etmek için <b>Gizli klasörlerde</b> kutusunu işaretleyin.</li>
 <li><b>Tümünü Bul</b>'a tıklayın.</li>
 </ol>
+<p>Eşleşmeler arama sürerken bulundukça panelde görünür. Üstlerindeki satır aranan dosyaları sayar. Aramayı erken bitirmek için orada ya da iletişim kutusunda <b>Tümünü Bul</b> yerini alan <b>Durdur</b> düğmesine tıklayın: o ana kadar bulunan eşleşmeler kalır.</p>
 <p>Büyük/küçük harf eşleştirme, tam sözcükler ve <a href="/docs/search/regular-expressions/">düzenli ifadeler</a> dahil arama modu, tek bir belgedeki gibi çalışır.</p>
 
 <h2>Dosyalarda değiştirin</h2>
-<p><b>Değiştir</b> alanını doldurun ve <b>Dosyalarda Değiştir</b>'e tıklayın. NotepadEX onay ister, ardından açık olmayanlar dahil eşleşen her dosyayı değiştirip kaydeder.</p>
-<div class="callout warn"><p>Açık olmayan dosyalar hemen kaydedildiği için bu dosyalarda <b>Dosyalarda Değiştir geri alınamaz</b>. Eşleşmeleri denetlemek için önce <b>Tümünü Bul</b>'u kullanın ve <a href="/docs/code/git/">Git</a>'in değişiklikleri gösterip geri alabildiği, git altındaki bir klasörde çalışın.</p></div>
+<p><b>Değiştir</b> alanını doldurup <b>Dosyalarda Değiştir</b> düğmesine tıklayın. NotepadEX arka planda arar ve önce her değişikliği, önceki ve sonraki satırıyla listeler. Henüz hiçbir şey değişmez.</p>
+<ol class="steps">
+<li>İstemediğiniz değişikliklerin ya da tüm bir dosyanın işaretini kaldırın. Düzenleyicide görmek için bir satıra tıklayın.</li>
+<li><b>Replace … matches in … files</b> düğmesine tıklayın. <b>Durdur</b> erken bitirir; o ana kadar değiştirilenler geri alınabilir.</li>
+<li>Geri almak için <b>Geri Al</b> düğmesine tıklayın ya da sonradan <b>Ara &gt; Dosyalarda Değiştirmeyi Geri Al</b> seçin. Tüm dosyaları bir kerede geri yükler. Ondan önceki değiştirme için yeniden seçin.</li>
+</ol>
+<p>Açık belgeler düzenleyicide değiştirilir ve kaydedilmez. Diğer dosyalar hemen kaydedilir.</p>
+<p>Aramadan sonra değiştirilmiş, yazmaya karşı korumalı ya da kodlaması yeni metni tutamayan dosya atlanır ve pencere nedenini söyler.</p>
+
+<p><a href="/docs/files/sftp/">Uzak klasörde</a> dosyalar aynı kurallarla sunucuda değiştirilir. İlk dosya değiştirilmeden önce tüm yeni metin gönderilir; böylece kopan bağlantı hiçbir dosyayı yarım bırakmaz.</p>
+
+<h2 id="undo">Yeniden başlatmadan sonra değiştirmeyi geri alma</h2>
+<p>Değiştirmeyi, NotepadEX'i kapattıktan ya da o çöktükten sonra da 30 gün geri alabilirsiniz. Yeniden başlatma öncesinden biri için NotepadEX önce neyin, kaç dosyada ve ne zaman değiştirildiğini söyler ve <b>Geri Al</b> düğmesine tıkladığınızda geri alır. NotepadEX değiştirmenin ortasında kapandıysa sonraki açılışta söyler.</p>
+<ul>
+<li>Son 20 değiştirme tutulur. Değiştirmeden sonra değiştirdiğiniz dosyalar atlanır.</li>
+<li>Geri alma için gerekenler değiştirilen metni içerir. <a href="/docs/files/sessions-and-backup/#encryption">Kaydedilmemiş metin gibi şifrelenir</a>.</li>
+<li>Açık <a href="/docs/files/password-protected-files/">parola korumalı belgelerdeki</a> değişiklikler yalnızca NotepadEX'i kapatana kadar geri alınabilir.</li>
+<li>Web uygulamasında Geri Al sayfayı kapatana kadar çalışır.</li>
+</ul>
+
+<h2 id="big-projects">Büyük projeler</h2>
+<p>NotepadEX <a href="/docs/files/workspace-and-projects/">Explorer</a>'daki klasörlerin dizinini tutar; böylece arama yalnızca eşleşme içerebilecek dosyaları açar. Kurulacak bir şey yoktur: dizin, bir klasör açtığınızda arka planda oluşturulur; diğer klasörler de aynı oturumda iki kez arandıktan sonra bir dizin alır.</p>
+<ul>
+<li>Sonuçlar dizinsizle aynıdır. Her arama her dosyanın boyutunu ve zamanlarını denetler ve değişenleri okur.</li>
+<li>En çok seyrek sözcükler kazanır. Bir ya da iki karakterlik veya çoğu dosyanın içerdiği aramalar yine dosyaları okur.</li>
+<li>Milyonlarca eşleşme bulan arama hepsini listeler ve panel <b>Uzun Satırlarda Metin Kaydır</b> ile de akıcı kayar. Küçültülmüş dosyadaki gibi çok uzun bir satırda panel, Notepad++ gibi ilk 2.048 karakteri gösterir. Kopyalama satırın tamamını verir.</li>
+<li>Dizin bu bilgisayarın ayarlar klasöründeki <code>search-index</code> içindedir ve eşitlenmez. Dosya adlarını ve içlerinde hangi üç karakterlik grupların geçtiğini tutar, metinlerini değil. İstediğiniz zaman silebilirsiniz.</li>
+<li>OneDrive ya da iCloud Drive'ın yalnızca çevrimiçi tuttuğu dosyalar dizin için indirilmez.</li>
+<li>Uzak klasörler sunucularında dizinsiz aranır. Web uygulamasında da dizin yoktur.</li>
+</ul>
 
 <h2>Projelerde Bul</h2>
 <p><b>Projelerde Bul</b> sekmesi bir klasör yerine <a href="/docs/files/workspace-and-projects/">Proje Panelleri</a>'nin dosyalarında arar. Proje Paneli 1, 2 ya da 3'ü işaretleyin, ardından <b>Tümünü Bul</b> ya da <b>Projelerde Değiştir</b>'e tıklayın.</p>
 
 <h2>Ağ klasörleri</h2>
 <p>Bir ağ paylaşımındaki (<code>\\server\share</code>) dosyaları açmak, Windows'un o sunucuda oturum açmasına yol açar. NotepadEX bu tür yolları kendiliğinden açmadan önce, örneğin bir oturumdan, sunucuya bir kez ya da her zaman izin verebileceğiniz bir <b>Network Path Warning</b> gösterir.</p>
-<figure><img src="/docs-img/network-path-warning.webp" alt="Bir ağ sunucusundan dosya yüklenip yüklenmeyeceğini soran Network Path Warning iletişim kutusu; Skip, Always load from this server ve Always load network paths seçenekleriyle"><figcaption>Network Path Warning.</figcaption></figure>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Bir ağ sunucusundan dosya yüklenip yüklenmeyeceğini soran Network Path Warning iletişim kutusu; Skip, Always load from this server ve Always load network paths seçenekleriyle"><figcaption>Ağ Yolu Uyarısı.</figcaption></figure>

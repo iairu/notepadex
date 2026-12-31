@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json a nastavenia pre jeden jazyk
+description: Nastavte v NotepadEX všetko ako text a veľkosť tabulátora, zalamovanie a formátovanie pre jazyk či projekt cez settings.json vo formáte Zed.
+-->
+<p><b>Nastavenia &gt; Predvoľby</b> obsahuje nastavenia Notepad++. K tomu NotepadEX číta <code>settings.json</code> vo formáte Zed. Môže nastaviť všetko, čo Predvoľby a ponuka Zobraziť, nastavenia, pre ktoré tam nie je miesto, a nastavenia len pre jeden jazyk.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="Nový settings.json: komentáre hovoriace, na čo súbor slúži, a nastavenia na zapnutie pre všetky súbory aj jednotlivé jazyky"><figcaption>Súbor settings.json, ktorý vám NotepadEX vytvorí, vypisuje nastavenia na zapnutie.</figcaption></figure>
+<p>Otvoríte ho cez <b>Upraviť settings.json...</b> v spodnej časti okna Predvoľby. Prvýkrát sa vytvorí zo šablóny s komentármi. Projekt môže mať vlastný <code>.zed/settings.json</code> vo svojom koreňovom priečinku.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Zmeny sa prejavia hneď po uložení súboru. Ak obsahuje chybu, stavový riadok povie kde a to, čo hovoril predtým, platí, kým ho neuložíte bez nej. Komentáre a koncové čiarky sú povolené.</p>
+
+<h2>Klávesy</h2>
+<table>
+<thead><tr><th>Kláves</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Šírka tabulátora a veľkosť odsadenia, 1 až 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> odsadzuje tabulátormi, <code>false</code> medzerami</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> spôsobí, že <kbd>Backspace</kbd> v odsadení odstráni celú úroveň</td></tr>
+<tr><td><code>auto_indent</code></td><td>Zapína alebo vypína automatické odsadzovanie</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> alebo <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>Stĺpec, na ktorom sa riadky zalamujú, bez neho 80</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> zobrazí medzery a tabulátory, <code>"none"</code> ich skryje</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Pri ukladaní orezáva konce riadkov</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Pri ukladaní ukončí súbor zalomením riadka</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> prestane vkladať koncové zátvorky a úvodzovky</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> prestane podčiarkovať nesprávnu syntax</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> prestane označovať neviditeľné, obrátené a podobne vyzerajúce znaky</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> skryje čísla riadkov</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Pozrite <a href="/docs/code/formatting/">Formátovanie</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Pozrite <a href="/docs/customize/fonts/">Písma</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Minúty, po ktorých nepoužívaná karta <a href="/docs/files/windows-and-tabs/#sleeping-tabs">zaspí</a> (10; <code>0</code> pre nikdy)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Približný počet megabajtov, ktoré smú spolu zabrať všetky otvorené karty, než neviditeľné <a href="/docs/files/windows-and-tabs/#sleeping-tabs">zaspia</a> skôr (256; <code>0</code> pre bez limitu)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> vypne značky pri príkazoch alebo obnovenie terminálov z poslednej relácie</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> ukončí shelly spolu s NotepadEX namiesto toho, aby <a href="/docs/code/terminal/#programs-that-keep-running">bežali ďalej</a> počas aktualizácie či reštartu</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> vkladá do terminálu <a href="/docs/code/terminal/#paste">bez predchádzajúcej otázky</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Všetky nastavenia</h2>
+<p>Váš <code>settings.json</code> má sekciu pre každú stránku Predvolieb, pre ponuku Zobraziť a pre okná ako Kontrola pravopisu, panel Agent Panel a HEX-Editor:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Kliknutím na <b>Všetky nastavenia</b> v spodnej časti okna Predvoľby ich všetky vypíšete v novej karte s tým, čo každé robí, na čo sa dá nastaviť a akú má teraz hodnotu. Čo chcete, skopírujte do svojho <code>settings.json</code>.</p>
+<ul>
+<li>Čo je v súbore, má prednosť pred Predvoľbami. Keď také nastavenie zmeníte v Predvoľbách alebo v ponuke, NotepadEX zapíše novú hodnotu do súboru a vaše komentáre nechá tak.</li>
+<li>Vyberte nastavenie zo súboru a opäť platí predošlá hodnota.</li>
+<li><code>.zed/settings.json</code> projektu tieto nastaviť nemôže, takže priečinok, ktorý otvoríte, nemôže meniť program.</li>
+<li>Heslá, tokeny ani API kľúče v súbore nikdy nie sú.</li>
+<li>Webová aplikácia <code>settings.json</code> nečíta.</li>
+</ul>
+
+<h2>Ktoré nastavenie vyhráva</h2>
+<p>Od najslabšieho po najsilnejšie:</p>
+<ol>
+<li>Predvoľby</li>
+<li>Váš <code>settings.json</code></li>
+<li><code>.zed/settings.json</code> projektu</li>
+<li>Blok pre jazyk dokumentu vo vašom súbore</li>
+<li>Blok pre jazyk v súbore projektu</li>
+<li><code>.editorconfig</code> súboru</li>
+</ol>
+<p>Jazykový blok sa hľadá podľa názvu jazyka v ponuke Jazyk alebo v Zed, napríklad <code>"C++"</code> alebo <code>"Shell Script"</code>.</p>

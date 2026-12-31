@@ -9,22 +9,29 @@ description: NotepadEX का बिल्ट-इन MCP सर्वर चा�
 
 <h2 id="turn-on">सर्वर चालू करें</h2>
 <ol class="steps" data-howto="NotepadEX का MCP सर्वर चालू करें">
-<li><b>सेटिंग &gt; पसंदगी (Preferences) &gt; MCP Server</b> चुनें।</li>
-<li><b>Enable the MCP server for Claude and other AI assistants</b> पर टिक करें। पेज वह पता दिखाता है जिस पर सर्वर सुनता है, डिफ़ॉल्ट रूप से <code>http://127.0.0.1:39217/mcp</code>।</li>
-<li>अगर असिस्टेंट को केवल दस्तावेज़ पढ़ने, खोजने और खोलने चाहिए, तो <b>Allow changes to documents (edit, save, run commands)</b> से टिक हटा दें।</li>
+<li><b>सेटिंग &gt; पसंदगी (Preferences) &gt; MCP सर्वर</b> चुनें।</li>
+<li><b>Claude और अन्य AI सहायकों के लिए MCP सर्वर सक्षम करें</b> पर टिक करें। पेज वह पता दिखाता है जिस पर सर्वर सुनता है, डिफ़ॉल्ट रूप से <code>http://127.0.0.1:39217/mcp</code>।</li>
+<li>अगर असिस्टेंट को केवल दस्तावेज़ पढ़ने, खोजने और खोलने चाहिए, तो <b>दस्तावेज़ों में बदलाव की अनुमति दें (संपादन, सेव, कमांड चलाना)</b> से टिक हटा दें।</li>
 </ol>
-<p>सर्वर डिफ़ॉल्ट रूप से बंद रहता है, और जब तक आप उसे चालू न करें कुछ भी नहीं सुनता। यह केवल आपके अपने कंप्यूटर (127.0.0.1) पर सुनता है और वहाँ से न आने वाले अनुरोध ठुकरा देता है, इसलिए दूसरी मशीनें और वेब पेज उस तक नहीं पहुँच सकते। अगर 39217 पहले से इस्तेमाल में है तो <b>Port</b> बदलें। कई NotepadEX विंडो खुली हों, तो पहली विंडो जवाब देती है।</p>
+<p>सर्वर डिफ़ॉल्ट रूप से बंद है, और आपके चालू करने तक कुछ नहीं सुनता। वह सिर्फ़ आपके अपने कंप्यूटर (127.0.0.1) पर सुनता है और वहाँ से न आए अनुरोध अस्वीकार करता है, इसलिए दूसरी मशीनें और वेब पेज उस तक नहीं पहुँच सकते। आपके कंप्यूटर के दूसरे प्रोग्रामों को सर्वर की <a href="#key">की</a> चाहिए। 39217 लिया हुआ हो तो <b>पोर्ट</b> बदलें। कई NotepadEX विंडो खुली हों, तो पहली जवाब देती है।</p>
+
+<p>NotepadEX को दस्तावेज़ में मिले पासवर्ड और की सहायक तक प्लेसहोल्डर के रूप में पहुँचते हैं, और जब वह NotepadEX से दस्तावेज़ संपादित करता है तो फिर गोपनीय मान बन जाते हैं। <a href="/docs/ai/agent-panel/#hidden-secrets">एक सेटिंग</a> इसे बंद करती है।</p>
+
+<h2 id="key">की</h2>
+<p>सिर्फ़ सर्वर की की भेजने वाला प्रोग्राम अंदर आता है। NotepadEX की खुद बनाता है, और Preferences से कॉपी किए setup में वह होती है, इसलिए कुछ टाइप नहीं करना। NotepadEX उसे Windows Credential Manager, macOS Keychain या Linux keyring में रखता है; keyring के बिना, ऐसी फ़ाइल में जिसे सिर्फ़ आप पढ़ सकते हैं।</p>
+<p>अगर आपने सहायक को 0.6.7 या पुराने संस्करण से जोड़ा था, तो उसका setup फिर कॉपी करके पुराना बदलें: की आने तक NotepadEX उसे अस्वीकार करता है।</p>
+<p>सहायक की को अपनी सेटिंग फ़ाइल में रखता है, इसलिए वह फ़ाइल साझा न करें और न किसी प्रोजेक्ट की रिपॉज़िटरी में डालें। MCP Server पेज पर <b>नई कुंजी</b> दूसरी की बनाता है और पुरानी वाले सब को बाहर कर देता है। उसके बाद अपने सहायकों में setup फिर कॉपी करें।</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p><b>Copy Claude Code Command</b> पर क्लिक करें और उसे टर्मिनल में चलाएँ, या ख़ुद टाइप करें:</p>
-<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
-<p>हर प्रोजेक्ट में NotepadEX रखने के लिए <code>--scope user</code> जोड़ें। Claude Code में <code>/mcp</code> दिखाता है कि यह कनेक्ट है या नहीं।</p>
+<p><b>Claude Code कमांड कॉपी करें</b> पर क्लिक करें और उसे टर्मिनल में चलाएँ। वह ऐसा दिखता है, <code>&lt;key&gt;</code> की जगह आपकी की के साथ:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
+<p>NotepadEX वहाँ पहले से सेट हो, तो पहले <code>claude mcp remove notepadex</code> चलाएँ। NotepadEX को हर प्रोजेक्ट में रखने के लिए <code>--scope user</code> जोड़ें। Claude Code में <code>/mcp</code> दिखाता है कि वह जुड़ा है या नहीं।</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop अपने लोकल सर्वर प्रोग्राम के रूप में शुरू करता है, और <code>notepadex --mcp-stdio</code> वही प्रोग्राम है: यह Claude के संदेश चल रहे NotepadEX तक पहुँचाता है, और अगर NotepadEX नहीं चल रहा हो तो उसे शुरू करता है।</p>
 <ol class="steps" data-howto="Claude Desktop को NotepadEX से कनेक्ट करें">
-<li><b>Copy Claude Desktop Config</b> पर क्लिक करें। यह नीचे दी गई एंट्री को आपके NotepadEX के पाथ के साथ कॉपी करता है।</li>
-<li><code>claude_desktop_config.json</code> खोलने के लिए Claude Desktop में <b>Settings &gt; Developer &gt; Edit Config</b> चुनें।</li>
+<li><b>Claude Desktop कॉन्फ़िगरेशन कॉपी करें</b> पर क्लिक करें। यह नीचे की प्रविष्टि को आपके NotepadEX के पाथ और की के साथ कॉपी करता है।</li>
+<li><code>claude_desktop_config.json</code> खोलने के लिए Claude Desktop में <b>सेटिंग &gt; Developer &gt; Edit Config</b> चुनें।</li>
 <li>एंट्री को <code>mcpServers</code> के नीचे जोड़ें, सेव करें, और Claude Desktop को रीस्टार्ट करें।</li>
 </ol>
 <div class="os">
@@ -33,7 +40,8 @@ description: NotepadEX का बिल्ट-इन MCP सर्वर चा�
   "mcpServers": {
     "notepadex": {
       "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -43,7 +51,8 @@ description: NotepadEX का बिल्ट-इन MCP सर्वर चा�
   "mcpServers": {
     "notepadex": {
       "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -53,7 +62,8 @@ description: NotepadEX का बिल्ट-इन MCP सर्वर चा�
   "mcpServers": {
     "notepadex": {
       "command": "/usr/bin/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -89,6 +99,7 @@ description: NotepadEX का बिल्ट-इन MCP सर्वर चा�
 <h2 id="troubleshooting">अगर यह कनेक्ट नहीं होता</h2>
 <ul>
 <li>जाँचें कि पेज पर लिखा हो कि सर्वर चालू है। <b>Cannot listen on port</b> का मतलब है कि पोर्ट किसी दूसरे प्रोग्राम, या दूसरे NotepadEX, के पास है: कोई दूसरा पोर्ट चुनें और अपने क्लाइंट में पता अपडेट करें।</li>
+<li>अगर NotepadEX कहे कि बिना की वाला प्रोग्राम अस्वीकार हुआ, तो अपने सहायक का setup फिर कॉपी करें। <a href="#key">की</a> देखें।</li>
 <li>Claude Code उसी कंप्यूटर पर चलना चाहिए जिस पर NotepadEX है।</li>
 <li>Claude Desktop के लिए जाँचें कि कॉन्फ़िग में दिया पाथ वही है जहाँ NotepadEX इंस्टॉल है, और उसे बदलने के बाद Claude Desktop रीस्टार्ट करें।</li>
 </ul>

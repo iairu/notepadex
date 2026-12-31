@@ -1,7 +1,7 @@
 <!--
 title: Przeglądarki obrazów i PDF
 seo: Przeglądanie obrazów i plików PDF w NotepadEX
-description: NotepadEX pokazuje obrazy i pliki PDF na karcie zamiast bajtów: powiększanie, dopasowanie, szukanie i kopiowanie tekstu PDF lub otwarcie jako tekst.
+description: NotepadEX pokazuje obrazy i pliki PDF w karcie, nie jako bajty: powiększanie, przycinanie, kopiowanie z nich tekstu lub otwieranie jako tekst jak w Notepad++.
 -->
 <p>Otwórz obraz lub plik PDF w Notepad++, a zobaczysz ekran pełen znaków binarnych. NotepadEX pokazuje go tak, jak ma wyglądać, podobnie jak Zed, a jednocześnie pozwala otworzyć bajty jako tekst, gdy właśnie tego potrzebujesz.</p>
 
@@ -9,36 +9,76 @@ description: NotepadEX pokazuje obrazy i pliki PDF na karcie zamiast bajtów: po
 <figure><img src="/docs-img/image-viewer.webp" alt="Obraz PNG wyświetlony na karcie na tle szachownicy, z rozmiarem, formatem, wielkością pliku i przyciskami powiększenia nad nim"><figcaption>Przeglądarka obrazów.</figcaption></figure>
 <p>Pliki PNG, JPEG, GIF, WebP, BMP, ICO, TIFF, TGA i SVG otwierają się w przeglądarce obrazów, dopasowane do karty, na tle szachownicy w miejscach przezroczystych, z rozmiarem obrazu, formatem i wielkością pliku nad nim.</p>
 <ul>
-<li>Powiększaj klawiszem <kbd>Ctrl</kbd> z kółkiem myszy, <kbd>Ctrl+Plus</kbd> i <kbd>Ctrl+Minus</kbd> lub przyciskami. <b>Fit</b> dopasowuje obraz do karty, a <b>100%</b> pokazuje go w rzeczywistym rozmiarze.</li>
+<li>Powiększaj klawiszem <kbd>Ctrl</kbd> z kółkiem myszy, <kbd>Ctrl+Plus</kbd> i <kbd>Ctrl+Minus</kbd> lub przyciskami. <b>Dopasuj</b> dopasowuje obraz do karty, a <b>100%</b> pokazuje go w rzeczywistym rozmiarze.</li>
 <li>Przeciągnij obraz, aby go przesunąć, gdy jest większy niż karta.</li>
-<li><b>Open as Text</b> lub <b>Widok &gt; Show Image as Text</b> pokazuje bajty pliku w edytorze.</li>
+<li><kbd>Ctrl+C</kbd> lub <b>Edycja &gt; Kopiuj</b> kopiuje cały obraz jako grafikę, w jego rozmiarze, do wklejenia w innym programie.</li>
+<li><b>Przytnij</b> nakłada na obraz ramkę, zobacz <a href="#crop-images">Przycinanie obrazu</a>.</li>
+<li><b>Otwórz jako tekst</b> lub <b>Widok &gt; Show Image as Text</b> pokazuje bajty pliku w edytorze.</li>
+<li><b>Kopiuj tekst</b> czyta tekst z obrazu i kopiuje go do schowka. Kliknij prawym przyciskiem, aby wybrać <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Przycinanie obrazu</h3>
+<ol>
+<li>Naciśnij <b>Przytnij</b> w nagłówku i przeciągnij po części, którą chcesz zachować. Przeciągnij ramkę, aby ją przesunąć, albo jej boki i rogi, aby zmienić rozmiar. Strzałki przesuwają ją o piksel, z <kbd>Shift</kbd> o dziesięć.</li>
+<li><b>Kształt</b> utrzymuje proporcje ramki, na przykład 1:1 lub 16:9. Dwie liczby to jej szerokość i wysokość w pikselach: przeciągnij je lub kliknij jedną, aby ją wpisać. <b>Dopasuj do zawartości</b> pomija brzegi w jednym kolorze.</li>
+<li>Naciśnij <kbd>Enter</kbd> lub <b>Zastosuj przycięcie</b>. <kbd>Esc</kbd> zostawia obraz bez zmian.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> to cofa, a plik zmienia się dopiero po zapisaniu go przez <kbd>Ctrl+S</kbd>. Obraz zachowuje format, profil kolorów oraz datę i miejsce ze zdjęcia. Animowane GIF-y zachowują wszystkie klatki. Gdy ramka jest otwarta, <kbd>Ctrl+C</kbd> kopiuje tylko to, co jest w niej.</p>
+<p>Obrazy JPEG są kompresowane ponownie, w wysokiej jakości. Obrazy WebP są zapisywane bezstratnie, więc plik może być większy. Nie można przycinać animowanych obrazów PNG i WebP, plików TIFF z kilkoma stronami, kursorów ani ikon w kilku rozmiarach.</p>
+
+<h3 id="text-in-pictures">Tekst na obrazach</h3>
+<p>Zdjęcia tekstu też zamieniają się w tekst w dokumentach. Wklej zrzut ekranu przez <kbd>Ctrl+V</kbd> do dokumentu, a jego tekst zostanie wklejony przy kursorze, lub użyj <b>Edycja &gt; Wklej tekst z obrazu (OCR)</b>. Tekst jest odczytywany na twoim komputerze przez wbudowany silnik OCR czytający alfabet łaciński. Jego modele (12 MB) są pobierane przy pierwszym użyciu.</p>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Komputer"><p>Wszystkie powyższe formaty otwierają się w przeglądarce obrazów.</p></div><!-- /panel -->
-<div data-os="web" data-label="Aplikacja webowa"><p>Aplikacja webowa pokazuje w przeglądarce obrazów pliki PNG, BMP i ICO; pozostałe obrazy otwierają się jako tekst.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Komputer"><p>Wszystkie powyższe formaty otwierają się w przeglądarce plików, a tekst z obrazów można kopiować.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa"><p>Aplikacja webowa pokazuje w przeglądarce plików PNG, BMP i ICO; inne obrazy otwierają się jako tekst. Odczyt tekstu z obrazów jest tylko w programie na komputer.</p></div><!-- /panel -->
 </div><!-- /os -->
 
 <h2 id="pdf">Pliki PDF</h2>
 <figure><img src="/docs-img/pdf-viewer.webp" alt="Dokument PDF na karcie, ze stronami jedna pod drugą oraz numerem strony, powiększeniem i polem wyszukiwania w nagłówku"><figcaption>Przeglądarka PDF.</figcaption></figure>
 <p>Plik <code>.pdf</code> pokazuje strony jedną pod drugą, do przewijania. Przeglądarka jest wbudowana w NotepadEX, więc nie wymaga programu do PDF na komputerze, i działa także w aplikacji webowej.</p>
 <ul>
-<li><b>Page</b>: strona, na której jesteś. Wpisz numer, aby przejść do tej strony.</li>
-<li><b>Zoom</b>: <b>Automatic</b>, <b>Fit Width</b> lub <b>Fit Page</b> albo przyciski &minus; i +. Działają też <kbd>Ctrl</kbd> z kółkiem myszy, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> i <kbd>Ctrl+0</kbd>.</li>
+<li><b>Strona</b>: strona, na której jesteś. Wpisz numer, aby przejść do tej strony.</li>
+<li><b>Zoom</b>: <b>Automatycznie</b>, <b>Dopasuj szerokość</b> lub <b>Dopasuj stronę</b> albo przyciski &minus; i +. Działają też <kbd>Ctrl</kbd> z kółkiem myszy, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> i <kbd>Ctrl+0</kbd>.</li>
 <li><b>Search</b>: naciśnij <kbd>Ctrl+F</kbd>, wpisz tekst, a potem <kbd>Enter</kbd> i <kbd>Shift+Enter</kbd>, aby przejść do następnego i poprzedniego wystąpienia.</li>
+<li><b>Widok</b>: strona po stronie, dwie strony obok siebie lub dwie ze stroną tytułową. Papier może być oryginalny, sepia lub ciemny. Obrazy zachowują kolory na ciemnym papierze. NotepadEX zapamiętuje oba wybory.</li>
 <li>Przeciągnij po tekście, aby go zaznaczyć. <kbd>Ctrl+C</kbd> go kopiuje, a <kbd>Ctrl+A</kbd> zaznacza cały tekst.</li>
+<li><kbd>Ctrl+F7</kbd> włącza i wyłącza kursor tekstowy: strzałki przechodzą przez tekst stron, a z klawiszem <kbd>Shift</kbd> go zaznaczają.</li>
 </ul>
+<p>PDF chroniony hasłem pyta o nie przy otwarciu.</p>
 <figure><img src="/docs-img/pdf-search.webp" alt="Słowo znalezione w pliku PDF, z wyróżnionymi wystąpieniami na stronie"><figcaption>Szukanie w pliku PDF klawiszami Ctrl+F.</figcaption></figure>
 <figure><img src="/docs-img/pdf-selection.webp" alt="Akapit pliku PDF zaznaczony myszą, gotowy do skopiowania"><figcaption>Zaznaczanie tekstu do skopiowania.</figcaption></figure>
 
-<h3 id="pdf-review">Komentowanie i wypełnianie plików PDF</h3>
+<figure><img src="/docs-img/pdf-thumbnails.webp" alt="PDF z miniaturami stron w panelu po lewej i zaznaczoną bieżącą stroną"><figcaption>Miniatury stron.</figcaption></figure>
+
+<h3 id="pdf-review">Przeglądanie i wypełnianie PDF</h3>
+<figure><img src="/docs-img/pdf-review.webp" alt="PDF z wyróżnionym tekstem, listą komentarzy po lewej i pisanym komentarzem"><figcaption>Wyróżnienia i komentarze.</figcaption></figure>
 <ul>
-<li><b>Contents</b>: spis treści pliku PDF w panelu po lewej, a obok <b>Comments</b>, lista wszystkich komentarzy. Kliknij pozycję, aby do niej przejść.</li>
-<li><b>Łącza</b>: Kliknięcie prowadzi do strony albo otwiera adres internetowy. ⏴ w nagłówku wraca do poprzedniego miejsca.</li>
-<li><b>Highlight</b>: zaznacz tekst i naciśnij <b>Highlight</b> albo naciśnij go najpierw i przeciągnij po tekście. Kropka obok zawiera kolory, <b>Underline</b> (podkreślenie) i <b>Strikethrough</b> (przekreślenie).</li>
-<li><b>Comment</b>: dodaje komentarz do zaznaczonego tekstu albo do miejsca, które potem klikniesz. Kliknij komentarz lub wyróżnienie, aby je zmienić, odpowiedzieć na nie lub je usunąć.</li>
-<li><b>Formularze</b>: kliknij pole, aby pisać, zaznaczyć lub wybrać. <kbd>Tab</kbd> przechodzi do następnego pola.</li>
+<li><b>Spis treści</b>: otwiera po lewej panel ze spisem treści PDF, <b>Komentarze</b>, listę wszystkich komentarzy, i <b>Miniatury</b>, małe obrazy stron. Kliknij pozycję lub obraz, aby tam przejść. Przeciągnij krawędź panelu, aby zmieścić obok siebie więcej lub mniej miniatur. NotepadEX zapamiętuje, którego z trzech użyto ostatnio.</li>
+<li><b>Odnośniki</b>: kliknij, aby przejść do strony lub otworzyć adres internetowy. ⏴ w nagłówku przenosi z powrotem.</li>
+<li><b>Wyróżnienie</b>: zaznacz tekst i naciśnij <b>Wyróżnienie</b> albo najpierw naciśnij i przeciągnij po tekście. Kropka obok ma kolory, <b>Podkreślenie</b> i <b>Przekreślenie</b>.</li>
+<li><b>Komentarz blokowy</b>: komentuj zaznaczony tekst lub miejsce, które klikniesz. Kliknij komentarz lub wyróżnienie, aby je zmienić, odpowiedzieć lub usunąć.</li>
+<li><b>Formularze</b>: kliknij pole, aby pisać, zaznaczać lub wybierać. <kbd>Tab</kbd> przechodzi do następnego pola.</li>
 </ul>
-<p>Zmiany stają się częścią pliku PDF, więc pokazują je też inne programy. <kbd>Ctrl+S</kbd> je zapisuje, a <kbd>Ctrl+Z</kbd> cofa. Zaszyfrowane pliki PDF można czytać, ale nie zmieniać, a skrypty w formularzach nie są uruchamiane.</p>
+<p>Zmiany stają się częścią PDF, więc inne programy PDF też je pokazują. <kbd>Ctrl+S</kbd> zapisuje je, a <kbd>Ctrl+Z</kbd> cofa. Zaszyfrowane PDF można czytać, ale nie zmieniać, a skrypty w formularzach nie działają.</p>
+
+<h3 id="pdf-edit">Edycja PDF</h3>
+<p>Naciśnij <b>Edytuj PDF</b> w nagłówku. Pojawia się pasek z narzędziami, a linie tekstu i obrazy strony dostają ramkę po wskazaniu.</p>
+<ul>
+<li><b>Tekst</b>: kliknij linię i wpisz nad nią nową treść. <kbd>Enter</kbd> zachowuje zmianę, a <kbd>Esc</kbd> ją porzuca. Przeciągnij linię lub użyj klawiszy strzałek, aby ją przenieść (z <kbd>Shift</kbd> większymi krokami). Pasek ma jej rozmiar i kolor, a <kbd>Del</kbd> ją usuwa. Każda linia jest niezależna: linie poniżej się nie przesuwają.</li>
+<li><b>Obrazy</b>: przeciągnij obraz, aby go przenieść, lub jego rogi, aby zmienić rozmiar. <b>Picture&hellip;</b> umieszcza na stronie twój własny.</li>
+<li><b>Pola tekstowe i rysunki</b>: <b>Pole tekstowe</b>, <b>Pióro</b>, linie, strzałki, prostokąty i elipsy, z kolorem, wypełnieniem, grubością linii i przezroczystością. Przytrzymaj <kbd>Shift</kbd>, aby narysować poziomą linię, kwadrat lub koło.</li>
+<li><b>Strony</b>: menu <b>Strona</b> obraca, przycina, powiela, usuwa i wyodrębnia strony oraz wstawia puste lub strony z innego PDF. W <b>Miniatury</b> zaznacz kilka stron z <kbd>Ctrl</kbd> lub <kbd>Shift</kbd>, przeciągnij je w nową kolejność albo kliknij je prawym przyciskiem.</li>
+</ul>
+<h3 id="pdf-crop">Przycinanie stron</h3>
+<p>Naciśnij <b>Przytnij</b> w nagłówku i przeciągnij po części strony, która ma być widoczna. <b>Dopasuj do zawartości</b> pomija puste brzegi. Wybierz <b>Ta strona</b> albo <b>Wszystkie strony</b>, aby z każdej odciąć tyle samo, i naciśnij <kbd>Enter</kbd> lub <b>Zastosuj przycięcie</b>. Aby przyciąć tylko niektóre strony, zaznacz je w <b>Miniatury</b>, kliknij prawym przyciskiem i wybierz <b>Crop Pages&hellip;</b></p>
+<p>Przycięcie ukrywa to, co jest poza ramką, ale tego nie usuwa: <b>Usuń przycięcie</b> w menu <b>Strona</b> pokazuje to ponownie, i może to zrobić każdy, kto ma plik, także czystą kopię.</p>
+
+<h3 id="pdf-edits">Co edycja zostawia w pliku</h3>
+<p>Edycja jest dopisywana na końcu PDF, więc jest szybka, a inne programy pokazują te same strony. Plik nadal zawiera więc to, co usunięto. Aby przekazać PDF bez tego, wybierz <b>Strona &gt; Save Clean Copy&hellip;</b>, co zapisuje nowy plik tylko z tym, co strony pokazują teraz.</p>
+
+<h2 id="protection">Ochrona przed szkodliwymi plikami</h2>
+<p>Obraz lub PDF od nieznajomego można przygotować tak, by atakował otwierający go program. W programie na komputer NotepadEX czyta więc obrazy i PDF w osobnym, odizolowanym procesie, który nie może otwierać twoich plików, używać internetu ani uruchamiać innych programów. Jeśli szkodliwy plik go wywróci, zamknięty zostaje tylko ten plik: NotepadEX i twoje dokumenty działają dalej.</p>
+<p>Pliki Word, EPUB i Excel oraz importowane strony internetowe są czytane w ten sam sposób, każdy we własnym procesie.</p>
+<p>Jeśli twój system nie pozwala NotepadEX uruchomić odizolowanego procesu, NotepadEX o tym informuje i nie czyta pliku. <b>Otwórz bez ochrony</b> lub <b>Kontynuuj bez ochrony</b> dla plików Office czyta pliki bez niego do zamknięcia NotepadEX. Używaj tego tylko dla plików, którym ufasz.</p>
 
 <h2 id="turn-off">Wyłączanie przeglądarek</h2>
-<p>Aby zawsze otwierać obrazy lub pliki PDF jako tekst, tak jak Notepad++, odznacz <b>Widok &gt; Image Viewer</b> lub <b>Widok &gt; PDF Viewer</b>. <b>Open as Text</b> w nagłówku przeglądarki robi to dla jednego pliku.</p>
+<p>Aby zawsze otwierać obrazy lub pliki PDF jako tekst, tak jak Notepad++, odznacz <b>Widok &gt; Przeglądarka obrazów</b> lub <b>Widok &gt; Przeglądarka PDF</b>. <b>Otwórz jako tekst</b> w nagłówku przeglądarki robi to dla jednego pliku.</p>

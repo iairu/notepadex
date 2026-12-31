@@ -11,8 +11,11 @@ description: Seret tab keluar dari NotepadEX untuk membukanya di jendela baru at
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop">
 <ul>
-<li>Seret tab keluar dari bilah tab dan lepaskan di luar jendela NotepadEX mana pun: tab itu terbuka di jendela baru di tempat Anda melepaskannya.</li>
-<li>Lepaskan di jendela NotepadEX lain, dan tab itu pindah ke jendela tersebut.</li>
+<li>Seret tab dengan tombol kiri tetikus, tanpa menahan tombol, dan lepaskan di luar jendela NotepadEX mana pun: ia terbuka di jendela baru di tempat Anda melepasnya.</li>
+<li>Lepaskan juga di tengah editor untuk jendela baru, yang berfungsi pula saat jendela dimaksimalkan. Garis tepi bertanda <b>Jendela baru</b> menampilkannya sebelum Anda melepas. Di dekat tepi editor ia terbuka di <a href="/docs/editing/tabs-and-views/">tampilan terbagi</a>.</li>
+<li>Lepaskan di jendela NotepadEX lain, dan ia pindah ke jendela itu: di antara dua tab pada bilah tabnya, ke dalam sebuah tampilan, atau ke tampilan baru di tepi. Jendela itu menyala di tempat tab akan masuk.</li>
+<li>Untuk menyatukan dua jendela, seret tab dari satu ke yang lain. Jendela tertutup saat tab terakhirnya pergi.</li>
+<li>Tekan <kbd>Esc</kbd> saat menyeret untuk membiarkan tab di tempatnya.</li>
 <li>Dengan cara mana pun, dokumen mempertahankan perubahan yang belum disimpan: tidak ada yang disimpan atau hilang di tengah jalan.</li>
 <li>Klik kanan sebuah tab dan pilih <b>Pindahkan Dokumen &gt; Pindahkan ke Jendela Baru</b> atau <b>Buka di Jendela Baru</b>, seperti di Notepad++.</li>
 <li>Jalankan <code>notepadex --new-window</code> (atau <code>-multiInst</code>) untuk membuka jendela baru dari terminal.</li>
@@ -20,10 +23,16 @@ description: Seret tab keluar dari NotepadEX untuk membukanya di jendela baru at
 <p>Setiap jendela menyimpan tab dan sesinya sendiri, dan jendela bisa <a href="/docs/sync/synced-sessions/">disinkronkan di semua perangkat Anda</a>.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Aplikasi web">
-<p>Aplikasi web hanya punya satu jendela, jadi menyeret tab hanya memindahkannya ke tempat lain di bilah tab. Buka aplikasi web di tab peramban kedua untuk mendapatkan jendela kedua.</p>
+<p>Aplikasi web punya satu jendela, jadi menyeret tab memindahkannya ke tempat lain di bilah tab atau ke tampilan terbagi. Buka aplikasi web di tab browser kedua untuk jendela kedua.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>Untuk menampilkan dua dokumen di jendela yang sama, gunakan tampilan kedua: klik kanan sebuah tab dan pilih <b>Pindahkan Dokumen &gt; Pindahkan ke Tampilan Lain</b> atau <b>Gandakan ke Tampilan Lain</b>. Lihat <a href="/docs/editing/tabs-and-views/">Tab dan tampilan</a>.</p>
+
+<h2 id="sleeping-tabs">Tab tidur</h2>
+<p>Di aplikasi desktop, tab yang tidak terlihat selama 10 menit akan tertidur: teksnya dipadatkan di memori, sehingga banyak berkas besar terbuka memakai lebih sedikit. Klik tab dan ia kembali, dengan karet, markah, lipatan, dan langkah urungkannya. Berkas tidak dibaca lagi untuk itu.</p>
+<p>Tab lebih cepat tertidur bila semuanya bersama memakai lebih dari sekitar 256 MB: yang paling lama tidak Anda lihat dulu. Gambar, PDF, lukisan, dan log juga membebaskan memorinya, dan terbuka lagi di tempat Anda.</p>
+<p>Saat komputer sendiri kekurangan memori, tab tertidur setelah satu menit, dan model AI bawaan, dikte, serta pengenalan teks dilepas dari memori sampai Anda memakainya lagi. Saat memori hampir habis, semua tab yang tidak Anda lihat tertidur sekaligus.</p>
+<p>Tab dengan perubahan belum disimpan tetap memuat teksnya, kecuali teksnya panjang dan komputer hampir kehabisan memori. Maka ia juga dipadatkan, dan tidak ada yang hilang. Untuk mengubah waktu atau batasnya, atau mematikannya, atur <code>sleep_tabs_after</code> dan <code>tabs_memory_limit</code> di <a href="/docs/customize/settings-json/">settings.json</a>.</p>
 
 <h2 id="panels">Panel</h2>
 <p>Panel-panel dari menu Tampilan (Folder sebagai Ruang Kerja, Daftar Dokumen, Peta Dokumen, Daftar Fungsi, Panel Proyek, Riwayat Papan Klip, Panel Penyisipan Kode ASCII) dan yang ditambahkan NotepadEX (Git, Markdown Preview, terminal, Hasil pencarian) semuanya ditambatkan dengan cara yang sama.</p>
@@ -36,9 +45,23 @@ description: Seret tab keluar dari NotepadEX untuk membukanya di jendela baru at
 </ol>
 <figure><img src="/docs-img/dock-drag.webp" alt="Panel yang sedang diseret ke tepi kanan jendela, yang disorot kuning di tempat panel akan ditambatkan"><figcaption>Menyeret panel: tepi tempat panel akan ditambatkan menyala.</figcaption></figure>
 <h3>Menambatkan dari menu</h3>
-<p>Tombol ▾ di judul panel membuka menu dengan <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b>, dan <b>Unpin (Float)</b>. Tombol × menutup panel.</p>
+<p>Tombol ▾ di judul panel membuka menu dengan <b>Tambatkan di Kiri</b>, <b>Tambatkan di Kanan</b>, <b>Tambatkan di Atas</b>, <b>Tambatkan di Bawah</b>, dan <b>Lepas Sematan (Mengambang)</b>. Tombol × menutup panel.</p>
 <figure><img src="/docs-img/dock-menu.webp" alt="Menu tambat di judul panel dengan Dock Left, Dock Right, Dock Top, Dock Bottom, dan Unpin (Float)"><figcaption>Menu tambat.</figcaption></figure>
 <h3>Panel mengambang</h3>
 <p>Panel yang dilepas tambatannya mengambang di atas editor dalam jendelanya sendiri yang bisa Anda pindahkan dan ubah ukurannya. Tambatkan lagi dari menu ▾-nya atau dengan menyeretnya ke sebuah tepi.</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="Panel Git dan terminal yang mengambang di atas editor"><figcaption>Panel mengambang.</figcaption></figure>
 <p>Panel yang ditambatkan di sisi yang sama berbagi tempat, dengan satu tab untuk masing-masing di bagian bawah. Posisi setiap panel diingat untuk peluncuran berikutnya.</p>
+<h3 id="panels-by-keyboard">Panel dengan keyboard</h3>
+<p>Panel yang memegang keyboard memiliki garis oranye di atas judulnya, seperti tab aktif. Sementara itu garis pada tab menjadi pucat.</p>
+<table>
+<thead><tr><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>Pergi ke panel berikutnya atau sebelumnya, dan ke teks</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>Pergi ke tab berikutnya dari panel-panel yang berbagi satu sisi</td></tr>
+<tr><td><kbd>Tab</kbd>, tombol panah</td><td>Menelusuri tombol, isian, dan baris di panel</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Kembali ke teks</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>Memindahkan atau mengubah ukuran panel</td></tr>
+</tbody>
+</table>
+<p>Setelah <kbd>Ctrl+F6</kbd>, tombol panah menambatkan panel di sisi tersebut, <kbd>Shift</kbd> dengan tombol panah mengubah ukurannya, <kbd data-fixed="">Space</kbd> membuatnya mengambang, <kbd>Ctrl</kbd> dengan tombol panah memindahkan panel mengambang, dan <kbd>Tab</kbd> menaruhnya di samping panel lain di sisinya. <kbd>Enter</kbd> menyimpan tempat baru dan <kbd>Esc</kbd> mengembalikan semuanya. Tombol-tombolnya ditampilkan di layar selama Anda melakukannya.</p>
+<p>Langkah yang sama ada di <b>Tampilan &gt; Panel</b> dan di palet perintah, dan masing-masing bisa diberi tombol di <a href="/docs/customize/keyboard-shortcuts/">Peta Pintasan</a>.</p>

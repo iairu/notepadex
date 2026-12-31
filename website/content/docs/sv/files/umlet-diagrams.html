@@ -1,0 +1,67 @@
+<!--
+title: UMLet-diagram
+seo: UMLet-diagram: rita UML och öppna .uxf-filer
+description: Rita klass-, sekvens-, tillstånds- och andra diagram i NotepadEX, beskriv element i text, öppna och spara .uxf-filer och exportera till SVG, PDF, PNG.
+-->
+<p>NotepadEX öppnar <code>.uxf</code>-filerna från <a href="https://www.umlet.com">UMLet</a> som diagram och sparar dem så att UMLet öppnar dem igen. <b>Arkiv &gt; Nytt UMLet-diagram</b> startar ett. Java behövs inte.</p>
+<p>Det som gör UMLet snabbt finns här också: du tar element från en palett och beskriver dem i vanlig text, utan dialogrutor.</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="Ett klassdiagram i NotepadEX med en palett av element och texten för den markerade klassen bredvid" width="1400" height="860" loading="lazy"><figcaption>Ett diagram, paletten med element och texten för den markerade klassen.</figcaption></figure>
+
+<h2>Rita ett diagram</h2>
+<table>
+<thead><tr><th>Gör så här</th><th>För att</th></tr></thead>
+<tbody>
+<tr><td>Dubbelklicka på ett element i paletten, eller dra det</td><td>Lägg till det i diagrammet</td></tr>
+<tr><td>Dra ett element</td><td>Flytta det på ett rutnät; relationerna på det följer med, eller stannar kvar med <kbd>Shift</kbd> nedtryckt</td></tr>
+<tr><td>Dra i en kant eller ett hörn på det markerade elementet</td><td>Ändra storleken</td></tr>
+<tr><td>Dra en ände av en relation till ett elements kant</td><td>Fäst den där</td></tr>
+<tr><td>Dra i linjen för en relation</td><td>Böj den; dra kröken rak för att ta bort den</td></tr>
+<tr><td>Dra i rutan mitt på en relation</td><td>Flytta hela</td></tr>
+<tr><td>Dubbelklicka på ett element i diagrammet, <kbd>Ctrl+D</kbd></td><td>Duplicera det</td></tr>
+<tr><td><kbd>Ctrl</kbd> och klick, <kbd>Ctrl</kbd> och dra på bakgrunden</td><td>Markera fler, eller markera med en rektangel</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>Gruppera och dela upp markeringen</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Gå till det markerade elementets text</td></tr>
+<tr><td>Piltangenter, <kbd>Delete</kbd></td><td>Knuffa eller ta bort markeringen</td></tr>
+<tr><td>Dra i bakgrunden, <kbd>Ctrl</kbd> och hjulet</td><td>Flytta runt, zooma</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Sök text i diagrammet</td></tr>
+</tbody>
+</table>
+<p>Ett högerklick har färger, justering, lager och urklipp. Klipp ut, kopiera, klistra in, ångra och gör om fungerar som i redigeraren.</p>
+
+<h2>Beskriv element i text</h2>
+<p>Fältet nere till höger innehåller det markerade elementets text. Varje rad visas i det, och vissa rader har en betydelse:</p>
+<table>
+<thead><tr><th>Rad</th><th>Gör</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>En linje tvärs över en klass, mellan namn, attribut och operationer</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>Textens stil</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>Färger, med namn eller som <code>#RRGGBB</code></td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>En relations linje och ändar: <code>&lt;-</code> en pil, <code>&lt;&lt;-</code> arv, <code>&lt;&lt;&lt;&lt;-</code> en aggregering, <code>&lt;&lt;&lt;&lt;&lt;-</code> en komposition, <code>&lt;.</code> streckad</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>Multiplicitet och roll i början av en relation; <code>m2</code> och <code>r2</code> i slutet</td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>Linjebredd, textstorlek, justering</td></tr>
+<tr><td><code>style=autoresize</code></td><td>Elementet är så stort som sin text</td></tr>
+<tr><td><code>layer=2</code></td><td>Element i högre lager ligger överst</td></tr>
+</tbody>
+</table>
+<p><b>+ Egenskap</b> listar alla för det markerade elementet, och <kbd>Ctrl+Space</kbd> kompletterar den du skriver. Utan markering innehåller fältet diagrammets anteckningar; <code>fontsize=</code> där ändrar all dess text.</p>
+
+<h2>Paletter</h2>
+<p>Listan ovanför paletten har 18 stycken: klasser, användningsfall, aktiviteter, sekvenser, tillstånd, paket, driftsättning, flödesscheman, plottar med mera. Markera element i ett diagram och välj <b>Lägg till i min palett</b> i högerklicksmenyn för att spara dem till andra diagram. I skrivbordsprogrammet visas <code>.uxf</code>-filer i mappen <code>umlet-palettes</code> i NotepadEX:s inställningsmapp också som paletter.</p>
+
+<h2>Exportera och skriv ut</h2>
+<p><b>Exportera</b> ovanför diagrammet sparar det som SVG, PDF, PNG, JPEG, GIF, BMP eller EPS, och <b>Kopiera som bild</b> lägger det i urklipp. <b>Arkiv &gt; Skriv ut</b> skriver ut diagrammet, anpassat till sidan. I Windows öppnas det som en PDF att skriva ut från.</p>
+<p>Kommandoraden konverterar filer utan att öppna ett fönster, med UMLets växlar:</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">Konvertera till ett annat format</h2>
+<p><b>Konvertera</b> ovanför diagrammet gör en Excalidraw-teckning, ett draw.io-diagram eller en canvas av det, i en ny flik. Samma knapp i dem gör ett UMLet-diagram. Se <a href="/docs/files/excalidraw-and-drawio/#convert">vad som följer med</a>.</p>
+
+<h2>Bra att veta</h2>
+<ul>
+<li>Diagrammet visas i ditt temas färger, även där ett element har en färg som <code>bg=yellow</code>. Filen behåller sin egen. <b>Vit</b> ovanför diagrammet visar dem på vitt, som det exporteras.</li>
+<li><b>Öppna som text</b> visar filens XML. Ångra och spara fungerar som för vilken fil som helst.</li>
+<li>Texten kan vara lite smalare eller bredare än i UMLet, som mäter den med andra teckensnitt.</li>
+<li>Element med egen Java-kod ritas när koden håller sig till UMLets ritkommandon.</li>
+</ul>
+<p>UMLet är inspirationen till den här redigeraren. Koden är NotepadEX:s egen; <b>? &gt; Om UMLet</b> innehåller erkännandena.</p>

@@ -12,8 +12,16 @@ struct Db {
     wake: Receiver<()>,
 }
 
+/// Not a test: this program as the process that reads SQLite files.
+#[test]
+#[ignore = "the process that the others start"]
+fn process() {
+    std::process::exit(serve());
+}
+
 impl Db {
     fn open(config: Config, password: &str) -> Result<Db, String> {
+        start_with(&["process", "--exact", "--ignored", "--nocapture"]);
         let (tx, wake) = channel();
         let password = password.to_string();
         let conn = Connection::open(
@@ -718,7 +726,7 @@ fn through_ssh(config: &Config, password: &str) {
 }
 
 #[test]
-fn sqlite() {
+fn sqlite_itself() {
     let path = temp("common");
     create_sqlite(path.as_ref()).unwrap();
     assert!(is_sqlite(path.as_ref()));

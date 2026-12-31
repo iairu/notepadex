@@ -1,0 +1,33 @@
+<!--
+title: Notes quotidiennes et modèles
+seo: Notes du jour, bloc-notes et modèles
+description: Tenez une note par jour, écrivez dans un bloc-notes qui s’enregistre seul et partez de modèles avec date et titre remplis.
+-->
+<h2>Notes du jour</h2>
+<p><b>Fichier &gt; Notes quotidiennes &gt; Note quotidienne d’aujourd’hui</b> (<kbd>Ctrl+Alt+D</kbd>) ouvre la note nommée d’après la date du jour. La première fois chaque jour, elle est créée à partir du modèle de note du jour. Le menu propose aussi les notes d’hier et de demain.</p>
+<figure><img src="/docs-img/daily-notes-settings.webp" alt="La fenêtre Daily Notes Settings avec le dossier, le nom de fichier yyyy-MM-dd, le modèle et le chemin de la note du jour"><figcaption>Daily Notes Settings.</figcaption></figure>
+<p><b>Paramètres des notes quotidiennes...</b> choisit le dossier, <code>Documents/NotepadEX/Daily notes</code> au départ, le modèle et le nom de fichier sous forme de date comme <code>yyyy-MM-dd</code>. Un <code>/</code> dans le nom crée des dossiers, par exemple un par mois.</p>
+
+<h2>Bloc-notes</h2>
+<p><b>Fichier &gt; Bloc-notes rapide</b> ouvre un document unique pour les notes rapides. Chaque changement est enregistré un instant plus tard : rien à enregistrer ni à nommer.</p>
+
+<h2 id="quick-note">Note rapide depuis n’importe où</h2>
+<p><kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> fonctionne dans tous les programmes : il ouvre une petite fenêtre devant ce que vous faites. Tapez, appuyez sur <kbd>Enter</kbd>, et la note est gardée. La fenêtre disparaît et vous revenez où vous étiez.</p>
+<p>La note va dans la note du jour, le Scratchpad ou vos tâches. Cliquez sur celui voulu ou appuyez sur <kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd> ou <kbd>Ctrl+3</kbd>. Le dernier choix reste. Une tâche accepte des mots comme <code>Call Mia tomorrow 15:00</code>, comme dans le panneau To-Do, et vous en recevez alors le rappel. <kbd>Shift+Enter</kbd> commence une nouvelle ligne, et <kbd>Esc</kbd> ferme la fenêtre en gardant ce que vous avez tapé pour la prochaine fois.</p>
+<p>NotepadEX doit être en marche. Sa fenêtre peut être réduite ou dans la zone de notification, et le menu de son icône et <b>Fichier &gt; Note rapide</b> ouvrent aussi la petite fenêtre. <b>Fichier &gt; Paramètres de note rapide...</b> change le raccourci ou le désactive, et peut garder NotepadEX dans la zone de notification quand vous fermez sa fenêtre. Aucun autre programme ne reçoit le raccourci tant que NotepadEX le détient.</p>
+<p>Sous Linux, le raccourci nécessite un bureau X11. Wayland n’a pas de tels raccourcis. L’application web n’a pas Quick Note.</p>
+
+<h2>Modèles</h2>
+<p><b>Fichier &gt; Nouveau depuis un modèle</b> crée un document à partir d’un fichier du dossier des modèles. Trois exemples permettent de commencer. <b>Enregistrer comme modèle...</b> garde le document actuel comme modèle, et <b>Gérer les modèles...</b> les modifie.</p>
+<p>Ceux-ci sont remplis, chacun entre doubles accolades :</p>
+<table>
+<thead><tr><th>Nom</th><th>Devient</th></tr></thead>
+<tbody>
+<tr><td><code>date</code>, <code>time</code>, <code>datetime</code></td><td>Maintenant</td></tr>
+<tr><td><code>date:dddd d MMMM yyyy</code></td><td>La date comme vous l’écrivez, par exemple vendredi 18 décembre 2026</td></tr>
+<tr><td><code>yesterday</code>, <code>tomorrow</code></td><td>Les jours autour</td></tr>
+<tr><td><code>title</code>, <code>filename</code></td><td>Le nom du document</td></tr>
+<tr><td><code>cursor</code></td><td>La place du curseur</td></tr>
+</tbody>
+</table>
+<p>L’application web garde les notes du jour, les modèles et le bloc-notes dans le navigateur.</p>

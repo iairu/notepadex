@@ -19,8 +19,11 @@ description: Pakai NotepadEX di Windows dengan berkas di dalam WSL: buka dari sh
 <h2>Server bahasa</h2>
 <p>Berkas di dalam distro mendapat server bahasa yang terpasang <i>di distro itu</i>, dijalankan di sana dengan <code>PATH</code> dari login shell Anda, sehingga <code>~/.cargo/bin</code>, <code>~/go/bin</code>, dan Node dari nvm ditemukan. Jalur berkas diterjemahkan ke dua arah. Bila sebuah server tidak ada, bilah status memberi tahu apa yang perlu dipasang di distro; unduhan NotepadEX sendiri adalah program Windows, jadi tidak dipakai di sana.</p>
 
+<h2>Debug dan tes</h2>
+<p>Untuk proyek di dalam distro, <a href="/docs/code/debugger/#elsewhere">debugger</a> dan program Anda berjalan di distro, dan <a href="/docs/code/test-explorer/">Test Explorer</a> menjalankan serta men-debug tes proyek dengan alat yang terpasang di sana.</p>
+
 <h2>Terminal</h2>
 <ul>
-<li><b>Tampilan &gt; Terminal &gt; New WSL Terminal</b> membuka shell distro bawaan di folder saat ini; palet perintah punya <b>New WSL Terminal (&lt;distro&gt;)</b> untuk setiap distro yang terpasang.</li>
+<li><b>Tampilan &gt; Terminal &gt; Terminal WSL Baru</b> membuka shell distro bawaan di folder saat ini; palet perintah punya <b>New WSL Terminal (&lt;distro&gt;)</b> untuk setiap distro yang terpasang.</li>
 <li>Terminal yang dibuka untuk folder di dalam distro adalah shell distro itu, di folder tersebut.</li>
 </ul>

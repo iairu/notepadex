@@ -1,0 +1,49 @@
+<!--
+title: Sprachanrufe
+seo: Sprachanrufe beim gemeinsamen Bearbeiten
+description: Mit den Personen sprechen, mit denen Sie in NotepadEX arbeiten: Anruf starten, beitreten, verlassen, stummschalten, Mikrofon und Lautsprecher wählen.
+-->
+<p>Sie können mit den Personen sprechen, mit denen Sie <a href="/docs/sync/collaboration/">gemeinsam bearbeiten</a>, ohne anderes Programm oder Konto. Ein Anruf gehört zu einer Sitzung oder einem <a href="/docs/sync/collaboration/#channels">Kanal</a>, und alle darin können beitreten. Anrufe haben nur Ton, kein Video. Neben einem Anruf können Sie <a href="/docs/sync/collaboration/#screen">Ihren Bildschirm zeigen</a>. Auch die Web-App hat Anrufe: Ihr Browser fragt, ob sie das Mikrofon benutzen darf.</p>
+<figure><img src="/docs-img/voice-call.webp" alt="Das Fenster Channels mit Bob im Anruf und den Schaltflächen Mute, Sound Off und Leave Call neben Voice call"><figcaption>Ein Anruf in einem Kanal. Der grüne Punkt ist gefüllt, während jemand spricht.</figcaption></figure>
+
+<h2 id="start">Einen Anruf starten</h2>
+<ol class="steps" data-howto="Einen Sprachanruf in NotepadEX starten">
+<li><a href="/docs/sync/collaboration/">Teilen Sie ein Dokument oder treten Sie einer Sitzung bei</a> unter <b>Datei &gt; Zusammenarbeiten</b> oder betreten Sie einen <a href="/docs/sync/collaboration/#channels">Kanal</a>.</li>
+<li>Klicken Sie im Fenster Collaborate oder Channels auf <b>Anruf starten</b> oder wählen Sie <b>Datei &gt; Zusammenarbeiten &gt; Sprachanruf beitreten oder verlassen</b>.</li>
+</ol>
+<p>Die anderen erhalten eine Nachricht, dass Sie einen Anruf gestartet haben. Niemand wird hineingezogen: Sie treten bei, wenn sie wollen.</p>
+<p>Ist der Menüeintrag grau, sind Sie noch in keiner Sitzung und keinem Kanal.</p>
+
+<h2 id="join">Beitreten und verlassen</h2>
+<p>Läuft ein Anruf, heißt die Schaltfläche <b>Anruf beitreten</b>, daneben steht, wie viele darin sind. <b>Anruf verlassen</b> nimmt Sie heraus, Sie bleiben in Sitzung oder Kanal. Verlassen Sie diese, endet der Anruf auch für Sie.</p>
+<p>Ein Ton meldet, wenn jemand kommt oder geht. Während Sie in einem Anruf sind, zeigt die Statusleiste <b>☎</b>; ein Klick darauf öffnet das Fenster mit den Schaltflächen. Sie können nur in einem Anruf zugleich sein.</p>
+
+<h2 id="mute">Sich oder andere stummschalten</h2>
+<table>
+<thead><tr><th>Schaltfläche</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td><b>Stumm</b></td><td>Schaltet Ihr Mikrofon aus. Sie hören die anderen weiter. <b>Datei &gt; Zusammenarbeiten &gt; Mikrofon stummschalten oder einschalten</b> tut dasselbe.</td></tr>
+<tr><td><b>Ton aus</b></td><td>Sie hören niemanden, und Ihr Mikrofon ist auch aus.</td></tr>
+<tr><td><b>Stummschalten</b></td><td>Sie hören diese eine Person nicht, die anderen aber schon. Es steht neben jeder Person im Anruf, nur im Fenster Channels.</td></tr>
+</tbody>
+</table>
+<p>Die anderen sehen neben Ihrem Namen, wenn Sie stumm sind oder Ihr Ton aus ist.</p>
+
+<h2 id="devices">Mikrofon und Lautsprecher wählen</h2>
+<p>Öffnen Sie während eines Anrufs <b>Mikrofon und Lautsprecher</b> unter den Schaltflächen. NotepadEX nutzt die vom System gewählten Geräte, bis Sie andere wählen, und merkt sich Ihre Wahl.</p>
+<p>Ihr Echo und gleichmäßiger Umgebungslärm werden vor dem Senden entfernt, und leise Stimmen werden lauter gemacht.</p>
+
+<h2 id="privacy">Wer einen Anruf hören kann</h2>
+<ul>
+<li>Stimmen sind verschlüsselt und nehmen denselben Weg wie die Änderungen. Ein <a href="/docs/sync/collaboration/#who-can-connect">Relay</a> leitet sie weiter, kann aber nicht mithören.</li>
+<li>Der Computer der teilenden Person oder der, auf dem der Kanal offen ist, leitet die Stimmen an die anderen weiter.</li>
+<li>NotepadEX zeichnet Anrufe nicht auf.</li>
+</ul>
+
+<h2 id="problems">Wenn etwas nicht funktioniert</h2>
+<ul>
+<li><b>Jemand kann nicht beitreten:</b> Nötig ist Version 0.6.8 oder neuer des Desktop-Programms oder die neueste Web-App.</li>
+<li><b>Eine rote Zeile zu Mikrofon oder Lautsprechern:</b> Das Gerät wurde abgesteckt oder ist nicht nutzbar. NotepadEX versucht es alle paar Sekunden erneut. In der Web-App drücken Sie <b>Stumm</b> zweimal, um es erneut zu versuchen. Wählen Sie unter <b>Mikrofon und Lautsprecher</b> ein anderes und prüfen Sie, ob Ihr System NotepadEX das Mikrofon erlaubt.</li>
+<li><b>Kein Ton unter Linux:</b> Anrufe brauchen die Werkzeuge Ihres Soundsystems. Installieren Sie das Paket <code>pulseaudio-utils</code>, <code>pipewire-bin</code> oder <code>alsa-utils</code>.</li>
+<li><b>Eine langsame Verbindung:</b> Jede sprechende Person braucht etwa 5 KB je Sekunde, Stille fast nichts.</li>
+</ul>

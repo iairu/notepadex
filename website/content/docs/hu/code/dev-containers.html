@@ -1,0 +1,76 @@
+<!--
+title: Fejlesztői konténerek (Docker és Podman)
+nav: Fejlesztői konténerek
+seo: Projekt megnyitása fejlesztői konténerben
+description: Nyisson meg egy mappát a devcontainer.json szerinti Docker- vagy Podman-konténerben: fájlok, terminál, feladatok, git és nyelvi szerverek odabent.
+-->
+<p>A fejlesztői konténer olyan Docker- vagy Podman-konténer, amelyben minden megvan, ami egy projekten való munkához kell: a fordító, az eszközök, a verziók. A projekt egy <code>devcontainer.json</code> fájlban írja le, abban a formátumban, amelyet a VS Code és a GitHub Codespaces használ. A NotepadEX a gépén fut, és a mappát a konténer<i>ben</i> nyitja meg: a terminál, a feladatok, a git és a nyelvi szerverek mind ott futnak.</p>
+
+<figure><img src="/docs-img/dev-container.webp" alt="Fejlesztői konténerből megnyitott Python-fájl: az Explorer megnevezi a konténert, egy típushiba alá van húzva, az alsó terminál pedig a konténerben futtatja a fájlt"><figcaption>Fejlesztői konténerében megnyitott mappa. A nyelvi szerver és a terminál benne fut.</figcaption></figure>
+
+<h2>Mielőtt elkezdi</h2>
+<p>Telepítse a Dockert (Windowson és macOS-en a Docker Desktopot) vagy a Podmant, és indítsa el. Ha mindkettő megvan és fut, a NotepadEX a Dockert használja. Más programra nincs szükség: sem VS Code-ra, sem a(z) <code>devcontainer</code> parancsra.</p>
+
+<h2>Mappa megnyitása a konténerében</h2>
+<ol>
+<li>Válassza a(z) <b>Fájl &gt; Fejlesztői konténerek &gt; Mappa megnyitása fejlesztői konténerben</b> parancsot. A munkaterület mappája ki van töltve; a(z) <b>Tallózás</b> gombbal másikat választhat.</li>
+<li>Az ablak megmutatja a talált konfigurációt: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> vagy <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. Ha több van, válasszon egyet. Amelyik mappának nincs, az kaphat egyet a kész lemezképek listájából: Python, Node.js, Rust, Go és mások.</li>
+<li>Olvassa el, mit kér: fel vannak sorolva a saját gépén futtatott parancsok, a csatolt mappák és a különleges jogosultságok. Csak olyan projekteket nyisson meg, amelyekben megbízik.</li>
+<li>Kattintson a(z) <b>Megnyitás konténerben</b> gombra. Első alkalommal letölti vagy megépíti a lemezképet, ami percekig is tarthat; a napló mutatja, hol tart. Ezután a konténernek csak el kell indulnia.</li>
+</ol>
+<p>A mappa az Explorerben ekkor <b>[Dev Container: name]</b> jelzést kap, és a mappa megnyitott fájljai vele mennek. A VS Code vagy a(z) <code>devcontainer</code> parancs által a mappához készített konténert változtatás nélkül használja.</p>
+
+<h2>Munka benne</h2>
+<ul>
+<li><b>Fájlok:</b> az Explorer, a fájlkereső és a Keresés fájlokban a mappát úgy mutatja, ahogy a konténerben van. Ha a konténerben egy parancs módosítja a projekt egyik megnyitott fájlját, a NotepadEX észreveszi, ahogy a gépén lévő fájloknál is.</li>
+<li><b>Terminal:</b> az új terminál a konténer shellje, a projekt mappájában.</li>
+<li>A(z) <code>.zed/tasks.json</code> és a(z) <code>.vscode/tasks.json</code> <b>Feladatok</b> a konténerben futnak.</li>
+<li><b>Git</b>: a konténer <code>git</code> programja. Ha a lemezképben nincs, a módosításjelölők és a Git panel üresek maradnak.</li>
+<li>A <b>nyelvi szerverek</b> a konténerben telepítettek. Ha valamelyik hiányzik, az állapotsor megmondja, melyik; vegye fel a(z) <code>postCreateCommand</code> parancsai vagy a jellemzők közé, hogy újraépítés után is meglegyen.</li>
+<li>A(z) <code>forwardPorts</code> <b>portjai</b> a gépén a(z) <code>localhost</code> címen érhetők el. A(z) <b>Napló és portok megjelenítése</b> hivatkozásként felsorolja őket. Ha egy szám itt foglalt, a következő szabadat használja.</li>
+</ul>
+
+<h2>Hibakeresés és tesztelés benne</h2>
+<p>A <a href="/docs/code/debugger/#elsewhere">hibakereső</a> és a <a href="/docs/code/test-explorer/">Test Explorer</a> a konténerben futtatja a programot és a tesztjeit. Ami nekik kell, például a Python-tesztekhez a(z) <code>debugpy</code>, azt adja hozzá itt: <code>postCreateCommand</code>.</p>
+
+<h2 id="ssh">Szerveren lévő mappa megnyitása a konténerében</h2>
+<p>Ha a projekt SSH-szerveren van, a konténere ott is futhat. A szerveren Docker vagy Podman kell, amelyet az ottani felhasználója használhat; a saját gépére egyik sem kell.</p>
+<ol>
+<li>Nyissa meg a mappát a(z) <b>Fájl &gt; Távoli mappa megnyitása (SSH)</b> paranccsal. Ha van fejlesztői konténere, az állapotsor jelzi.</li>
+<li>Válassza a(z) <b>Fájl &gt; Fejlesztői konténerek &gt; Mappa megnyitása fejlesztői konténerben</b> parancsot. A mappa így van kitöltve: <code>sftp://user@server/folder</code>; ilyen címet maga is beírhat, és megnyomhatja az <kbd>Enter</kbd> billentyűt.</li>
+<li>Kattintson a(z) <b>Megnyitás konténerben</b> gombra. A lemezkép megépül, és a konténer a szerveren fut.</li>
+</ol>
+<p>Az Explorer ekkor <b>[Dev Container: name on user@server]</b> jelzést mutat, és az oldalon leírtak ugyanúgy működnek, a gépe helyett a szerverrel:</p>
+<ul>
+<li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> és <code>${localEnv:NAME}</code> a szerverre vonatkoznak.</li>
+<li>A(z) <code>forwardPorts</code> portjai továbbra is a gépén, a(z) <code>localhost</code> címen érhetők el. A(z) <code>appPort</code> portjai a szerveren nyílnak meg.</li>
+<li>A(z) <b>Mappa újranyitása helyben</b> újra megnyitja a szerveren lévő mappát, a konténeren kívül.</li>
+<li>Minden parancs újra csatlakozik a szerverhez, ezért használjon kulcsot vagy SSH-ügynököt. A jelszó akkor működik, ha egyszer beírta a(z) <b>Távoli mappa megnyitása (SSH)</b> ablakban, a NotepadEX bezárásáig.</li>
+<li>Ha egy parancs a konténerben módosít egy megnyitott fájlt, zárja be és nyissa meg újra a fájlt, hogy lássa a módosítást.</li>
+</ul>
+<p>A szervernek Linuxot vagy macOS-t kell futtatnia; windowsos szerverrel nem működik.</p>
+
+<h2>Leállítás, indítás és újraépítés</h2>
+<ul>
+<li>A(z) <b>Mappa újranyitása helyben</b> újra megnyitja a gépén lévő mappát, és leállítja a konténert.</li>
+<li>A(z) <b>Fejlesztői konténer újraépítése</b> újra elkészíti a konténert. Végezze el ezt a(z) <code>devcontainer.json</code> módosítása után; a NotepadEX jelzi, ha a konténer már nem felel meg neki. A régi konténerbe kézzel telepített dolgok elvesznek, a projekt mappája érintetlen marad.</li>
+<li>A(z) <b>Leállítás</b> és a(z) <b>Fejlesztői konténer indítása</b> pontosan ezt teszi.</li>
+<li>A NotepadEX által indított konténerek leállnak, amikor kilép, kivéve, ha a(z) <code>"shutdownAction": "none"</code> be van állítva. A következő indításkor elindítja a még megnyitott mappa konténerét.</li>
+</ul>
+
+<h2>Mit használ a devcontainer.json fájlból</h2>
+<ul>
+<li><b>Honnan származik:</b> <code>image</code>, <code>build</code> (Dockerfile az argumentumaival, céljával és beállításaival), valamint <code>dockerComposeFile</code> a(z) <code>service</code> és <code>runServices</code> értékekkel.</li>
+<li><b>Funkciók:</b> nyilvános regisztrekből, például <code>ghcr.io</code>, webcímről vagy a projekt egyik mappájából.</li>
+<li><b>Parancsok:</b> <code>initializeCommand</code> a saját gépén; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> és <code>postAttachCommand</code> a konténerben.</li>
+<li><b>Beállítások:</b> felhasználók, környezeti változók, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> és változók, például <code>${localWorkspaceFolder}</code>.</li>
+</ul>
+<p>A más szerkesztőkre vonatkozó <code>customizations</code>, például a VS Code bővítményei, figyelmen kívül maradnak.</p>
+
+<h2>Ami nem működik</h2>
+<ul>
+<li>A git hitelesítő adatai és az SSH-kulcsai nem kerülnek át a konténerbe. A velük való pullhoz és pushhoz jelentkezzen be a konténerben, vagy végezze helyben megnyitott mappával.</li>
+<li>A lemezképnek shellre van szüksége (<code>/bin/sh</code>); a csak egy programot tartalmazó lemezképek nem nyithatók meg.</li>
+<li>Magánregisztrek jellemzői és lemezképei: a lemezképek a(z) <code>docker login</code> után működnek, a jellemzők nem.</li>
+<li>A webalkalmazás nem tud konténereket futtatni.</li>
+</ul>

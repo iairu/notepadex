@@ -1,0 +1,30 @@
+<!--
+title: Tìm theo ý nghĩa
+nav: Tìm theo ý nghĩa
+seo: Tìm mã và ghi chú theo nghĩa bằng AI cục bộ
+description: Đặt câu hỏi bằng lời của bạn và tìm mã hay ghi chú trả lời nó, với mô hình embedding chạy trên máy tính của bạn.
+-->
+<p><b>Tìm &gt; Tìm theo ý nghĩa</b> tìm mã và ghi chú từ câu hỏi bằng ngôn ngữ thường, như “mật khẩu được kiểm tra ở đâu” hay “chúng ta đã quyết gì về giá”. Nó cũng tìm đoạn dùng từ khác với câu hỏi. Nó tìm trong các thư mục mở ở Folder as Workspace và thư mục ghi chú, và có trong chương trình máy tính.</p>
+<figure><img src="/docs-img/search-by-meaning.webp" alt="Bảng Search by Meaning với câu hỏi “how far apart are two points” và các đoạn tìm được"><figcaption>Một câu hỏi bằng lời thường, và các đoạn phù hợp.</figcaption></figure>
+
+<h2>Thiết lập</h2>
+<ol>
+<li>Chọn <b>Tìm &gt; Tìm theo ý nghĩa</b>.</li>
+<li>Nhấn <b>Tải xuống</b> để tải mô hình tích hợp (123 MB, nhiều ngôn ngữ). Nó chạy bên trong NotepadEX và sau đó không cần internet. Nếu có <a href="https://ollama.com/download">Ollama</a>, bạn dùng được một mô hình embedding của nó thay thế. Không có gì được tải cho đến khi bạn nhấn nút.</li>
+<li>Nhấn <b>Tạo chỉ mục</b> cho mỗi thư mục muốn tìm. Lần đầu mất một lúc, lâu hơn nếu không có card đồ họa. Trong lúc đó vẫn tìm được phần đã sẵn sàng.</li>
+</ol>
+
+<h2>Tìm kiếm</h2>
+<p>Gõ câu hỏi rồi nhấn <kbd>Enter</kbd>. Mỗi kết quả hiện tệp, dòng, tiêu đề hay hàm chứa nó và các dòng đầu. Nhấp kết quả để mở tệp tại đó. Tên cũng dùng được: đoạn có đúng các từ trong câu hỏi được xếp cao hơn.</p>
+<p>Chỉ mục đi theo tệp của bạn. Trước mỗi lần tìm, NotepadEX đọc các tệp được lưu từ lần trước; văn bản chưa lưu không được tìm.</p>
+
+<h2>Cái gì được đọc, và đi đâu</h2>
+<ul>
+<li>Với mô hình tích hợp, hoặc mô hình Ollama trên máy này, không gì rời khỏi máy. Chỉ mục được giữ trong thư mục thiết đặt của máy này và không chứa văn bản tệp của bạn.</li>
+<li>Nếu máy chủ Ollama của bạn là máy khác, hoặc bạn chọn mô hình lưu trữ từ xa của OpenAI hay OpenRouter trong menu <b>☰</b>, bảng cho biết văn bản sẽ đi đâu, và không gửi gì cho đến khi bạn nhấn nút cho thư mục đó. Mô hình từ xa cần khóa trong thiết đặt của bảng tác tử, và nhà cung cấp tính phí.</li>
+<li>Tệp ẩn, tệp nêu trong <code>.gitignore</code>, <code>node_modules</code> và thư mục tương tự, tệp khóa và chứng chỉ, hình, tệp nén và tệp trên 512 KB được bỏ qua. Thư mục mở từ máy chủ cũng vậy.</li>
+<li><b>☰ &gt; Delete the Index</b> xóa chỉ mục của một thư mục.</li>
+</ul>
+
+<h2>Trong bảng tác tử</h2>
+<p>Khi thư mục đã lập chỉ mục, tác tử có cùng tìm kiếm này làm công cụ <code>semantic_search</code>. Các đoạn tìm được đi đến mô hình bạn trò chuyện, như tệp nó đọc; nếu là mô hình từ xa thì đến nhà cung cấp. Để tác tử không dùng công cụ, tắt <b>Cho agent tìm theo ý nghĩa</b> trong menu <b>☰</b>.</p>

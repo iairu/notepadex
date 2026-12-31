@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: Änderungen, Stage, Commit, Push, Blame
-description: Git in NotepadEX nutzen: geänderte Zeilen im Rand, den Branch in der Statusleiste, das Git-Fenster für Stage, Commit, Pull und Push sowie Diff und Blame.
+seo: Git: Blame, Commit-Graph, Rebase und Worktrees
+description: Git in NotepadEX: Inline-Blame, Hunks stagen, Branches, Commit-Graph, interaktives Rebase, Tags, Worktrees, Undo, Stashes und Merge-Konflikte.
 -->
 <p>Liegt eine Datei in einem Git-Repository, zeigt NotepadEX, was sich geändert hat, und Sie können committen, ohne den Editor zu verlassen. Dazu führt es das auf Ihrem Computer installierte Programm <code>git</code> im Hintergrund aus, sodass der Editor nie darauf warten muss.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="Das Git-Fenster links mit dem Branch main, den Schaltflächen Pull, Push und Fetch, einem Feld für die Commit-Nachricht und Listen gestagter und geänderter Dateien sowie Änderungsmarkierungen im Editorrand"><figcaption>Das Git-Fenster und die Änderungsmarkierungen im Rand.</figcaption></figure>
@@ -9,43 +9,76 @@ description: Git in NotepadEX nutzen: geänderte Zeilen im Rand, den Branch in d
 <h2>Im Rand und in der Statusleiste</h2>
 <ul>
 <li>Seit dem letzten Commit hinzugefügte Zeilen sind im Rand grün markiert, geänderte Zeilen blau, und eine rote Markierung zeigt, wo Zeilen gelöscht wurden.</li>
-<li><b>Git &gt; Next Change</b> und <b>Previous Change</b> springen zwischen ihnen.</li>
+<li><b>Git &gt; Nächste Änderung</b> und <b>Vorherige Änderung</b> springen zwischen ihnen.</li>
 <li>Die Statusleiste zeigt den Branch.</li>
-<li><b>Inline-Blame</b>: hinter dem Ende der Cursorzeile, in blasser Farbe, wer sie zuletzt geändert hat, vor wie langer Zeit und die Zusammenfassung des Commits („Ada, 3 days ago • Fix the parser“). Beim Darüberfahren erscheinen Commit-ID, E-Mail des Autors und Datum. Zeilen, die Sie geändert und nicht committet haben, zeigen „You, uncommitted changes“. Ausschalten mit <b>Ansicht &gt; Git &gt; Inline Blame</b>.</li>
+<li><b>Inline-Blame</b>: hinter dem Ende der Cursorzeile steht in blasser Farbe, wer sie zuletzt geändert hat, wie lange das her ist und die Zusammenfassung des Commits („Ada, 3 days ago • Fix the parser“). Beim Darüberfahren mit der Maus erscheinen die ID des Commits, die E-Mail des Autors und das Datum. Von Ihnen geänderte, noch nicht committete Zeilen zeigen „You, uncommitted changes“. Abschalten lässt es sich mit <b>Ansicht &gt; Git &gt; Inline-Blame</b> oder mit <b>Anzeigen, wer die aktuelle Zeile zuletzt geändert hat (Git-Blame)</b> unter <b>Optionen &gt; Bearbeiten 1</b>.</li>
 <li>Im Fenster Ordner als Arbeitsbereich sind Dateien nach ihrem Git-Status eingefärbt.</li>
 </ul>
 
 <h2>Das Git-Fenster</h2>
-<p><b>Ansicht &gt; Git &gt; Git Panel</b> öffnet das Fenster:</p>
+<p><b>Ansicht &gt; Git &gt; Git-Panel</b> öffnet das Fenster:</p>
 <ul>
-<li><b>Pull</b>, <b>Push</b> und <b>Fetch</b> oben, zusammen mit dem Namen des Branches.</li>
-<li><b>Changes</b>: die geänderten Dateien, markiert mit M (geändert), A (hinzugefügt), D (gelöscht) oder R (umbenannt). <b>Stage</b> für eine Datei oder <b>Stage all</b>. Klicken Sie auf eine Datei, um sie zu öffnen.</li>
-<li><b>Staged Changes</b>: was der nächste Commit enthält. <b>Unstage</b> für eine Datei oder <b>Unstage all</b>.</li>
-<li>Ein Klick auf den Pfeil vor einer Datei zeigt ihre Änderungen einzeln (Hunks). <b>+ Stage</b> staget nur diese Änderung, und in Staged Changes nimmt <b>− Unstage</b> eine wieder heraus, sodass ein Commit nur einen Teil der Änderungen einer Datei enthalten kann. Ein Klick auf die Zeilennummern einer Änderung springt dorthin.</li>
-<li>Geben Sie eine Nachricht ein und klicken Sie auf <b>Commit</b>, um die gestagten Änderungen zu committen, oder auf <b>Commit All</b>, um alle Änderungen, auch neue Dateien, zu stagen und zu committen.</li>
+<li><b>Pullen</b>, <b>Pushen</b> und <b>Fetchen</b> oben, zusammen mit dem Namen des Branches.</li>
+<li><b>Änderungen</b>: die geänderten Dateien, markiert mit M (geändert), A (hinzugefügt), D (gelöscht) oder R (umbenannt). <b>Stagen</b> für eine Datei oder <b>Alle stagen</b>. Klicken Sie auf eine Datei, um sie zu öffnen.</li>
+<li><b>Gestagte Änderungen</b>: was der nächste Commit enthält. <b>Unstagen</b> für eine Datei oder <b>Alle unstagen</b>.</li>
+<li>Ein Klick auf den Pfeil vor einer Datei zeigt ihre Änderungen einzeln (Hunks). <b>+ Stagen</b> staget nur diese Änderung, und in Staged Changes nimmt <b>− Unstagen</b> eine wieder heraus, sodass ein Commit nur einen Teil der Änderungen einer Datei enthalten kann. Ein Klick auf die Zeilennummern einer Änderung springt dorthin.</li>
+<li>Geben Sie eine Nachricht ein und klicken Sie auf <b>Commit</b>, um die gestagten Änderungen zu committen, oder auf <b>Alles committen</b>, um alle Änderungen, auch neue Dateien, zu stagen und zu committen.</li>
 </ul>
+<p>Unter den Schaltflächen wechseln <b>Änderungen</b>, <b>Verlauf</b>, <b>Stashes</b>, <b>Tags</b> und <b>Worktrees</b>, was das Fenster zeigt.</p>
+<p>Das Fenster zeigt das Repository der aktiven Datei. Liegt die Datei in keinem, steht oben ein kleiner Hinweis, und das Fenster zeigt das Repository des im Explorer geöffneten Ordners. Liegt keines von beiden in einem Repository, bietet das Fenster an, eines für den Ordner anzulegen. Für eine Datei außerhalb dieses Ordners warnt es Sie und bietet auch den eigenen Ordner der Datei an.</p>
 
 <h2>Historie, Stashes und Permalinks</h2>
-<p><b>History</b> im Git-Fenster (<b>Ansicht &gt; Git &gt; Commit Graph</b>) zeigt die Commits aller Branches als Graph mit Branch- und Tag-Beschriftungen; ein Klick öffnet einen Commit, ein Rechtsklick kopiert Hash oder Permalink, checkt ihn aus, macht Cherry-Pick oder Revert. <b>Stashes</b> legt Änderungen mit einer Nachricht beiseite (auch neue Dateien oder nur gestagte Änderungen) und bietet <b>Apply</b>, <b>Pop</b> und Löschen. <b>Copy Permalink to Line</b> kopiert einen Link auf die Cursorzeile oder die markierten Zeilen auf GitHub, GitLab oder Bitbucket beim aktuellen Commit; <b>Open Line on Remote</b> öffnet ihn im Browser.</p>
+<p><b>Verlauf.</b> <b>Verlauf</b> im Git-Fenster oder <b>Ansicht &gt; Git &gt; Commit-Graph</b> listet die Commits aller Branches auf, die neuesten zuerst, mit einem Graphen, wie sie sich verzweigen und zusammenlaufen. Branches und Tags stehen als Etiketten vor der Zusammenfassung eines Commits, der ausgecheckte Commit hat einen umringten Punkt, ein Merge-Commit einen hohlen. Haken Sie <b>Nur aktueller Branch</b> an, um die anderen Branches wegzulassen.</p>
+<ul>
+<li>Klicken Sie auf einen Commit, um ihn mit seinen Dateien und Änderungen in einem neuen Tab zu öffnen. Beim Darüberfahren erscheinen die vollständige ID, der Autor und das Datum.</li>
+<li>Ein Rechtsklick auf einen Commit bietet <b>Commit-Hash kopieren</b>, <b>Commit-Permalink kopieren</b>, <b>Auschecken (losgelöst)</b>, <b>Cherry-Pick</b> und <b>Revert</b> sowie die folgenden Befehle für Rebase, Reset, Branch, Tag und Worktree.</li>
+<li>Mit Strg+Klick auf Commits oder Umschalt+Klick für einen Bereich wählen Sie mehrere aus, um sie gemeinsam zu cherry-picken oder zurückzunehmen. Cherry-Picks laufen vom ältesten an, Reverts vom neuesten.</li>
+</ul>
+
+<p><b>Stashes.</b> <b>Stashes</b> im Git-Fenster oder <b>Ansicht &gt; Git &gt; Stashes</b> legt Änderungen beiseite, damit Sie an etwas anderem arbeiten können, und holt sie später zurück.</p>
+<ul>
+<li>Tippen Sie bei Bedarf eine Nachricht und klicken Sie auf <b>Stash</b>: Die Änderungen werden beiseitegelegt, und die Dateien kehren zum letzten Commit zurück. <b>Auch neue Dateien</b> stasht auch Dateien, die Git noch nicht verfolgt. <b>Gestagte stashen</b> legt nur die vorgemerkten Änderungen beiseite.</li>
+<li>Jeder Stash zeigt seine Nachricht, den Branch, auf dem er entstand, und sein Alter. Ein Klick zeigt seine Änderungen in einem neuen Tab.</li>
+<li><b>Übernehmen</b> holt die Änderungen zurück und behält den Stash, <b>Pop</b> holt sie zurück und löscht ihn, und <b>🗑</b>, zweimal angeklickt, löscht ihn.</li>
+<li><b>Ansicht &gt; Git &gt; Änderungen stashen</b> und <b>Neuesten Stash anwenden und entfernen</b> tun dasselbe ohne das Fenster.</li>
+</ul>
+
+<p><b>Permalinks.</b> <b>Ansicht &gt; Git &gt; Permalink zur Zeile kopieren</b> kopiert auf GitHub, GitLab oder Bitbucket einen Link zur Cursorzeile oder zu den markierten Zeilen beim aktuellen Commit, sodass der Link auch nach Änderungen der Datei auf denselben Text zeigt. <b>Zeile auf dem Remote öffnen</b> öffnet ihn stattdessen im Browser. Der Link nutzt das Remote, dem der Branch folgt, sonst <code>origin</code>. Selbst gehostete GitHub-Enterprise-, GitLab- und Bitbucket-Server funktionieren, wenn ihre Adresse sie nennt (zum Beispiel <code>gitlab.example.com</code>). NotepadEX sagt Ihnen, wenn der Commit noch nicht gepusht ist oder die Datei nicht committete Änderungen hat, weil die Zeilen auf dem Remote dann abweichen können.</p>
+<p>Beide Befehle stehen in der Palette als <b>Git: …</b> und lassen sich mit Tastenkürzeln belegen oder ins Kontextmenü des Editors aufnehmen.</p>
 
 <h2>Branches</h2>
-<p>Klicken Sie oben im Git-Fenster auf den Branch-Namen oder verwenden Sie <b>Ansicht &gt; Git &gt; Switch Branch…</b>, um die Branch-Auswahl zu öffnen. Sie listet die lokalen Branches, die zuletzt geänderten zuerst, danach die entfernten. Tippen Sie, um die Liste zu filtern, und klicken Sie auf einen Branch (oder drücken Sie Eingabe), um zu ihm zu wechseln; ein entfernter Branch wird als lokaler Branch ausgecheckt, der ihm folgt. Für einen neuen Branch tippen Sie seinen Namen und klicken auf <b>Create branch</b>: Er beginnt beim aktuellen Commit und wird ausgecheckt. Würde der Wechsel Ihre Änderungen überschreiben, lehnt Git ab und das Fenster zeigt den Grund.</p>
+<p>Klicken Sie oben im Git-Fenster auf den Branch-Namen oder verwenden Sie <b>Ansicht &gt; Git &gt; Branch wechseln…</b>, um die Branch-Auswahl zu öffnen. Sie listet die lokalen Branches, die zuletzt geänderten zuerst, danach die entfernten. Tippen Sie, um die Liste zu filtern, und klicken Sie auf einen Branch (oder drücken Sie Eingabe), um zu ihm zu wechseln; ein entfernter Branch wird als lokaler Branch ausgecheckt, der ihm folgt. Für einen neuen Branch tippen Sie seinen Namen und klicken auf <b>Branch erstellen</b>: Er beginnt beim aktuellen Commit und wird ausgecheckt. Würde der Wechsel Ihre Änderungen überschreiben, lehnt Git ab und das Fenster zeigt den Grund.</p>
 
-<h2>Verlauf umschreiben</h2>
-<p>Klicken Sie in <b>History</b> mit der rechten Maustaste auf einen Commit und wählen Sie <b>Interactive Rebase from Here…</b>. Ziehen Sie die Commits in eine andere Reihenfolge oder verschieben Sie sie mit <b>Alt+Up</b>/<b>Alt+Down</b>, und wählen Sie für jeden <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: behalten, Nachricht ändern, dort anhalten, mit dem vorherigen verbinden (mit oder ohne dessen Nachricht) oder weglassen.</p>
-<p><b>Reset … to Here…</b> verschiebt den Branch auf einen Commit: <b>Soft</b> lässt die Änderungen gestagt, <b>Mixed</b> lässt sie in den Dateien, und <b>Hard</b> verwirft sie. Das Fenster sagt vorher, was verloren geht.</p>
-<p><b>Undo…</b> im Git-Fenster nimmt die letzte Aktion in NotepadEX zurück, etwa einen Commit, Rebase oder Reset. Nicht committete Änderungen bleiben erhalten. <b>Force Push…</b> ersetzt nach dem Umschreiben den Branch auf dem Remote.</p>
+<h2>Historie umschreiben</h2>
+<p><b>Interaktives Rebase.</b> Klicken Sie in <b>Verlauf</b> mit rechts auf einen Commit und wählen Sie <b>Interaktiver Rebase ab hier…</b>, um diesen und die folgenden Commits zu ändern. <b>Ansicht &gt; Git &gt; Interaktiver Rebase…</b> nimmt die noch nicht gepushten Commits oder die letzten zehn. Die Commits stehen mit dem ältesten zuerst. Ziehen Sie einen an <b>☰</b>, um ihn zu verschieben, oder drücken Sie <b>Alt+Up</b> und <b>Alt+Down</b>, und wählen Sie, was aus jedem wird:</p>
+<table>
+<thead><tr><th>Auswahl</th><th>Taste</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>Behält den Commit</td></tr>
+<tr><td>Reword</td><td>R</td><td>Behält ihn mit neuer Nachricht, die unter der Liste eingetippt wird</td></tr>
+<tr><td>Edit</td><td>E</td><td>Hält nach ihm an. Merken Sie die Änderungen vor, die hinzukommen sollen, und klicken Sie auf <b>Fortfahren</b></td></tr>
+<tr><td>Squash</td><td>S</td><td>Fasst ihn mit dem Commit darüber zusammen und verbindet die Nachrichten, die Sie bearbeiten können</td></tr>
+<tr><td>Fixup</td><td>F</td><td>Fasst ihn mit dem Commit darüber zusammen und behält nur dessen Nachricht</td></tr>
+<tr><td>Drop</td><td>D</td><td>Lässt den Commit weg</td></tr>
+</tbody>
+</table>
+<p>Nicht committete Änderungen können während des Rebase beiseitegelegt werden. Das Fenster warnt Sie, wenn einige Commits schon gepusht sind, wenn Commits wegfallen und wenn Merge-Commits ausgelassen werden. <b>Rebase … onto This…</b> im Menü eines Commits setzt die eigenen Commits des aktuellen Branch auf diesen Commit.</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> verschiebt den Branch auf einen Commit. <b>Soft</b> behält die Änderungen vorgemerkt, <b>Mixed</b> behält sie in den Dateien, und <b>Hard</b> verwirft sie. Das Fenster sagt, wie viele Commits den Branch verlassen und wie viele Dateien nicht committete Änderungen verlieren.</p>
+<p><b>Rückgängig.</b> <b>Rückgängig…</b> oben im Git-Fenster oder <b>Ansicht &gt; Git &gt; Letzte Git-Aktion rückgängig machen…</b> nimmt die letzte in NotepadEX ausgeführte Aktion zurück: Commit, Rebase, Cherry-Pick, Revert, Reset, Pull oder Branch-Wechsel, neues oder gelöschtes Tag, neuer Branch, Stash oder Worktree. Vorher sagt es, was es tun wird. Ein weiterer Klick gilt der Aktion davor. Nicht committete Änderungen bleiben erhalten, und die bei einem harten Reset verworfenen kommen zurück. Es weigert sich, wenn das Repository inzwischen von einem anderen Programm geändert wurde. Die Liste ist bei jedem Start von NotepadEX leer, und ein Push lässt sich nicht rückgängig machen.</p>
+<p><b>Force-Push…</b> in <b>Ansicht &gt; Git</b> ersetzt den Branch auf dem Remote, nachdem sich seine Historie geändert hat. Git verweigert das, wenn jemand anderes Commits gepusht hat, die Sie noch nicht geholt haben.</p>
 
 <h2>Tags und Worktrees</h2>
-<p><b>Tags</b> listet die Tags auf, die Sie anlegen, pushen oder löschen können. <b>Worktrees</b> listet die Ordner auf, in denen das Repository ausgecheckt ist. <b>New Worktree…</b> öffnet einen Branch in einem eigenen Ordner, <b>Remove…</b> löscht den Ordner und behält den Branch.</p>
+<p><b>Tags</b> listet die Tags auf, die neuesten zuerst. Klicken Sie auf eines, um es zu sehen, mit <b>Pushen</b> schicken Sie es an das Remote, oder löschen Sie es hier mit <b>🗑</b>. <b>Neuer Tag…</b> versieht den ausgecheckten Commit mit einem Tag, <b>Neuer Tag hier…</b> im Menü eines Commits diesen. Mit einer Nachricht ist es ein annotiertes Tag.</p>
+<p><b>Worktrees</b> listet die Ordner auf, in denen das Repository ausgecheckt ist, damit Sie an zwei Branches gleichzeitig arbeiten können. <b>Neuer Worktree…</b> checkt einen neuen Branch, einen vorhandenen oder einen einzelnen Commit in einem Ordner neben dem Repository aus und öffnet ihn in Ordner als Arbeitsbereich. <b>Entfernen…</b> löscht den Ordner und behält den Branch; sind Dateien dort nicht committet, warnt es Sie zuerst. <b>Sperren</b> schützt einen Worktree vor dem Entfernen, und <b>Bereinigen</b> vergisst jene, deren Ordner verschwunden sind.</p>
 
 <h2>Merge-Konflikte</h2>
-<p>Wenn ein Merge, Rebase, Cherry-Pick oder Revert wegen Konflikten anhält, meldet das Git-Fenster das, listet die Dateien unter <b>Merge Conflicts</b> und bietet <b>Continue</b> und <b>Abort</b>. Öffnen Sie eine Datei, um sie aufzulösen:</p>
+<p>Wenn ein Merge, Rebase, Cherry-Pick oder Revert wegen Konflikten anhält, sagt es das Git-Fenster, listet die Dateien unter <b>Merge Conflicts</b> auf und bietet <b>Fortfahren</b>, <b>Überspringen…</b> (diesen Commit auslassen) und <b>Abbrechen…</b>. Öffnen Sie eine Datei, um den Konflikt zu lösen:</p>
 <ul>
 <li>Jeder Konflikt ist eingefärbt: Ihre aktuelle Änderung grün, die eingehende blau und die gemeinsame Basis (beim Konfliktstil diff3) grau.</li>
-<li>Klicken Sie hinter der Zeile <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> auf <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> oder <b>Accept Neither</b>. Rückgängig stellt den Konflikt wieder her.</li>
-<li><b>Ansicht &gt; Git</b> hat außerdem <b>Next Conflict</b>, <b>Previous Conflict</b> und die drei Accept-Befehle für den Konflikt am Cursor, denen Sie Tastenkürzel geben können.</li>
-<li>Speichern Sie die Datei und klicken Sie im Fenster auf <b>✓</b> daneben (oder auf <b>Mark File as Resolved</b>), um sie zu stagen. Sind keine Konflikte mehr übrig, beendet <b>Continue</b> den Merge.</li>
+<li>Klicken Sie hinter der Zeile <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> auf <b>Aktuelle annehmen</b>, <b>Eingehende annehmen</b>, <b>Beide annehmen</b> oder <b>Keine annehmen</b>. Rückgängig stellt den Konflikt wieder her.</li>
+<li><b>Ansicht &gt; Git</b> hat außerdem <b>Nächster Konflikt</b>, <b>Vorheriger Konflikt</b> und die drei Accept-Befehle für den Konflikt am Cursor, denen Sie Tastenkürzel geben können.</li>
+<li>Für eine Ansicht mit gemeinsamer Basis und beiden Seiten klicken Sie im Fenster neben der Datei auf <b>Zusammenführen</b> oder verwenden <b>Im Merge-Editor öffnen</b>; siehe <a href="/docs/code/compare/#merge-three-ways">In drei Richtungen mergen</a>.</li>
+<li>Speichern Sie die Datei und klicken Sie im Fenster auf <b>✓</b> daneben (oder auf <b>Datei als gelöst markieren</b>), um sie zu stagen. Sind keine Konflikte mehr übrig, beendet <b>Fortfahren</b> den Merge.</li>
 </ul>
 
 <h2>Die Historie einer Datei</h2>
@@ -61,9 +94,10 @@ description: Git in NotepadEX nutzen: geänderte Zeilen im Rand, den Branch in d
 <tr><td>Refresh</td><td>Liest das Repository neu ein</td></tr>
 </tbody>
 </table>
-<p>Für eine Ansicht der Änderungen nebeneinander verwenden Sie <b>Ansicht &gt; Compare &gt; Compare with Last Commit</b>; siehe <a href="/docs/code/compare/">Compare</a>.</p>
+<p>Für eine Ansicht der Änderungen nebeneinander verwenden Sie <b>Ansicht &gt; Vergleichen &gt; Mit letztem Commit vergleichen</b>; siehe <a href="/docs/code/compare/">Compare</a>.</p>
 
 <h2>Was Sie brauchen</h2>
+<p>In einem Ordner, dem Sie nicht <a href="/docs/files/workspace-and-projects/#trust">vertraut</a> haben, liest Git nur: Hooks und Einstellungen des Repositorys können Programme starten.</p>
 <div class="os">
 <div data-os="windows">
 <p>Installieren Sie <a href="https://git-scm.com/download/win">Git for Windows</a>. Für Repositories in einer WSL-Distribution verwendet NotepadEX das Git der Distribution; siehe <a href="/docs/code/wsl/">WSL</a>.</p>

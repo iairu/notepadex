@@ -1,0 +1,87 @@
+<!--
+title: Tabele CSV i Markdown
+seo: CSV jako arkusz i tabele Markdown
+description: Edytuj CSV, TSV i Excel jak arkusz: formuły, filtry, wykresy i tabele przestawne, a tabele Markdown formatuj, sortuj i rozszerzaj w trakcie pisania.
+-->
+<h2>Pliki CSV jako tabela</h2>
+<p><b>Widok &gt; Widok tabeli CSV</b> pokazuje aktywny plik CSV lub TSV jako arkusz, w karcie samego pliku. Każda karta zachowuje swój wybór, także po ponownym uruchomieniu. <b>Otwórz jako tekst</b> lub ponowne to samo polecenie wraca do tekstu, z kursorem w zaznaczonej komórce. Zmiana w tabeli to jeden krok cofania dokumentu. Zapisywane są tylko pola, które zmienisz; reszta pliku pozostaje bez zmian.</p>
+<figure><img src="/docs-img/csv-table.webp" alt="Widok tabeli CSV z listą podróży w karcie pliku, zaznaczonym blokiem komórek oraz ich sumą i średnią poniżej"><figcaption>Plik CSV jako arkusz, we własnej karcie.</figcaption></figure>
+<ul>
+<li>Przyciski strzałek obok litery kolumny sortują według niej: rosnąco, malejąco i z powrotem jak w pliku. Plik zachowuje kolejność, dopóki nie klikniesz <b>Zastosuj sortowanie w pliku</b>.</li>
+<li><b>Filter</b> pokazuje tylko wiersze zawierające wpisany tekst. Aby filtrować <a href="#filters">jedną kolumnę</a>, użyj lejka obok jej litery.</li>
+<li><b>Separator</b> jest rozpoznawany automatycznie. Wybierz przecinek, średnik, tabulator lub kreskę pionową, gdy zgadnięto źle, i zaznacz <b>Pierwszy wiersz to nagłówek</b>, jeśli tak jest: nagłówek pozostaje wtedy widoczny.</li>
+<li>Przeciągnij krawędź litery kolumny, aby zmienić jej szerokość, lub kliknij dwukrotnie, aby dopasować do tekstu.</li>
+<li>Przeciągaj paski przewijania po prawej i u dołu, aby przejść do dowolnego wiersza i kolumny. Litery kolumn, nagłówek i numery wierszy pozostają widoczne.</li>
+<li><b>Szukaj &gt; Szukaj</b> przeszukuje plik i zaznacza komórkę ze znalezionym tekstem.</li>
+<li>Aby zobaczyć tekst i tabelę obok siebie, kliknij kartę prawym przyciskiem i wybierz <b>Klonuj do drugiego widoku</b>: jeden widok może pokazywać tabelę, a drugi tekst.</li>
+</ul>
+
+<h3 id="cells">Zaznaczanie i pisanie</h3>
+<ul>
+<li>Przeciągnij po komórkach albo przytrzymaj <kbd>Shift</kbd> przy kliknięciu lub klawiszu strzałki, aby zaznaczyć blok. Numer wiersza i litera kolumny zaznaczają całość.</li>
+<li>Pisz, aby zastąpić zawartość komórki. <kbd>F2</kbd> lub dwukrotne kliknięcie edytuje jej tekst, podobnie jak pole nad tabelą. <kbd>Enter</kbd> idzie w dół, <kbd>Tab</kbd> w prawo, a <kbd>Esc</kbd> pozostawia komórkę bez zmian.</li>
+<li><kbd>Ctrl</kbd> ze strzałką skacze na koniec wypełnionych komórek. <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd> i <kbd>Page Down</kbd> działają jak w innych arkuszach, a <kbd>Ctrl+Space</kbd> i <kbd>Shift+Space</kbd> zaznaczają kolumny i wiersze.</li>
+<li>Wiersz i kolumna oznaczone <b>+</b> są puste: wpisz tam coś, aby dodać nowy.</li>
+</ul>
+
+<h3 id="blocks">Kopiowanie, wklejanie i wypełnianie</h3>
+<ul>
+<li>Wycinaj, kopiuj i wklejaj bloki komórek, także z i do Excela, LibreOffice i Google Sheets. Tabela rośnie, gdy blok potrzebuje więcej miejsca.</li>
+<li>Wklej jedną wartość w większe zaznaczenie, aby wypełnić je całe. <kbd>Ctrl+D</kbd> powtarza pierwszy zaznaczony wiersz w wierszach poniżej, a <kbd>Del</kbd> czyści komórki.</li>
+</ul>
+
+<h3 id="rows-and-columns">Wiersze i kolumny</h3>
+<p>Przyciski <b>Wstaw</b> i <b>Wyczyść</b> oraz menu pod prawym przyciskiem dodają i usuwają tyle wierszy lub kolumn, ile zaznaczono. Formuły podążają za komórkami, do których się odwołują.</p>
+
+<h3 id="formulas">Sumy i formuły</h3>
+<p>Linia pod tabelą pokazuje sumę, średnią, minimum, maksimum i liczbę zaznaczonych komórek. <b>Σ Sum</b> zapisuje taką sumę pod zaznaczonymi komórkami albo pod całą kolumną, gdy zaznaczona jest jedna komórka.</p>
+<p>Komórka zaczynająca się od <code>=</code> to formuła: <code>=B2*C2</code>, <code>=SUM(D2:D20)</code>, <code>=IF(C2&gt;10,"many","few")</code>. Plik przechowuje formułę, którą po otwarciu obliczają też Excel i LibreOffice, a tabela pokazuje wynik. Podczas pisania formuły klikaj komórki lub przeciągaj po nich, aby je wstawić. <code>$</code> utrzymuje odwołanie w miejscu przy kopiowaniu formuły, jak w <code>$B$1</code>.</p>
+<ul>
+<li>Liczby: <code>SUM</code>, <code>AVERAGE</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>PRODUCT</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>COUNTBLANK</code>, <code>SUMIF</code>, <code>COUNTIF</code>, <code>AVERAGEIF</code>, <code>ROUND</code>, <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>TRUNC</code>, <code>INT</code>, <code>ABS</code>, <code>SQRT</code>, <code>POWER</code>, <code>MOD</code></li>
+<li>Warunki: <code>IF</code>, <code>IFERROR</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code></li>
+<li>Tekst: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code> oraz <code>&amp;</code> do łączenia tekstów</li>
+</ul>
+<p>W pliku, którego liczby mają przecinek dziesiętny, jak <code>2,5</code>, formuły też go używają, ze średnikami między argumentami: <code>=ROUND(A2*1,2;1)</code>.</p>
+<p>Dla programu, który nie czyta formuł, zaznacz komórki i wybierz <b>Zamień formuły na wyniki</b> z menu pod prawym przyciskiem.</p>
+
+<h2 id="filters">Filtrowanie według kolumny</h2>
+<p>Lejek obok litery kolumny otwiera filtr tej kolumny. Wybierz warunek, taki jak <b>Zawiera</b>, <b>Większe niż</b> lub <b>Pomiędzy</b>, albo odznacz wartości, których nie chcesz widzieć. Wyszukiwarka znajduje wartość na długiej liście, a liczba obok każdej mówi, w ilu wierszach występuje.</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="Filtr kolumny Region z odznaczoną wartością East i zaznaczonymi pozostałymi trzema regionami"><figcaption>Wiersze regionu East są ukryte.</figcaption></figure>
+<p>Wiersz jest pokazywany, gdy przechodzi filtry wszystkich kolumn. Kolorowy lejek to włączony filtr, a <b>Wyczyść filtry</b> usuwa wszystkie. Filtry ukrywają wiersze tylko w tabeli: plik zachowuje każdy wiersz.</p>
+
+<h2 id="pivot-tables">Tabele przestawne</h2>
+<p><b>Tabela przestawna</b> u góry tabeli grupuje wiersze według wartości jednej kolumny i podsumowuje inną. Wybierz, co tworzy <b>Wiersze</b>, co tworzy <b>Kolumnowy</b>, jeśli chcesz, i co obliczać w <b>Wartości</b>: sumę, liczbę, średnią, minimum, maksimum lub liczbę różnych wartości. Daty takie jak <code>2026-12-24</code> można grupować według miesiąca, kwartału lub roku.</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="Tabela przestawna ze sprzedanymi sztukami w każdym regionie, z kolumną dla każdego produktu i sumami"><figcaption>Sprzedane sztuki według regionu i produktu.</figcaption></figure>
+<p>Liczy tylko wiersze przepuszczone przez filtry i nadąża za każdą zmianą tabeli. <b>Kopiuj</b> kopiuje ją do schowka, <b>Otwórz jako CSV</b> otwiera ją w nowej karcie, a <b>Pokaż na wykresie</b> rysuje.</p>
+
+<h2 id="charts">Wykresy</h2>
+<p><b>Wykres</b> rysuje pokazane wiersze jako kolumny, słupki, linie, obszar, wykres kołowy lub punktowy. Wybierz kolumnę z nazwami grup i jedną lub więcej kolumn z wartościami. Gdy kilka wierszy ma tę samą nazwę, <b>Ta sama nazwa</b> je sumuje, liczy lub uśrednia. Wskaż fragment wykresu, aby odczytać jego liczby.</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="Wykres ze skumulowaną kolumną dla każdego regionu, kolorem dla każdego produktu i liczbami jednego regionu przy wskaźniku"><figcaption>Wykres z tabeli przestawnej.</figcaption></figure>
+<p><b>Kopiuj obraz</b>, <b>Zapisz jako PNG</b> i <b>Zapisz jako SVG</b> dają wykres na białym tle, do dokumentu lub slajdu. NotepadEX zapamiętuje wykres i tabelę przestawną każdego pliku.</p>
+
+<h2 id="excel">Pliki Excel</h2>
+<p>Otwórz skoroszyt <code>.xlsx</code> lub <code>.xlsm</code> jak każdy inny plik. Jego karta pokazuje jeden z arkuszy jako tabelę, a <b>Arkusz</b> przechodzi do pozostałych. Zmieniaj komórki, wiersze i kolumny jak w pliku CSV i zapisuj przez <kbd>Ctrl+S</kbd>. Do skoroszytu zapisywane są tylko zmienione komórki: formatowanie, wykresy, makra i inne arkusze pozostają.</p>
+<figure><img src="/docs-img/excel.webp" alt="Skoroszyt z budżetem: arkusz jako tabela z datami, kwotami i procentami"><figcaption>Arkusz skoroszytu Excel.</figcaption></figure>
+<ul>
+<li><b>Otwórz jako tekst</b> pokazuje arkusz jako CSV, z formułami takimi, jak w Excelu.</li>
+<li>Szary wynik pochodzi z Excela: NotepadEX nie potrafi obliczyć tej formuły i pokazuje to, co Excel miał przy zapisie pliku. Excel oblicza wszystkie formuły od nowa po otwarciu skoroszytu.</li>
+<li><b>Zapisz jako Excel</b> zapisuje kopię pliku CSV jako skoroszyt, a <b>Zapisz jako CSV</b> zapisuje to, co pokazuje arkusz. <b>Plik &gt; Zapisz jako</b> z rozszerzeniem <code>.xlsx</code> lub <code>.csv</code> robi to samo i przechodzi do nowego pliku.</li>
+</ul>
+<p>Warto wiedzieć przed zmianą skoroszytu:</p>
+<ul>
+<li>Wstawianie i usuwanie wierszy i kolumn przenosi komórki, ale nie ich formatowanie, a formuły w innych arkuszach nie nadążają.</li>
+<li>Utworzone tu wykresy i tabele przestawne nie są zapisywane do skoroszytu.</li>
+<li>Starych plików <code>.xls</code> i skoroszytów z hasłem nie można otworzyć.</li>
+<li>W aplikacji webowej zapisz przed przejściem do innego arkusza.</li>
+</ul>
+<p>Program na komputer czyta i zmienia skoroszyty w <a href="/docs/files/image-and-pdf-viewers/#protection">odizolowanym procesie</a>, więc szkodliwy skoroszyt nie dosięgnie twoich innych plików.</p>
+
+<h2>Tabele Markdown</h2>
+<p>Gdy kursor jest w tabeli Markdown, <b>Edycja &gt; Tabela Markdown</b> zawiera polecenia do pracy z nią:</p>
+<ul>
+<li><b>Formatuj tabelę</b> wyrównuje kolumny.</li>
+<li>Wstawiaj i usuwaj wiersze i kolumny oraz przesuwaj kolumnę w lewo lub w prawo.</li>
+<li>Wyrównaj kolumnę do lewej, środka lub prawej.</li>
+<li>Sortuj wiersze według kolumny z kursorem, rosnąco lub malejąco.</li>
+</ul>
+<p><kbd>Tab</kbd> i <kbd>Shift+Tab</kbd> przechodzą między komórkami. <b>Wstaw tabelę</b> zaczyna nową tabelę, a <b>Konwertuj zaznaczenie CSV/TSV na tabelę</b> tworzy ją z zaznaczonych linii.</p>

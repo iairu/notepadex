@@ -1,0 +1,50 @@
+<!--
+title: ライブ Markdown 編集
+seo: NotepadEX のビジュアル Markdown 編集
+description: NotepadEX で、レンダリングした状態のまま Markdown を編集できます。書式バー、ショートカット、表、数式、Mermaid 図、コールアウト、自動で続くリストに対応します。
+-->
+<p><b>表示 &gt; Markdownのライブ編集</b>（<kbd>Ctrl+Shift+M</kbd>）は、Obsidian や Typora のように、Markdown 文書をエディター内でレンダリングして表示します。キャレットのある行は Markdown を、他の行はその表現する内容を表示します。ファイルはプレーンな Markdown のままです。</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="見出し、タスクリスト、コールアウト、表、数式がエディター内にレンダリングされ、上に書式バーがある NotepadEX のノート"><figcaption>見た目のまま編集するノート。</figcaption></figure>
+<p>エディターであることは変わりません。各行は行番号を保ち、検索、複数カーソル、その他すべてのコマンドは通常どおり動作します。コマンドをもう一度選ぶとプレーンなソースを表示します。各文書はオンかどうかを再起動後も記憶し、次に開く文書は直前の選択で始まります。</p>
+
+<h2>表示される内容</h2>
+<ul>
+<li>編集中も見出しの大きさで表示される見出し、太字、斜体、取り消し線、<code>==highlighted==</code>、コード、リンク、<code>[[note links]]</code>、<code>#tags</code>。</li>
+<li>列がそろった表。列に収まらないテキストはセル内で折り返します。</li>
+<li><code>$</code> や <code>$$</code> で囲んだ数式、<code>mermaid</code> 図、画像。<a href="/docs/notes/handwriting-and-recordings/">手書き</a>の図と録音も表示します。キャレットが数式や図にあると、図の上にソースが表示され、入力に合わせて図が更新されます。描画に 20 秒以上かかる図は中止します。Web アプリが描く図は、矢印 100 本までです（シーケンス図はサイズ無制限）。</li>
+<li>色付きの <code>&gt; [!tip]</code>、<code>&gt; [!warning]</code>、<code>&gt; [!question]</code> などのコールアウト。</li>
+<li>色付きのコードブロックと、ポインターの下の <b>コピー</b> ボタン。</li>
+</ul>
+<p>タスクのボックスをクリックするとチェックします。<kbd>Ctrl</kbd>+クリックでリンクやノートを開きます。</p>
+<p>行は、表示されているテキストに基づき、ウィンドウの端で折り返します。<b>表示 &gt; Markdownのライブ編集で行を折り返す</b> でオフにします。</p>
+
+<h2>テキストを書式設定する</h2>
+<p>文書上のバーには、見出しレベル、太字、斜体、リスト、リンク、表、ブロックがあります。キャレットがそのボタンで作るものの中にあるとボタンが点灯し、もう一度押すと書式を解除します。<b>表示 &gt; Markdownの書式バー</b> で隠します。</p>
+
+<h2 id="font">文書のフォント</h2>
+<p>書式バーの見出しレベルの横のフォント一覧は、長文向けのセリフ体など、文書全体に独自のフォントを指定します。<a href="/docs/customize/fonts/">環境設定 &gt; Fonts</a> の一覧で、検索、フィルター、プレビューがあり、最近選んだフォントが先頭に並びます。コードは等幅フォントのままです（エディターのフォントが等幅ならそれを使います）。</p>
+<p>NotepadEX は各ファイルのフォントを記憶します。ファイル自体は変わらず、他の文書は各自の設定のままです。戻すには <b>(editor font)</b> を選びます。Web アプリはブラウザーがフォントを読ませないため、一覧がありません。</p>
+
+<p>すべてのコマンドは、<b>編集 &gt; Markdown</b>、コンテキストメニュー、<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>（<code>Markdown:</code> と入力）にもあります。そこでは脚注、コールアウト、目次の作成や、リストの番号の振り直しもできます。</p>
+<p>Markdown ライブ編集がオンの間、次のキーは Markdown 文書で機能します。他の文書では Notepad++ での動作のままで、ショートカット管理で他のコマンドに割り当てたキーは、そのコマンドのままです。</p>
+<table>
+<thead><tr><th>キー</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>太字</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>斜体</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>インラインコード</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>リンク</td></tr>
+<tr><td><kbd>Ctrl+1</kbd>～<kbd>Ctrl+6</kbd></td><td>見出し 1～6</td></tr>
+</tbody>
+</table>
+
+<h2>リスト、引用、表</h2>
+<ul>
+<li><kbd>Enter</kbd> はリスト、タスクリスト、引用を続けます。空の項目ではリストを終了します。<kbd>Shift+Enter</kbd> は同じ項目内で改行します。</li>
+<li><kbd>Tab</kbd> と <kbd>Shift+Tab</kbd> は、項目と下位の項目を内側や外側に移動します。番号付きリストは番号を振り直します。</li>
+<li>表では、<kbd>Tab</kbd> は次のセルへ、<kbd>Enter</kbd> は下のセルへ移ります。最後の行の後では行を追加します。</li>
+<li>選択テキストの上にアドレスを貼り付けると、リンクになります。</li>
+<li>テキストを選択して <code>*</code>、<code>_</code>、<code>~</code>、<code>=</code>、<code>$</code>、<code>`</code> を入力すると、テキストを囲みます。</li>
+</ul>
+<p>最後のものと表の <kbd>Enter</kbd> 以外は、Markdown ライブ編集がオフでも使えます。</p>
+<p>テキストの横にレンダリングした文書を表示するには、<a href="/docs/files/markdown-preview/">Markdown プレビュー</a>を使います。表のコマンドは<a href="/docs/files/csv-tables/#markdown-tables">Markdown の表</a>を参照してください。</p>

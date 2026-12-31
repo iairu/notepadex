@@ -1,0 +1,56 @@
+<!--
+title: Datenbaum für JSON, YAML, TOML und XML
+nav: Datenbaum
+seo: JSON, YAML, TOML und XML als Baum bearbeiten
+description: JSON, YAML, TOML und XML als Baum neben dem Text bearbeiten: JSONPath und XPath, formatieren, minimieren, sortieren, umwandeln und JSON Schema.
+-->
+<p>Der Datenbaum zeigt ein JSON-, YAML-, TOML- oder XML-Dokument als Baum neben seinem Text. Beide bleiben zusammen: Ein Klick auf einen Wert im Baum setzt den Cursor dorthin, bewegen Sie den Cursor, folgt der Baum, ändern Sie eines, ändert sich das andere.</p>
+<figure><img src="/docs-img/data-tree.webp" alt="Eine JSON-Datei mit ihrem Datenbaum rechts und den Ergebnissen einer JSONPath-Abfrage darunter"><figcaption>Eine JSON-Datei, ihr Baum und die Ergebnisse einer Abfrage.</figcaption></figure>
+
+<h2>Den Baum öffnen</h2>
+<ol class="steps" data-howto="Den Datenbaum in NotepadEX öffnen">
+<li>Öffnen Sie eine JSON-, YAML-, TOML- oder XML-Datei.</li>
+<li>Wählen Sie <b>Ansicht &gt; Datenbaum</b>.</li>
+<li>Hat die Datei eine andere Endung, wählen Sie ihr Format oben links im Fenster.</li>
+</ol>
+
+<h2>Im Baum bearbeiten</h2>
+<table>
+<thead><tr><th>Zweck</th><th>So geht's</th></tr></thead>
+<tbody>
+<tr><td>Einen Wert ändern</td><td>Doppelklicken Sie darauf oder drücken Sie <kbd>Enter</kbd></td></tr>
+<tr><td>Einen Schlüssel umbenennen</td><td>Doppelklicken Sie darauf oder drücken Sie <kbd>F2</kbd></td></tr>
+<tr><td>Löschen</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>Nach oben oder unten verschieben</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> oder <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>Rückgängig</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>Hinzufügen, duplizieren, Typ ändern, sortieren, Pfad kopieren</td><td>Rechtsklick</td></tr>
+</tbody>
+</table>
+<p>Eine Bearbeitung ändert nur ihre eigene Stelle im Text. Kommentare, Abstände und die Reihenfolge von allem anderen bleiben. Wenn eine Bearbeitung nicht sicher möglich ist, etwa in einer YAML-Datei mit ungewöhnlichen Ankern, sagt es das Fenster und lässt den Text unberührt.</p>
+
+<h2>Werte mit einer Abfrage finden</h2>
+<p>Tippen Sie eine Abfrage in das Feld über dem Baum: JSONPath für JSON, YAML und TOML, XPath 1.0 für XML. Die Ergebnisse stehen darunter und sind im Baum markiert. <kbd>Enter</kbd> geht zum ersten, <b>Kopieren</b> kopiert die Werte.</p>
+<table>
+<thead><tr><th>Abfrage</th><th>Findet</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>Den Titel des ersten Buchs</td></tr>
+<tr><td><code>$..price</code></td><td>Jeden Preis, in beliebiger Tiefe</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>Die Titel der Bücher unter 10</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>In XML den Titel des Buchs mit dieser ID</td></tr>
+<tr><td><code>count(//book)</code></td><td>In XML die Anzahl der Bücher</td></tr>
+</tbody>
+</table>
+
+<h2>Formatieren, minimieren, sortieren und umwandeln</h2>
+<p>Das sind Schaltflächen des Fensters und Befehle unter <b>Bearbeiten &gt; Strukturierte Daten</b>, die auch ohne das Fenster funktionieren. Ist in einem beliebigen Dokument JSON oder XML markiert, etwa in einer Log-Zeile, wirken die Menübefehle auf die Auswahl.</p>
+<ul>
+<li><b>Format</b> setzt das Dokument mit der Einrückung seiner Sprache. Kommentare bleiben.</li>
+<li><b>Minimieren</b> macht es so klein wie möglich und entfernt Kommentare.</li>
+<li><b>Sortieren</b> bringt alle Schlüssel in Ordnung. Um eine Liste nach einem Wert oder einem ihrer Felder zu sortieren, klicken Sie mit rechts auf die Liste.</li>
+<li><b>Umwandeln</b> öffnet das Dokument als JSON, YAML, TOML oder XML in einem neuen Tab. Eine Meldung sagt, wofür das andere Format keinen Platz hat, etwa null in TOML.</li>
+</ul>
+
+<h2>Gegen ein Schema prüfen</h2>
+<p><b>Schema</b> prüft JSON, YAML und TOML gegen ein JSON Schema: das im Dokument genannte, eine Datei oder ein geöffnetes Dokument. Die Probleme stehen unter dem Baum, und die Prüfung läuft beim Bearbeiten erneut.</p>
+<p>Ein <a href="/docs/code/language-servers/">Language Server</a>, der für das Dokument läuft, prüft das im Dokument genannte Schema bereits und markiert die Probleme im Text. Für XML verwenden Sie den XML Language Server, der XSD und DTD kennt.</p>
+<div class="callout"><p>In der Web-App muss ein Schema in einem anderen Tab geöffnet sein oder unter einer Webadresse liegen, deren Website das erlaubt.</p></div>

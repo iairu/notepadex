@@ -1,0 +1,33 @@
+<!--
+title: 每日筆記與範本
+seo: 每日筆記、暫存筆記本與範本
+description: 在 NotepadEX 中為每一天保存一則筆記，在會自動儲存的暫存筆記本中隨手記下想法，並用預先填好日期和標題的範本開始撰寫新的文件，省下重複輸入的時間。
+-->
+<h2>每日筆記</h2>
+<p><b>檔案 &gt; 每日筆記 &gt; 今天的每日筆記</b>（<kbd>Ctrl+Alt+D</kbd>）開啟以今天日期命名的筆記。每天第一次會由每日筆記範本建立。選單中也有昨天和明天的筆記。</p>
+<figure><img src="/docs-img/daily-notes-settings.webp" alt="每日筆記設定，含資料夾、檔名 yyyy-MM-dd、範本，以及今天筆記的路徑"><figcaption>每日筆記設定。</figcaption></figure>
+<p><b>每日筆記設定...</b> 選擇資料夾（起初為 <code>Documents/NotepadEX/Daily notes</code>）、範本，以及以日期表示的檔名（如 <code>yyyy-MM-dd</code>）。名稱中的 <code>/</code> 會建立資料夾，例如每月一個。</p>
+
+<h2>暫存筆記本</h2>
+<p><b>檔案 &gt; 便條簿</b> 開啟一份供隨手記事的文件。每次變更稍後即儲存，因此不必儲存或命名。</p>
+
+<h2 id="quick-note">隨處快速筆記</h2>
+<p><kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> 在任何程式中都有效：它在你正在做的事情前方開啟小視窗。輸入後按 <kbd>Enter</kbd>，筆記即保存。視窗消失，回到原處。</p>
+<p>筆記會進入今天的每日筆記、暫存筆記本或你的工作。按一下想要的目的地，或按 <kbd>Ctrl+1</kbd>、<kbd>Ctrl+2</kbd> 或 <kbd>Ctrl+3</kbd>。上次的選擇會保留。工作可用 <code>Call Mia tomorrow 15:00</code> 這類字句（如待辦面板），屆時會提醒你。<kbd>Shift+Enter</kbd> 換行，<kbd>Esc</kbd> 關閉視窗並保留你輸入的內容供下次使用。</p>
+<p>NotepadEX 必須在執行中。其視窗可最小化或在系統匣中，系統匣圖示選單和 <b>檔案 &gt; 快速筆記</b> 也可開啟小視窗。<b>檔案 &gt; 快速筆記設定...</b> 變更或關閉快速鍵，也可讓 NotepadEX 在關閉視窗時留在系統匣。NotepadEX 佔用期間，其他程式收不到該快速鍵。</p>
+<p>在 Linux 上此快速鍵需要 X11 桌面。Wayland 沒有這類快速鍵。網頁版沒有快速筆記。</p>
+
+<h2>範本</h2>
+<p><b>檔案 &gt; 從範本新增</b> 從範本資料夾的檔案建立新文件。起初有三個範例。<b>另存為範本...</b> 將目前文件保存為範本，<b>管理範本...</b> 編輯範本。</p>
+<p>下列項目會自動填入，各以雙大括號表示：</p>
+<table>
+<thead><tr><th>名稱</th><th>變成</th></tr></thead>
+<tbody>
+<tr><td><code>date</code>, <code>time</code>, <code>datetime</code></td><td>現在</td></tr>
+<tr><td><code>date:dddd d MMMM yyyy</code></td><td>以你的書寫方式呈現的日期，例如 2026 年 12 月 18 日星期五</td></tr>
+<tr><td><code>yesterday</code>, <code>tomorrow</code></td><td>前後的日期</td></tr>
+<tr><td><code>title</code>, <code>filename</code></td><td>文件名稱</td></tr>
+<tr><td><code>cursor</code></td><td>游標位置</td></tr>
+</tbody>
+</table>
+<p>網頁版將每日筆記、範本和暫存筆記本保存在瀏覽器中。</p>

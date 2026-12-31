@@ -2,7 +2,7 @@
 title: NotepadEX のインストール
 nav: インストール
 seo: NotepadEX を Windows、macOS、Linux にインストール
-description: NotepadEX のダウンロードとインストール方法: Windows のインストーラーまたはポータブル版の zip、macOS のディスクイメージ、Linux の .deb または .tar.gz、そして Web アプリ。
+description: NotepadEX のダウンロードとインストール方法: Windows のインストーラーとポータブル zip、macOS のディスクイメージ、Linux の .deb、AppImage、.tar.gz、Web アプリ。
 -->
 <p>NotepadEX は GPL-3.0 ライセンスの無料のオープンソースソフトウェアです。各リリースには Windows、macOS、Linux 向けのビルドと Web アプリがあります。最新版は<a href="/downloads/">ダウンロードページ</a>または <a href="{{repo}}/releases/latest">GitHub のリリース</a>から入手してください。各ファイルの横には、ダウンロードを検証するための <code>.sha256</code> ファイルがあります。</p>
 
@@ -11,16 +11,16 @@ description: NotepadEX のダウンロードとインストール方法: Windows
 <div data-os="windows">
 <p>x64 の Windows 10 と Windows 11 に対応しています。ビルドは 2 種類あります。</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>インストーラー (.msi)</b></a>: <code>C:\Program Files\NotepadEX</code> にインストールし、スタートメニューに項目を追加し、エクスプローラーの右クリックメニューに <b>Edit with NotepadEX</b> を追加します。</li>
+<li><a href="/downloads/latest/windows-msi/"><b>インストーラー（.msi）</b></a>: <code>C:\Program Files\NotepadEX</code> にインストールし、スタートメニューの項目を追加し、エクスプローラーの右クリックメニューに <b>NotepadEXで編集</b> を追加します。</li>
 <li><a href="/downloads/latest/windows-zip/"><b>ポータブル版 (.zip)</b></a>: USB ドライブなど、好きな場所に展開して <code>notepadex.exe</code> を実行します。レジストリには何も書き込みません。</li>
 </ul>
 <ol class="steps" data-howto="Windows に NotepadEX をインストールする">
 <li>ダウンロードページから <b>NotepadEX-windows-x64.msi</b> をダウンロードします。</li>
 <li>実行します。インストーラーにはまだコード署名がないため、初回は Microsoft Defender SmartScreen が警告することがあります。<b>詳細情報</b>を選び、<b>実行</b>を選んでください。</li>
 <li>ウィザードに従って進みます: ようこそ、ライセンス、インストール先フォルダー、インストールの準備完了。</li>
-<li>最後のページで、必要な項目にチェックを入れます: <b>Launch NotepadEX</b>、<b>.md</b> ファイルを NotepadEX で開く、<b>.txt</b> ファイルを NotepadEX で開く。<b>Finish</b> をクリックします。<code>notepadex</code> コマンドと <code>nex</code> コマンドは任意です。インストーラーの最後のページで <b>Install the notepadex and nex commands</b> にチェックを入れるか、後から環境設定の <b>MISC.</b> ページでオンまたはオフにします。</li>
+<li>最後のページで必要なものをチェックします: <b>Launch NotepadEX</b>、<a href="/docs/getting-started/updating/"><b>NotepadEX を自動更新</b></a>、<b>.md</b> ファイルを NotepadEX で開く、<b>.txt</b> ファイルを NotepadEX で開く。<b>完了</b> をクリックします。<code>notepadex</code> と <code>nex</code> のコマンドは任意です。インストーラーの最後のページで <b>notepadex と nex コマンドをインストール</b> をチェックするか、後で環境設定の <b>その他</b> ページで切り替えます。</li>
 </ol>
-<figure><img src="/docs-img/installer-wizard.webp" alt="Windows 用 NotepadEX インストーラーの 6 つのページ: ようこそ、ライセンス、インストール先フォルダー、インストールの準備完了、アップグレードの通知、3 つのチェックボックスがある完了ページ"><figcaption>インストーラーのページ。既存のバージョンは同じ手順で置き換えられ、設定はそのまま残ります。</figcaption></figure>
+<figure><img src="/docs-img/installer-wizard.webp" alt="Windows 用 NotepadEX インストーラーの 6 ページ: ようこそ、ライセンス、インストール先、インストール準備完了、アップグレードの通知、チェックボックスのある完了ページ"><figcaption>インストーラーのページ。既存のバージョンは同じ手順で置き換えられ、設定はそのまま残ります。</figcaption></figure>
 <p>Windows は、すでに選ばれている既定のアプリを保護します。.txt や .md ファイルがすでに別のプログラムで開くように設定されている場合、インストーラーは <b>設定 &gt; 既定のアプリ</b> の NotepadEX のページを開くので、1 回のクリックで変更を確定できます。</p>
 <p>NotepadEX を削除するには、<b>設定 &gt; アプリ &gt; インストールされているアプリ</b> を使います。設定は <code>%APPDATA%\NotepadEX</code> に残るので、完全に削除するにはこのフォルダーも削除してください。</p>
 </div><!-- /panel -->
@@ -39,11 +39,14 @@ description: NotepadEX のダウンロードとインストール方法: Windows
 <ul>
 <li><a href="/downloads/latest/linux-deb/"><b>パッケージ (.deb)</b></a>: Debian、Ubuntu、Linux Mint、Pop!_OS などの Debian 系システム向け。NotepadEX をアプリケーションメニューに、<code>notepadex</code> を <code>PATH</code> に追加します。</li>
 <li><a href="/downloads/latest/linux-tar/"><b>ポータブル版 (.tar.gz)</b></a>: あらゆるディストリビューション向け。</li>
+<li><a href="/downloads/latest/linux-appimage/"><b>AppImage</b></a>: どのディストリビューションでも使える 1 つのファイルで、展開もインストールも不要です。</li>
 </ul>
 <ol class="steps" data-howto="Linux に NotepadEX をインストールする">
-<li>ダウンロードページから .deb または .tar.gz をダウンロードします。</li>
+<li>ダウンロードページから .deb、.tar.gz、AppImage のいずれかをダウンロードします。</li>
 <li>.deb の場合は、ダウンロードしたフォルダーで <code>sudo apt install ./notepadex_*_amd64.deb</code> を実行します。</li>
-<li>.tar.gz の場合は、展開して <code>./notepadex</code> を実行します。アイコン付きでアプリケーションメニューに追加するには、展開したフォルダーで <code>packaging/linux/install.sh</code> を実行します。</li>
+<li>.tar.gz は展開して <code>./notepadex</code> を実行します。</li>
+<li>AppImage は <code>chmod +x NotepadEX-*.AppImage</code> を実行（またはファイルのプロパティで実行を許可）してから開きます。FUSE がないと表示されたら、ディストリビューションの <code>fuse3</code> パッケージをインストールするか、<code>--appimage-extract-and-run</code> を付けて起動します。</li>
+<li>AppImage や展開したプログラムをアイコン付きでアプリケーションメニューに追加するには、ファイルを置き場所に移動してから起動し、<b>設定 &gt; アプリケーションメニューに追加...</b> を選びます。<b>すべてのユーザー</b> は <code>/usr/share/applications/notepadex.desktop</code> を書き込み、管理者パスワードを求めます。<b>自分のみ</b> は <code>~/.local/share/applications</code> に書き込み、何も求めません。同じウィンドウで項目を削除できます。</li>
 </ol>
 <p>設定は <code>~/.config/notepadex</code>（または <code>$XDG_CONFIG_HOME/notepadex</code>）に保存されます。</p>
 </div><!-- /panel -->
@@ -54,7 +57,7 @@ description: NotepadEX のダウンロードとインストール方法: Windows
 </div><!-- /os -->
 
 <h2>NotepadEX の設定の保存場所</h2>
-<p>環境設定、ショートカット、テーマ、セッション、マクロ、ローカル履歴は、1 つの設定フォルダー内のファイルとして、Notepad++ と同じ形式（<code>config.xml</code>、<code>shortcuts.xml</code>、<code>stylers.xml</code> など）で保存されます。</p>
+<p>環境設定、ショートカット、テーマ、セッション、マクロは、Notepad++ と同じ構成の 1 つの設定フォルダー内のファイルです（<code>config.xml</code>、<code>shortcuts.xml</code>、<code>stylers.xml</code> など）。</p>
 <table>
 <thead><tr><th>プラットフォーム</th><th>設定フォルダー</th></tr></thead>
 <tbody>
@@ -76,5 +79,5 @@ cargo build --release</code></pre>
 <h2>よくある質問</h2>
 <details class="faq"><summary>NotepadEX は無料ですか？</summary><p>はい。NotepadEX は GNU 一般公衆利用許諾書バージョン 3 に基づくフリーソフトウェアです。有料版、アカウント、テレメトリはありません。</p></details>
 <details class="faq"><summary>Windows がインストーラーについて警告するのはなぜですか？</summary><p>インストーラーにはまだコード署名がないため、SmartScreen がそれを認識していないからです。詳細情報を選び、実行を選んでください。ダウンロードしたファイルは、横に公開されている .sha256 ファイルで検証できます。</p></details>
-<details class="faq"><summary>NotepadEX はインストールせずに使えますか？</summary><p>はい。Windows ではポータブル版の .zip、Linux では .tar.gz を使うか、ブラウザーで Web アプリを開いてください。</p></details>
+<details class="faq"><summary>NotepadEX はインストールせずに使えますか？</summary><p>はい。Windows ではポータブル版の .zip、Linux では AppImage か .tar.gz を使うか、ブラウザーで Web アプリを開いてください。</p></details>
 <details class="faq"><summary>NotepadEX と Notepad++ を並べてインストールできますか？</summary><p>はい。両者は別々のフォルダーと設定を使い、NotepadEX が Notepad++ のファイルを変更することはありません。</p></details>

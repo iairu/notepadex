@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json i ustawienia dla języka
+description: Ustawiaj w NotepadEX wszystko jako tekst oraz tabulatory, zawijanie i formatowanie dla języka lub projektu, w pliku settings.json w formie Zed.
+-->
+<p><b>Ustawienia &gt; Ustawienia</b> zawiera ustawienia Notepad++. Poza nimi NotepadEX czyta plik <code>settings.json</code> w formie używanej przez Zed. Można w nim ustawić wszystko, co w ustawieniach i menu Widok, ustawienia, dla których nie ma tam miejsca, oraz ustawienia tylko dla jednego języka.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="Nowy settings.json: komentarze objaśniające, do czego służy plik, i ustawienia do włączenia, dla wszystkich plików i dla pojedynczych języków"><figcaption>Plik settings.json, który tworzy dla ciebie NotepadEX, zawiera ustawienia do włączenia.</figcaption></figure>
+<p>Otwórz go przez <b>Edytuj settings.json...</b> u dołu okna ustawień. Za pierwszym razem powstaje z szablonu z komentarzami. Projekt może mieć własny plik <code>.zed/settings.json</code> w folderze głównym.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Zmiany działają, gdy tylko plik zostanie zapisany. Jeśli zawiera błąd, pasek stanu wskazuje gdzie, a poprzednie ustawienia obowiązują do czasu zapisania pliku bez błędu. Komentarze i przecinki na końcu są dozwolone.</p>
+
+<h2>Klawisze</h2>
+<table>
+<thead><tr><th>Klawisz</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Szerokość tabulatora i rozmiar wcięcia, od 1 do 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> wcina tabulatorami, <code>false</code> spacjami</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> sprawia, że <kbd>Backspace</kbd> we wcięciu usuwa cały poziom</td></tr>
+<tr><td><code>auto_indent</code></td><td>Włącza lub wyłącza automatyczne wcięcia</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> lub <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>Kolumna, w której linie się zawijają; bez tego 80</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> pokazuje spacje i tabulatory, <code>"none"</code> je ukrywa</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Obcina końce linii przy zapisie</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Kończy plik znakiem końca linii przy zapisie</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> wyłącza wstawianie nawiasów zamykających i cudzysłowów</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> wyłącza podkreślanie niepoprawnej składni</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> wyłącza oznaczanie znaków niewidocznych, odwracających i podobnych</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> ukrywa numery linii</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Patrz <a href="/docs/code/formatting/">Formatowanie</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Patrz <a href="/docs/customize/fonts/">Czcionki</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Po ilu minutach nieużywana karta <a href="/docs/files/windows-and-tabs/#sleeping-tabs">zostaje uśpiona</a> (10; <code>0</code> to nigdy)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Ile mniej więcej megabajtów mogą razem zajmować wszystkie otwarte karty, zanim te niewidoczne <a href="/docs/files/windows-and-tabs/#sleeping-tabs">zostaną wcześniej uśpione</a> (256; <code>0</code> to bez limitu)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> wyłącza znaczniki przy poleceniach lub przywracanie terminali z ostatniej sesji</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> kończy powłoki razem z NotepadEX, zamiast pozwalać im <a href="/docs/code/terminal/#programs-that-keep-running">działać dalej</a> podczas aktualizacji lub ponownego uruchomienia</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> wkleja do terminala bez <a href="/docs/code/terminal/#paste">pytania</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Wszystkie ustawienia</h2>
+<p>Twój własny <code>settings.json</code> ma sekcję dla każdej strony ustawień, dla menu Widok i dla okien takich jak sprawdzanie pisowni, panel agenta i edytor HEX:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Kliknij <b>Wszystkie ustawienia</b> u dołu okna ustawień, aby wyświetlić je wszystkie w nowej karcie, z opisem działania, możliwymi wartościami i bieżącą wartością. Skopiuj to, czego chcesz, do <code>settings.json</code>.</p>
+<ul>
+<li>To, co jest w pliku, ma pierwszeństwo przed ustawieniami z okna. Gdy zmieniasz takie ustawienie w oknie ustawień lub w menu, NotepadEX zapisuje nową wartość do pliku i nie rusza twoich komentarzy.</li>
+<li>Po usunięciu ustawienia z pliku znów obowiązuje wcześniejsza wartość.</li>
+<li>Plik <code>.zed/settings.json</code> projektu nie może ustawiać tych opcji, więc otwarty folder nie może zmienić programu.</li>
+<li>Haseł, tokenów i kluczy API nigdy nie ma w tym pliku.</li>
+<li>Aplikacja webowa nie czyta <code>settings.json</code>.</li>
+</ul>
+
+<h2>Które ustawienie wygrywa</h2>
+<p>Od najsłabszego do najsilniejszego:</p>
+<ol>
+<li>Ustawienia</li>
+<li>Twój <code>settings.json</code></li>
+<li><code>.zed/settings.json</code> projektu</li>
+<li>Blok dla języka dokumentu w twoim pliku</li>
+<li>Blok dla tego języka w pliku projektu</li>
+<li><code>.editorconfig</code> pliku</li>
+</ol>
+<p>Blok języka jest rozpoznawany po nazwie języka z menu Składnia lub z Zed, takiej jak <code>"C++"</code> lub <code>"Shell Script"</code>.</p>

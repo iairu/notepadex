@@ -1,0 +1,41 @@
+<!--
+title: NotepadEX プラグイン
+seo: すべての環境で動く NotepadEX プラグイン
+description: Windows、macOS、Linux、Web アプリのサンドボックスで動く NotepadEX 独自のプラグインをインストールし、各プラグインに許可する内容を決めたり、Rust で自作したりできます。
+-->
+<p>NotepadEX プラグインは、Windows、macOS、Linux、Web アプリで動作する 1 つの <code>.wasm</code> ファイルです。コマンド、メニュー項目、パネル、エディター内の目印、設定を追加できます。サンドボックスで動作し、許可したことしかできません。</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="Install Plugin、Install the Sample、Reload、Write a Plugin のボタンがある NotepadEX Plugins ウィンドウ"><figcaption>最初のプラグインを入れる前の NotepadEX Plugins ウィンドウ。</figcaption></figure>
+
+<h2>プラグインをインストールする</h2>
+<ol class="steps">
+<li><b>プラグイン &gt; NotepadEXプラグイン...</b> を選び、<b>プラグインをインストール...</b> をクリックします。</li>
+<li><code>.wasm</code> ファイルを選びます。NotepadEX はプラグインが求める内容を表示します。</li>
+<li>与えたくないものはチェックを外し、<b>許可して有効にする</b> をクリックします。その前にプラグインは何も実行されません。</li>
+</ol>
+<p><b>サンプルをインストール</b> は TODO Lens をインストールします。TODO と FIXME を強調表示し、パネルに一覧表示します。</p>
+
+<h2>権限</h2>
+<table>
+<thead><tr><th>権限</th><th>プラグインができること</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>開いている文書の読み取り（パスワード保護されたものは除く）</td></tr>
+<tr><td><code>documents:write</code></td><td>開いている文書の変更と新規作成</td></tr>
+<tr><td><code>workspace:read</code></td><td>エクスプローラーのフォルダー内のファイルの一覧と読み取り</td></tr>
+<tr><td><code>workspace:write</code></td><td>そこでのファイルの作成と上書き</td></tr>
+</tbody>
+</table>
+<p>権限は後で同じウィンドウで変更できます。より多くを求める更新は、再びあなたの回答を待ちます。このウィンドウには各プラグインの設定とログもあり、オフにしたり削除したりできます。</p>
+
+<h2>プラグインを書く</h2>
+<p>プラグインは <code>nex-plugin</code> ライブラリを使って Rust で書きます。選択範囲を大文字にするコマンドは、これだけです。</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">プラグインガイド</a>は、最初のプラグインを順を追って説明し、プラグインが使えるすべてを一覧にしています。</p>
+
+<h2>その他のアドオン</h2>
+<p>NotepadEX は、Windows では <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ プラグイン</a>、デスクトップでは <a href="/docs/extensions/zed-extensions/">Zed 拡張機能</a>も使えます。</p>

@@ -1,0 +1,30 @@
+<!--
+title: Căutare după sens
+nav: Căutare după sens
+seo: Cod și notițe după sens, cu AI local
+description: Pune o întrebare cu cuvintele tale și găsește codul sau notițele care răspund, cu un model de reprezentări vectoriale pe calculatorul tău.
+-->
+<p><b>Căutare &gt; Căutare după sens</b> găsește cod și notițe dintr-o întrebare în limbaj obișnuit, cum ar fi „unde se verifică parolele” sau „ce am hotărât despre preț”. Găsește și pasaje care folosesc alte cuvinte decât întrebarea ta. Caută în folderele deschise în Folder as Workspace și în folderul de notițe și e în programul de desktop.</p>
+<figure><img src="/docs-img/search-by-meaning.webp" alt="Panoul Search by Meaning cu întrebarea „cât de departe sunt două puncte” și pasajele găsite"><figcaption>O întrebare în cuvinte simple și pasajele care i se potrivesc.</figcaption></figure>
+
+<h2>Configurează-l</h2>
+<ol>
+<li>Alege <b>Căutare &gt; Căutare după sens</b>.</li>
+<li>Apasă <b>Descarcă</b> ca să obții modelul integrat (123 MB, multe limbi). Rulează în NotepadEX și nu are nevoie de internet după aceea. Dacă ai <a href="https://ollama.com/download">Ollama</a>, poți folosi unul dintre modelele lui de reprezentări vectoriale. Nu se descarcă nimic până nu apeși un buton.</li>
+<li>Apasă <b>Construiește indexul</b> pentru fiecare folder în care vrei să cauți. Prima dată durează ceva, mai mult fără placă grafică. Între timp poți căuta în ce e gata.</li>
+</ol>
+
+<h2>Căutare</h2>
+<p>Scrie o întrebare și apasă <kbd>Enter</kbd>. Fiecare rezultat arată fișierul, linia, titlul sau funcția sub care se află și primele linii. Clic pe un rezultat ca să deschizi fișierul acolo. Merg și numele: un pasaj care are exact cuvintele întrebării urcă mai sus.</p>
+<p>Indexul urmează fișierele. Înaintea fiecărei căutări, NotepadEX citește fișierele salvate de la ultima; textul încă nesalvat nu e căutat.</p>
+
+<h2>Ce se citește și unde ajunge</h2>
+<ul>
+<li>Cu modelul integrat sau unul din Ollama pe acest calculator, nimic nu îl părăsește. Indexul este păstrat în folderul de setări al acestui calculator și nu conține textul fișierelor.</li>
+<li>Dacă serverul Ollama e alt calculator sau alegi un model găzduit de la OpenAI ori OpenRouter din meniul <b>☰</b>, panoul spune unde ar merge textul și nu trimite nimic până nu apeși butonul pentru acel folder. Un model găzduit cere cheia în setările panoului agentului, iar furnizorul facturează.</li>
+<li>Fișierele ascunse, cele numite în <code>.gitignore</code>, folderele <code>node_modules</code> și similare, fișierele de chei și certificate, imaginile, arhivele și fișierele peste 512 KB sunt omise. La fel folderele deschise de pe un server.</li>
+<li><b>☰ &gt; Delete the Index</b> elimină indexul unui folder.</li>
+</ul>
+
+<h2>În panoul agentului</h2>
+<p>După ce un folder e indexat, agentul are aceeași căutare ca unealta lui <code>semantic_search</code>. Pasajele găsite merg la modelul cu care conversezi, ca fișierele pe care le citește; dacă e un model găzduit, ajung la furnizorul lui. Ca să ții unealta departe de agent, dezactivează <b>Permite agentului să caute după sens</b> din meniul <b>☰</b>.</p>

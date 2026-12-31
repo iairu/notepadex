@@ -2,12 +2,54 @@
 title: Nyomtatás és mentés PDF-be
 nav: Nyomtatás
 seo: Dokumentum nyomtatása vagy mentése PDF-be
-description: Dokumentum nyomtatása szintaxisszínekkel, sorszámokkal, margókkal, élőfejjel és élőlábbal, vagy mentése PDF-be Windowson, macOS-en, Linuxon és weben.
+description: Nyomtasson kódot, Markdown-előnézetet, táblákat, képeket és PDF-eket előnézettel, vagy mentsen PDF-ként, Windowson, macOS-en, Linuxon és a weben.
 -->
-<p>A <b>Fájl &gt; Nyomtatás...</b> (<kbd>Ctrl+P</kbd>) az aktív dokumentumot a szintaxisszíneivel nyomtatja ki, a <b>Beállítások &gt; Gépház &gt; Nyomtatás</b> oldal beállításai szerint elrendezve.</p>
+<p>A(z) <b>Fájl &gt; Nyomtatás...</b> (<kbd>Ctrl+P</kbd>) a Nyomtatás ablakot nyitja meg, a lapok előnézetével mindazon mellett, amit róluk választhat. A(z) <b>Fájl &gt; Nyomtatás fájlba (PDF)...</b> ugyanazokat a lapokat PDF-ként menti.</p>
+
+<h2 id="print">Nyomtatás</h2>
+<figure><img src="/docs-img/print-window.webp" alt="A Print ablak bejelölt Markdown-előnézet négyzettel, lap-, papír- és színválasztással, valamint a nyomtatott lap előnézetével"><figcaption>A Print ablak egy Markdown-dokumentummal.</figcaption></figure>
+<ul>
+<li><b>Oldalak</b> mind, a kijelölés, vagy oldalak, például <code>1-3, 5</code>; csak páratlan vagy páros oldalak; az utolsó oldal elöl.</li>
+<li><b>Papír</b> méret vagy saját méret, álló vagy fekvő, legfeljebb 16 oldal egy lapon, vagy hajtható <b>Füzet</b>.</li>
+<li><b>Megjelenés</b> színek, sorszámok, szürkeárnyalat, élőfej és élőláb, oldalszámok, méretezés, margók, és vízjel, például „Draft”.</li>
+</ul>
+<p>Az előnézet a választás szerint frissül, és a választások legközelebbre megmaradnak. A(z) <b>Fájl &gt; Közvetlen nyomtatás</b> ugyanezekkel a beállításokkal, kérdés nélkül nyomtat az alapértelmezett nyomtatón.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>A Print ablak <b>Nyomtatás...</b> gombja után a Windows Nyomtatás párbeszédablaka kérdezi meg a nyomtatót, annak tulajdonságait és a példányszámot.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS és Linux"><p>A Print ablak a rendszer nyomtatóit sorolja fel, a példányszámmal és a kétoldalas nyomtatással.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás"><p>A lapok a böngésző nyomtatási párbeszédablakában nyílnak meg, amely az eszköz nyomtatóit sorolja fel. Ha semmi nem nyílik meg, engedélyezze a felugró ablakokat a webhelynek, és nyomtasson újra.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">Színek papírra</h2>
+<p>Sötét témában a szöveg a világos téma színeivel nyomtatódik, és a fehér papírhoz még túl halvány színt sötétíti, így minden olvasható. Válassza a(z) <b>Színek</b> alatt a(z) <b>Mint a képernyőn</b> vagy <b>Fordított</b> lehetőséget a témája színeihez.</p>
+
+<h2 id="kinds">Markdown-előnézet, táblázatok és más fájlok</h2>
+<p>Markdownnál a(z) <b>A Markdown-előnézet nyomtatása</b> a címsorokat, listákat, táblázatokat, képeket, színes kiemelő blokkokat, a(z) <code>==highlighted==</code> szöveget, a matematikát és a Mermaid-diagramokat úgy nyomtatja, ahogy az előnézet mutatja. Vegye ki a jelölést a forrás nyomtatásához. Kezdődhet tartalomjegyzékkel, minden fő címsornál új oldalt kezdhet, és mutathatja a hivatkozások címét.</p>
+<table>
+<thead><tr><th>Fájl</th><th>Mit nyomtat</th></tr></thead>
+<tbody>
+<tr><td>CSV és Excel</td><td>Táblázat, vagy a fájl szövege</td></tr>
+<tr><td>Notebookok</td><td>Szöveg, kód és eredmények, vagy csak a kód</td></tr>
+<tr><td>Weboldalak</td><td>A forrás, vagy az oldal formázott szövegként</td></tr>
+<tr><td>Word és EPUB</td><td>A dokumentum formázott szövegként</td></tr>
+<tr><td>Képek, draw.io, Excalidraw, UMLet és vászonfájlok</td><td>A kép vagy rajz</td></tr>
+<tr><td>PDF</td><td>Az oldalai: kicsinyítve, a papírt kitöltve vagy valódi méretben, megjegyzésekkel és űrlapmezőkkel vagy nélkülük</td></tr>
+<tr><td>Nem szöveges fájlok</td><td>A bájtjaik, mint a hexanézetben</td></tr>
+</tbody>
+</table>
+<p>A normál szerkesztőhöz túl nagy fájlok nem nyomtathatók.</p>
+
+<h2 id="pdf-file">Nyomtatás PDF-fájlba</h2>
+<p>A(z) <b>Fájl &gt; Nyomtatás fájlba (PDF)...</b> a fenti táblázat minden fájljánál működik. A papírra vonatkozó választásokon kívül ezek is vannak:</p>
+<ul>
+<li>Könyvjelzők a címsorokból és kattintható hivatkozások, formázott szövegnél.</li>
+<li>A verzió: PDF 1.4, 1.7 vagy 2.0, illetve archiváláshoz PDF/A-2b és PDF/A-3b.</li>
+<li>A szerző, tömörítés, és a PDF megnyitása mentéskor.</li>
+</ul>
+<p>A képek, rajzok és PDF-ek megtartják a saját oldalméretüket, ha nem választ papírt.</p>
 
 <h2>Nyomtatási beállítások</h2>
-<p>A <b>Beállítások &gt; Gépház &gt; Nyomtatás</b> oldalon ugyanazok a lehetőségek vannak, mint a Notepad++-ban:</p>
+<p>A(z) <b>Beállítások &gt; Gépház &gt; Nyomtatás</b> ugyanazokat a beállításokat tartalmazza, mint a Notepad++. A sorszámok, színek és margók a Print ablakban is módosíthatók:</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="A Gépház Nyomtatás oldala a sorszámokkal, a színbeállításokkal, a margókkal, valamint az élőfej és élőláb részeivel"><figcaption>Gépház &gt; Nyomtatás.</figcaption></figure>
 <ul>
 <li><b>Sorok számozásának nyomtatása</b>: a sorszámok minden sor bal oldalán.</li>

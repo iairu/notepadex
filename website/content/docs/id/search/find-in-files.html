@@ -15,11 +15,40 @@ description: Cari dan ganti di seluruh folder dan subfoldernya dengan Temukan da
 <li>Centang <b>Dalam semua subfolder</b> untuk mencari di bawahnya, dan <b>Dalam folder tersembunyi</b> untuk menyertakan folder seperti <code>.git</code>.</li>
 <li>Klik <b>Temukan Semua</b>.</li>
 </ol>
+<p>Temuan muncul di panel saat ditemukan, selagi pencarian berjalan. Sebuah baris di atasnya menghitung berkas yang dicari. Untuk mengakhiri pencarian lebih awal, klik <b>Hentikan</b> di sana atau di dialog, tempat ia menggantikan <b>Temukan Semua</b>: temuan yang sudah didapat tetap ada.</p>
 <p>Cocokkan besar/kecil, seluruh kata, dan mode pencarian, termasuk <a href="/docs/search/regular-expressions/">ekspresi reguler</a>, bekerja seperti di satu dokumen.</p>
 
 <h2>Mengganti di berkas</h2>
-<p>Isi <b>Ganti dengan</b> lalu klik <b>Ganti dalam Berkas</b>. NotepadEX meminta konfirmasi, lalu mengubah dan menyimpan setiap berkas yang cocok, termasuk berkas yang tidak terbuka.</p>
-<div class="callout warn"><p><b>Ganti dalam Berkas tidak bisa diurungkan</b> untuk berkas yang tidak terbuka, karena berkas itu langsung disimpan. Gunakan <b>Temukan Semua</b> terlebih dahulu untuk memeriksa temuannya, dan bekerjalah di folder yang dikelola git, tempat <a href="/docs/code/git/">Git</a> menampilkan dan mengembalikan perubahan.</p></div>
+<p>Isi <b>Ganti dengan</b> lalu klik <b>Ganti dalam Berkas</b>. NotepadEX mencari di latar belakang dan lebih dulu mendaftar setiap perubahan, dengan baris sebelum dan sesudahnya. Belum ada yang diubah.</p>
+<ol class="steps">
+<li>Hapus centang perubahan yang tidak Anda inginkan, atau seluruh berkas. Klik sebuah baris untuk melihatnya di editor.</li>
+<li>Klik <b>Replace … matches in … files</b>. <b>Hentikan</b> mengakhiri lebih awal, dan yang sudah diubah bisa diurungkan.</li>
+<li>Untuk membatalkannya, klik <b>Urungkan</b>, atau pilih <b>Cari &gt; Urungkan Ganti dalam Berkas</b> nanti. Ia memulihkan semua berkas sekaligus. Pilih lagi untuk penggantian sebelumnya.</li>
+</ol>
+<p>Dokumen yang terbuka diubah di editor dan tidak disimpan. Berkas lain langsung disimpan.</p>
+<p>Berkas dilewati, dan jendela menjelaskan sebabnya, bila berubah setelah pencarian, bila dilindungi dari penulisan, atau bila pengodeannya tidak bisa menampung teks baru.</p>
+
+<p>Di <a href="/docs/files/sftp/">folder jarak jauh</a>, berkas diubah di server, dengan aturan yang sama. Semua teks baru dikirim sebelum berkas pertama diubah, sehingga koneksi yang putus tidak meninggalkan berkas yang tertulis setengah.</p>
+
+<h2 id="undo">Mengurungkan penggantian setelah mulai ulang</h2>
+<p>Anda bisa mengurungkan penggantian selama 30 hari, juga setelah menutup NotepadEX atau ia crash. Untuk yang dari sebelum mulai ulang, NotepadEX lebih dulu menyebutkan apa yang diganti, di berapa berkas, dan kapan, lalu mengurungkannya saat Anda mengklik <b>Urungkan</b>. Bila NotepadEX ditutup di tengah penggantian, ia memberi tahu pada peluncuran berikutnya.</p>
+<ul>
+<li>20 penggantian terakhir disimpan. Berkas yang Anda ubah setelah penggantian dilewati.</li>
+<li>Yang diperlukan untuk urungkan mencakup teks yang diganti. Ia <a href="/docs/files/sessions-and-backup/#encryption">dienkripsi seperti teks belum disimpan</a>.</li>
+<li>Perubahan pada <a href="/docs/files/password-protected-files/">dokumen berkata sandi</a> yang terbuka hanya bisa diurungkan sampai Anda menutup NotepadEX.</li>
+<li>Di aplikasi web, urungkan berlaku sampai Anda menutup halaman.</li>
+</ul>
+
+<h2 id="big-projects">Proyek besar</h2>
+<p>NotepadEX menyimpan indeks folder di <a href="/docs/files/workspace-and-projects/">Explorer</a>, sehingga pencarian hanya membuka berkas yang bisa memuat temuan. Tidak ada yang perlu disiapkan: indeks dibuat di latar belakang saat Anda membuka folder, dan folder lain mendapat indeks setelah Anda mencarinya dua kali dalam sesi yang sama.</p>
+<ul>
+<li>Hasilnya sama seperti tanpa indeks. Setiap pencarian memeriksa ukuran dan waktu tiap berkas, dan membaca yang berubah.</li>
+<li>Kata langka paling diuntungkan. Pencarian satu atau dua karakter, atau sesuatu yang ada di sebagian besar berkas, tetap membaca berkas.</li>
+<li>Pencarian yang menemukan jutaan temuan mendaftar semuanya, dan panel tetap digulir mulus, juga dengan <b>Kemas kata baris panjang</b>. Dari baris yang sangat panjang, seperti di berkas yang diperkecil, panel menampilkan 2.048 karakter pertama, seperti Notepad++. Menyalin memberikan seluruh baris.</li>
+<li>Indeks ada di <code>search-index</code> dalam folder pengaturan komputer ini dan tidak disinkronkan. Ia memuat nama berkas dan kelompok tiga karakter mana yang muncul di dalamnya, bukan teksnya. Anda bisa menghapusnya kapan saja.</li>
+<li>Berkas yang disimpan OneDrive atau iCloud Drive hanya online tidak diunduh untuk indeks.</li>
+<li>Folder jarak jauh dicari di servernya, tanpa indeks. Aplikasi web juga tidak punya indeks.</li>
+</ul>
 
 <h2>Temukan dalam Proyek</h2>
 <p>Tab <b>Temukan dalam Proyek</b> mencari di berkas-berkas <a href="/docs/files/workspace-and-projects/">Panel Proyek</a>, bukan di sebuah folder. Centang Panel Proyek 1, 2, atau 3, lalu <b>Temukan Semua</b> atau <b>Ganti dalam Proyek</b>.</p>

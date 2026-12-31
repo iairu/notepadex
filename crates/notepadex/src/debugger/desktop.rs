@@ -8,6 +8,7 @@ use super::dap_ext::{self, Build};
 use super::*;
 use crate::ext_host;
 use crate::motion::UiExt as _;
+use crate::roles::roles;
 use egui::RichText;
 use nex_core::ssh::Server;
 use nex_ext_host::dap::{
@@ -33,8 +34,6 @@ enum Job {
     /// The scenario files of a server's folder: their text, by file, or
     /// `None` if they could not be read.
     Files(PathBuf, Option<Vec<(PathBuf, String)>>),
-    /// Show this file (one that was just made on a server).
-    Open(PathBuf),
     /// A session started (its name), or why not.
     Started(String, Result<Session, String>),
 }
@@ -278,7 +277,7 @@ impl Run {
             session,
             ended: false,
             stopped: false,
-            status: "Starting...".into(),
+            status: crate::native_lang::ui("Starting...").into_owned(),
             at: None,
             frames: Vec::new(),
             frame: None,
@@ -987,41 +986,22 @@ fn edit_scenarios(app: &mut App, ctx: &egui::Context) {
         Some(r) => crate::tasks::files_root(r).join(".zed").join("debug.json"),
         None => crate::app::config_dir().join("debug.json"),
     };
-    let there = nex_core::ssh::locate(&path);
-    if there.is_none() && crate::drives::refuses(app, &path) {
-        return;
-    }
-    if there.is_some() || !path.exists() {
-        let adapter = adapters(app)
-            .first()
-            .map(|(a, _, _)| a.clone())
-            .unwrap_or_else(|| "Debugpy".into());
-        let example = format!(
-            "// Debug scenarios of this project, in Zed's format: the Debugger lists them.\n\
+    let adapter = adapters(app)
+        .first()
+        .map(|(a, _, _)| a.clone())
+        .unwrap_or_else(|| "Debugpy".into());
+    let example = format!(
+        "// Debug scenarios of this project, in Zed's format: the Debugger lists them.\n\
 // \"adapter\" names the debug adapter of an installed extension; the other\n\
 // fields are the adapter's own launch or attach settings.\n\
 // Variables: $ZED_FILE, $ZED_FILENAME, $ZED_DIRNAME, $ZED_STEM, $ZED_RELATIVE_FILE,\n\
 // $ZED_WORKTREE_ROOT, $ZED_ROW, $ZED_SELECTED_TEXT, with a default: ${{ZED_ROW:1}}\n\
 [\n  {{\n    \"label\": \"Debug the current file\",\n    \"adapter\": \"{adapter}\",\n    \"request\": \"launch\",\n    \"program\": \"$ZED_FILE\",\n    \"cwd\": \"$ZED_WORKTREE_ROOT\"\n  }}\n]\n"
-        );
-        if let Some((server, file)) = there {
-            let tx = app.debugger.state.tx.clone();
-            let ctx = ctx.clone();
-            std::thread::spawn(move || {
-                let script = format!(
-                    "f={}; [ -e \"$f\" ] || {{ mkdir -p -- \"${{f%/*}}\" && cat > \"$f\"; }}",
-                    nex_core::ssh::quote(&file)
-                );
-                let script = crate::remote::sh(&script);
-                let made = nex_core::ssh::run_input(&server, &script, Some(example.as_bytes()));
-                let _ = tx.send(match made {
-                    Ok(_) => Job::Open(path),
-                    Err(e) => Job::Config(Err(format!("{}: {e}", server.url(&file)))),
-                });
-                ctx.request_repaint();
-            });
-            return;
-        }
+    );
+    if crate::sftp::open_or_make(app, &path, &example) || crate::drives::refuses(app, &path) {
+        return;
+    }
+    if !path.exists() {
         if let Some(d) = path.parent() {
             let _ = std::fs::create_dir_all(d);
         }
@@ -1238,7 +1218,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
         .unwrap_or(0);
     let tx = state.tx.clone();
     let ctx = ctx.clone();
-    state.busy = Some(format!("Starting {name}..."));
+    state.busy = Some(crate::said!("Starting {name}..."));
     state.status.clear();
     std::thread::spawn(move || {
         let result = (|| {
@@ -1259,7 +1239,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
                         crate::ext_permissions::ask_run(by, shell, args, &task.env, server)?;
                     }
                 }
-                let _ = tx.send(Job::Busy(format!("Building: {}...", task.label)));
+                let _ = tx.send(Job::Busy(crate::said!("Building: {}...", task.label)));
                 ctx.request_repaint();
                 dap_ext::run_build(task, &activated, there.as_ref(), limits.as_ref())?;
                 let mut task = task.clone();
@@ -1494,7 +1474,7 @@ fn push_output(output: &mut String, text: &str) {
 }
 
 fn poll(app: &mut App, ctx: &egui::Context) {
-    let (mut read_again, mut open) = (false, None);
+    let mut read_again = false;
     while let Ok(job) = app.debugger.state.rx.try_recv() {
         let state = &mut app.debugger.state;
         if !matches!(job, Job::Files(..)) {
@@ -1517,7 +1497,6 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 }
                 read_again = true;
             }
-            Job::Open(path) => open = Some(path),
             Job::Started(name, Ok(s)) => {
                 state.runs.push(Run::new(name, s));
                 state.active = state.runs.len() - 1;
@@ -1534,9 +1513,6 @@ fn poll(app: &mut App, ctx: &egui::Context) {
             offer(app, ctx);
         }
     }
-    if let Some(path) = open {
-        app.open_path(&path);
-    }
     let mut stop_at = None;
     let mut children = Vec::new();
     let mut filters = Vec::new();
@@ -1550,7 +1526,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
             match update {
                 Update::Running => {
                     run.stopped = false;
-                    run.status = "Running".into();
+                    run.status = crate::native_lang::ui("Running").into_owned();
                     run.at = None;
                     run.exception = None;
                     run.not_set = None;
@@ -1566,7 +1542,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     changed,
                 } => {
                     run.stopped = true;
-                    run.status = format!("Paused ({reason})");
+                    run.status = crate::said!("Paused ({reason})");
                     run.thread = thread;
                     run.exception = exception;
                     run.changed = changed;
@@ -1616,7 +1592,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     run.thread = selected;
                 }
                 Update::ExceptionFilters(f) => filters.push((run.session.adapter_id.clone(), f)),
-                Update::NotSet(e) => run.not_set = Some(format!("Not changed: {e}")),
+                Update::NotSet(e) => run.not_set = Some(crate::said!("Not changed: {e}")),
                 Update::NotWatched(e) => {
                     run.not_set = Some(format!("The breakpoint on the value: {e}"));
                 }
@@ -1659,8 +1635,8 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     run.code = Default::default();
                     run.memory = Default::default();
                     run.status = match err {
-                        Some(e) => format!("Ended: {e}"),
-                        None => "Ended".into(),
+                        Some(e) => crate::said!("Ended: {e}"),
+                        None => crate::native_lang::ui("Ended").into_owned(),
                     };
                     if state.active == i {
                         if let Some(j) = state.runs.iter().position(|r| !r.ended) {
@@ -1752,7 +1728,7 @@ fn schema_ui(ui: &mut egui::Ui, schema: &Value, config: &str, acts: &mut Vec<Act
     };
     if let Some(v) = parsed.as_ref().filter(|_| !config.trim().is_empty()) {
         for p in dap_ext::check(schema, v) {
-            ui.colored_label(egui::Color32::from_rgb(0xC0, 0x80, 0x20), p);
+            ui.colored_label(roles().warn, p);
         }
     }
     let Some(parsed) = parsed.filter(Value::is_object) else {
@@ -1948,8 +1924,6 @@ fn children(
         }
     }
 }
-
-const RED: egui::Color32 = egui::Color32::from_rgb(0xD0, 0x40, 0x40);
 
 /// The kinds of exceptions `adapter` can stop on, to choose from.
 fn exceptions_ui(
@@ -2147,7 +2121,7 @@ fn debugger_ui(
         }
     });
     for e in &state.scenario_errors {
-        ui.colored_label(egui::Color32::from_rgb(0xD0, 0x40, 0x40), e);
+        ui.colored_label(roles().bad, e);
     }
     egui::CollapsingHeader::new("Launch configuration")
         .id_salt("dap_config_header")
@@ -2160,7 +2134,11 @@ fn debugger_ui(
                     .clone()
                     .or_else(|| list.first().map(|(a, _, _)| a.clone()));
                 egui::ComboBox::from_id_salt("dap_adapter")
-                    .selected_text(current.clone().unwrap_or_else(|| "(none installed)".into()))
+                    .selected_text(
+                        current.clone().unwrap_or_else(|| {
+                            crate::native_lang::ui("(none installed)").into_owned()
+                        }),
+                    )
                     .show_ui(ui, |ui| {
                         for (a, ext, _) in list {
                             let on = current.as_deref() == Some(a.as_str());
@@ -2263,7 +2241,7 @@ fn debugger_ui(
             (true, true) => "Stopped on an exception".into(),
             _ => format!("{}{}", e.name, e.message),
         };
-        let r = ui.add(egui::Label::new(RichText::new(what).color(RED).strong()).wrap());
+        let r = ui.add(egui::Label::new(RichText::new(what).color(roles().bad).strong()).wrap());
         if !e.trace.is_empty() {
             r.on_hover_text(RichText::new(&e.trace).monospace());
         }
@@ -2283,7 +2261,7 @@ fn debugger_ui(
                         let state = if t.stopped { "paused" } else { "running" };
                         let r = ui
                             .selectable_label(t.id == run.thread, format!("{}  ({state})", t.name));
-                        if r.on_hover_text(format!("Thread {}", t.id)).clicked() {
+                        if r.on_hover_text(crate::said!("Thread {}", t.id)).clicked() {
                             acts.push(Act::Thread(t.id));
                         }
                     }
@@ -2399,7 +2377,7 @@ fn debugger_ui(
             .show(ui, |ui| {
                 if let Some(run) = run {
                     if let Some(e) = &run.not_set {
-                        ui.colored_label(RED, e);
+                        ui.colored_label(roles().bad, e);
                     }
                     for (scope, vars) in &run.scopes {
                         let place = low_level::Place::scope(&scope.name);
@@ -2457,7 +2435,7 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
         watch: true,
     };
     if let Some(e) = run.and_then(|r| r.not_set.as_ref()) {
-        ui.colored_label(RED, e);
+        ui.colored_label(roles().bad, e);
     }
     egui::ScrollArea::vertical()
         .id_salt("dap_watch")
@@ -2482,7 +2460,7 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
                         (Some(Watch { result: Err(e), .. }), _) => {
                             ui.add_space(18.0);
                             ui.label(RichText::new(w).strong());
-                            ui.label(RichText::new(e).small().color(egui::Color32::from_rgb(0xD0, 0x40, 0x40)));
+                            ui.label(RichText::new(e).small().color(roles().bad));
                         }
                         _ => {
                             ui.add_space(18.0);

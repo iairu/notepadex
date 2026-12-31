@@ -1,0 +1,33 @@
+<!--
+title: Tägliche Notizen und Vorlagen
+seo: Tagesnotizen, Scratchpad und Vorlagen
+description: In NotepadEX eine Notiz je Tag führen, im selbstspeichernden Scratchpad schreiben und Dokumente aus Vorlagen mit Datum und Titel beginnen.
+-->
+<h2>Tagesnotizen</h2>
+<p><b>Datei &gt; Tägliche Notizen &gt; Heutige tägliche Notiz</b> (<kbd>Ctrl+Alt+D</kbd>) öffnet die nach dem heutigen Datum benannte Notiz. Beim ersten Mal jeden Tag wird sie aus der Vorlage für Tagesnotizen erstellt. Das Menü hat auch die Notizen von gestern und morgen.</p>
+<figure><img src="/docs-img/daily-notes-settings.webp" alt="Die Daily Notes Settings mit Ordner, Dateiname yyyy-MM-dd, Vorlage und dem Pfad der heutigen Notiz"><figcaption>Daily Notes Settings.</figcaption></figure>
+<p><b>Einstellungen für tägliche Notizen...</b> wählt den Ordner, anfangs <code>Documents/NotepadEX/Daily notes</code>, die Vorlage und den Dateinamen als Datum wie <code>yyyy-MM-dd</code>. Ein <code>/</code> im Namen erzeugt Ordner, etwa einen je Monat.</p>
+
+<h2>Scratchpad</h2>
+<p><b>Datei &gt; Notizblock</b> öffnet ein Dokument für schnelle Notizen. Jede Änderung wird kurz darauf gespeichert, Sie müssen also nichts speichern oder benennen.</p>
+
+<h2 id="quick-note">Schnellnotiz von überall</h2>
+<p><kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> funktioniert in jedem Programm: Es öffnet ein kleines Fenster vor dem, was Sie gerade tun. Tippen Sie, drücken Sie <kbd>Enter</kbd>, und die Notiz ist gespeichert. Das Fenster verschwindet, und Sie sind wieder, wo Sie waren.</p>
+<p>Die Notiz geht in die heutige Tagesnotiz, ins Scratchpad oder zu Ihren Aufgaben. Klicken Sie auf das Gewünschte oder drücken Sie <kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd> oder <kbd>Ctrl+3</kbd>. Die letzte Wahl bleibt. Eine Aufgabe nimmt Wörter wie <code>Call Mia tomorrow 15:00</code>, wie im To-Do-Fenster, und Sie werden dann daran erinnert. <kbd>Shift+Enter</kbd> beginnt eine neue Zeile, und <kbd>Esc</kbd> schließt das Fenster und behält Ihre Eingabe fürs nächste Mal.</p>
+<p>NotepadEX muss laufen. Sein Fenster kann minimiert oder im Infobereich sein, und das Menü des Symbols dort sowie <b>Datei &gt; Schnellnotiz</b> öffnen das kleine Fenster auch. <b>Datei &gt; Einstellungen für Schnellnotizen...</b> ändert das Kürzel oder schaltet es ab und kann NotepadEX beim Schließen des Fensters im Infobereich behalten. Kein anderes Programm bekommt das Kürzel, solange NotepadEX es hat.</p>
+<p>Unter Linux braucht das Kürzel einen X11-Desktop. Wayland hat keine solchen Kürzel. Die Web-App hat keine Quick Note.</p>
+
+<h2>Vorlagen</h2>
+<p><b>Datei &gt; Neu aus Vorlage</b> erstellt aus einer Datei im Vorlagenordner ein neues Dokument. Drei Beispiele sind zum Anfang da. <b>Als Vorlage speichern...</b> behält das aktuelle Dokument als Vorlage, und <b>Vorlagen verwalten...</b> bearbeitet sie.</p>
+<p>Diese werden ausgefüllt, jeweils in doppelten Klammern:</p>
+<table>
+<thead><tr><th>Name</th><th>Wird zu</th></tr></thead>
+<tbody>
+<tr><td><code>date</code>, <code>time</code>, <code>datetime</code></td><td>Jetzt</td></tr>
+<tr><td><code>date:dddd d MMMM yyyy</code></td><td>Das Datum in Ihrer Schreibweise, etwa Freitag, 18. Dezember 2026</td></tr>
+<tr><td><code>yesterday</code>, <code>tomorrow</code></td><td>Die Tage davor und danach</td></tr>
+<tr><td><code>title</code>, <code>filename</code></td><td>Der Name des Dokuments</td></tr>
+<tr><td><code>cursor</code></td><td>Wohin der Cursor kommt</td></tr>
+</tbody>
+</table>
+<p>Die Web-App speichert Tagesnotizen, Vorlagen und Scratchpad im Browser.</p>

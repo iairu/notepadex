@@ -13,7 +13,7 @@ description: Registra tasti e comandi come macro in NotepadEX, riproducila, eseg
 <li>Scegli <b>Macro &gt; Ferma registrazione</b>, oppure premi di nuovo <kbd>Ctrl+Shift+R</kbd>.</li>
 <li>Scegli <b>Macro &gt; Esegui la macro</b>, oppure il pulsante play della barra degli strumenti, per eseguirla una volta.</li>
 </ol>
-<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, il tasto di Esegui la macro in Notepad++, in NotepadEX apre la palette dei comandi. Usa il menu o il pulsante della barra degli strumenti, oppure disattiva la palette in <b>Preferenze &gt; Title Bar</b> per restituire il tasto a Esegui la macro.</p></div>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, il tasto di Esegui la macro in Notepad++, in NotepadEX apre la palette dei comandi. Usa il menu o il pulsante della barra degli strumenti, oppure disattiva la palette in <b>Preferenze &gt; Barra del titolo</b> per restituire il tasto a Esegui la macro.</p></div>
 <figure><img src="/docs-img/macro-save.webp" alt="Il menu Macro con Start Recording, Stop Recording, Playback, Save Current Recorded Macro e Run a Macro Multiple Times, sopra la finestra Shortcut per dare a una macro il nome Bullet list, con le caselle Ctrl, Alt e Shift"><figcaption>Il menu Macro, e la finestra che salva una macro con un nome e una scorciatoia.</figcaption></figure>
 
 <h2>Eseguire una macro più volte</h2>
@@ -21,7 +21,7 @@ description: Registra tasti e comandi come macro in NotepadEX, riproducila, eseg
 <figure><img src="/docs-img/macro-run.webp" alt="Un elenco di frutti in cui una macro registrata ha aggiunto un punto elenco a ogni riga dopo essere stata eseguita fino alla fine del file"><figcaption>Una macro che aggiunge un punto elenco, eseguita fino alla fine del file.</figcaption></figure>
 
 <h2>Salvare una macro</h2>
-<p><b>Macro &gt; Salva la macro registrata</b> chiede un nome e, se vuoi, una scorciatoia. Le macro salvate sono elencate in fondo al menu Macro e nella <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>, e sono conservate in <code>shortcuts.xml</code> nella cartella delle impostazioni, nello stesso formato di Notepad++, quindi funzionano anche le macro copiate da Notepad++.</p>
+<p><b>Macro &gt; Salva la macro registrata</b> chiede un nome e, se vuoi, una scorciatoia. Le macro salvate sono elencate in fondo al menu Macro e nella <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>, e sono conservate in <code>shortcuts.xml</code> nella cartella delle impostazioni, nello stesso formato di Notepad++, quindi funzionano anche le macro copiate da Notepad++, comprese le loro ricerche.</p>
 <p>Per rinominare una macro, cambiarne la scorciatoia o eliminarla, apri <b>Configurazione &gt; Tasti di scelta rapida</b> e la scheda <b>Macro</b>, oppure scegli <b>Modifica scorciatoie/Elimina macro</b> in fondo al menu Macro.</p>
 
 <h2>Cosa può registrare una macro</h2>
@@ -29,6 +29,8 @@ description: Registra tasti e comandi come macro in NotepadEX, riproducila, eseg
 <li>Scrittura, cancellazione, spostamento del cursore e selezione, da tastiera.</li>
 <li>Taglia, copia e incolla.</li>
 <li>Comandi dei menu, come un'operazione sulle righe o una conversione di maiuscole.</li>
-<li>Ricerche e sostituzioni della finestra Trova, con il testo e le opzioni.</li>
+<li>Ricerche nella finestra Trova: Trova successivo, Conta, Trova tutto, Sostituisci, Sostituisci tutto, Cerca nei file, Evidenzia e le altre, ciascuna con il suo testo e le sue opzioni. <b>Ricerca &gt; Trova successivo</b> (<kbd>F3</kbd>) mantiene il testo cercato, tranne dopo <b>Seleziona e trova successivo</b>, che prende ogni volta la parola al cursore.</li>
 </ul>
-<p>I clic del mouse nel testo e le opzioni digitate nelle altre finestre di dialogo non vengono registrati: durante la registrazione spostati con la tastiera.</p>
+<p>La riproduzione di una macro non tocca ciò che hai nella finestra Trova. Una macro che sostituisce nei file, nei progetti o in tutti i documenti aperti chiede conferma una volta prima di essere eseguita. Eseguita fino alla fine del file, una ricerca non ricomincia dall'inizio, e la macro termina quando una ricerca non trova altro.</p>
+<p>I clic del mouse nel testo e le opzioni digitate in altre finestre di dialogo non vengono registrati: muoviti con la tastiera mentre registri.</p>
+<p><b>Macro &gt; Converti macro in script</b> (nel programma desktop) apre una macro registrata o salvata come <a href="/docs/extensions/lua-scripts/">script Lua</a>. Uno script può fare ciò che una macro non può: decidere, contare e chiederti qualcosa.</p>

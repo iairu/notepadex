@@ -9,15 +9,15 @@ description: Pornește serverele MCP ale extensiilor sau pe ale tale din Zed Ext
 
 <h2 id="use">Folosește un server de context</h2>
 <ol class="steps" data-howto="Apelează un instrument al unui server de context MCP în NotepadEX">
-<li>Alege <b>Zed Extensions &gt; Context Servers...</b>. Fereastra listează serverele extensiilor activate și pe cele din setările tale.</li>
-<li>Dă clic pe <b>Start</b> lângă un server. După ce pornește, <b>Tools</b>, <b>Prompts</b> și <b>Resources</b> sunt listate, cu numărul fiecăruia.</li>
-<li>Alege un instrument, completează-i <b>Arguments (JSON):</b> și dă clic pe <b>Call Tool</b>. Pentru un prompt, completează-i argumentele și dă clic pe <b>Get Prompt</b>; pentru o resursă, dă clic pe <b>Read Resource</b>.</li>
-<li>Alege <b>Insert at Caret</b> sau <b>Open in New Tab</b> pentru rezultat.</li>
+<li>Alege <b>Extensii Zed &gt; Servere de context...</b>. Fereastra listează serverele extensiilor activate și pe cele din setările tale.</li>
+<li>Dă clic pe <b>Început</b> lângă un server. După ce pornește, <b>Tools</b>, <b>Prompts</b> și <b>Resurse</b> sunt listate, cu numărul fiecăruia.</li>
+<li>Alege un instrument, completează-i <b>Arguments (JSON):</b> și dă clic pe <b>Apelează instrumentul</b>. Pentru un prompt, completează-i argumentele și dă clic pe <b>Obține promptul</b>; pentru o resursă, dă clic pe <b>Citește resursa</b>.</li>
+<li>Alege <b>Inserează la cursor</b> sau <b>Deschide într-o filă nouă</b> pentru rezultat.</li>
 </ol>
-<p><b>Stop</b> oprește serverul. Dacă un server are nevoie de setări, cum ar fi o cheie API, fereastra le afișează la <b>Setting it up</b>.</p>
+<p><b>Oprește</b> oprește serverul. Dacă un server are nevoie de setări, cum ar fi o cheie API, fereastra le afișează la <b>Configurare</b>.</p>
 
 <h2 id="settings">Setările și propriile servere</h2>
-<p><b>Zed Extensions &gt; Extension Settings</b> deschide <code>extension-settings.json</code>, în forma setărilor Zed. Secțiunea lui <code>context_servers</code> conține setările serverelor extensiilor și poate adăuga servere proprii: orice server MCP care rulează ca program.</p>
+<p><b>Extensii Zed &gt; Setările extensiilor</b> deschide <code>extension-settings.json</code>, în forma setărilor Zed. Secțiunea lui <code>context_servers</code> conține setările serverelor extensiilor și poate adăuga servere proprii: orice server MCP care rulează ca program.</p>
 <pre><code>{
   "context_servers": {
     // settings for an extension's server
@@ -30,4 +30,4 @@ description: Pornește serverele MCP ale extensiilor sau pe ale tale din Zed Ext
   }
 }</code></pre>
 <p><code>command</code> poate fi și un obiect cu <code>path</code>, <code>args</code> și <code>env</code>, ca în Zed.</p>
-<div class="callout"><p>Serverele de context rulează programe pe calculatorul dumneavoastră. În aplicația web, cele care au nevoie doar de Node.js rulează în browser. Instalează extensii doar din surse în care ai încredere.</p></div>
+<div class="callout"><p>Serverele de context rulează programe pe calculatorul tău. În aplicația web, cele care au nevoie doar de Node.js rulează în browser. NotepadEX <a href="/docs/extensions/zed-extensions/#permissions">întreabă înainte să pornească unul</a> adus de o extensie. Instalează extensii doar din surse în care ai încredere.</p></div>

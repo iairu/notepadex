@@ -1,0 +1,67 @@
+<!--
+title: UMLet-diagramok
+seo: UMLet: UML rajzolása és .uxf fájlok megnyitása
+description: Rajzoljon osztály-, szekvencia-, állapot- és más diagramokat a NotepadEX-ben, nyisson meg és mentsen .uxf fájlokat, export SVG, PDF vagy PNG.
+-->
+<p>A NotepadEX az <a href="https://www.umlet.com">UMLet</a> <code>.uxf</code> fájljait diagramként nyitja meg, és úgy menti, hogy az UMLet újra meg tudja nyitni őket. A(z) <b>Fájl &gt; Új UMLet-diagram</b> indít egyet. Java nem kell.</p>
+<p>Ami az UMLetet gyorssá teszi, itt is megvan: elemeket vesz egy palettáról, és sima szöveggel írja le őket, párbeszédablakok nélkül.</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="Osztálydiagram a NotepadEX-ben egy elempalettával, mellette a kijelölt osztály szövege" width="1400" height="860" loading="lazy"><figcaption>Diagram, az elempaletta és a kijelölt osztály szövege.</figcaption></figure>
+
+<h2>Diagram rajzolása</h2>
+<table>
+<thead><tr><th>Ezt tegye</th><th>Mire való</th></tr></thead>
+<tbody>
+<tr><td>Kattintson duplán a paletta egyik elemére, vagy húzza</td><td>A diagramhoz adja</td></tr>
+<tr><td>Húzzon egy elemet</td><td>Rácson mozgatja; a rajta lévő kapcsolatok követik, vagy a(z) <kbd>Shift</kbd> lenyomásával maradnak</td></tr>
+<tr><td>Húzza a kijelölt elem egyik szélét vagy sarkát</td><td>Átméretezi</td></tr>
+<tr><td>Húzza egy kapcsolat végét egy elem szélére</td><td>Ott rögzíti</td></tr>
+<tr><td>Húzza egy kapcsolat vonalát</td><td>Meghajlítja; a hajlást egyenesre húzva eltávolítja</td></tr>
+<tr><td>Húzza a kapcsolat közepén lévő négyzetet</td><td>Az egészet mozgatja</td></tr>
+<tr><td>Kattintson duplán a diagram egyik elemére, <kbd>Ctrl+D</kbd></td><td>Megkettőzi</td></tr>
+<tr><td><kbd>Ctrl</kbd> és kattintás, <kbd>Ctrl</kbd> és húzás a háttéren</td><td>További kijelölése, vagy kijelölés téglalappal</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>A kijelölés csoportosítása és csoportbontása</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>A kijelölt elem szövegéhez ugrik</td></tr>
+<tr><td>Nyílbillentyűk, <kbd>Delete</kbd></td><td>A kijelölés finom mozgatása vagy törlése</td></tr>
+<tr><td>Húzza a hátteret, <kbd>Ctrl</kbd> és a görgő</td><td>Mozgás, nagyítás</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Szöveg keresése a diagramban</td></tr>
+</tbody>
+</table>
+<p>A jobb kattintás színeket, igazítást, rétegeket és vágólapot kínál. A kivágás, másolás, beillesztés, visszavonás és ismétlés úgy működik, mint a szerkesztőben.</p>
+
+<h2>Elemek leírása szöveggel</h2>
+<p>A jobb alsó mező a kijelölt elem szövegét tartalmazza. Minden sora megjelenik benne, és egyes soroknak jelentése van:</p>
+<table>
+<thead><tr><th>Sor</th><th>Hatása</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>Vonal egy osztályon keresztül, a neve, attribútumai és műveletei között</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>A szöveg stílusa</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>Színek névvel vagy <code>#RRGGBB</code> formában</td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>Egy kapcsolat vonala és végei: <code>&lt;-</code> nyíl, <code>&lt;&lt;-</code> öröklődés, <code>&lt;&lt;&lt;&lt;-</code> aggregáció, <code>&lt;&lt;&lt;&lt;&lt;-</code> kompozíció, <code>&lt;.</code> szaggatott</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>Multiplicitás és szerep a kapcsolat elején; a végén <code>m2</code> és <code>r2</code></td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>Vonalvastagság, szövegméret, igazítás</td></tr>
+<tr><td><code>style=autoresize</code></td><td>Az elem akkora, mint a szövege</td></tr>
+<tr><td><code>layer=2</code></td><td>A magasabb rétegű elemek vannak felül</td></tr>
+</tbody>
+</table>
+<p>A <b>+ Tulajdonság</b> a kijelölt elemnél mindet felsorolja, a(z) <kbd>Ctrl+Space</kbd> pedig kiegészíti, amelyet éppen ír. Ha nincs kijelölés, a mező a diagram megjegyzéseit tartalmazza; a(z) <code>fontsize=</code> ott a teljes szöveget módosítja.</p>
+
+<h2>Paletták</h2>
+<p>A paletta fölötti listában 18 van: osztályok, használati esetek, tevékenységek, szekvenciák, állapotok, csomagok, telepítések, folyamatábrák, ábrázolások és más. Jelöljön ki elemeket egy diagramon, és válassza a jobb gombos menü <b>Hozzáadás a saját palettához</b> parancsát, hogy más diagramokhoz is megtartsa őket. Asztali gépen a NotepadEX beállításmappájának <code>umlet-palettes</code> mappájában lévő <code>.uxf</code> fájlok is palettaként jelennek meg.</p>
+
+<h2>Exportálás és nyomtatás</h2>
+<p>A diagram fölötti <b>Exportálás</b> SVG, PDF, PNG, JPEG, GIF, BMP vagy EPS formátumban menti, a(z) <b>Másolás képként</b> pedig a vágólapra teszi. A(z) <b>Fájl &gt; Nyomtatás</b> a lapra igazítva nyomtatja ki a diagramot. Windowson nyomtatható PDF-ként nyílik meg.</p>
+<p>A parancssor ablak megnyitása nélkül alakít át fájlokat az UMLet kapcsolóival:</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">Átalakítás másik formátumra</h2>
+<p>A diagram fölötti <b>Átalakítás</b> új lapon Excalidraw-rajzot, draw.io-diagramot vagy vásznat készít belőle. Ugyanez a gomb azokban UMLet-diagramot készít. Lásd: <a href="/docs/files/excalidraw-and-drawio/#convert">mi kerül át</a>.</p>
+
+<h2>Jó tudni</h2>
+<ul>
+<li>A diagram a témája színeivel jelenik meg, ott is, ahol egy elemnek színe van, például <code>bg=yellow</code>. A fájl megtartja a sajátját. A diagram fölötti <b>Fehér</b> fehér háttéren mutatja őket, ahogy exportálódik.</li>
+<li>A(z) <b>Megnyitás szövegként</b> a fájl XML-jét mutatja. A visszavonás és a mentés ugyanúgy működik, mint bármely más fájlnál.</li>
+<li>A szöveg valamivel keskenyebb vagy szélesebb lehet, mint az UMLetben, amely más betűtípusokkal méri.</li>
+<li>A saját Java-kóddal rendelkező elemek akkor rajzolódnak ki, ha a kód az UMLet rajzolóparancsait használja.</li>
+</ul>
+<p>Ennek a szerkesztőnek az UMLet az ihletője. A kód a NotepadEX sajátja; a köszönetnyilvánítás itt található: <b>? &gt; Az UMLet névjegye</b>.</p>

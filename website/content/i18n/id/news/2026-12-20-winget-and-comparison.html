@@ -1,0 +1,24 @@
+title: NotepadEX di winget, dan 87% di perbandingan
+summary: winget install notepadex sedang ditinjau, dan setelah v0.6.0 NotepadEX memiliki bawaan 87% dari 72 fitur yang dibandingkan, di atas VS Code dan Zed.
+---
+<p>Dua kabar minggu ini: NotepadEX sedang dalam perjalanan ke Windows Package Manager, dan <a href="/compare/">perbandingan fitur</a> telah diperiksa ulang setelah v0.5.0 dan v0.6.0.</p>
+<h2 class="heading">winget install notepadex</h2>
+<p>NotepadEX telah diajukan ke katalog Windows Package Manager sebagai <code>iairu.notepadex</code>, dan pengajuan sedang ditinjau oleh alur validasi dan moderator Microsoft. Setelah diterima, cukup ini saja di Windows 10 dan 11:</p>
+<pre><code>winget install notepadex
+winget upgrade notepadex</code></pre>
+<p>Setiap rilis baru kemudian diajukan dengan sendirinya, sehingga <code>winget upgrade</code> mengikuti <a href="/downloads/">halaman unduhan</a>. Sebelum itu, penginstal .msi dan .zip portabel tetap ada di halaman unduhan.</p>
+<h2 class="heading">87% di perbandingan</h2>
+<p>Perbandingan menilai sepuluh editor dan aplikasi catatan pada 72 fitur di 8 bidang, hanya menghitung yang bawaan. Pada 17 Desember NotepadEX punya 53 (74%). Dengan v0.5.0 dan v0.6.0 punya 62,5 (87%), di atas VS Code (69%) dan Zed (67%). Fitur yang berubah:</p>
+<ul>
+  <li><strong>Penyuntingan.</strong> Mode Vim dan keymap VS Code / Sublime Text, serta pemeriksaan ejaan bawaan dengan kamus Hunspell dalam 70 bahasa.</li>
+  <li><strong>AI.</strong> Pelengkapan saat mengetik dari model Ollama lokal.</li>
+  <li><strong>Catatan.</strong> Live Markdown Editing, tabel CSV dan Markdown, <code>[[wiki links]]</code> dengan panel Backlinks, catatan harian dan templat, serta diagram matematika dan Mermaid di pratinjau Markdown.</li>
+  <li><strong>Berkas.</strong> Berkas berkata sandi, dialog cetak bawaan sistem dan Export to PDF, serta berkas yang dibuka dan disimpan lewat SFTP/SSH.</li>
+</ul>
+<p>v0.6.0 juga menjadikan Folder sebagai Ruang Kerja sebuah Explorer gaya VS Code dengan Open Editors, Outline, dan Timeline, dan terminal menanyakan shell yang dibuka. Yang masih belum dimiliki NotepadEX terdaftar di <a href="/compare/">halaman perbandingan</a>: model AI yang di-hosting, proyek SSH dan kontainer, kolaborasi real time, serta tampilan graf, tag, dan kanvas seperti aplikasi catatan.</p>
+<h2 class="heading">Juga baru</h2>
+<ul>
+  <li>Menu dan menu konteks yang lebih tinggi dari layar kini bisa digulir.</li>
+  <li>Ikon bilah alat dan tab digambar tajam pada skala tampilan apa pun, dan lebih banyak antarmuka diterjemahkan.</li>
+  <li><a href="https://github.com/iairu/notepadex/blob/main/LICENSE">Lisensi</a> kini memuat ketentuan kedua proyek asal NotepadEX, Notepad++ dan Zed. NotepadEX secara keseluruhan berlisensi GPL-3.0-or-later.</li>
+</ul>

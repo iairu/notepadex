@@ -9,16 +9,21 @@ description: ターミナルから NotepadEX を起動する: 指定した行で
 <h2>notepadex コマンド</h2>
 <div class="os">
 <div data-os="windows">
-<p><code>notepadex</code> コマンドと <code>nex</code> コマンドは任意です。インストーラーの最後のページで <b>Install the notepadex and nex commands</b> にチェックを入れるか、後から環境設定の <b>MISC.</b> ページでオンまたはオフにします。これにより <code>C:\Program Files\NotepadEX\bin</code> がユーザーの <code>PATH</code> に追加され、コマンドプロンプト、PowerShell、Windows ターミナルで <code>notepadex</code> を使えます（インストール後に新しいターミナルを開いてください）。WSL のシェル内でも使え、Linux のパスは自動的に Windows のパスに変換されます。<a href="/docs/code/wsl/">WSL</a> を参照してください。</p>
-<p>ポータブル版の .zip では、その <code>bin</code> フォルダーを自分で <code>PATH</code> に追加するか、<code>notepadex.exe</code> をフルパスで実行します。</p>
+<p><code>notepadex</code> と <code>nex</code> のコマンドは任意です。インストーラーの最後のページで <b>notepadex と nex コマンドをインストール</b> をチェックするか、後で環境設定の <b>その他</b> ページで切り替えます。これで <code>C:\Program Files\NotepadEX\bin</code> が <code>PATH</code> に追加され、<code>notepadex</code>（短縮形は <code>nex</code>）がコマンドプロンプト、PowerShell、Windows Terminal で使えます（インストール後に新しいターミナルを開いてください）。WSL のシェル内でも使え、Linux のパスは Windows のパスに変換されます。<a href="/docs/code/wsl/">WSL</a> を参照してください。</p>
+<p>ポータブル版の .zip では、環境設定の <b>その他</b> ページでコマンドをオンにするか、<code>notepadex.exe</code> をフルパスで実行します。</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>スイッチを受け付けるのは、アプリバンドル内のプログラムです。シェルのプロファイルに短い名前を追加してください。</p>
-<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>NotepadEX をアプリケーションフォルダーに移動してから、環境設定の <b>その他</b> ページで <b>notepadex と nex コマンドをインストール</b> をオンにします。<code>notepadex</code>（短縮形は <code>nex</code>）が、ターミナルが見つける <code>/usr/local/bin</code> に置かれます。macOS が管理者パスワードを求めることがあります。同じ設定で削除できます。</p>
+<p>0.6.14 以前では、Mac でこの設定はグレーです。代わりにシェルのプロファイルに短い名前を追加してください。</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
+alias nex=notepadex</code></pre>
 <p>または、通常どおりアプリでファイルを開きます: <code>open -a NotepadEX file.txt</code></p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>.deb は <code>/usr/bin/notepadex</code> をインストールします。.tar.gz の場合は、そのフォルダーで <code>./notepadex</code> を実行するか、<code>PATH</code> 上のフォルダーにリンクします。例: <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code></p>
+<p>.deb は <code>/usr/bin/notepadex</code> と、別のプログラム（nvi にあります）がその名前を使っていなければ、短縮形の <code>nex</code> をインストールします。</p>
+<p>AppImage や .tar.gz では、環境設定の <b>その他</b> ページで <b>notepadex と nex コマンドをインストール</b> をオンにします。<code>PATH</code> にそのフォルダーがあれば <code>~/.local/bin</code> に、なければ管理者パスワードを求める <code>/usr/local/bin</code> に両コマンドが置かれます。同じ設定で削除できます。ファイルを移動や名前変更した後は、設定をもう一度オンにしてください。</p>
+<p>設定がグレーのバージョンでは、代わりに <code>PATH</code> 上のフォルダーにファイルをリンクします（例: <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>）。</p>
+<p>ターミナルの <kbd data-fixed="">Ctrl+C</kbd> は、そこから起動した NotepadEX を閉じます。ターミナルはすぐに再び使えます。NotepadEX はバックグラウンドでセッションを保存し、セッションに保持されない未保存文書はウィンドウで確認します。ターミナルを閉じても同じように閉じます。</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>Web アプリにはコマンドラインがありません。インストールすれば、コンピューターの <b>プログラムから開く</b> メニューからファイルを開けます。<a href="/docs/getting-started/web-app/">Web アプリ</a>を参照してください。</p>
@@ -31,7 +36,7 @@ description: ターミナルから NotepadEX を起動する: 指定した行で
 <tbody>
 <tr><td><code>notepadex notes.txt todo.md</code></td><td>ファイルを開きます。NotepadEX が起動中ならそこで開きます</td></tr>
 <tr><td><code>nex .</code></td><td>現在のフォルダーをプロジェクトとして開きます。<code>nex</code> は <code>notepadex</code> の短縮形です</td></tr>
-<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>フォルダーをワークスペース フォルダーパネルで開きます</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>フォルダーをワークスペースとしてのフォルダーパネルに追加します</td></tr>
 <tr><td><code>notepadex -n120 -c5 main.rs</code></td><td><code>main.rs</code> を 120 行目、5 桁目で開きます</td></tr>
 <tr><td><code>notepadex --diff old.json new.json</code></td><td>2 つのファイルを左右に並べて比較します（<code>-compare</code> も同じ）</td></tr>
 <tr><td><code>notepadex -lpython script</code></td><td>ファイルを Python の強調表示で開きます</td></tr>
@@ -56,6 +61,7 @@ description: ターミナルから NotepadEX を起動する: 指定した行で
 <tr><td><code>-x&lt;left&gt;</code>、<code>-y&lt;top&gt;</code></td><td>画面上のウィンドウの位置を指定します</td></tr>
 <tr><td><code>-monitor</code></td><td>ファイル監視（tail -f）をオンにしてファイルを開きます</td></tr>
 <tr><td><code>-nosession</code></td><td>セッションの読み込みも書き込みもしません</td></tr>
+<tr><td><code>-safeStart</code></td><td><a href="/docs/help/troubleshooting/#safe-start">プラグイン、拡張機能、セッションなしで</a>起動します</td></tr>
 <tr><td><code>-notabbar</code></td><td>タブバーを隠します</td></tr>
 <tr><td><code>-ro</code></td><td>ファイルを読み取り専用で開きます</td></tr>
 <tr><td><code>-fullReadOnly</code>、<code>-fullReadOnlySavingForbidden</code></td><td>すべてのファイルを読み取り専用で開きます。後者は保存も禁止します</td></tr>
@@ -67,14 +73,18 @@ description: ターミナルから NotepadEX を起動する: 指定した行で
 <tr><td><code>-qn="name"</code>、<code>-qt="text"</code>、<code>-qf="file"</code>、<code>-qSpeed1|2|3</code></td><td>ゴーストタイピング: イースターエッグ、テキスト、またはファイルの内容を自動入力します</td></tr>
 <tr><td><code>-quickPrint</code></td><td>ファイルを印刷して終了します</td></tr>
 <tr><td><code>-settingsDir="folder"</code></td><td>この実行でのすべての設定ファイルをそのフォルダーに保存します</td></tr>
-<tr><td><code>-openFoldersAsWorkspace</code></td><td>フォルダーをワークスペース フォルダーパネルで開きます</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>フォルダーをワークスペースとしてのフォルダーパネルに追加します。指定しなければ、フォルダーは既存のものと置き換わります</td></tr>
 <tr><td><code>-titleAdd="text"</code></td><td>タイトルバーにテキストを追加します</td></tr>
 <tr><td><code>-pluginMessage="text"</code></td><td>テキストをプラグインに渡します</td></tr>
 <tr><td><code>-z</code></td><td>次の引数を無視します（Windows のメモ帳を置き換える場合に使います）</td></tr>
 <tr><td><code>-notepadStyleCmdline</code></td><td>メモ帳と同じように、行の残りを 1 つのファイル名として読み取ります</td></tr>
-<tr><td><code>--diff old new</code>、<code>-compare old new</code></td><td><code>new</code> を <code>old</code> と比較して開きます（NotepadEX）</td></tr>
+<tr><td><code>--diff old new</code>、<code>-compare old new</code></td><td><code>new</code> と <code>old</code>（2 つのファイルかフォルダー）を比較して開きます（NotepadEX）</td></tr>
+<tr><td><code>--merge current incoming base result</code></td><td>3 方向マージエディターを開きます。<code>base</code> と <code>result</code> は省略できます（NotepadEX）</td></tr>
+<tr><td><code>--wait</code></td><td>閉じるまで専用のウィンドウで動作します。git のように終了を待つプログラム向けです（NotepadEX）</td></tr>
 <tr><td><code>--session id</code></td><td>この ID の保存済みセッションを開きます（NotepadEX）</td></tr>
 <tr><td><code>--new-window</code></td><td>独自のセッションを持つ空のウィンドウを開きます（NotepadEX）</td></tr>
+<tr><td><code>-graphics=opengl|directx|software</code></td><td>OpenGL、DirectX、グラフィックスカードなしのいずれかでウィンドウを描画し、失敗すると次を試します。<code>directx</code> と <code>software</code> は Windows 向けです（NotepadEX）</td></tr>
+<tr><td><code>-action=convert -format=pdf -filename=file.uxf</code></td><td>ウィンドウを開かずに <a href="/docs/files/umlet-diagrams/">UMLet の図</a>を SVG、PDF、PNG、JPG、GIF、BMP、EPS に変換します。<code>-output=</code> で出力名を指定し、<code>-action=convertoverwrite</code> は置き換えます（NotepadEX）</td></tr>
 <tr><td><code>--mcp-stdio</code></td><td>AI アシスタント用の MCP ブリッジとして動作します（NotepadEX）</td></tr>
 </tbody>
 </table>

@@ -1,0 +1,64 @@
+<!--
+title: 筆記屬性與查詢
+seo: 筆記屬性、Dataview 查詢、Bases
+description: 在 NotepadEX 中以欄位編輯 Markdown 筆記的前置資料，並用 Dataview 查詢或 Obsidian Bases 顯示即時的筆記表格、清單和卡片。
+-->
+<p>筆記可以帶有<b>屬性</b>：狀態、到期日、標籤、評分。NotepadEX 以欄位方式編輯它們，筆記中的<b>查詢</b>則即時列出屬性、標籤、連結或資料夾相符的筆記表格、清單或卡片。檔案仍是純 Markdown，為 Obsidian 的 Dataview 和 Bases 撰寫的查詢大多可直接使用。</p>
+<figure><img src="/docs-img/note-queries.webp" alt="編輯器中的閱讀清單筆記，及其預覽中按狀態分組的書籍表格"><figcaption>筆記中的查詢，以及它在 Markdown 預覽中顯示的表格。</figcaption></figure>
+
+<h2 id="properties">以欄位編輯屬性</h2>
+<p>選擇 <b>檢視 &gt; 屬性</b>。面板顯示目前筆記的前置資料，即筆記開頭兩行 <code>---</code> 之間的區塊：</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>在 <b>新增屬性</b> 底下輸入名稱，或選一個其他筆記使用的名稱。沒有前置資料的筆記會新增一段。</li>
+<li>屬性前方的按鈕可變更其類型（文字、清單、數字、核取方塊、日期、日期與時間）、移動或移除它。</li>
+<li>欄位旁的箭頭提供其他筆記已有的值，日期則提供月曆。</li>
+<li>每次變更都是一個可復原的步驟，只有該屬性的行會改變。巢狀 YAML 會顯示，但只能在文字中編輯。</li>
+</ul>
+
+<h2 id="queries">用查詢顯示筆記</h2>
+<p>在 Markdown 筆記中放入 <code>dataview</code> 區塊，或在<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>執行 <b>筆記：插入查詢</b>，然後開啟 <b>檢視 &gt; Markdown 預覽</b>：</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li>先寫 <code>TABLE</code>、<code>LIST</code> 或 <code>CARDS</code>，再寫要顯示的屬性。<code>WITHOUT ID</code> 省略筆記欄。</li>
+<li><code>FROM</code> 接受 <code>#tag</code>、<code>"folder"</code>，或代表連到它的筆記的 <code>[[note]]</code>，用 <code>AND</code> 和 <code>OR</code> 串接；前面加 <code>-</code> 表示排除筆記。</li>
+<li><code>WHERE</code>、<code>SORT</code>、<code>GROUP BY</code>、<code>FLATTEN</code> 和 <code>LIMIT</code> 的作用與 Dataview 相同。依 <code>file.tags</code> 之類的清單分組時，筆記會出現在每個項目底下。</li>
+<li>每則筆記還有 <code>file.name</code>、<code>file.folder</code>、<code>file.path</code>、<code>file.tags</code>、<code>file.size</code>、<code>file.mtime</code>、<code>file.ctime</code>、<code>file.outlinks</code> 和 <code>file.inlinks</code>。</li>
+</ul>
+<p><code>query</code> 區塊也接受標籤面板那樣的搜尋，例如 <code>#book status:reading</code>，並顯示清單。</p>
+<p>筆記來自<a href="/docs/files/workspace-and-projects/">檔案總管</a>中開啟的資料夾和開啟中的文件。結果隨你輸入即時更新，磁碟上的變更約十秒內反映。網頁版也會讀取其中開啟的資料夾。</p>
+
+<h2 id="edit">在結果中操作</h2>
+<ul>
+<li>按一下筆記即開啟，按一下標籤即搜尋。</li>
+<li>按一下欄名可依它排序；再按一下反轉順序，第三次回到查詢本身的順序。</li>
+<li>按兩下屬性即可編輯，或勾選其方塊。筆記若已開啟，會在其頁籤中變更；否則<b>會立即儲存檔案</b>。</li>
+<li><b>…</b> 按鈕把結果複製為 Markdown 表格或 CSV。</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p><code>.base</code> 檔案，或筆記中的 <code>base</code> 區塊，會在 Markdown 預覽中顯示其檢視：表格、清單和含圖片的卡片，並套用其篩選、公式、排序和分組。</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">尚未支援的部分</h2>
+<p>不支援 Dataview 的 <code>TASK</code> 和 <code>CALENDAR</code> 查詢、行內 <code>key:: value</code> 欄位、JavaScript 查詢，以及接受函式作為引數的函式（如 <code>filter</code> 和 <code>map</code>）。Bases 的摘要會略去，地圖檢視以表格顯示。</p>

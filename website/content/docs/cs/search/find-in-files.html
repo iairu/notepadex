@@ -15,11 +15,40 @@ description: Hledejte a nahrazujte ve složce a jejích podsložkách pomocí Na
 <li>Zaškrtněte <b>Ve všech podadresářích</b>, chcete-li hledat i pod ní, a <b>Ve skrytých adresářích</b>, chcete-li zahrnout složky jako <code>.git</code>.</li>
 <li>Klikněte na <b>Najít vše</b>.</li>
 </ol>
+<p>Shody se objevují v panelu, jak se nacházejí, zatímco hledání pokračuje. Řádek nad nimi počítá prohledané soubory. Chcete-li hledání ukončit dříve, klikněte na <b>Zastavit</b> tam nebo v dialogu, kde nahrazuje <b>Najít vše</b>: dosud nalezené shody zůstanou.</p>
 <p>Rozlišování velikosti písmen, celá slova a režim hledání, včetně <a href="/docs/search/regular-expressions/">regulárních výrazů</a>, fungují stejně jako v jednom dokumentu.</p>
 
 <h2>Nahrazování v souborech</h2>
-<p>Vyplňte <b>Nahradit</b> a klikněte na <b>Nahradit v souborech</b>. NotepadEX si vyžádá potvrzení a pak změní a uloží každý odpovídající soubor, včetně souborů, které nejsou otevřené.</p>
-<div class="callout warn"><p><b>Nahrazení v souborech nelze vrátit zpět</b> u souborů, které nebyly otevřené, protože se ihned uloží. Nejprve si shody zkontrolujte pomocí <b>Najít vše</b> a pracujte ve složce pod gitem, kde <a href="/docs/code/git/">Git</a> změny ukáže a umí je vrátit.</p></div>
+<p>Vyplňte <b>Nahradit</b> a klikněte na <b>Nahradit v souborech</b>. NotepadEX hledá na pozadí a nejdřív vypíše každou změnu, s řádkem před a po ní. Zatím se nic nemění.</p>
+<ol class="steps">
+<li>Zrušte zaškrtnutí změn, které nechcete, nebo celého souboru. Kliknutím na řádek ho uvidíte v editoru.</li>
+<li>Klikněte na <b>Replace … matches in … files</b>. <b>Zastavit</b> ji ukončí dříve a to, co se dosud změnilo, lze vrátit.</li>
+<li>Chcete-li to vrátit, klikněte na <b>Zpět</b>, nebo později zvolte <b>Najít &gt; Vrátit nahrazení v souborech</b>. Obnoví všechny soubory najednou. Dalším zvolením vrátíte předchozí nahrazení.</li>
+</ol>
+<p>Otevřené dokumenty se mění v editoru a neukládají se. Ostatní soubory se uloží hned.</p>
+<p>Soubor se vynechá, a okno řekne proč, když se po hledání změnil, když je chráněný proti zápisu nebo když jeho kódování nepojme nový text.</p>
+
+<p>Ve <a href="/docs/files/sftp/">vzdálené složce</a> se soubory mění na serveru podle stejných pravidel. Veškerý nový text se odešle dřív, než se změní první soubor, takže ztracené spojení nenechá žádný soubor napůl zapsaný.</p>
+
+<h2 id="undo">Vrácení nahrazení po restartu</h2>
+<p>Nahrazení můžete vrátit 30 dní, i poté, co jste NotepadEX zavřeli nebo spadl. U nahrazení z doby před restartem NotepadEX nejdřív řekne, co bylo nahrazeno, v kolika souborech a kdy, a vrátí ho, když kliknete na <b>Zpět</b>. Pokud byl NotepadEX zavřen uprostřed nahrazování, řekne vám to při příštím spuštění.</p>
+<ul>
+<li>Uchovává se posledních 20 nahrazení. Soubory, které jste po nahrazení změnili, se vynechávají.</li>
+<li>To, co je pro vrácení potřeba, zahrnuje nahrazený text. Je <a href="/docs/files/sessions-and-backup/#encryption">šifrováno jako neuložený text</a>.</li>
+<li>Změny otevřených <a href="/docs/files/password-protected-files/">dokumentů chráněných heslem</a> lze vrátit jen do zavření NotepadEX.</li>
+<li>Ve webové aplikaci funguje vrácení do zavření stránky.</li>
+</ul>
+
+<h2 id="big-projects">Velké projekty</h2>
+<p>NotepadEX udržuje index složek v <a href="/docs/files/workspace-and-projects/">Průzkumníkovi</a>, takže hledání otevírá jen soubory, které mohou obsahovat shodu. Nic se nenastavuje: index vzniká na pozadí při otevření složky a jiná složka ho dostane, jakmile ji v téže relaci prohledáte dvakrát.</p>
+<ul>
+<li>Výsledky jsou stejné jako bez indexu. Každé hledání zkontroluje velikost a časy všech souborů a přečte ty, které se změnily.</li>
+<li>Nejvíc získají vzácná slova. Hledání jednoho či dvou znaků nebo něčeho, co obsahuje většina souborů, soubory stále čte.</li>
+<li>Hledání, které najde miliony shod, je vypíše všechny a panel se stále plynule posouvá, i s volbou <b>Zalomit dlouhé řádky</b>. Z velmi dlouhého řádku, například v minifikovaném souboru, panel ukazuje prvních 2 048 znaků jako Notepad++. Kopírování dá celý řádek.</li>
+<li>Index je v <code>search-index</code> ve složce nastavení tohoto počítače a nesynchronizuje se. Obsahuje názvy souborů a které skupiny tří znaků se v nich vyskytují, ne jejich text. Můžete ho kdykoli smazat.</li>
+<li>Soubory, které OneDrive nebo iCloud Drive drží jen online, se kvůli indexu nestahují.</li>
+<li>Vzdálené složky se prohledávají na svém serveru, bez indexu. Webová aplikace index také nemá.</li>
+</ul>
 
 <h2>Najít v projektech</h2>
 <p>Karta <b>Najít v projektech</b> prohledává místo složky soubory z <a href="/docs/files/workspace-and-projects/">panelů projektu</a>. Zaškrtněte Projektový panel 1, 2 nebo 3 a pak klikněte na <b>Najít vše</b> nebo <b>Nahradit v projektech</b>.</p>

@@ -31,7 +31,7 @@ description: Označujte řádky v NotepadEX záložkami, označte každou shodu 
 <li><b>Najít &gt; Kopírovat text označený stylem</b> zkopíruje text jednoho stylu nebo všech.</li>
 <li><b>Najít &gt; Odstranit označení stylem u všech tokenů</b> odstraní jeden styl nebo všechny.</li>
 </ul>
-<p>Kontextové menu editoru má stejné příkazy. Barvy najdete v <b>Nastavení &gt; Upravit styl &gt; Global Styles</b>.</p>
+<p>Kontextové menu editoru má stejné příkazy. Barvy najdete v <b>Nastavení &gt; Upravit styl &gt; Globální styly</b>.</p>
 
 <h2>Chytré zvýrazňování</h2>
 <p>Když vyberete slovo nebo na něj dvakrát kliknete, všechny jeho další výskyty na obrazovce se zvýrazní zeleně. <b>Volby &gt; Zvýrazňování</b> určuje, zda je zapnuté, zda rozlišuje velikost písmen a hledá jen celá slova, nebo se řídí volbami dialogu Najít, a zda zvýrazňuje i v druhém pohledu. Když běží jazykový server, zvýrazní se stejně i výskyty symbolu pod kurzorem.</p>
@@ -39,6 +39,16 @@ description: Označujte řádky v NotepadEX záložkami, označte každou shodu 
 
 <h2>Historie změn</h2>
 <p>Okraj ukazuje, které řádky jste od otevření souboru změnili: oranžově změny, které ještě nejsou uložené, zeleně uložené změny. <b>Najít &gt; Historie změn</b> přejde na další nebo předchozí změnu, nebo historii smaže. Druh značky nastavíte ve <b>Volby &gt; Okraje/Lem/Hrana &gt; Historie změn</b>. Změny vůči gitu popisuje stránka <a href="/docs/code/git/">Git</a>.</p>
+
+<h2 id="partial-opacity">Zeslabení commitnutého nebo uloženého textu</h2>
+<p><b>Volby &gt; Editace 1 &gt; Zobrazovat uložený nebo zapsaný (commit) text zčásti průhledně</b> dělá starý text bledším, takže vynikne to, co jste napsali od té doby:</p>
+<ul>
+<li><b>Ne (výchozí)</b>: všechen text vypadá stejně.</li>
+<li><b>Zapsaný (commit)</b>: text stejný jako v posledním commitu Git je bledý. To, co jste od té doby přidali, ne, ať uložené, či neuložené.</li>
+<li><b>Uložený</b>: uložený text je bledý. To, co jste napsali od posledního uložení, ne.</li>
+<li><b>Zapsaný (commit; jen Markdown)</b> a <b>Uložený (jen Markdown)</b>: totéž, ale jen v dokumentech Markdown.</li>
+</ul>
+<p>Funguje to i uvnitř řádku: vložte slovo do staré věty a vynikne jen to slovo. Kde to NotepadEX nemůže poznat, zůstává text jako obvykle: mimo repozitář Git, v dokumentu, který ještě nemá soubor, a s volbou <b>Uložený</b> v dokumentu, který se z minulé relace vrátil s neuloženými změnami, dokud ho neuložíte. V <code>settings.json</code> jde o <code>partial_opacity_text</code> v <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> nebo <code>saved_markdown</code>.</p>
 
 <h2>Skrytí řádků</h2>
 <p><b>Zobrazit &gt; Skrýt řádky</b> (<kbd>Alt+H</kbd>) skryje vybrané řádky. Místo označí dvě šipky na okraji; kliknutím na ně řádky znovu zobrazíte.</p>

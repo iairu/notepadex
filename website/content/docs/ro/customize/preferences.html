@@ -6,25 +6,37 @@ description: Fereastra Preferințe din NotepadEX: toate paginile din Notepad++ p
 <p><b>Setări &gt; Preferințe...</b> conține aceleași pagini și setări ca în Notepad++, în aceeași ordine, plus pagini pentru ce adaugă NotepadEX. Un câmp de căutare găsește o setare după nume, iar paleta de comenzi te poate duce direct la una.</p>
 <figure><img src="/docs-img/prefs-general.webp" alt="Fereastra Preferințe: câmpul Search settings și lista de pagini în stânga, pagina General cu limba, bara de stare, meniul și fontul dialogurilor în dreapta"><figcaption>Fereastra Preferințe.</figcaption></figure>
 
+<p>Setările pot veni în seturi. Un profil din <b>Setări &gt; Profiluri</b> are propriile preferințe, scurtături, temă, extensii și aranjament de panouri sau le împarte cu Default. Comută din meniu, din bara de stare sau din paleta de comenzi, leagă un profil de un folder, exportă-l într-un singur fișier sau creează unul din setările VS Code ori ale unui Notepad++ instalat cu <b>Importare</b>.</p>
+
 <h2 id="find">Găsește o setare</h2>
 <ul>
-<li>Scrie în <b>Search settings</b> (<kbd>Ctrl+F</kbd>), în stânga sus. Lista păstrează doar paginile care au o setare a cărei etichetă conține textul tău.</li>
+<li>Scrie în <b>Căutați setări</b> (<kbd>Ctrl+F</kbd>), în stânga sus. Lista păstrează doar paginile care au o setare a cărei etichetă conține textul tău.</li>
 <li>Sau apasă <kbd>Ctrl+Shift+P</kbd> și tastează <code>&gt;pref</code> și un cuvânt, de exemplu <code>&gt;pref blink</code>. Fiecare control de pe fiecare pagină se află în paleta de comenzi ca <b>Preferences: Pagină: setare</b>.</li>
 </ul>
 <figure><img src="/docs-img/palette-settings.webp" alt="Paleta de comenzi care listează setările potrivite cu pref blink, de exemplu Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Setările în paleta de comenzi.</figcaption></figure>
 <p>Alege acolo o setare, iar Preferințele se deschid pe pagina ei, cu controlul marcat:</p>
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="Pagina Editare 1 din Preferințe, cu glisorul vitezei de clipire încadrat cu roșu"><figcaption>Setarea aleasă, încadrată.</figcaption></figure>
 
+<h2 id="styles">Taste și Preferințe ca în alt editor</h2>
+<p>La prima pornire, NotepadEX întreabă tastele cărui editor le vrei, cu ce editor să semene Preferințele, <a href="#graphics">cu ce să deseneze NotepadEX</a> și <a href="#frame-rate">cât de des</a>. Notepad++ este ales până alegi altceva. Deschide aceeași fereastră mai târziu cu <b>Setări &gt; Configurare...</b>.</p>
+<ul>
+<li><b>Combinații de taste</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs sau Vim. O alegere nouă înlocuiește tastele pe care le-ai dat tu comenzilor.</li>
+<li><b>Vim</b> activează <a href="/docs/editing/vim-and-helix/">modul Vim</a> în editor, iar meniurile au tastele Notepad++. O altă alegere îl dezactivează.</li>
+<li><b>Preferințe ca în Zed</b>: pagini și secțiuni în stânga, fiecare setare cu o descriere și controlul ei în dreapta. O săgeată lângă o setare modificată îi readuce valoarea implicită.</li>
+<li><b>Preferințe ca în VS Code</b>: o singură listă cu toate setările, ordonate după ID. Setările modificate au o bară albastră, <code>@modified</code> în căutare le listează, iar rotița de lângă o setare o resetează sau o copiază ca JSON.</li>
+</ul>
+<p>Setările sunt aceleași în toate trei, cu numele, ordinea și descrierile pe care le știi din acel editor. Stilurile Zed și VS Code au și restul meniului <b>Setări</b> ca butoane, cum ar fi Configuratorul de stiluri, Profiles și Cloud Sync.</p>
+
 <h2 id="pages">Paginile</h2>
 <table>
 <thead><tr><th>Pagină</th><th>Ce setează</th></tr></thead>
 <tbody>
-<tr><td>General</td><td>Limba interfeței, bara de meniu, bara de stare și fontul dialogurilor</td></tr>
+<tr><td>General</td><td>Limba interfeței, <a href="#menu-bar">bara de meniu</a>, focalizarea tastaturii, bara de stare și fontul dialogurilor</td></tr>
 <tr><td>Bara de unelte</td><td>Ascunsă sau afișată, setul și mărimea pictogramelor, culoarea</td></tr>
 <tr><td>Bara de file</td><td>File verticale sau pe mai multe rânduri, butoanele de închidere și fixare, comportamentul</td></tr>
 <tr><td>Title Bar</td><td>Bara de titlu proprie NotepadEX sau cea a sistemului, și paleta de comenzi (NotepadEX)</td></tr>
 <tr><td>Editare 1, Editare 2</td><td>Linia curentă, cursorul, încadrarea liniilor, editarea multiplă, derularea, caracterele neafișabile</td></tr>
-<tr><td>Modul întunecat</td><td>Luminos, întunecat sau după sistem, și tonurile</td></tr>
+<tr><td>Modul întunecat</td><td>Luminos, întunecat sau după sistem, nuanțele și contrastul ridicat</td></tr>
 <tr><td>Margini/Chenar/Vârf</td><td>Numerele liniilor, semnele de carte, stilul de restrângere, marginea verticală, spațierea</td></tr>
 <tr><td>Document nou</td><td>Sfârșitul de linie, codificarea și limbajul documentelor noi</td></tr>
 <tr><td>Folder implicit</td><td>De unde pornesc Deschidere și Salvare și ce se întâmplă când tragi un folder</td></tr>
@@ -32,31 +44,103 @@ description: Fereastra Preferințe din NotepadEX: toate paginile din Notepad++ p
 <tr><td>Asociere a fișierelor</td><td>Ce tipuri de fișiere se deschid cu NotepadEX (Windows)</td></tr>
 <tr><td>Limbaje</td><td>Meniul Limbaj, setările de tabulare pentru fiecare limbaj</td></tr>
 <tr><td>Indentare</td><td>Mărimea tabulatorului, tabulatoare sau spații, indentarea automată, pentru fiecare limbaj</td></tr>
-<tr><td>Evidențiere</td><td>Evidențierea inteligentă și etichetele pereche</td></tr>
+<tr><td>Evidențiere</td><td>Evidențierea inteligentă, etichetele pereche și sintaxa incorectă</td></tr>
 <tr><td>Tipărire</td><td>Numerele liniilor, culorile, marginile, antetul și subsolul (vezi <a href="/docs/files/printing/">Tipărirea</a>)</td></tr>
 <tr><td>Căutare</td><td>Comportamentul dialogului Căutare și rezultatele căutării</td></tr>
 <tr><td>Copii de rezervă (Backup-uri)</td><td>Sesiunea, instantaneele și copiile de rezervă (vezi <a href="/docs/files/sessions-and-backup/">Sesiuni și copii de rezervă</a>)</td></tr>
 <tr><td>Completare automată</td><td>Completarea cuvintelor și funcțiilor, inserarea automată a parantezelor și ghilimelelor</td></tr>
 <tr><td>Instanțe multiple și dată</td><td>O fereastră sau mai multe și formatul personalizat al datei</td></tr>
 <tr><td>Delimitator</td><td>Caracterele de cuvânt și delimitatorii pentru selecție</td></tr>
-<tr><td>Performanță</td><td>Restricțiile pentru fișiere mari</td></tr>
-<tr><td>Cloud și legături</td><td>Setările în cloud și legăturile pe care se poate da clic</td></tr>
+<tr><td>Performanță</td><td>Restricțiile pentru fișiere mari și câtă memorie poate ocupa istoricul de anulare al unui document (NotepadEX)</td></tr>
+<tr><td>Cloud și legături</td><td>Setările în cloud, legăturile pe care se poate da clic și imaginile de pe web</td></tr>
 <tr><td>Motor de căutare</td><td>Ce motor folosește <b>Căutare pe Internet</b></td></tr>
 <tr><td>MCP Server</td><td>Serverul pentru Claude și alți asistenți AI (NotepadEX; vezi <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
 <tr><td>Integrations</td><td>Asistenți AI, GitHub Gist, webhook-uri de chat și Dropbox într-un singur loc (NotepadEX; vezi <a href="/docs/integrations/">Integrări</a>)</td></tr>
-<tr><td>DIVERSE</td><td>Detectarea modificărilor fișierelor, comutatorul de documente, Harta documentului și altele</td></tr>
+<tr><td>Keymap</td><td>Modurile Vim și Helix și scurtăturile altor editoare (NotepadEX; vezi <a href="/docs/editing/vim-and-helix/">modurile Vim și Helix</a>)</td></tr>
+<tr><td>Fonturi</td><td>Fontul editorului, ligaturile, funcțiile OpenType, fonturile de rezervă și emoji (NotepadEX; vezi <a href="/docs/customize/fonts/">Fonturi</a>)</td></tr>
+<tr><td>DIVERSE</td><td>Detectarea modificării fișierelor, Comutatorul de documente, Harta documentului, sunete, actualizări, <a href="#animations">animații</a>, <a href="#scrolling">derulare</a>, <a href="#foreign-code">codul altor programe</a> și altele</td></tr>
 </tbody>
 </table>
-<p>Majoritatea setărilor se aplică imediat ce le schimbi.</p>
+<p>Majoritatea setărilor au efect imediat ce le schimbi. <a href="/docs/reference/settings/">Referința</a> listează fiecare setare de pe fiecare pagină.</p>
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="Pagina Editare 1 din Preferințe, cu indicatorul de linie curentă, setările cursorului, încadrarea liniilor și opțiunile editorului"><figcaption>Preferințe &gt; Editare 1.</figcaption></figure>
 
+<h2 id="background-image">O imagine în spatele textului</h2>
+<p><b>Preferințe &gt; Imagine de fundal</b> arată o imagine în spatele textului editorului, cum ar fi un PNG cu fundal transparent în colțul din dreapta jos. <b>Răsfoiește...</b> o alege, iar <b>Golește</b> o elimină.</p>
+<ul>
+<li><b>Opacitate</b> este cât din imagine se vede: 15% la început.</li>
+<li><b>Poziție</b> este unul dintre cele patru colțuri sau centrul zonei de text. Imaginea rămâne acolo cât derulezi.</li>
+<li><b>Mărime</b> este un procent din dimensiunea proprie a imaginii. Nu este niciodată desenată mai mare decât zona de text.</li>
+</ul>
+<p><b>În spatele textului din terminal</b> este o a doua imagine cu aceleași setări, pentru panoul terminalului. Textul cu fundal colorat o acoperă.</p>
+<p>Funcționează fișierele PNG, SVG, WebP, JPEG, GIF (primul cadru), BMP și ICO. Alegerea imaginii rămâne pe acest calculator: Settings Sync nu o trimite.</p>
+
+<h2 id="graphics">Alege placa grafică și redarea</h2>
+<p><b>Preferințe &gt; Grafică</b> listează modurile în care NotepadEX își poate desena fereastra pe calculatorul tău. Configurarea de la prima pornire are aceeași listă. <b>Automat</b> e potrivit pentru majoritatea calculatoarelor.</p>
+<ul>
+<li><b>Windows:</b> OpenGL, DirectX 12 cu fiecare placă grafică și DirectX 12 fără placă grafică. Cu OpenGL, Windows alege placa. Ce desenează literele, GDI sau DirectWrite, se alege sub listă.</li>
+<li><b>Linux:</b> OpenGL cu fiecare placă grafică sau fără una.</li>
+<li><b>macOS:</b> OpenGL, pe placa grafică pe care o alege macOS. Nu mai e nimic de ales.</li>
+</ul>
+<p>Fiecare arată câte milisecunde i-a luat să deseneze în test aceeași fereastră plină de text, ca să le poți compara. Lângă cel folosit vezi și cât durează un cadru NotepadEX <b>acum</b>, fără timpul de așteptare a ecranului, și câte cadre sunt pe secundă.</p>
+<p>Nu poți alege unul care nu funcționează:</p>
+<ul>
+<li>Fiecare este testat mai întâi în fundal: NotepadEX desenează cu el o imagine pe care nu o vede nimeni și o compară cu cea corectă. Unul care se blochează, îngheață, desenează greșit sau ia altă placă e dezactivat. Indică-l ca să afli de ce.</li>
+<li><b>Repornește și încearcă</b> repornește NotepadEX și întreabă dacă să îl păstreze. Dacă nu răspunde nimeni în 15 secunde, NotepadEX revine la Automatic.</li>
+<li>Dacă NotepadEX se blochează sau îngheață cu el, următoarea pornire este din nou Automatic, iar acela rămâne dezactivat până se actualizează driverul sau NotepadEX. Unul pe care l-ai păstrat înainte trebuie doar să treacă testul din nou.</li>
+<li>După actualizarea driverului grafic, alegerea ta este testată din nou înainte să se deschidă fereastra.</li>
+</ul>
+<p>Alegerea rămâne pe acest calculator. Nu e în <code>settings.json</code>, iar Settings Sync nu o trimite.</p>
+
+<h2 id="frame-rate">Setează rata de cadre</h2>
+<p><b>Preferințe &gt; Grafică &gt; Rata de cadre</b> stabilește cât de des se desenează fereastra cât NotepadEX e în față:</p>
+<ul>
+<li><b>Întotdeauna variabilă (economisire de energie)</b>, cea implicită, desenează doar când se schimbă ceva, ceea ce consumă cel mai puțin.</li>
+<li><b>Automat</b> desenează și el când se schimbă ceva. Dar cât <b>Efecte Power Mode</b> sau <b>Pisici pixelate</b> sunt activate, desenează de 60 de ori pe secundă, ca să se miște uniform. După cinci minute fără tastă sau mouse revine la a desena doar ce se schimbă.</li>
+<li><b>Întotdeauna constantă 60 (performanță)</b> desenează de 60 de ori pe secundă.</li>
+<li><b>Întotdeauna constantă, nelimitată (consum mare)</b> desenează cât de des poate calculatorul.</li>
+<li><b>Întotdeauna constantă (personalizabilă)</b> desenează cât spune glisorul <b>Rată personalizată</b>, de la 5 la 300 de ori pe secundă sau nelimitat.</li>
+</ul>
+<p>Configurarea de la prima pornire oferă rata variabilă, constantă 60 și cea personalizabilă, cu aceleași două glisoare.</p>
+<p>Ce tastezi nu așteaptă următorul dintre aceste cadre: fiecare tastă apare imediat. Prima dată când activezi Power Mode Effects sau Pixel Cats, NotepadEX îți spune că pot consuma mai multă energie.</p>
+<p><b>În fundal</b> este maximul pe care îl desenează NotepadEX cât alt program e în față, de exemplu când un terminal din el afișează mult. <b>Afișează contorul FPS în editor</b> arată în colțul din dreapta sus al textului câte cadre au fost în ultima secundă.</p>
+
 <h2 id="animations">Dezactivarea animațiilor</h2>
-<p>Bifați <b>Disable all animations</b> pe pagina <b>DIVERSE</b> și nimic nu se mai mișcă singur în NotepadEX: rotița mouse-ului derulează imediat, meniurile și dialogurile apar și dispar fără estompare, cursorul nu clipește (indiferent de <b>Blink rate</b>), iar așteptarea este arătată de trei puncte nemișcate în locul unui inel care se rotește.</p>
+<p><b>Dezactivează toate animațiile</b> de pe pagina <b>MISC.</b> e bifat implicit. Cât e bifat, nimic din NotepadEX nu se mișcă singur: rotița derulează imediat, meniurile și dialogurile apar și dispar fără estompare, cursorul nu clipește (indiferent de <b>Viteza de clipire</b>), iar așteptarea arată trei puncte nemișcate în locul unui inel rotativ.</p>
 <p>În Windows se dezactivează și efectele sistemului la deschiderea, închiderea, minimizarea și maximizarea ferestrelor NotepadEX și a dialogurilor de deschidere și salvare. În macOS și Linux, acestea țin de setările sistemului.</p>
+<p>Chiar debifată, NotepadEX stă nemișcat când sistemul tău cere mai puțină mișcare. Debifează <b>Respectă setarea sistemului pentru reducerea mișcării</b> de mai jos ca să ai totuși animații. Vezi <a href="/docs/customize/accessibility/#system">ce preia NotepadEX din sistemul tău</a>, unde este și dimensiunea textului.</p>
+
+<h2 id="menu-bar">Bara de meniu și tastatura</h2>
+<p>Acestea sunt pe pagina <b>General</b>:</p>
+<ul>
+<li><b>Auto-hide</b>: bara de meniu apare cât indicatorul mouse-ului stă pe bara de titlu a NotepadEX sau la marginea de sus a ferestrei când sistemul desenează bara de titlu și se ascunde când indicatorul pleacă. Stă peste bara de unelte, deci textul nu se mișcă. O arată și <kbd>Alt</kbd> sau <kbd>F10</kbd>.</li>
+<li><b>Ascunde-o</b>: bara de meniu apare doar după <kbd>Alt</kbd> sau <kbd>F10</kbd>.</li>
+<li><b>Focus on Alt press</b>: apasă și eliberează <kbd>Alt</kbd> ca să muți tastatura pe bara de meniu. <kbd>←</kbd> și <kbd>→</kbd> trec de la un meniu la altul, <kbd>↓</kbd>, <kbd>Enter</kbd> sau o literă subliniată deschide unul, iar <kbd>Esc</kbd> sau <kbd>Alt</kbd> te duce înapoi unde erai.</li>
+<li><b>Revino la editor când nimic nu este focalizat</b>, bifată implicit: după un clic pe bara de stare sau pe un buton, ce tastezi ajunge tot în document.</li>
+</ul>
+<h3 id="menu-keys">Meniuri de la tastatură</h3>
+<p>Acestea funcționează indiferent ce este bifat mai sus:</p>
+<ul>
+<li><kbd>F10</kbd> mută tastatura pe bara de meniu, iar <kbd>Alt</kbd> cu litera unui meniu deschide acel meniu, de exemplu <kbd data-fixed="">Alt+F</kbd> pentru File. O scurtătură cu aceleași taste are prioritate. În terminal, ambele aparțin shell-ului, iar în macOS <kbd>Option</kbd> cu o literă scrie un caracter.</li>
+<li>Într-un meniu deschis, litera subliniată alege intrarea ei sau îi deschide submeniul. Au litere și intrările adăugate de NotepadEX, fișierele recente și pluginurile, cât timp mai sunt libere. Când două intrări au aceeași literă, fiecare apăsare trece la următoarea, iar <kbd>Enter</kbd> o alege.</li>
+<li><kbd>Shift</kbd> și o literă trec la următoarea intrare al cărei nume începe cu ea.</li>
+<li><kbd>↑</kbd> și <kbd>↓</kbd> parcurg intrările, <kbd>Home</kbd> și <kbd>End</kbd> merg la prima și la ultima. <kbd>→</kbd> deschide un submeniu, iar <kbd>←</kbd> sau <kbd>Esc</kbd> îl părăsește.</li>
+<li>Toate acestea funcționează și într-un meniu deschis cu mouse-ul.</li>
+</ul>
 
 <h2 id="scrolling">Derulare</h2>
-<p>Un clic cu butonul din mijloc în text, într-o listă sau într-un panou pune acolo un marcaj: îndepărtați mouse-ul de el și conținutul se derulează în acea direcție, cu atât mai repede cu cât sunteți mai departe. Pentru oprire, faceți din nou clic, rotiți rotița sau apăsați <kbd>Esc</kbd>. Puteți și să țineți butonul apăsat și să îi dați drumul pentru oprire. Un clic din mijloc pe o filă o închide în continuare. Pentru dezactivare, debifați <b>Middle-click scrolling</b> pe pagina <b>DIVERSE</b>.</p>
-<p>Bifați <b>Disable smooth-scrolling</b>, lângă <b>Disable all animations</b>, și rotița derulează imediat, fără alunecare, iar restul animațiilor rămân. Ambele opțiuni sunt bifate implicit. Debifați-le dacă doriți animații și derulare lină.</p>
+<p>Un clic cu butonul din mijloc în text, într-o listă sau într-un panou pune acolo un marcaj: îndepărtați mouse-ul de el și conținutul se derulează în acea direcție, cu atât mai repede cu cât sunteți mai departe. Pentru oprire, faceți din nou clic, rotiți rotița sau apăsați <kbd>Esc</kbd>. Puteți și să țineți butonul apăsat și să îi dați drumul pentru oprire. Un clic din mijloc pe o filă o închide în continuare. Pentru dezactivare, debifați <b>Derulare cu clic pe rotiță</b> pe pagina <b>DIVERSE</b>.</p>
+<p>Editorul derulează mereu cu rânduri întregi, deci niciun rând nu e tăiat sus. Cât merge o treaptă a rotiței depinde de tine: introdu <b>Rânduri per pas al rotiței</b> și <b>Coloane per pas lateral</b> (cu <kbd>Shift</kbd> sau cu o rotiță care se înclină) sub <b>Derulare</b> pe pagina <b>MISC.</b>. Cu <b>0</b>, NotepadEX ia ce e setat în Windows și 3 pe alte sisteme. Un număr mai mare face și touchpadul să deruleze mai repede.</p>
+<p>Ca să derulezi de cinci ori mai mult, ține apăsată tasta Windows (<kbd>Super</kbd> pe Linux) sau <kbd>Control</kbd> pe macOS și învârte rotița. Împreună cu <kbd>Shift</kbd>, merge lateral. Funcționează în text, în liste și panouri. Unele medii Linux păstrează <kbd>Super</kbd> și rotița pentru ele: GNOME schimbă spațiile de lucru cu ele. <kbd>Ctrl</kbd> cu rotița, sau <kbd>Cmd</kbd> cu rotița pe macOS, schimbă mărimea textului.</p>
+<p><b>Dezactivează derularea lină</b> de pe aceeași pagină e bifat implicit, ca <b>Dezactivează toate animațiile</b>. Face rotița să deruleze imediat în loc să alunece, chiar și când celelalte animații sunt activate. Debifează-le pe ambele pentru derulare lină.</p>
+<p>Cu oricare dintre ele, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> și alte taste care sar departe ajung acolo imediat. Fac la fel și când sistemul tău cere mai puțină mișcare.</p>
+
+<h2 id="foreign-code">Codul altor programe</h2>
+<p>Pe Windows, unele programe încarcă o bibliotecă proprie în fiecare fereastră deschisă. NotepadEX le refuză. Dacă un program care lucrează în alte ferestre, cum ar fi un manager de ferestre, un înregistrator de macrouri sau un dicționar, nu face nimic în NotepadEX, debifează <b>Blochează codul altor programe</b> pe pagina <b>MISC.</b> și repornește NotepadEX. <b>? &gt; Informații de depanare</b> arată starea după <b>Foreign Code</b>.</p>
+<ul>
+<li>Sunt lăsate să intre singure cât rulează un cititor de ecran sau când una dintre tastaturile tale este o metodă de introducere de tip vechi, pentru că acestea pot avea nevoie de ele.</li>
+<li>Orice alegi, NotepadEX nu ia biblioteci din propriul folder, din folderul documentului sau din <code>PATH</code> în locul celor Windows.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/">Pluginurile Notepad++</a> continuă să funcționeze, cu bibliotecile pe care le aduc. Driverele grafice, ce adaugă Explorer la dialogurile Deschidere și Salvare și antivirusurile nu sunt blocate.</li>
+</ul>
 
 <h2 id="settings-folder">Unde sunt păstrate setările</h2>
 <p>Setările sunt păstrate în fișierele Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> și celelalte), în folderul de setări:</p>

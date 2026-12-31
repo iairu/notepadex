@@ -1,0 +1,134 @@
+<!--
+title: Client HTTP
+seo: Client HTTP pentru fișiere .http
+description: Scrie cereri HTTP într-un fișier .http, trimite-le din editor și citește răspunsul alături, cu WebSocket, gRPC, scripturi, variabile și cURL.
+-->
+<p>Scrie cereri HTTP într-un fișier <code>.http</code> sau <code>.rest</code>, trimite-le din editor și citește răspunsul alături. Formatul este cel al extensiei REST Client pentru VS Code și al clientului HTTP din IDE-urile JetBrains, deci majoritatea fișierelor lor merg ca atare.</p>
+<figure><img src="/docs-img/http-client.webp" alt="Un fișier .http cu trei cereri, o săgeată verde lângă fiecare și răspunsul JSON al uneia în panoul HTTP Response"><figcaption>Cereri într-un fișier .http și răspunsul alături.</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>Clic pe ▶ din margine sau apasă <kbd>Ctrl+Shift+Enter</kbd> cu cursorul într-o cerere. <b>Executare &gt; Client HTTP</b> are restul. <b>Cerere HTTP nouă</b> deschide un exemplu de la care să pornești.</p>
+
+<h2>Cereri</h2>
+<ul>
+<li><code>###</code> se pune între cereri. Textul de după el este un titlu.</li>
+<li>O cerere este metoda și adresa, apoi antetele, o linie goală și corpul. Fără metodă este un <code>GET</code>.</li>
+<li><code>#</code> și <code>//</code> încep comentarii înaintea corpului.</li>
+<li><code>&lt; ./file.json</code> ca linie a corpului trimite acel fișier, iar <code>&lt;@ ./file.json</code> îi completează mai întâi variabilele.</li>
+<li><code>Authorization: Basic user:password</code> este codificat pentru tine.</li>
+<li><code>GRAPHQL address</code> trimite o interogare GraphQL: interogarea, o linie goală și variabilele ca JSON.</li>
+<li>O comandă <code>curl</code> în locul unei cereri este trimisă așa cum e.</li>
+</ul>
+<table>
+<thead><tr><th>Comentariu</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>Numește cererea, ca altele să poată folosi răspunsul ei</td></tr>
+<tr><td><code># @no-redirect</code></td><td>Afișează o redirecționare în loc să o urmeze</td></tr>
+<tr><td><code># @timeout 5</code></td><td>Secundele de așteptare, 120 fără el</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Nu trimite și nu păstrează cookie-uri</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>Descrie un serviciu gRPC</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>Unde sunt căutate importurile acelui fișier</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>Cu un server <code>https</code> care are HTTP/2 se comunică prin el, cu altele prin HTTP/1.1. Scrie <code>HTTP/1.1</code> sau <code>HTTP/2</code> după adresă ca să alegi, ca în <code>GET https://example.com/ HTTP/2</code>. Panoul arată care a fost folosit.</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p><code>===</code> pe o linie se pune între mesaje, iar <code>=== wait-for-server</code> așteaptă un răspuns înainte de următorul. Panoul arată mesajele ambelor părți pe măsură ce sosesc. Conexiunea rămâne deschisă: scrie alte mesaje în caseta de jos, trimite-le cu <kbd>Ctrl+Enter</kbd> și apasă <b>Deconectează</b> când ai terminat. <b>Trimite toate cererile din fișier</b> o închide după ultimul mesaj.</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>Adresa se termină cu serviciul și metoda, antetele sunt metadatele, iar mesajul este JSON. Fără <code># @proto</code>, serverului i se cere să se descrie (server reflection). Scrie <code>grpcs://</code> înaintea adresei pentru o conexiune criptată. Merg și metodele cu fluxuri: mai multe mesaje sunt separate prin <code>===</code>, iar răspunsurile apar pe măsură ce sosesc.</p>
+
+<h2 id="scripts">Scripturi care verifică răspunsurile</h2>
+<p>JavaScript în <code>&gt; {% ... %}</code> după o cerere primește răspunsul ei. În <code>&lt; {% ... %}</code> înaintea cererii rulează înainte ca ea să fie trimisă. <code>&gt; ./check.js</code> rulează un fișier.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>Pagina <b>Teste</b> a panoului arată ce teste au trecut, ce au scris scripturile în jurnal și variabilele setate. Câte au trecut apare și după linia cererii.</p>
+<table>
+<thead><tr><th>Într-un script</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>Un test, care eșuează când funcția aruncă o excepție</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>Aruncă o excepție când condiția e falsă</td></tr>
+<tr><td><code>client.log(...)</code></td><td>Scrie în pagina <b>Teste</b></td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>Setează o variabilă pentru toate cererile următoare, până se închide NotepadEX</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>Setează o variabilă doar pentru această cerere</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>Răspunsul; corpul este un obiect când e JSON</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>Unul dintre antetele lui</td></tr>
+<tr><td><code>response.messages</code></td><td>Mesajele unui WebSocket</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>Cum s-a încheiat un apel gRPC, de exemplu <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>Scripturile nu ajung la fișiere sau rețea și sunt oprite după 10 secunde.</p>
+
+<h2>Variabile</h2>
+<p>Un nume între acolade duble este căutat în fișier (<code>@name = value</code>), apoi în mediul ales. O variabilă fără valoare este o eroare, nu un text gol.</p>
+<table>
+<thead><tr><th>Variabilă</th><th>Valoare</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>Un UUID aleatoriu</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>Un număr de la 1 la 99</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Timpul Unix, decalat dacă vrei</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>Data în UTC; <code>$localDatetime</code> în ora locală</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>O variabilă de mediu a sistemului sau din cel mai apropiat fișier <code>.env</code></td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td>Din răspunsul la cererea numită <code>login</code></td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>Unul dintre antetele lui</td></tr>
+</tbody>
+</table>
+
+<h2>Medii</h2>
+<p><code>http-client.env.json</code>, în folderul documentului sau într-unul de deasupra, conține variabilele fiecărui mediu. <code>$shared</code> este pentru toate. Alege mediul din partea de sus a panoului de răspuns.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>Secretele se pun în <code>http-client.private.env.json</code>, care are aceeași formă. Valorile lui au prioritate. Ține acel fișier în afara git.</p></div>
+
+<h2>Răspunsul</h2>
+<p>Panoul arată starea, timpul și dimensiunea, și corpul colorat sau imaginea. JSON și XML sunt indentate; <b>Brut</b> le arată așa cum au venit. <b>Antete</b> are și redirecționările, <b>Cerere</b> arată ce s-a trimis, iar <b>Salvare…</b> scrie corpul într-un fișier.</p>
+<p><b>Istoric</b> are ultimele 200 de cereri. Între rulări se păstrează doar ora, adresa, fișierul și cum a mers, niciodată antete, corpuri sau secrete.</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Copiază cererea ca cURL</b> copiază cererea de la cursor pentru un shell, cu valorile variabilelor, inclusiv secretele.</li>
+<li><b>Lipește cURL ca cerere HTTP</b> transformă o comandă din clipboard, precum cea dată de <b>Copy as cURL</b> a unui browser, într-o cerere.</li>
+</ul>
+
+<h2>Limite</h2>
+<ul>
+<li>Certificatele trebuie să fie valide, iar HTTP/3 nu există.</li>
+<li>Se păstrează până la 50 MB dintr-un corp.</li>
+<li>Liniile din clientul JetBrains care scriu răspunsul într-un fișier (<code>&gt;&gt; file</code>) sunt omise, iar panoul spune asta.</li>
+<li>În aplicația web browserul trimite cererile, deci ajung doar la serverele care permit (CORS). Un browser nu poate trimite gRPC, nici antete cu un WebSocket.</li>
+</ul>

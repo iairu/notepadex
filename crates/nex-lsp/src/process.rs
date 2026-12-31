@@ -54,6 +54,18 @@ impl Tree {
         self.ending.as_ref()?.get()
     }
 
+    /// What it uses, as last measured.
+    pub fn usage(&self) -> Option<nex_helpers::Usage> {
+        self.helper.as_ref()?.usage()
+    }
+
+    /// Ends it for the user, as in Helper Programs.
+    pub fn stop(&self, restart: bool) {
+        if let Some(h) = &self.helper {
+            h.stop(restart);
+        }
+    }
+
     pub fn child(&mut self) -> &mut Child {
         &mut self.child
     }

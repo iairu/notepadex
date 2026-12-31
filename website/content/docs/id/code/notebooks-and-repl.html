@@ -1,0 +1,89 @@
+<!--
+title: Notebook dan REPL
+seo: Notebook Jupyter dan menjalankan kode dalam sel
+description: Buka notebook Jupyter di NotepadEX dan jalankan kode sel demi sel di kernel Jupyter, Python atau Node.js, dengan keluaran dan plot di bawah kode.
+-->
+<p>Jalankan sepotong kode dan lihat keluarannya di bawahnya, di editor. Kode berjalan di kernel yang tetap hidup antar eksekusi, sehingga sel berikutnya melihat variabel dari sel sebelumnya.</p>
+<figure><img src="/docs-img/notebook.webp" alt="Notebook dengan satu sel teks dan tiga sel kode, hasil cetakan salah satunya dan grafik batang di bawah sel lainnya"><figcaption>Notebook Jupyter, dengan keluaran di bawah tiap sel.</figcaption></figure>
+
+<h2>Menjalankan kode</h2>
+<p><b>Jalankan &gt; Jalankan Sel atau Pilihan</b> (<kbd>Ctrl+Shift+Enter</kbd>) menjalankan:</p>
+<ul>
+<li>pilihan, bila ada,</li>
+<li>jika tidak, sel di karet, bila skrip dibagi menjadi sel oleh baris yang diawali <code># %%</code>,</li>
+<li>jika tidak, baris karet.</li>
+</ul>
+<p>Karet lalu pindah ke sel atau baris berikutnya, sehingga Anda bisa menekan tombol itu lagi untuk lanjut. <b>Jalankan Semua Sel</b> menjalankan seluruh dokumen.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>Sel dalam notebook</h2>
+<p>Di notebook (<code>.ipynb</code>), tiap sel adalah kolom dengan tombol jalankan sendiri. Ia tetap satu dokumen: ketik di mana saja, dan cari, urungkan, serta pilih lintas sel.</p>
+<ul>
+<li>Klik <b>&#9654;</b> di samping sel untuk menjalankannya. Saat berjalan, tombol yang sama menginterupsi kernel.</li>
+<li>Tekan <kbd>Enter</kbd> untuk menambah baris: kolomnya membesar seiring teksnya.</li>
+<li>Arahkan penunjuk ke sel lalu klik <b>+ Kode</b> atau <b>+ Teks</b> di atas kolomnya untuk menambah sel di bawahnya. Sel teks berupa Markdown.</li>
+<li>Untuk memecah sel, ketik <code># %%</code> pada baris tersendiri. Untuk menggabung atau menghapus sel, pergi ke baris di atas kolom dengan tombol panah: <code># %%</code>-nya muncul di sana, dan Anda bisa menyunting atau menghapusnya.</li>
+</ul>
+<p>Garis di bawah kode dalam notebook berarti masalah nyata, seperti nama yang tidak ada atau <a href="#packages">paket yang belum terpasang</a>. Yang wajar di dalam sel tidak diberi garis: perintah seperti <code>%matplotlib inline</code> dan <code>!pip install</code>, nilai pada baris terakhir, dan urutan import. Ejaan diperiksa di sel teks dan komentar.</p>
+
+<h2>Kernel</h2>
+<p>NotepadEX memakai kernel Jupyter untuk bahasa dokumen bila ada yang terpasang: ipykernel, IJulia, IRkernel, evcxr, dan lainnya. Tanpa Jupyter, Python dan Node.js tetap berfungsi dengan REPL bawaan. <b>Jalankan &gt; Pilih Kernel…</b> memilih yang lain, dan setiap dokumen punya kernel sendiri.</p>
+<p>Kernel untuk berkas di server SSH, di dev container, atau di WSL berjalan di sana; lihat <a href="#servers">Server dan container</a>.</p>
+<p><b>Interupsi Kernel</b> menghentikan kode yang terlalu lama, <b>Mulai Ulang Kernel</b> memulai dengan variabel kosong, dan <b>Matikan Kernel</b> mengakhirinya.</p>
+<p>Di folder yang belum Anda percayai, kernel berjalan dalam <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>: tanpa berkas Anda yang lain, dan tanpa internet sampai Anda mengizinkan suatu situs.</p>
+
+<h2 id="python-environment">Environment Python proyek</h2>
+<p>Notebook dan sel Python berjalan di environment yang ditunjukkan bilah status: folder <code>.venv</code> atau <code>venv</code> proyek bila ada, atau <a href="/docs/code/language-servers/#python">yang lain yang Anda pilih atau tautkan</a>. Bila ipykernel terpasang di dalamnya, itu adalah kernel Jupyter. Bila tidak, itu REPL bawaan dengan paket environment tersebut, yang juga menampilkan grafik dan tabel. Untuk widget, dan untuk magic seperti <code>%timeit</code>, pasang ipykernel lewat <a href="#packages">Run &gt; Python Packages…</a> lalu mulai ulang kernel.</p>
+<p>Memilih environment lain menghentikan kernel, dan sel berikutnya yang Anda jalankan memulai satu di environment baru. Notebook yang menyebut kernelnya sendiri, selain <code>python3</code>, mendapat kernel itu bila terpasang. <b>Jalankan &gt; Pilih Kernel…</b> mendaftar semuanya.</p>
+
+<h2 id="packages">Memasang paket yang diperlukan notebook</h2>
+<p>Import yang paketnya belum terpasang digarisbawahi di notebook dan berkas Python, juga tanpa server bahasa. Klik untuk memasang paketnya:</p>
+<ul>
+<li><b>Install to .venv</b> memasangnya ke environment proyek, dengan pip, <code>uv add</code>, <code>uv pip</code>, atau <code>poetry add</code>, sesuai cara environment itu dibuat. Kotak itu menampilkan perintahnya dulu, dan perintah berjalan di terminal.</li>
+<li><b>Install All</b> juga memasang paket lain yang kurang dari berkas itu yang dikenal NotepadEX.</li>
+<li>Tanpa environment, <b>Install to a New Environment</b> membuat folder <code>.venv</code> di proyek lebih dulu, dengan uv bila Anda punya, jika tidak dengan venv milik Python sendiri.</li>
+<li>Anda juga bisa memasang ke environment lain, yang lalu dipakai proyek.</li>
+<li><b>Jangan Pernah Garis Bawahi Ini</b> untuk modul yang berasal dari tempat yang tidak diperiksa NotepadEX.</li>
+</ul>
+<p>Nama paket bisa berbeda dari nama modulnya: <code>cv2</code> berasal dari <code>opencv-python</code>. NotepadEX mengetahui nama beberapa ratus paket populer. Untuk yang lain, ia mengatakan bahwa nama itu tebakan; buka halamannya di PyPI untuk memeriksa, karena siapa pun bisa menerbitkan paket dengan nama yang masih bebas.</p>
+<h3>Memulai dari templat</h3>
+<p><b>Jalankan &gt; Paket Python…</b> membuat environment dengan paket untuk suatu jenis pekerjaan: notebook, analisis data, grafik, statistika dan sains, machine learning, deep learning, atau data dari web. Ia juga bisa mengambil apa yang di-import berkas terbuka, atau <code>requirements.txt</code> proyek. Ubah daftar paket sesuka Anda, lalu tekan <b>Buat</b>. Untuk menambah paket ke environment yang sudah ada, pilih di <b>Pasang ke</b>.</p>
+<p>Tidak ada yang dipasang di folder yang belum Anda <a href="/docs/files/workspace-and-projects/#trust">percayai</a>, atau ke Python milik sistem. Ini berlaku untuk berkas di komputer ini, bukan di server, di container, atau di WSL.</p>
+
+<h2>Keluaran</h2>
+<ul>
+<li>Grafik dari <a href="https://matplotlib.org/">Matplotlib</a>, seaborn, dan pandas, serta gambar lain, tampil di bawah sel, dengan atau tanpa <code>plt.show()</code>. Hanya pustakanya yang harus <a href="#packages">terpasang</a>. <b>Jalankan &gt; Buka Gambar Sel</b> membukanya di penampil gambar.</li>
+<li>Tabel, seperti DataFrame pandas, tampil sebagai tabel. Klik nama kolom untuk mengurutkan, dan <b>Buka sebagai CSV</b> untuk mengerjakan tabel itu di tab sendiri.</li>
+<li>Markdown, teks HTML, dan rumus LaTeX tampil terformat.</li>
+<li>Halaman web interaktif, seperti grafik Plotly dan Bokeh, punya tombol yang membukanya di browser Anda. Itu menjalankan skrip di dalamnya, jadi pakai hanya untuk notebook yang Anda percayai.</li>
+<li>Keluaran panjang menampilkan baris-baris pertamanya. Klik baris yang menyebutkan berapa lagi sisanya untuk melihat semuanya. Dari sel yang mencetak tanpa henti, 20 MB pertama disimpan.</li>
+<li><b>Bersihkan Keluaran</b> menghapus keluaran.</li>
+</ul>
+
+<h2 id="input">Kode yang meminta masukan</h2>
+<p>Saat kode memanggil <code>input()</code> atau <code>getpass()</code>, sebuah kolom muncul di bawah sel. Ketik jawabannya lalu tekan <kbd>Enter</kbd>; kode kemudian berlanjut. Ini berfungsi di kernel Jupyter dan di REPL Python bawaan.</p>
+
+<h2 id="widgets">Widget interaktif</h2>
+<p>Widget <a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> berfungsi di bawah sel: slider, kolom teks, daftar, tombol, pemilih tanggal dan warna, unggah berkas, bilah kemajuan (tqdm juga), tab dan kotak, serta <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>Widget memerlukan kernel Jupyter dengan ipywidgets terpasang. Menyimpan notebook mempertahankan tampilannya; jalankan lagi selnya untuk memakainya. Widget yang membawa JavaScript sendiri, seperti ipympl dan anywidget, memerlukan Jupyter di browser.</p>
+
+<h2 id="servers">Server dan container</h2>
+<p>Buka berkas atau folder di <a href="/docs/files/sftp/">server SSH</a>, di <a href="/docs/code/dev-containers/">dev container</a>, atau di <a href="/docs/code/wsl/">WSL</a>, dan kodenya berjalan di sana, di folder berkas itu. Virtual environment proyek didahulukan, lalu kernel yang dimiliki Jupyter di sana. Server memerlukan Python 3.</p>
+<p>Untuk memakai server Jupyter yang sudah berjalan (JupyterLab, Notebook, atau JupyterHub):</p>
+<ol>
+<li>Pilih <b>Jalankan &gt; Pilih Kernel…</b>.</li>
+<li>Di bawah <b>Gunakan server Jupyter yang sedang berjalan</b>, tempel alamat yang dicetak Jupyter, beserta tokennya, lalu tekan <b>Hubungkan</b>.</li>
+<li>Pilih salah satu kernelnya.</li>
+</ol>
+<p>Kode lalu berjalan di server itu, di foldernya dan bukan folder dokumen. NotepadEX mengingat alamatnya, dan menyimpan token di penyimpanan kredensial sistem. Server yang meminta kata sandi dan tidak punya token tidak didukung.</p>
+
+<h2>Notebook Jupyter</h2>
+<p>Notebook (<code>.ipynb</code>) terbuka sebagai skrip berisi sel dengan keluaran di bawahnya. Menyimpan akan menulis notebook lagi, dengan keluaran sel yang Anda jalankan. Aplikasi web membuka notebook beserta keluarannya, tetapi tidak menjalankan kernel.</p>

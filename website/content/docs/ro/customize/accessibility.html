@@ -15,18 +15,57 @@ description: NotepadEX funcționează cu cititoare de ecran (Narrator, NVDA, JAW
 </div><!-- /os -->
 <p>Butoanele, casetele de bifare, câmpurile de editare și meniurile se descriu singure. NotepadEX descrie și ce desenează el însuși: textul și cursorul editorului, filele, butoanele ferestrei și textele dialogurilor. Descrierea este construită doar când o cere un cititor de ecran, așa că nu costă nimic când nu rulează niciunul.</p>
 
+<h2 id="reading">Citirea unui document</h2>
+<p>Un cititor de ecran primește tot documentul, nu doar ce e pe ecran: citește mai departe prin fișier, și pe caracter, cuvânt, linie sau paragraf, cu tastele lui.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> merge la următorul titlu sau funcție, iar <kbd>Alt+Page Up</kbd> la anteriorul, iar numele și linia sunt rostite. Funcționează în orice document care are o <a href="/docs/code/outline-and-breadcrumbs/">structură</a>, cu sau fără cititor de ecran.</li>
+<li>Când cursorul se oprește pe o linie, sunt anunțate erorile ei, greșelile de ortografie, punctul de întrerupere și semnul de carte, precum și faptul că a fost modificată. Vezi <a href="#line">Erori și modificări</a>.</li>
+<li>În aplicația web, titlurile și funcțiile sunt și titluri ale paginii, pentru tastele de titluri ale cititorului de ecran. Activarea unei linii pune cursorul acolo.</li>
+<li>Dintr-un document foarte lung (200.000 de linii; 50.000 în aplicația web), cititorul de ecran primește partea din jurul cursorului, care se mută odată cu el.</li>
+</ul>
+
+<h2 id="tables-pdfs-boards">Tabele, PDF-uri și planșe</h2>
+<ul>
+<li>Un <a href="/docs/files/csv-tables/">tabel</a> este o grilă. Celula la care ajungi este citită cu antetul coloanei și poziția ei: „12.50, Price, B3”.</li>
+<li>Un <a href="/docs/files/image-and-pdf-viewers/#pdf">PDF</a> este un singur text de citit, pagină cu pagină și coloană cu coloană, cu un titlu pentru fiecare pagină. <kbd>Ctrl+F7</kbd> pornește și oprește cursorul de text: tastele săgeți parcurg atunci textul paginilor și îl selectează cu <kbd>Shift</kbd>. O pagină care este doar o imagine anunță că nu are text.</li>
+<li>O <a href="/docs/notes/canvas/">planșă</a>, ca și o diagramă UMLet, draw.io sau Excalidraw, este o listă a formelor sale, fiecare cu elementele spre care duce și din care vine, apoi a conexiunilor. <kbd>Alt+Page Down</kbd> și <kbd>Alt+Page Up</kbd> selectează elementul următor și pe cel anterior și îl aduc în vedere, cu sau fără cititor de ecran.</li>
+</ul>
+
+<h2 id="line">Erori și modificări pe o linie</h2>
+<p>Unele lucruri sunt doar desenate pe o linie: linia roșie de sub o eroare sau un cuvânt scris greșit și marcajele de pe margine. Cititorul de ecran le spune la o clipă după ce cursorul ajunge pe linie. O modificare pe mai multe linii este spusă o singură dată, acolo unde intri în ea. Dacă apare o eroare pe linia pe care o scrii, este spusă când faci o pauză.</p>
+<p>La <b>Preferințe &gt; MISC. &gt; Linia cursorului</b> alegi ce se spune: <b>Erori și avertismente</b>, <b>Ortografie și gramatică</b>, <b>Linii modificate</b>, <b>Puncte de întrerupere și semne de carte</b>.</p>
+<p><b>Play a sound for them</b> adaugă un sunet scurt pentru fiecare tip și funcționează și fără cititor de ecran: o eroare coboară, un punct de întrerupere urcă, o greșeală de ortografie înseamnă două ticuri rapide, iar o modificare unul. Este oprit până îl pornești și tace cât timp <b>Pune pe mut toate sunetele</b> este bifat.</p>
+
 <h2 id="keyboard">Tastatura</h2>
 <ul>
 <li>Orice comandă de meniu, orice setare din Preferințe și orice document deschis pot fi accesate din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
-<li><kbd>Alt</kbd> sau <kbd>F10</kbd> deschide bara de meniu, iar literele subliniate funcționează ca în Notepad++.</li>
+<li><kbd>F10</kbd> sau <kbd>Alt</kbd> cu litera unui meniu mută tastatura pe bara de meniu. Toate meniurile funcționează cu tastele săgeți și cu literele subliniate; vezi <a href="/docs/customize/preferences/#menu-bar">Bara de meniu și tastatura</a>.</li>
+<li><kbd>Tab</kbd> și <kbd>Shift</kbd>+<kbd>Tab</kbd> parcurg controalele unui dialog în ordinea citirii, iar o linie arată care dintre ele are tastatura. O listă este o singură oprire: tastele săgeți îi parcurg rândurile.</li>
+<li><kbd>F6</kbd> trece de la text la panouri pe rând, iar o linie portocalie arată care are tastatura. Panourile pot fi andocate, redimensionate și închise fără mouse; vezi <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Panouri de la tastatură</a>.</li>
 <li>Orice scurtătură poate fi schimbată în <a href="/docs/customize/keyboard-shortcuts/">Lista combinațiilor de taste</a>.</li>
 </ul>
 
 <h2 id="seeing">Vizibilitatea textului</h2>
 <ul>
 <li>Mărește textul cu <kbd>Ctrl</kbd> și rotița mouse-ului sau din <b>Afișare &gt; Dimensiune</b>; <b>Restabilește scalarea implicită</b> revine la normal.</li>
+<li>Mărește meniurile, filele, panourile și dialogurile cu <b>Afișare &gt; Zoom interfață</b> (<kbd>Ctrl+Alt+PageUp</kbd>), până la 300%.</li>
+<li>NotepadEX respectă contrastul ridicat, dimensiunea textului și setarea de reducere a mișcării din sistemul tău, vezi <a href="#system">mai jos</a>.</li>
 <li>Setează un font mai mare în <b>Setări &gt; Configuratorul de stiluri</b> (Global Styles, Global override) și un font mai mare pentru dialoguri pe pagina <b>General</b> din Preferințe.</li>
 <li>Fă cursorul mai lat și schimbă-i viteza de clipire în <b>Preferințe &gt; Editare 1</b> și evidențiază linia curentă cu un fundal sau un cadru.</li>
-<li>Alege modul luminos sau întunecat ori propriile culori cu contrast ridicat în <a href="/docs/customize/dark-mode-and-styles/">Modul întunecat</a>.</li>
+<li>Alege modul luminos sau întunecat ori propriile culori în <a href="/docs/customize/dark-mode-and-styles/">Modul întunecat</a> și <a href="/docs/customize/dark-mode-and-styles/#high-contrast">Contrast ridicat</a> pe aceeași pagină.</li>
 </ul>
+
+<h2 id="system">Ce este setat în sistemul tău</h2>
+<p>NotepadEX preia trei setări ale sistemului tău, și atunci când le schimbi în timp ce rulează. Ca să le stabilești doar pentru NotepadEX, activează sau dezactivează <b>Contrast ridicat</b> pe pagina <b>Modul întunecat</b> din Preferințe și debifează-le pe celelalte două pe pagina <b>MISC.</b>.</p>
+<ul>
+<li><b>Contrast ridicat</b>: când sistemul cere mai mult contrast, toată fereastra și codul iau <a href="/docs/customize/dark-mode-and-styles/#high-contrast">culorile cu contrast ridicat</a>.</li>
+<li><b>Respectă dimensiunea textului din sistem</b>: meniurile, panourile, casetele de dialog și textul documentelor tale sunt mai mari cu atât cât indică sistemul. <b>Afișare &gt; Dimensiune</b> și <b>Afișare &gt; Zoom interfață</b> se adaugă peste aceasta. Dacă măriseși vizualizarea înainte ca NotepadEX să urmeze sistemul, opțiunea este debifată, ca nimic să nu se mărească de două ori.</li>
+<li><b>Respectă setarea sistemului pentru reducerea mișcării</b>: când sistemul cere mai puțină mișcare, nimic din NotepadEX nu se mișcă de la sine, chiar și cu <a href="/docs/customize/preferences/#animations">Disable all animations</a> debifat. Power Mode Effects și Pixel Cats se mișcă în continuare dacă le pornești.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Contrastul se află la <b>Setări &gt; Accessibility &gt; Contrast themes</b>, dimensiunea textului la <b>Setări &gt; Accessibility &gt; Dimensiunea textului</b>, iar mișcarea este <b>Animation effects</b> la <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Contrastul este <b>Increase contrast</b>, iar mișcarea <b>Reduce motion</b> în setările de Accesibilitate. macOS nu comunică altor programe dimensiunea textului, așa că folosește în schimb <b>Afișare &gt; Zoom interfață</b> și <b>Afișare &gt; Dimensiune</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Contrastul este <b>Contrast ridicat</b> din GNOME sau cel al altui desktop al cărui portal de setări îl oferă. Setarea de mișcare este urmată în GNOME, în KDE Plasma și pe alte desktopuri al căror portal de setări o oferă. Dimensiunea textului este scalarea textului din GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web"><p>Contrastul și mișcarea sunt ceea ce transmite browserul de la sistem. Dimensiunea textului este dimensiunea fontului din setările browserului, iar pe iPhone și iPad dimensiunea textului din sistem.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Ceva ce nu poți accesa sau auzi? <a href="{{newissue}}">Deschide un issue</a>: problemele de accesibilitate sunt bug-uri.</p>

@@ -13,6 +13,14 @@ description: Hogyan nyitja meg újra a NotepadEX a fájljait, őrzi meg a mentet
 <p><b>A legutóbbi munkamenet elérhetetlen fájljainak megjegyzése</b> megtartja a fület egy olyan fájlhoz, amely indításkor hiányzik, például egy nem csatlakoztatott meghajtón, ahelyett hogy elhagyná.</p>
 <p>Ha egyszer a legutóbbi munkamenet nélkül szeretne indulni, futtassa a <code>notepadex -nosession</code> parancsot.</p>
 
+<h2 id="layout-and-views">Osztott elrendezés és dokumentumnézetek</h2>
+<p>Az osztott nézetek ott jönnek vissza, ahol voltak, egymás mellett vagy fölött, és akkora méretben, ahogy hagyta, mindegyik saját lapokkal. Ha egy nézet minden fájlja eltűnt, a helyét a szomszédja veszi át.</p>
+<p>Minden dokumentum úgy tér vissza, ahogy utoljára látta: napló a <a href="/docs/files/log-viewer/">naplónézőben</a> vagy szövegként, jegyzet <a href="/docs/notes/live-markdown/">élő Markdown-szerkesztéssel</a> vagy anélkül, fájl hexában, rajz, tábla, kép vagy PDF önmagaként vagy szövegként.</p>
+
+<h2 id="panels">Az egyes munkaterületek paneljei</h2>
+<p>A NotepadEX minden <a href="/docs/files/workspace-and-projects/">munkaterületnél</a> megjegyzi a nyitott paneleket, köztük a terminált, az Agent Panelt, a szkriptkonzolt, a Debuggert és a keresési eredményeket, a helyükkel és méretükkel. A NotepadEX indításakor és a mappa újbóli megnyitásakor visszatérnek. A mappa nélküli munka külön munkaterületnek számít. Az először megnyitott mappa az éppen nyitott paneleket kapja. Ha egynél több elrendezést szeretne, mappa nélkül is, <a href="/docs/files/workspace-and-projects/#saved-workspaces">mentsen munkaterületet</a>.</p>
+<p>Ez csak a gépén tárolódik, és nem szinkronizálódik. Többpéldányos módban és a(z) <code>-nosession</code> kapcsolóval csak a(z) <b>Gépház &gt; Példányszámok és dátumok &gt; Panel State</b> pontban bejelölt panelek jönnek vissza induláskor. A Notepad++ bővítmények paneljei minden munkaterületen ugyanazok.</p>
+
 <h2 id="snapshot">Munkamenet-pillanatfelvétel és időszakos biztonsági mentés</h2>
 <p>Ha a <b>Munkamenet-pillanatfelvétel és biztonsági mentések készítésének engedélyezése</b> be van kapcsolva (ez az alapértelmezés), a NotepadEX néhány másodpercenként (alapértelmezés szerint 7, a jelölőnégyzet mellett állítható) a mentetlen módosításait és a soha nem mentett dokumentumokat is megőrzi. Kilépéskor így nem kérdez rá a mentésre: minden úgy tér vissza, ahogy volt, továbbra is mentetlenül, akár összeomlás vagy áramszünet után is.</p>
 <div class="os">
@@ -22,6 +30,108 @@ description: Hogyan nyitja meg újra a NotepadEX a fájljait, őrzi meg a mentet
 <div data-os="web" data-label="Webalkalmazás"><p>A webalkalmazás mindig így működik: a fülei és a mentetlen szövegei a böngésző tárhelyén maradnak ennél a webhelynél. Ha a böngészőben törli a webhely adatait, ezek is törlődnek.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Ha kikapcsolja a pillanatfelvételt, a NotepadEX ismét klasszikus szerkesztőként viselkedik: bezáráskor minden mentetlen dokumentumra rákérdez.</p>
+
+<h2 id="automatic-saving">Automatikus mentés</h2>
+<p>A pillanatkép megőrzi a módosításait, de a fájljai változatlanok maradnak, amíg nem menti őket. Ha azt szeretné, hogy a NotepadEX a fájlokat is mentse, asztali gépen nyissa meg a(z) <b>Fájl &gt; Automatikus mentés...</b> pontot. Ki van kapcsolva, amíg ott be nem kapcsolja.</p>
+<ul>
+<li>A(z) <b>Fájlok automatikus mentése minden mappában</b> minden fájlra bekapcsolja, kivéve a saját választással rendelkező mappákat.</li>
+<li>A(z) <b>Ennyi szünet után</b> akkor ment, ha ennyi ideig nem gépelt (alapból 1 másodperc).</li>
+<li>A(z) <b>Amikor másik fülre vagy programra váltok</b> az elhagyott dokumentumot menti, vagy mindet, ha másik programra vált. Bármelyik választásnál a lap bezárása kérdés nélkül menti.</li>
+<li>A(z) <b>Mappák</b> saját választással rendelkezhetnek: <b>Magától mentődik</b> vagy <b>Kézzel mentve</b>. A mappában mindenre érvényes, és a legközelebbi mappa nyer.</li>
+</ul>
+<p>Amit érdemes tudni róla:</p>
+<ul>
+<li>Ha egy másik program módosította a fájlt, a NotepadEX felülírás előtt rákérdez. Ha a(z) <b>Mégse</b> gombot nyomja meg, a fájl nem menti magát újra, amíg nem menti. A törölt fájlt nem hozza létre újra.</li>
+<li>Ha egy fájl nem menthető, vagy a kódolásában karakterek vesznének el, az állapotsor jelzi. A folytatáshoz mentse el saját maga.</li>
+<li>A magától mentődő fájlok nem formázódnak, és szünet után a gépelt sor megtartja a sorvégi szóközeit.</li>
+<li>A(z) <b>Biztonsági mentés fájlmentéskor</b> az első automatikus mentés előtti verziót másolja le, nem mindegyiket.</li>
+<li>A szerveren lévő fájlok elváltáskor küldődnek el, nem minden szünet után, hacsak nem a szünet az egyetlen bejelölt lehetőség.</li>
+<li>A fájl nélküli dokumentumokat, munkafüzeteket, PDF-fájlokat és a betölthetetlenül nagy fájlokat kézzel menti.</li>
+</ul>
+
+<h2 id="undo-after-restart">Visszavonás újraindítás után</h2>
+<p>Asztali gépen a(z) <kbd>Ctrl+Z</kbd> azt is visszaveszi, amit a NotepadEX bezárása vagy összeomlása előtt tett. Ez a nem mentett dokumentumokban és a nyitva volt mentett fájlokban működik.</p>
+<ul>
+<li>A visszavonási lépések törölt szöveget tartalmaznak, ezért csak titkosítva tárolja őket. Kulcstartó nélkül, vagy a(z) <code>-settingsDir</code> kapcsolóval választott beállításmappában állítson be <a href="#master-password">mesterjelszót</a>, hogy újraindítás után is meglegyenek.</li>
+<li>Ha egy másik program módosított egy fájlt, miközben a NotepadEX be volt zárva, a fájl visszavonási lépések nélkül nyílik meg.</li>
+<li>A <a href="/docs/files/password-protected-files/">jelszóval védett dokumentum</a> visszavonási lépései a mentetlen módosítások feloldásakor térnek vissza. Mentetlen módosítások nélkül ezek nélkül indul.</li>
+<li>A másokkal közösen szerkesztett dokumentumok visszavonási lépések nélkül indulnak.</li>
+<li>A lap bezárása elfelejti a visszavonási lépéseit.</li>
+</ul>
+<p>Kikapcsolásához törölje a(z) <b>Gépház &gt; Biztonsági mentések &gt; A megnyitott dokumentumok visszavonási előzményeinek megőrzése újraindítás után, titkosítva</b> jelölését. A megtartottak törlődnek.</p>
+
+<h2 id="closed-without-saving">Mentés nélkül bezárt dokumentumok</h2>
+<p>Ha bezár egy dokumentumot, és a mentésre vonatkozó kérdésre a(z) <b>Nem</b> választ adja, 7 napig még visszakaphatja a szöveget:</p>
+<ul>
+<li>A(z) <b>Fájl &gt; A legutóbb bezárt fájl visszaállítása</b> (<kbd>Ctrl+Shift+T</kbd>) visszahozza az utoljára bezártat, a nem mentett módosításokkal.</li>
+<li>A(z) <b>Fájl &gt; Mentés nélkül bezárva</b> felsorolja ezeket a dokumentumokat a bezárás idejével. A végén lévő <b>Az összes törlése</b> véglegesen törli őket.</li>
+</ul>
+<p>A szöveg és a nevek titkosítva maradnak ezen a gépen. Ahol a NotepadEX nem tudja titkosítani őket, például kulcstartó és <a href="#master-password">mesterjelszó</a> nélküli Linuxon, semmi nem kerül lemezre, és a dokumentumok csak az ablak bezárásáig hozhatók vissza. A webalkalmazásban az oldal elhagyásáig. A <a href="/docs/files/password-protected-files/">jelszóval védett dokumentumok</a> és a betölthetetlenül nagy fájlok nem maradnak meg.</p>
+<p>Kikapcsolásához törölje a(z) <b>Gépház &gt; Biztonsági mentések &gt; A mentés nélkül bezárt dokumentumok megőrzése 7 napig, titkosítva</b> jelölését. A korábban megtartott dokumentumok az idejük lejártáig vagy a törlésükig maradnak.</p>
+
+<h2 id="encryption">A mentetlen szöveg titkosított</h2>
+<p>Asztali gépen a pillanatkép szövege titkosított. A kulcs a Windows Hitelesítőadat-kezelőben, a macOS Kulcskarikában vagy a linuxos kulcstartóban van. A gép más felhasználói, a biztonsági mentések és a fájljait átnéző programok semmi olvashatót nem látnak. Az Ön fiókja alatt futó program továbbra is lekérheti a kulcsot, ahogy a NotepadEX is teszi.</p>
+<ul>
+<li>Amit a NotepadEX a <a href="/docs/search/find-in-files/#undo">Keresés fájlokban csere újraindítás utáni visszavonásához</a> megtart, ugyanígy titkosított.</li>
+<li>A korábbi verzió által tárolt szöveg a korábbiak szerint nyílik meg, és akkor titkosítódik, amikor a NotepadEX újra eltárolja.</li>
+<li>Ha a kulcs a NotepadEX indításakor nem olvasható, például mert a kulcstartó zárolva van, a NotepadEX jelzi, és a szöveget a helyén hagyja. A következő olyan indításkor nyílik meg, amikor a kulcs olvasható.</li>
+<li>A fájljai neve és amit saját maga ment fájlba, nem titkosított. Arra a <a href="/docs/files/password-protected-files/">jelszóval védett fájlok</a> valók.</li>
+<li>Kulcstartó nélkül (Linuxon: <code>secret-tool</code> és futó kulcstartó), valamint a(z) <code>-settingsDir</code> kapcsolóval választott beállításmappában, amely gépek között mozoghat, a szöveg nem titkosított, hacsak nem állít be <a href="#master-password">mesterjelszót</a>.</li>
+</ul>
+<p>A titkosított szöveg csak azon a gépen nyílik meg, amely tárolta. Ha új gépre viszi, vagy a rendszer újratelepítésekor meg szeretné tartani, <a href="#move">készítsen biztonsági mentést</a>.</p>
+
+<h2 id="move">Átköltözés új gépre</h2>
+<p>A(z) <b>Beállítások &gt; A NotepadEX biztonsági mentése...</b> mindent, amit a NotepadEX Önnek megőriz, egy választott jelszóval titkosított fájlba ír. Ön dönti el, mi kerüljön bele:</p>
+<ul>
+<li><b>Beállítások:</b> beállítások, billentyűparancsok, makrók, témák, nyelvek, profilok, szkriptek, ügynökcsevegések és csatornák.</li>
+<li><b>Munkamenetek, mentetlen szöveg és jegyzetek:</b> az ablakai és lapjai, a soha nem mentett szöveg és a beállítások mappájában lévő jegyzetek.</li>
+<li><b>Bővítmények és kiterjesztések</b>, a beállításaikkal.</li>
+<li><b>Jelszavak és API-kulcsok</b> MI-modellekhez, adatbázisokhoz, GitHubhoz, GitLabhez, Jupyterhez és MCP-szerverekhez.</li>
+</ul>
+<p>Az új gépen telepítse a NotepadEX-et, válassza a(z) <b>Beállítások &gt; Biztonsági mentés visszaállítása...</b> parancsot, és indítsa újra. A munkamenetek a meglévőkhöz adódnak. A beállítások lecserélődnek, a régiek a beállítások mappájának <code>before-restore</code> mappájában maradnak.</p>
+<ul>
+<li>A saját fájljai nincsenek a biztonsági mentésben, csak hogy melyek vannak nyitva. Az újraindítás előtt másolja át őket maga a saját mappája ugyanazon helyére.</li>
+<li>A jelszó nélkül senki nem tudja megnyitni a biztonsági mentést.</li>
+<li>Az új gépen jelentkezzen be újra a <a href="/docs/sync/dropbox-sync/">Cloud Syncbe</a>. A nyelvi szerverek és beszédmodellek újra letöltődnek, és a beépített MI modelljei is, ha a Download lehetőséget választja.</li>
+<li>Csak a saját maga készített mentéseket állítsa vissza: szkripteket és bővítményeket hoznak, amelyek futnak.</li>
+</ul>
+<p>A webalkalmazásnak nincs biztonsági mentése.</p>
+
+<h2 id="automatic-backups">Automatikus biztonsági mentések</h2>
+<p>A(z) <b>Beállítások &gt; Automatikus biztonsági mentések...</b> naponta vagy hetente készít ilyen mentést a háttérben:</p>
+<ol>
+<li>Válassza a(z) <b>Naponta</b> vagy <b>Hetente</b> lehetőséget és egy mappát. A legjobb egy másik meghajtón lévő vagy a felhővel szinkronizált.</li>
+<li>Adja meg, hány mentést tartson meg. A régebbiek törlődnek, de csak azok, amelyek így készültek.</li>
+<li>Írja be kétszer a jelszót, és nyomja meg a(z) <b>Mentés</b> gombot. Az első mentés azonnal elkészül.</li>
+</ol>
+<p>Ha a NotepadEX nem fut, amikor esedékes a mentés, a következő indítás után készíti el. Ha a meghajtó nincs csatlakoztatva, óránként újrapróbálja, és szól. A visszaállításhoz jelszó kell: a NotepadEX nem tárolja, és senki nem tudja visszaszerezni.</p>
+
+<h2 id="master-password">Mesterjelszó</h2>
+<p>Mesterjelszóval a NotepadEX bármely gépen titkosítja, amit megőriz Önnek, kulcstartó nélküli Linuxon és a pendrive-on hordozott hordozható beállításmappában (<code>-settingsDir</code>) is. Kiterjed a mentetlen szövegre, a mentés nélkül bezárt dokumentumokra, az API-kulcsokra és a beállításokban mentett többi jelszóra.</p>
+<ol>
+<li>Nyissa meg a(z) <b>Gépház &gt; Biztonsági mentések</b> pontot, és nyomja meg a(z) <b>Mesterjelszó...</b> gombot</li>
+<li>Írja be kétszer a jelszót, és nyomja meg a(z) <b>Jelszó beállítása</b> gombot. A titkosítatlanul tárolt adatok most titkosítódnak.</li>
+</ol>
+<p>Ettől kezdve a NotepadEX induláskor kéri a jelszót. A(z) <b>Folytatás nélküle</b> az előző munkamenet nélkül nyitja meg a NotepadEX-et, és a mentetlen szöveg nem tárolódik, amíg egy későbbi indításkor be nem írja a jelszót. A Gépházban ugyanez a gomb módosítja vagy eltávolítja a jelszót.</p>
+<p><b>Az elfelejtett jelszót senki nem tudja visszaszerezni.</b> A(z) <b>Forgot the password?</b> lehetővé teszi az újrakezdést: a fájljait nem érinti, de a jelszóval titkosított mentetlen szöveg és jelszavak többé nem nyithatók meg.</p>
+<p>A webalkalmazásnak nincs mesterjelszava.</p>
+
+<h2 id="lock">A NotepadEX zárolása, ha nincs ott</h2>
+<p>Mesterjelszóval a NotepadEX 10 perc billentyűzet- és egérhasználat nélkül zárol, vagy azonnal a(z) <b>Fájl &gt; NotepadEX zárolása</b> (<kbd>Ctrl+Shift+F12</kbd>) paranccsal. A jelszó megadásáig elrejti a fájljait, azok nevét és minden ablakát. A NotepadEX összes ablaka együtt zárol és old fel.</p>
+<p>Az idő módosításához vagy a kikapcsoláshoz nyissa meg a(z) <b>Gépház &gt; Biztonsági mentések &gt; Mesterjelszó...</b> pontot. Ha még nincs mesterjelszava, a(z) <b>NotepadEX zárolása</b> megkéri, hogy állítson be.</p>
+<p>Amit begépelt, nem vész el, és a zár mögött tovább folyik a munka: MI-ügynökök, feladatok, szinkronizálás és megosztott dokumentumok. Zárolás közben:</p>
+<ul>
+<li>A <a href="/docs/notes/daily-notes-and-templates/#quick-note">Gyorsjegyzet</a> nem nyílik meg. Amit beleírt, feloldás után ott van.</li>
+<li>Az <a href="/docs/files/tasks-and-kanban/#reminders">emlékeztetők</a> továbbra is jönnek, de csak azt mondják, hány feladat esedékes.</li>
+<li>Az <a href="/docs/files/live-preview/">élő előnézet</a> szünetel, és magától folytatódik. A böngészőben nyitott oldal a képernyőn marad, a telefonokat újra be kell engedni.</li>
+<li>Az <a href="#automatic-saving">automatikus mentésű</a> fájlok zároláskor mentődnek.</li>
+<li>Az <a href="/docs/integrations/claude-mcp/">MCP-szerveren</a> keresztül csatlakozó MI-asszisztensek nem tudják olvasni a dokumentumait.</li>
+<li>Kiléphet. Ha vannak mentetlen módosítások, amelyek nem tarthatók meg a következő indításhoz, a NotepadEX nyitva marad, és jelzi.</li>
+</ul>
+<p>A zár azoknak szól, akik elhaladnak a gépe mellett. Nem védi a fájljait más programoktól, ezért távozáskor zárolja a Windowst, macOS-t vagy Linuxot is.</p>
+
+<h2 id="background-save">Mentés a háttérben</h2>
+<p>Mentéskor a NotepadEX az adott pillanatbeli szöveget veszi, és úgy írja ki, hogy közben tovább gépelhet, így egy nagy fájl vagy lassú hálózati meghajtó nem tartja fel. A lap módosítottként marad jelölve, amíg a fájl ki nem íródott. Ha közben bezárja a lapot vagy az ablakot, a fájl mentése után záródik be; ha a mentés sikertelen, nyitva marad, és megmondja, miért.</p>
 
 <h2 id="session-files">Munkamenetfájlok mentése és betöltése</h2>
 <p>A munkamenetfájl megnyitott fájlok egy csoportját sorolja fel, így egész projektek között válthat. A <b>Fájl &gt; Munkamenet mentése...</b> a megnyitott füleket egy fájlba írja, a <b>Fájl &gt; Munkamenet betöltése...</b> pedig megnyitja egy munkamenet fájljait. A formátum a Notepad++-é, így a Notepad++ munkamenetei is betölthetők.</p>
@@ -37,9 +147,9 @@ description: Hogyan nyitja meg újra a NotepadEX a fájljait, őrzi meg a mentet
 <tr><td>Visszakövethető bizt. mentés</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> a fájl mellett, minden mentéskor új</td></tr>
 </tbody>
 </table>
-<p>Jelölje be az <b>Egyéni mappa a biztonsági mentésekhez</b> lehetőséget, és válasszon egy mappát, ha a másolatokat inkább ott szeretné tartani. A mentések böngészhető és összehasonlítható előzményeihez általában kényelmesebbek a <a href="/docs/files/local-history/">helyi előzmények</a>.</p>
+<p>Jelölje be a <b>Egyéni mappa a biztonsági mentésekhez</b> lehetőséget, és válasszon mappát, hogy a másolatok ott legyenek. Böngészhető és összehasonlítható előzményekhez tartsa a fájljait <a href="/docs/files/local-history/">gitben</a>.</p>
 
 <h2 id="network-paths">Hálózati útvonalak</h2>
-<p>Windowson egy hálózati megosztáson (<code>\\server\share\...</code>) lévő fájl megnyitásakor a Windows az Ön fiókjával bejelentkezik a szerverre, ami kiadhatja a hitelesítő adatait egy olyan szervernek, amelyben nem bízik meg. Ezért a NotepadEX a Notepad++-hoz hasonlóan egy <b>Network Path Warning</b> ablakban rákérdez, mielőtt magától megnyitna egy ilyen fájlt: indításkor a legutóbbi munkamenetből, a <b>Fájl &gt; Munkamenet betöltése</b> paranccsal, egy projektpanel munkaterületéről vagy egy <code>file://</code> hivatkozásból. A saját maga által a <b>Fájl &gt; Megnyitás</b> paranccsal vagy a parancssorból megnyitott fájlok kérdés nélkül nyílnak meg.</p>
+<p>Windowson a hálózati megosztáson lévő fájl megnyitása (<code>\\server\share\...</code>) azt eredményezi, hogy a Windows az Ön fiókjával bejelentkezik a szerverre, ami egy nem megbízható szerverre juttathatná a hitelesítő adatait. Ezért a Notepad++-hoz hasonlóan a NotepadEX egy <b>Hálózati útvonal figyelmeztetéssel</b> kérdez, mielőtt magától megnyitna ilyen fájlt: induláskor az előző munkamenetből, a(z) <b>Fájl &gt; Munkamenet betöltése</b> parancsból, Projektpanel-munkaterületről vagy <code>file://</code> hivatkozásból. A(z) <b>Fájl &gt; Nyitóelem(ek)</b> paranccsal vagy parancssorból saját kezűleg megnyitott fájlok kérdés nélkül nyílnak meg. A dokumentum által ilyen szerveren megnevezett képek <a href="/docs/files/markdown-preview/#web-pictures">kimaradnak, amíg nem kéri őket</a>.</p>
 <figure><img src="/docs-img/network-path-warning.webp" alt="A Network Path Warning párbeszédablak, amely megkérdezi, hogy betöltsön-e egy fájlt egy hálózati megosztásról"><figcaption>A Network Path Warning ablak.</figcaption></figure>
 <p>A válaszai, köztük a mindig engedélyezett szerverek, a beállításmappa <code>serverWhiteList.xml</code> fájljában maradnak meg.</p>

@@ -1,0 +1,49 @@
+<!--
+title: Sesli aramalar
+seo: Birlikte düzenlerken sesli arama
+description: NotepadEX'te birlikte düzenlediğiniz kişilerle konuşun. Sesli aramayı başlatma, katılma, ayrılma, sessize alma, mikrofon ve hoparlör seçme.
+-->
+<p><a href="/docs/sync/collaboration/">Birlikte düzenlediğiniz</a> kişilerle başka program ya da hesap olmadan konuşabilirsiniz. Arama bir oturuma ya da <a href="/docs/sync/collaboration/#channels">kanala</a> aittir ve içindeki herkes katılabilir. Aramalar yalnızca seslidir, görüntü yoktur. Aramanın yanında <a href="/docs/sync/collaboration/#screen">ekranınızı gösterebilirsiniz</a>. Web uygulamasında da arama vardır: tarayıcınız mikrofonu kullanıp kullanamayacağını sorar.</p>
+<figure><img src="/docs-img/voice-call.webp" alt="Bob'un aramada olduğu Channels penceresi ve Voice call yanındaki Mute, Sound Off ve Leave Call düğmeleri"><figcaption>Kanalda arama. Biri konuşurken yeşil nokta dolar.</figcaption></figure>
+
+<h2 id="start">Arama başlatma</h2>
+<ol class="steps" data-howto="NotepadEX'te sesli arama başlatın">
+<li><b>Dosya &gt; Ortak Çalışma</b> altından <a href="/docs/sync/collaboration/">bir belge paylaşın ya da oturuma katılın</a> veya bir <a href="/docs/sync/collaboration/#channels">kanala</a> girin.</li>
+<li>Collaborate ya da Channels penceresinde <b>Arama Başlat</b> düğmesine basın ya da <b>Dosya &gt; Ortak Çalışma &gt; Sesli Aramaya Katıl veya Ayrıl</b> seçin.</li>
+</ol>
+<p>Diğerleri arama başlattığınıza dair bildirim alır. Kimse aramaya zorla alınmaz: istediklerinde katılırlar.</p>
+<p>Menü öğesi gri ise henüz bir oturumda ya da kanalda değilsinizdir.</p>
+
+<h2 id="join">Katılma ve ayrılma</h2>
+<p>Arama açıkken düğmenin adı <b>Aramaya Katıl</b> olur ve yanında kaç kişinin içinde olduğu yazar. <b>Aramadan Ayrıl</b> sizi çıkarır; oturumda ya da kanalda kalırsınız. Ondan ayrılmak aramayı da sizin için bitirir.</p>
+<p>Biri gelince ya da gidince bir ses duyarsınız. Aramadayken durum çubuğu <b>☎</b> gösterir; düğmeli pencereyi açmak için oraya tıklayın. Aynı anda tek aramada olabilirsiniz.</p>
+
+<h2 id="mute">Kendinizi ya da başkalarını sessize alma</h2>
+<table>
+<thead><tr><th>Düğme</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td><b>Mikrofonu Kapat</b></td><td>Mikrofonunuzu kapatır. Diğerlerini duymaya devam edersiniz. <b>Dosya &gt; Ortak Çalışma &gt; Mikrofonu Kapat veya Aç</b> aynısını yapar.</td></tr>
+<tr><td><b>Sesi Kapat</b></td><td>Kimseyi duymazsınız ve mikrofonunuz da kapalıdır.</td></tr>
+<tr><td><b>Sustur</b></td><td>Bu kişiyi siz duymazsınız ama diğerleri duymaya devam eder. Yalnızca Channels penceresinde, aramadaki her kişinin yanındadır.</td></tr>
+</tbody>
+</table>
+<p>Sessize aldığınızda ya da sesiniz kapalıyken diğerleri bunu adınızın yanında görür.</p>
+
+<h2 id="devices">Mikrofon ve hoparlör seçme</h2>
+<p>Aramadayken düğmelerin altındaki <b>Mikrofon ve hoparlörler</b> bölümünü açın. Siz başkasını seçene kadar NotepadEX sisteminizin seçtiği aygıtları kullanır ve seçiminizi hatırlar.</p>
+<p>Yankınız ve çevrenizdeki sürekli gürültü gönderilmeden önce çıkarılır ve kısık sesler yükseltilir.</p>
+
+<h2 id="privacy">Aramayı kim duyabilir</h2>
+<ul>
+<li>Sesler şifrelenir ve düzenlemelerle aynı yoldan gider. <a href="/docs/sync/collaboration/#who-can-connect">Röle</a> onları aktarır ama dinleyemez.</li>
+<li>Paylaşan ya da kanalı açık tutan kişinin bilgisayarı sesleri diğerlerine aktarır.</li>
+<li>NotepadEX aramaları kaydetmez.</li>
+</ul>
+
+<h2 id="problems">Bir şey çalışmadığında</h2>
+<ul>
+<li><b>Biri katılamıyorsa:</b> masaüstü programının 0.6.8 ya da sonraki sürümü veya en yeni web uygulaması gerekir.</li>
+<li><b>Mikrofon ya da hoparlörle ilgili kırmızı satır:</b> aygıt çıkarılmış ya da kullanılamıyordur. NotepadEX birkaç saniyede bir yeniden dener. Web uygulamasında yeniden denemek için <b>Mikrofonu Kapat</b> düğmesine iki kez basın. <b>Mikrofon ve hoparlörler</b> altında başka birini seçin ve sisteminizin NotepadEX'in mikrofonu kullanmasına izin verdiğini denetleyin.</li>
+<li><b>Linux'ta ses yoksa:</b> aramalar ses sisteminizin araçlarını gerektirir. <code>pulseaudio-utils</code>, <code>pipewire-bin</code> ya da <code>alsa-utils</code> paketini kurun.</li>
+<li><b>Yavaş bağlantı:</b> konuşan her kişi saniyede yaklaşık 5 KB alır, sessizlik ise neredeyse hiçbir şey.</li>
+</ul>

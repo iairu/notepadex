@@ -27,14 +27,22 @@ description: O painel de resultados da pesquisa: pule entre ocorrências com F4,
 <tr><td>Abrir caminho(s) selecionado(s)</td><td>Abre os arquivos dos resultados selecionados</td></tr>
 <tr><td>Quebra de linha em linhas longas</td><td>Quebra as linhas de resultado longas</td></tr>
 <tr><td>Limpar a cada pesquisa</td><td>Substitui os resultados antigos a cada nova pesquisa em vez de acrescentar</td></tr>
+<tr><td>Editar resultados da pesquisa (<kbd>Ctrl+E</kbd>)</td><td>Transforma a pesquisa em trechos editáveis dos arquivos; veja abaixo</td></tr>
 </tbody>
 </table>
 
 <h2>Editar os resultados no lugar</h2>
-<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> no painel) mostra a busca da linha escolhida como trechos dos arquivos: cada ocorrência com duas linhas acima e abaixo. Digite em qualquer trecho e pressione <b>Save all</b> ou <kbd>Ctrl+S</kbd>: arquivos abertos recebem as alterações como um único passo de desfazer e são salvos; os que não estão abertos são alterados no disco, mantendo codificação e finais de linha. <b>Discard edits</b> restaura os trechos e <b>Back to results</b> volta à lista.</p>
+<p><b>Editar resultados da pesquisa</b> (<kbd>Ctrl+E</kbd> no painel) mostra a pesquisa da linha selecionada como trechos dos arquivos: cada ocorrência com duas linhas acima e abaixo, sob o caminho do arquivo. Digite em qualquer trecho para mudar essas linhas, em quantos arquivos quiser, e pressione <b>Salvar todos</b> ou <kbd>Ctrl+S</kbd>:</p>
+<ul>
+<li>Arquivos abertos em uma aba recebem as edições como um único passo de desfazer e são salvos.</li>
+<li>Arquivos não abertos são alterados no disco, mantendo a codificação e as quebras de linha.</li>
+<li>Se linhas foram adicionadas ou removidas acima de um trecho desde a pesquisa, a edição ainda cai nas linhas certas. Se as próprias linhas do trecho mudaram, esse arquivo é deixado como está, e as edições dele ficam no painel.</li>
+</ul>
+<p>Clique no caminho de um arquivo para abri-lo na primeira ocorrência. <b>Descartar edições</b> restaura os trechos, e <b>Voltar aos resultados</b> volta à lista.</p>
 
 <h2>Os servidores de linguagem também o usam</h2>
-<p>Comandos como <b>Find All References</b>, <b>Go to Implementation</b> e <b>Show Problems</b> dos <a href="/docs/code/language-servers/">servidores de linguagem</a> listam seus resultados no mesmo painel, então as mesmas teclas e o mesmo menu funcionam para eles.</p>
+<p>Comandos como <b>Localizar todas as referências</b>, <b>Ir para a implementação</b> e <b>Mostrar problemas</b> dos <a href="/docs/code/language-servers/">servidores de linguagem</a> listam os resultados no mesmo painel, então as mesmas teclas e o mesmo menu funcionam neles.</p>
+<p><b>Localizar todas as referências</b> e <b>Mostrar problemas</b> abrem direto como trechos editáveis, como o Zed os mostra: cada lugar com duas linhas ao redor, pronto para editar e salvar como acima. O número da linha de cada problema recebe a cor dele, o intervalo é sublinhado e a mensagem aparece abaixo do trecho; clique na mensagem para ir até lá. <b>Voltar aos resultados</b> mostra a lista simples. Se outros resultados estão sendo editados com alterações não salvas, eles continuam na frente, e a nova lista só é adicionada ao painel.</p>
 
 <h2>Configurações e encaixe</h2>
 <p><b>Preferências &gt; Pesquisa</b> pode mostrar uma entrada por linha mesmo quando uma linha tem várias ocorrências. Como os outros painéis, o painel de resultados da pesquisa pode ser arrastado para outro lado da janela ou flutuar; veja <a href="/docs/files/workspace-and-projects/">Espaço de trabalho e projetos</a>.</p>

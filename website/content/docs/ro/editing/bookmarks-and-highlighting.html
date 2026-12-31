@@ -31,7 +31,7 @@ description: Pune semne de carte pe linii, marchează rezultatele unei căutări
 <li><b>Căutare &gt; Copiază textul stilat</b> copiază textul unui stil sau al tuturor.</li>
 <li><b>Căutare &gt; Demarcare totală</b> elimină un stil sau pe toate.</li>
 </ul>
-<p>Meniul de clic dreapta al editorului are aceleași comenzi. Culorile se află în <b>Setări &gt; Configuratorul de stiluri &gt; Global Styles</b>.</p>
+<p>Meniul de clic dreapta al editorului are aceleași comenzi. Culorile se află în <b>Setări &gt; Configuratorul de stiluri &gt; Stiluri globale</b>.</p>
 
 <h2>Evidențierea inteligentă</h2>
 <p>Când selectezi un cuvânt sau dai dublu clic pe el, toate celelalte apariții de pe ecran sunt evidențiate cu verde. <b>Preferințe &gt; Evidențiere</b> stabilește dacă este activă, dacă potrivește literele și doar cuvintele întregi sau urmează opțiunile dialogului Căutare și dacă evidențiază și în cealaltă vizualizare. Când rulează un server de limbaj, aparițiile simbolului de sub cursor sunt evidențiate la fel.</p>
@@ -39,6 +39,16 @@ description: Pune semne de carte pe linii, marchează rezultatele unei căutări
 
 <h2>Istoricul schimbărilor</h2>
 <p>Marginea arată ce linii ai modificat de când a fost deschis fișierul: portocaliu pentru modificările încă nesalvate, verde pentru cele salvate. <b>Căutare &gt; Istoricul schimbărilor</b> sare la modificarea următoare sau anterioară ori golește istoricul. Tipul de marcaj se setează în <b>Preferințe &gt; Margini/Chenar/Vârf &gt; Istoricul schimbărilor</b>. Pentru modificările față de git, vezi <a href="/docs/code/git/">Git</a>.</p>
+
+<h2 id="partial-opacity">Estompează ce e în commit sau salvat</h2>
+<p><b>Preferințe &gt; Editing 1 &gt; Afișează textul salvat sau cu commit cu opacitate parțială</b> estompează textul vechi, ca să iasă în evidență ce ai scris de atunci:</p>
+<ul>
+<li><b>Nu (implicit)</b>: tot textul arată la fel.</li>
+<li><b>Cu commit</b>: textul ca în ultimul commit Git e șters. Ce ai adăugat de atunci nu e, salvat sau nesalvat.</li>
+<li><b>Salvat</b>: textul salvat e șters. Ce ai tastat de la ultima salvare nu e.</li>
+<li><b>Cu commit (numai Markdown)</b> și <b>Salvat (numai Markdown)</b>: la fel, dar doar în documentele Markdown.</li>
+</ul>
+<p>Funcționează și în interiorul unei linii: pune un cuvânt într-o propoziție veche și doar acel cuvânt iese în evidență. Textul rămâne ca de obicei unde NotepadEX nu poate ști: în afara unui depozit Git, într-un document care nu are încă fișier și, cu <b>Salvat</b>, într-un document revenit cu modificări nesalvate din sesiunea trecută, până îl salvezi. În <code>settings.json</code> este <code>partial_opacity_text</code> în <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> sau <code>saved_markdown</code>.</p>
 
 <h2>Ascunderea liniilor</h2>
 <p><b>Afișare &gt; Ascunde liniile</b> (<kbd>Alt+H</kbd>) ascunde liniile selectate. Două săgeți în margine marchează locul; dă clic pe ele ca să afișezi din nou liniile.</p>

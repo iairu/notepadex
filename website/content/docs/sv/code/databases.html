@@ -1,0 +1,111 @@
+<!--
+title: Databaser
+nav: Databaser
+seo: Sök och fråga i SQL-databaser i NotepadEX
+description: Bläddra i och utforma SQLite-, PostgreSQL-, MySQL- och SQL Server-databaser i NotepadEX: ändra rader och tabeller, se diagram, kör SQL och läs planer.
+-->
+<p><b>Visa &gt; Databas</b> öppnar en panel för SQLite-filer och för PostgreSQL, MySQL, MariaDB och Microsoft SQL Server. Den listar deras tabeller, visar raderna och kör den SQL du skriver i ett dokument. Du kan också <a href="#design">skapa och ändra tabeller utan SQL</a> och se <a href="#diagram">hur de är kopplade</a>. Den finns i skrivbordsprogrammet; en webbläsare kan inte ansluta till databaser.</p>
+<figure><img src="/docs-img/database-grid.webp" alt="Databaspanelen med tabellerna i en SQLite-fil till vänster och raderna i tabellen customers i ett rutnät, med en ändrad cell och en rad markerad för borttagning"><figcaption>En tabell i en SQLite-fil, med två ändringar som inte är committade än.</figcaption></figure>
+
+<h2>Öppna en databas</h2>
+<ul>
+<li><b>En SQLite-fil:</b> öppna den som vilken fil som helst, eller välj <b>Nytt &gt; Öppna SQLite-fil</b> i panelen. <b>Ny SQLite-fil</b> skapar en tom.</li>
+<li><b>En server:</b> välj <b>Nytt &gt; Ny anslutning</b>, välj PostgreSQL, MySQL eller SQL Server och fyll i värd, användare, lösenord och databasnamn.</li>
+</ul>
+<p><b>Kryptering</b> är automatisk: anslutningar till en annan dator krypteras och serverns certifikat kontrolleras, och anslutningar till den här datorn krypteras inte. För en server med ett certifikat från en privat utfärdare väljer du utfärdarens PEM-fil under <b>CA-certifikat</b>. Med <b>Skrivskyddad</b> påslaget misslyckas satser som ändrar något.</p>
+
+<h2 id="sql-server">Anslut till SQL Server</h2>
+<ul>
+<li>Skriv serverns namn under <b>Värd</b>. För en namngiven instans skriver du <code>server\instance</code>; NotepadEX frågar serverns SQL Server Browser om dess port.</li>
+<li>Ange användare och lösenord för en SQL Server-inloggning. I Windows kan du lämna <b>Användare</b> tomt för att logga in med ditt Windows-konto.</li>
+<li>I ett dokument avslutar <code>GO</code> på en egen rad en batch, som i Microsofts verktyg.</li>
+</ul>
+
+<h2 id="ssh">Anslut via SSH</h2>
+<p>För en databas som bara en annan server når skriver du den servern under <b>Via SSH</b> i anslutningens fönster: <code>user@server</code>, <code>user@server:port</code> eller ett namn från din <code>~/.ssh/config</code>. <b>Värd</b> är då databasens adress sedd från SSH-servern; lämna det tomt när databasen körs på den servern.</p>
+<ul>
+<li>NotepadEX använder systemets <code>ssh</code>-program, så dina nycklar, din SSH-agent och kända värdar fungerar som i en terminal.</li>
+<li>Om servern nekar inloggningen frågar NotepadEX efter ett lösenord eller nyckelns lösenfras. Det behålls i minnet tills du stänger NotepadEX.</li>
+<li>Certifikatet för en MySQL-server på en annan värd kan inte kontrolleras via SSH. Ställ in <b>Kryptering</b> på <b>På, godta vilket certifikat som helst</b> eller <b>Av</b>; vägen till SSH-servern är krypterad i båda fallen.</li>
+</ul>
+
+<h2>Lösenord</h2>
+<p>Ett lösenord efterfrågas en gång per körning och behålls i minnet. Bocka för <b>Spara det i systemets lager för autentiseringsuppgifter</b> för att spara det i Autentiseringshanteraren i Windows, Nyckelringen i macOS eller nyckelringen i Linux. NotepadEX skriver det aldrig till en fil, och där det inte finns någon sådan lagring kan det inte sparas.</p>
+
+<h2>Bläddra i tabeller</h2>
+<ul>
+<li>Klicka på pilen vid en tabell för att se dess kolumner, index och sekundärnycklar.</li>
+<li>Dubbelklicka på en tabell för att se raderna, 200 åt gången. Klicka på ett kolumnnamn för att sortera och skriv ett villkor efter <b>WHERE</b> för att filtrera.</li>
+<li>Högerklicka på ett värde för att kopiera det eller raden, eller för att se hela värdet med <b>Visa värde</b>.</li>
+<li>Högerklicka på en tabell för <b>Visa definition</b>, som öppnar dess <code>CREATE</code>-sats som ett dokument.</li>
+</ul>
+
+<h2>Ändra rader</h2>
+<ol>
+<li>Dubbelklicka på en cell i en tabell och skriv. <kbd>Enter</kbd> godtar det nya värdet, <kbd>Tab</kbd> går vidare till nästa cell och <kbd>Esc</kbd> lämnar cellen som den var. Ett långt värde eller ett med flera rader öppnas i ett fönster.</li>
+<li>Högerklicka på en cell för <b>Ange som NULL</b>, <b>Ange som tom text</b>, <b>Ångra ändring</b> och <b>Radera rad</b>. <b>Lägg till rad</b> skapar en ny rad; cellerna du inte rör får kolumnens standardvärde.</li>
+<li>Välj <b>Committa ändringar</b> för att se SQL-koden och sedan <b>Commit</b> för att köra den.</li>
+</ol>
+<figure><img src="/docs-img/database-review.webp" alt="Fönstret Commit Changes med en DELETE- och en UPDATE-sats och knapparna Commit, Copy, Open as Document och Cancel"><figcaption>Du ser SQL-koden innan den körs.</figcaption></figure>
+<p>Ingenting skrivs förrän du committar. Antingen görs alla ändringar eller ingen: om en sats misslyckas, eller om dess rad är borta, ångras de andra och dina ändringar ligger kvar i rutnätet. Medan en transaktion är öppen blir ändringarna en del av den. Ändringar som du inte har committat går förlorade när du stänger NotepadEX.</p>
+<p>Rader hittas via primärnyckeln, så i en tabell utan en sådan kan du bara lägga till rader. Vyer, genererade kolumner och skrivskyddade anslutningar kan inte ändras.</p>
+
+<h2 id="design">Skapa och ändra tabeller utan SQL</h2>
+<ol>
+<li>Välj <b>Design &gt; Ny tabell</b> i panelen, eller högerklicka på en tabell för <b>Utforma tabell</b>.</li>
+<li>Fyll i kolumnerna: namn, typ, om den ingår i primärnyckeln, om den är obligatorisk, om den räknar upp automatiskt och dess standardvärde. Under dem lägger du till sekundärnycklar och index.</li>
+<li>Välj <b>Granska SQL</b> för att se satserna och kör dem sedan.</li>
+</ol>
+<figure><img src="/docs-img/database-design.webp" alt="Fönstret Design Table för tabellen orders med dess kolumner, en sekundärnyckel till customers och knappar för att lägga till kolumner, sekundärnycklar och index"><figcaption>En tabells kolumner, sekundärnycklar och index.</figcaption></figure>
+<p>Ingenting ändras innan du kör satserna. Om en misslyckas ångras alla, och fönstret förblir öppet med felet. MySQL kan inte ångra sådana ändringar: meddelandet säger då hur många satser som redan har utförts.</p>
+<p>SQLite kan bara ändra få saker på plats. För övriga ändringar skapar NotepadEX tabellen på nytt och kopierar raderna. Det vägrar när tabellen har något som fönstret inte visar och som skulle gå förlorat, till exempel en <code>CHECK</code>-regel.</p>
+<p><b>Ta bort tabell</b> i högerklicksmenyn tar bort en tabell med dess rader, efter att ha visat dig SQL-koden. I skrivskyddade anslutningar kan tabeller inte ändras.</p>
+
+<h2 id="diagram">Se hur tabellerna är kopplade</h2>
+<p><b>Design &gt; Visa diagram</b> ritar tabellerna med deras kolumner och en linje för varje sekundärnyckel. En fylld punkt markerar en primärnyckel. Linjeänden med tre tår är den sida som kan ha många rader, och ett tvärstreck är sidan med en.</p>
+<figure><img src="/docs-img/database-diagram.webp" alt="Ett diagram med sju tabeller i en butik, med linjer från customers till orders och addresses, från orders till order items och från suppliers till products"><figcaption>Tabellerna i en butik.</figcaption></figure>
+<ul>
+<li>Dra i en tabell för att flytta den. Platsen kommer ihåg; <b>Ordna</b> placerar om alla.</li>
+<li>Dra i bakgrunden eller rulla för att flytta runt, och håll ner <kbd>Ctrl</kbd> medan du rullar för att zooma. <b>Visa allt</b> får plats med allt i fönstret.</li>
+<li>Peka på en tabell för att markera dess kopplingar, eller på en linje för att se dess kolumner och vad som händer vid borttagning.</li>
+<li>Dra från punkten vid en kolumn till en kolumn i en annan tabell för att koppla dem. Tabellens fönster öppnas med den nya sekundärnyckeln.</li>
+<li>Dubbelklicka på en tabell för att ändra den, eller högerklicka för att se raderna eller ta bort den.</li>
+<li><b>Exportera SVG</b> sparar diagrammet som en bild för dokument och webbplatser.</li>
+</ul>
+
+<h2>Kör SQL från ett dokument</h2>
+<p>Välj anslutningen överst i panelen. I ett SQL-dokument kör <kbd>Ctrl+Shift+Enter</kbd> markeringen, eller satsen vid markören. <b>Kör &gt; SQL &gt; Kör alla satser</b> kör hela dokumentet och stannar vid första felet.</p>
+<p>Varje sats som ger rader får en egen flik. <b>Meddelanden</b> listar alla satser med tid och antal ändrade rader; klicka på ett fel för att gå till platsen det gäller. <b>Stoppa</b> avbryter en sats som tar för lång tid. Medan en transaktion är öppen visar panelen <b>Commit</b> och <b>Rollback</b>.</p>
+
+<h2 id="dangerous">NotepadEX frågar före SQL som kan ta bort mycket</h2>
+<p>Innan NotepadEX kör SQL-koden i ett dokument visar det de satser som är lätta att ångra sig över och väntar på att du trycker <b>Kör</b>:</p>
+<ul>
+<li><code>DROP</code>, och <code>ALTER TABLE</code> som tar bort en kolumn eller en partition.</li>
+<li><code>TRUNCATE</code>.</li>
+<li><code>DELETE</code> och <code>UPDATE</code> utan <code>WHERE</code>.</li>
+</ul>
+<p>Ett skript frågar en gång, innan dess första sats körs. Väljer du <b>Avbryt</b> körs ingenting av det.</p>
+<p>Bocka för <b>Produktion</b> i en anslutnings fönster när misstag där blir dyra. NotepadEX markerar då anslutningen i panelen och frågar före varje sats som ändrar något, till exempel en <code>INSERT</code> eller en <code>CREATE</code>.</p>
+<p>NotepadEX går efter orden i en sats. Det ser inte vad en lagrad procedur eller en funktion gör när du anropar den, eller SQL som ett skript sätter ihop medan det körs. Vill du utesluta ändringar bockar du i stället för <b>Skrivskyddad</b>.</p>
+
+<h2 id="names">Tabell- och kolumnnamn medan du skriver</h2>
+<p>I ett SQL-dokument erbjuder listan för automatisk komplettering namnen i den databas du är ansluten till, ovanför nyckelorden:</p>
+<ul>
+<li>Efter <code>FROM</code>, <code>JOIN</code>, <code>UPDATE</code> eller <code>INTO</code>: dess tabeller och vyer.</li>
+<li>I övriga delar av en sats: kolumnerna i tabellerna som satsen använder. En kolumn som två av tabellerna har skrivs med sitt tabellnamn.</li>
+<li>Efter <code>o.</code>: kolumnerna i tabellen som heter <code>o</code> i satsen. Underfrågor och <code>WITH</code>-frågor fungerar också.</li>
+</ul>
+<p>Namn som kräver citattecken får det. Listan öppnas medan du skriver, eller med <kbd>Ctrl+Space</kbd>. Den följer anslutningen som är vald överst i panelen, och bara medan den är ansluten. Använd <b>Uppdatera</b> i en anslutnings högerklicksmeny när någon annan har ändrat tabellerna.</p>
+
+<h2 id="plans">Se varför en fråga är långsam</h2>
+<p><b>Explain &gt; Visa plan</b> i panelen, eller <b>Kör &gt; SQL &gt; Förklara sats</b>, visar stegen databasen tar för satsen vid markören, utan att köra den. Steg som läser en hel tabell markeras: ett index kan hjälpa där.</p>
+<p><b>Explain &gt; Kör och mät</b> kör frågan och visar tid och antal rader för varje steg. Rader markeras där databasen hade väntat sig ett helt annat antal. En sats som ändrar något nekas, och SQLite kan inte mäta sina steg. MySQL kan det från version 8.0.18.</p>
+<p>Varje plan stannar i en egen flik, så att du kan jämföra den med nästa. <b>Öppna som dokument</b> ger planen så som databasen skrev den.</p>
+
+<h2>Exportera resultat</h2>
+<p><b>Exportera</b> skriver raderna som CSV, TSV, JSON, en Markdown-tabell eller SQL-satser med <code>INSERT</code>, till en fil, urklipp eller ett nytt dokument. För en tabell exporterar <b>Alla rader till fil</b> alla rader som matchar filtret, inte bara sidan som visas.</p>
+
+<h2 id="protection">Skydd mot skadliga databasfiler</h2>
+<p>En databasfil från en främling kan vara gjord för att angripa programmet som öppnar den. Skrivbordsappen läser därför SQLite-filer i en separat, låst process, precis som <a href="/docs/files/image-and-pdf-viewers/#protection">bilder och PDF-filer</a>. Den processen har bara filerna i databasen du öppnade och ingen tillgång till internet eller andra program. Om en skadlig fil kraschar den fortsätter NotepadEX och dina dokument.</p>
+<p>En annan databas som du använder i SQL öppnas när satsen anger dess fil, som i <code>ATTACH 'other.db' AS other</code>. Ett namn som sätts ihop av delar avvisas.</p>
+<p>Om systemet inte låter NotepadEX starta den låsta processen säger panelen det och erbjuder <b>Öppna utan skydd</b>. Databasfiler läses då utan den processen tills du stänger NotepadEX. Använd det bara för filer du litar på.</p>

@@ -1,0 +1,33 @@
+<!--
+title: 日记和模板
+seo: 每日笔记、草稿本和模板
+description: 在 NotepadEX 中为每一天记一篇笔记，在会自动保存的草稿本中随手书写，并用自动填入日期和标题的模板创建新文档。网页版将它们保存在浏览器中。
+-->
+<h2>每日笔记</h2>
+<p><b>文件 &gt; 每日笔记 &gt; 今天的每日笔记</b>（<kbd>Ctrl+Alt+D</kbd>）打开以今天日期命名的笔记。每天首次打开时按每日笔记模板创建。菜单中还有昨天和明天的笔记。</p>
+<figure><img src="/docs-img/daily-notes-settings.webp" alt="每日笔记设置，含文件夹、文件名 yyyy-MM-dd、模板以及今天笔记的路径"><figcaption>每日笔记设置。</figcaption></figure>
+<p><b>每日笔记设置...</b> 选择文件夹（初始为 <code>Documents/NotepadEX/Daily notes</code>）、模板，以及以日期表示的文件名，如 <code>yyyy-MM-dd</code>。名称中的 <code>/</code> 会创建文件夹，例如每月一个。</p>
+
+<h2>草稿本</h2>
+<p><b>文件 &gt; 便笺</b> 打开一个用于随手记录的文档。每次更改稍后即自动保存，因此无需保存或命名。</p>
+
+<h2 id="quick-note">随处快速记笔记</h2>
+<p><kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> 在任何程序中都有效：它在你当前操作的内容前打开一个小窗口。输入后按 <kbd>Enter</kbd>，笔记即被保存。窗口消失，你回到原处。</p>
+<p>笔记可进入今天的每日笔记、草稿本或任务。点击目标，或按 <kbd>Ctrl+1</kbd>、<kbd>Ctrl+2</kbd> 或 <kbd>Ctrl+3</kbd>。上次的选择会保留。任务可用 <code>Call Mia tomorrow 15:00</code> 这样的文字，与待办面板相同，届时会提醒你。<kbd>Shift+Enter</kbd> 换行，<kbd>Esc</kbd> 关闭窗口并保留你输入的内容供下次使用。</p>
+<p>NotepadEX 必须在运行。其窗口可以最小化或在托盘中，托盘图标的菜单和 <b>文件 &gt; 快速笔记</b> 也可打开小窗口。<b>文件 &gt; 快速笔记设置...</b> 可更改或关闭快捷键，并可在关闭窗口时让 NotepadEX 留在托盘。NotepadEX 占用该快捷键期间，其他程序收不到它。</p>
+<p>在 Linux 上，该快捷键需要 X11 桌面。Wayland 没有此类快捷键。网页版没有快速笔记。</p>
+
+<h2>模板</h2>
+<p><b>文件 &gt; 从模板新建</b> 用模板文件夹中的文件创建新文档。起初有三个示例。<b>保存为模板...</b> 将当前文档存为模板，<b>管理模板...</b> 编辑模板。</p>
+<p>以下内容会被填入，均用双大括号：</p>
+<table>
+<thead><tr><th>名称</th><th>变为</th></tr></thead>
+<tbody>
+<tr><td><code>date</code>, <code>time</code>, <code>datetime</code></td><td>现在的时间</td></tr>
+<tr><td><code>date:dddd d MMMM yyyy</code></td><td>按你的书写方式表示的日期，如 2026年12月18日星期五</td></tr>
+<tr><td><code>yesterday</code>, <code>tomorrow</code></td><td>前后的日期</td></tr>
+<tr><td><code>title</code>, <code>filename</code></td><td>文档名称</td></tr>
+<tr><td><code>cursor</code></td><td>光标落点</td></tr>
+</tbody>
+</table>
+<p>网页版将每日笔记、模板和草稿本保存在浏览器中。</p>

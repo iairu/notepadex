@@ -1,0 +1,64 @@
+<!--
+title: Jegyzettulajdonságok és lekérdezések
+seo: Jegyzettulajdonságok, Dataview és Bases
+description: Szerkessze a Markdown-jegyzetek front matterét mezőkként a NotepadEX-ben, és mutasson élő táblákat, listákat és kártyákat Dataview vagy Bases módon.
+-->
+<p>A jegyzeteknek lehetnek <b>tulajdonságaik</b>: állapot, határidő, címkék, értékelés. A NotepadEX ezeket mezőkként szerkeszti, a jegyzetben lévő <b>lekérdezés</b> pedig élő táblát, listát vagy kártyákat mutat azokról a jegyzetekről, amelyeknek a tulajdonságai, címkéi, hivatkozásai vagy mappája megfelel. A fájlok sima Markdownok maradnak, és az Obsidian Dataview és Bases bővítményéhez írt lekérdezések többsége változtatás nélkül működik.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="Olvasmánylista-jegyzet a szerkesztőben, és az előnézete állapot szerint csoportosított könyvtáblával"><figcaption>Lekérdezés egy jegyzetben, és a tábla, amelyet a Markdown-előnézetben mutat.</figcaption></figure>
+
+<h2 id="properties">Tulajdonságok szerkesztése mezőkként</h2>
+<p>Válassza a(z) <b>Nézet &gt; Tulajdonságok</b> parancsot. A panel az aktuális jegyzet front matterét mutatja, a tetején lévő két <code>---</code> sor közötti blokkot:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Írjon be egy nevet a(z) <b>Tulajdonság hozzáadása</b> alá, vagy válasszon egy más jegyzetek által használtat. A front matter nélküli jegyzet kap egyet.</li>
+<li>A tulajdonság előtti gomb módosítja a fajtáját (szöveg, lista, szám, jelölőnégyzet, dátum, dátum és idő), áthelyezi vagy eltávolítja.</li>
+<li>A mező melletti nyíl a más jegyzetekben lévő értékeket, dátumnál naptárt kínál.</li>
+<li>Minden módosítás egy visszavonható lépés, és csak az adott tulajdonság sorai változnak. A beágyazott YAML látszik, de csak a szövegben szerkeszthető.</li>
+</ul>
+
+<h2 id="queries">Jegyzetek megjelenítése lekérdezéssel</h2>
+<p>Tegyen egy <code>dataview</code> blokkot egy Markdown-jegyzetbe, vagy futtassa a <a href="/docs/customize/title-bar-and-palette/">parancspalettáról</a> a(z) <b>Jegyzetek: Lekérdezés beszúrása</b> parancsot, és nyissa meg ezt: <b>Nézet &gt; Markdown-előnézet</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li>A(z) <code>TABLE</code>, <code>LIST</code> vagy <code>CARDS</code> az első, a megjelenítendő tulajdonságokkal. A(z) <code>WITHOUT ID</code> elhagyja a jegyzet oszlopát.</li>
+<li>A(z) <code>FROM</code> egy <code>#tag</code> címkét, egy <code>"folder"</code> mappát, vagy az arra hivatkozó jegyzetekhez egy <code>[[note]]</code> hivatkozást fogad, az <code>AND</code> és <code>OR</code> kulcsszavakkal összekapcsolva; az elé tett <code>-</code> kizárja a jegyzeteket.</li>
+<li>A(z) <code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> és <code>LIMIT</code> úgy működik, mint a Dataview-ban. Lista szerint csoportosítva, például <code>file.tags</code>, egy jegyzet minden elem alatt megjelenik.</li>
+<li>Minden jegyzetnek van még <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> és <code>file.inlinks</code> tulajdonsága is.</li>
+</ul>
+<p>A(z) <code>query</code> blokk a Címkék panel szerinti keresést is fogad, például <code>#book status:reading</code>, és listát mutat.</p>
+<p>A jegyzetek az <a href="/docs/files/workspace-and-projects/">Explorerben</a> nyitott mappák és a megnyitott dokumentumok jegyzetei. Az eredmény gépelés közben követi a változást, a lemezen történteket körülbelül tíz másodpercen belül veszi fel. A webalkalmazás a benne nyitott mappákat is olvassa.</p>
+
+<h2 id="edit">Munka az eredményben</h2>
+<ul>
+<li>Kattintson egy jegyzetre a megnyitásához, egy címkére a kereséséhez.</li>
+<li>Kattintson egy oszlop nevére a rendezéshez; még egyszer a sorrend megfordításához, harmadszorra a lekérdezés saját sorrendjéhez.</li>
+<li>Kattintson duplán egy tulajdonságra a szerkesztéséhez, vagy pipálja ki a négyzetét. A jegyzet a lapján módosul, ha nyitva van; egyébként <b>a fájlja azonnal mentődik</b>.</li>
+<li>A <b>…</b> gomb az eredményt Markdown-táblaként vagy CSV-ként másolja.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>Egy <code>.base</code> fájl, vagy egy jegyzetben lévő <code>base</code> blokk a Markdown-előnézetben mutatja a nézeteit: táblák, listák és képes kártyák, a szűrőikkel, képleteikkel, rendezésükkel és csoportjaikkal.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Ami még nincs meg</h2>
+<p>A Dataview <code>TASK</code> és <code>CALENDAR</code> lekérdezései, a soron belüli <code>key:: value</code> mezők, a JavaScript-lekérdezések és a függvényt váró függvények, például <code>filter</code> és <code>map</code>, nem támogatottak. A Bases összegzői kimaradnak, térképnézetei táblaként jelennek meg.</p>

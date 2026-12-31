@@ -9,7 +9,7 @@ description: NotepadEX a les raccourcis de Notepad++. Modifiez-les dans le Gesti
 
 <h2 id="mac">Sous macOS</h2>
 <div class="os">
-<div data-os="mac" data-label="macOS"><p>Les raccourcis utilisent la touche <kbd>Cmd</kbd> à la place de <kbd>Ctrl</kbd>, et les menus les affichent ainsi : <kbd>Cmd+S</kbd> enregistre. Là où ces pages indiquent <kbd>Ctrl</kbd>, appuyez sur <kbd>Cmd</kbd>. macOS se réserve quelques-unes de ces touches, et le raccourci y reste sur Control : <kbd>Ctrl+H</kbd> (Remplacer), <kbd>Ctrl+M</kbd> (Marquer), <kbd>Ctrl+Q</kbd> (commentaire), <kbd>Ctrl+Tab</kbd> (document suivant) et <kbd>Ctrl+Space</kbd> (compléter le mot). Control fonctionne aussi pour les autres raccourcis, sauf dans le terminal, où la touche appartient au shell.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Les raccourcis utilisent la touche <kbd>Cmd</kbd> à la place de <kbd data-fixed="">Ctrl</kbd>, et les menus les affichent ainsi : <kbd>Cmd+S</kbd> enregistre. Là où ces pages indiquent <kbd data-fixed="">Ctrl</kbd>, appuyez sur <kbd>Cmd</kbd>. macOS se réserve quelques-unes de ces touches, et le raccourci y reste sur Control : <kbd>Ctrl+H</kbd> (Remplacer), <kbd>Ctrl+M</kbd> (Marquer), <kbd>Ctrl+Q</kbd> (commentaire), <kbd>Ctrl+Tab</kbd> (document suivant) et <kbd>Ctrl+Space</kbd> (compléter le mot). Control fonctionne aussi pour les autres raccourcis, sauf dans le terminal, où la touche appartient au shell.</p></div><!-- /panel -->
 <div data-os="windows,linux,web" data-label="Windows, Linux et web"><p>Les raccourcis sont ceux de Notepad++. Dans l’application web, le navigateur garde quelques touches pour lui, comme <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> et <kbd>Ctrl+W</kbd> dans certains navigateurs ; pour celles-ci, utilisez le menu ou la palette de commandes.</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -34,11 +34,43 @@ description: NotepadEX a les raccourcis de Notepad++. Modifiez-les dans le Gesti
 </tbody>
 </table>
 
+<p>La <a href="/docs/reference/shortcuts/">référence</a> les liste tous.</p>
+
 <h2 id="mapper">Modifier un raccourci</h2>
 <ol class="steps" data-howto="Modifier un raccourci clavier dans NotepadEX">
 <li>Choisissez <b>Paramètres &gt; Gestionnaire de raccourcis clavier...</b>.</li>
-<li>Choisissez l’onglet : <b>Menu principal</b>, <b>Macros</b>, <b>Exécution</b>, <b>Modules d’extension</b> ou <b>Commandes de Scintilla</b> (les touches propres à l’éditeur). Tapez dans <b>Filter</b> pour trouver une commande.</li>
-<li>Double-cliquez dessus, ou sélectionnez-la et cliquez sur <b>Modifier</b>. Cochez <b>Ctrl</b>, <b>Alt</b> et <b>Shift</b> selon le besoin, choisissez la touche et cliquez sur <b>OK</b>.</li>
+<li>Choisissez l’onglet : <b>Menu principal</b>, <b>Macros</b>, <b>Exécution</b>, <b>Modules d’extension</b> ou <b>Commandes de Scintilla</b> (les touches propres à l’éditeur). Tapez dans <b>Filtre</b> pour trouver une commande.</li>
+<li>Double-cliquez dessus, ou sélectionnez-le et cliquez sur <b>Modifier</b>. Appuyez ensemble sur les touches du raccourci, puis sur <kbd>Enter</kbd> ou cliquez sur <b>Enregistrer</b>.</li>
 </ol>
-<p>Un raccourci déjà utilisé par une autre commande est signalé comme conflit en bas de la fenêtre. <b>Effacer</b> retire un raccourci, et <b>Supprimer</b> supprime une macro ou une commande d’exécution.</p>
+<p>Un raccourci déjà utilisé par une autre commande est signalé comme conflit en bas de la fenêtre, avec le nom de cette commande. <b>Effacer</b> retire un raccourci, et <b>Supprimer</b> supprime une macro ou une commande Exécution.</p>
+
+<h2 id="press">Appuyer sur les touches</h2>
+<p>Le champ du raccourci écoute dès l’ouverture de la fenêtre de l’étape 3. Maintenez <kbd>Ctrl</kbd>, <kbd>Alt</kbd> ou <kbd>Shift</kbd> et appuyez sur la touche : le champ montre ce que vous avez pressé, et rien d’autre dans NotepadEX n’y réagit. Appuyez sur d’autres touches pour le changer, ou cliquez sur le × du champ pour n’avoir aucun raccourci.</p>
+<p><kbd>Tab</kbd>, <kbd>Enter</kbd> et <kbd>Esc</kbd> seules agissent sur la fenêtre. Pour utiliser l’une d’elles comme raccourci, ou des touches que votre système ou navigateur s’approprie, cochez les cases et choisissez la touche dans la liste sous le champ.</p>
+
+<h2 id="place">Un raccourci pour un seul endroit</h2>
+<p>Une touche peut faire une chose dans le terminal et une autre partout ailleurs. Dans la fenêtre de l’étape 3, choisissez l’endroit dans <b>Fonctionne dans</b> : <b>Éditeur</b>, <b>Terminal</b>, <b>Explorateur Windows</b>, <b>Résultats de recherche</b> ou <b>Panneau d'agent</b>. La touche n’exécute alors la commande que tant que le clavier y est, et elle passe avant ce que cet endroit en fait. Par exemple, donnez à <b>Fichier &gt; Nouveau</b> la touche <kbd>Ctrl+T</kbd> dans le terminal : le shell ne la reçoit plus, et dans l’éditeur <kbd>Ctrl+T</kbd> fait ce qu’elle faisait.</p>
+<p>Une commande peut avoir une touche partout et une autre à chaque endroit. La même touche à deux endroits n’est pas un conflit.</p>
+
+<h2 id="condition">Un raccourci pour un seul langage</h2>
+<p>Une touche peut aussi dépendre d’une condition : dans un langage, quand du texte est sélectionné, dans un mode de Vim. Dans la même fenêtre, choisissez <b>Sous condition...</b> dans <b>Fonctionne dans</b> et tapez la <b>Condition</b>, ou choisissez ce qu’elle demande dans <b>Ajouter</b>. Le document au premier plan vient en tête de cette liste.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="La fenêtre Shortcut avec Ctrl+Alt+U, Works in réglé sur On a condition, et la condition Editor and language is Python"><figcaption>Un raccourci pour les fichiers Python.</figcaption></figure>
+<p>Les conditions s’écrivent comme dans le <code>context</code> du <code>keymap.json</code> de Zed :</p>
+<table>
+<thead><tr><th>Condition</th><th>La touche fonctionne</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>dans les documents Python. Mettez entre guillemets un nom contenant une espace : <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>dans les fichiers qui finissent par .md</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>quand du texte est sélectionné, ou qu’il y a plusieurs curseurs</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>dans un document en lecture seule, quand la liste de complétion est ouverte, quand vous remplissez un extrait</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>dans un mode de Vim ou Helix : <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (une commande à moitié tapée) ou <code>command</code> (la ligne de commande)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>quand le clavier y est</td></tr>
+<tr><td><code>debugger_running</code></td><td>quand un programme est débogué</td></tr>
+<tr><td><code>os == windows</code></td><td>sur un système : <code>windows</code>, <code>macos</code>, <code>linux</code> ou <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Combinez-les avec <code>&amp;&amp;</code> (et), <code>||</code> (ou), <code>!</code> (non), <code>!=</code> et des parenthèses : <code>language == Python &amp;&amp; !selection</code>. Ce qui porte sur le document ne vaut que quand le clavier est dans son texte. Quand plusieurs raccourcis ont la même touche, la condition la plus exigeante passe d’abord, puis l’endroit, puis la touche valable partout.</p>
+<p>Un profil importé de VS Code apporte ces conditions, comme <code>editorLangId == python</code>.</p>
+
+<h2 id="file">Le fichier des raccourcis</h2>
 <p>Les raccourcis sont conservés dans <code>shortcuts.xml</code> du dossier des paramètres, au format de Notepad++ : vous pouvez donc copier les vôtres depuis Notepad++. <b>Exécution &gt; Valider shortcuts.xml</b> vérifie le fichier après une modification à la main.</p>

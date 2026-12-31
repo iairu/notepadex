@@ -851,10 +851,7 @@ fn there(path: &Path) -> bool {
 
 pub fn store(app: &App) {
     if let Some(file) = history_file() {
-        if let Some(dir) = file.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = nex_core::safe_write::write_quick(file, history_text(&app.file_prefs));
+        crate::later::write(&file, history_text(&app.file_prefs));
     }
 }
 
@@ -876,10 +873,8 @@ impl Backup {
     /// should have gone, for the user to be asked.
     pub fn copy(&self) -> Result<(), PathBuf> {
         match self.place() {
-            Some(to) => match std::fs::copy(&self.path, to) {
-                Ok(_) => Ok(()),
-                Err(_) => Err(self.target.clone()),
-            },
+            // (the backup before it is there until this one is whole)
+            Some(to) => nex_core::safe_write::copy(&self.path, to).map_err(|_| self.target.clone()),
             None => Ok(()),
         }
     }

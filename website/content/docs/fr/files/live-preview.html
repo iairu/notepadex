@@ -1,0 +1,45 @@
+<!--
+title: Aperçu en direct des pages web
+nav: Aperçu en direct des pages web
+seo: Aperçu HTML en direct dans le navigateur
+description: Voyez une page HTML se mettre à jour dans votre navigateur pendant la saisie, CSS et JavaScript compris, avant l’enregistrement. Aussi sur téléphone.
+-->
+<p><b>Affichage &gt; Aperçu en direct dans le navigateur</b> ouvre dans votre navigateur la page HTML que vous modifiez et la met à jour pendant la saisie, avant l’enregistrement. Les changements de ses feuilles de style, scripts et images s’affichent aussi, même faits par un autre programme.</p>
+
+<h2 id="start">Afficher une page</h2>
+<ol class="steps" data-howto="Prévisualiser une page HTML en direct">
+<li>Ouvrez un fichier HTML enregistré (<code>.html</code> ou <code>.htm</code>).</li>
+<li>Choisissez <b>Affichage &gt; Aperçu en direct dans le navigateur</b>, ou lancez-le depuis la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> (<kbd>Ctrl+Shift+P</kbd>). La page s’ouvre dans votre navigateur par défaut.</li>
+<li>Modifiez la page, ou une feuille de style ou un script qu’elle utilise, et regardez le navigateur.</li>
+</ol>
+<p>Une petite fenêtre contient l’adresse, un lien à copier pour un autre navigateur et <b>Arrêter l’aperçu</b>. L’aperçu continue quand vous fermez cette fenêtre, jusqu’à ce que vous l’arrêtiez ou fermiez NotepadEX.</p>
+<p>La mise à jour de la page dépend de ce que vous changez :</p>
+<ul>
+<li>Les <b>feuilles de style</b> sont remplacées aussitôt. La page garde sa position et ce que vous y avez saisi.</li>
+<li>Les <b>pages sans scripts</b> changent aussi sur place.</li>
+<li>Les <b>scripts, images et pages avec scripts</b> rechargent la page après une courte pause de saisie.</li>
+</ul>
+<p><b>Affichage &gt; Afficher le fichier dans</b> fonctionne comme dans Notepad++ : il ouvre le fichier enregistré lui-même, sans mises à jour. Si NotepadEX ne trouve pas votre Chrome, choisissez son programme dans <b>Paramètres &gt; Préférences &gt; Intégrations</b>.</p>
+
+<h2 id="folder">Les fichiers d’un dossier parent</h2>
+<p>Le navigateur reçoit les fichiers du dossier de la page et de ses sous-dossiers. Quand une page utilise quelque chose d’un dossier parent, comme <code>../style.css</code>, la fenêtre le liste sous <b>Not in this folder</b>. Cliquez sur <b>...</b> à côté de <b>Dossier</b> et choisissez le dossier qui contient tout.</p>
+
+<h2 id="phone">L’ouvrir sur votre téléphone</h2>
+<ol>
+<li>Connectez le téléphone au même réseau que votre ordinateur.</li>
+<li>Dans la fenêtre de l’aperçu, activez <b>Laisser les téléphones et autres appareils de mon réseau l’ouvrir</b>.</li>
+<li>Scannez le code avec l’appareil photo du téléphone. Si Windows interroge à propos de son pare-feu, autorisez NotepadEX sur les réseaux privés.</li>
+</ol>
+<p>Si le téléphone ne trouve rien et que la fenêtre propose plusieurs adresses, choisissez-en une autre. Certains réseaux invités isolent les appareils ; cela n’y fonctionne pas.</p>
+<p>C’est désactivé au départ, et de nouveau à chaque nouvel aperçu. Tant que c’est activé, quiconque a le lien peut ouvrir les fichiers du dossier. La connexion n’est pas chiffrée : utilisez-la donc sur des réseaux de confiance.</p>
+
+<h2 id="safety">Ce que les autres peuvent atteindre</h2>
+<ul>
+<li>Seuls les navigateurs de cet ordinateur peuvent se connecter, sauf si vous admettez d’autres appareils.</li>
+<li>La page ne s’ouvre qu’avec le lien de NotepadEX. Les autres programmes, les autres utilisateurs de l’ordinateur et les autres sites sont refusés.</li>
+<li>Les fichiers cachés comme <code>.env</code> et <code>.git</code> ne sont jamais envoyés, ni les fichiers hors du dossier ni les listes de fichiers.</li>
+<li>Les scripts de la page peuvent lire d’autres fichiers du dossier s’ils connaissent leurs noms. Ne prévisualisez que des pages de confiance, et pas depuis un dossier plein de fichiers privés, comme Téléchargements.</li>
+</ul>
+
+<h2 id="limits">Ce qu’il ne fait pas</h2>
+<p>L’aperçu montre des fichiers. Il n’exécute ni PHP ni d’autres programmes serveur, et les formulaires qui envoient quelque chose n’obtiennent pas de réponse. Les pages d’un serveur ouvert par SFTP et les fichiers protégés par mot de passe ne peuvent pas être prévisualisés. L’application web n’a pas d’aperçu en direct, car une page de navigateur ne peut pas être un serveur.</p>

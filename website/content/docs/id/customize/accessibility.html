@@ -15,18 +15,57 @@ description: NotepadEX bekerja dengan pembaca layar (Narrator, NVDA, JAWS, Voice
 </div><!-- /os -->
 <p>Tombol, kotak centang, kolom isian, dan menu mendeskripsikan dirinya sendiri. NotepadEX juga mendeskripsikan apa yang digambarnya sendiri: teks dan kursor editor, tab, tombol jendela, dan teks di dialog. Deskripsi itu baru dibuat saat pembaca layar memintanya, jadi tidak membebani apa pun bila tidak ada pembaca layar yang berjalan.</p>
 
+<h2 id="reading">Membaca dokumen</h2>
+<p>Pembaca layar mendapat seluruh dokumen, bukan hanya yang ada di layar: ia terus membaca berkas, serta per karakter, kata, baris, atau paragraf dengan tombolnya sendiri.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> menuju judul atau fungsi berikutnya dan <kbd>Alt+Page Up</kbd> ke yang sebelumnya, lalu nama dan barisnya dibacakan. Ini berfungsi di setiap dokumen yang punya <a href="/docs/code/outline-and-breadcrumbs/">kerangka</a>, dengan atau tanpa pembaca layar.</li>
+<li>Saat kursor berhenti di sebuah baris, kesalahan, salah eja, titik henti, dan penandanya disebutkan, begitu juga bahwa baris itu telah diubah. Lihat <a href="#line">Kesalahan dan perubahan</a>.</li>
+<li>Di aplikasi web, judul dan fungsi juga menjadi judul halaman, untuk tombol judul milik pembaca layar. Mengaktifkan sebuah baris menaruh karet di sana.</li>
+<li>Dari dokumen yang sangat panjang (200.000 baris; 50.000 di aplikasi web), pembaca layar mendapat bagian di sekitar karet, yang bergerak bersamanya.</li>
+</ul>
+
+<h2 id="tables-pdfs-boards">Tabel, PDF, dan papan</h2>
+<ul>
+<li><a href="/docs/files/csv-tables/">Tabel</a> adalah sebuah kisi. Sel yang Anda tuju dibacakan dengan judul kolom dan letaknya: “12.50, Price, B3”.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf">PDF</a> adalah satu teks untuk dibaca, halaman demi halaman dan kolom demi kolom, dengan judul untuk setiap halaman. <kbd>Ctrl+F7</kbd> mengaktifkan dan menonaktifkan kursor teks: tombol panah lalu menelusuri teks halaman dan memilihnya dengan <kbd>Shift</kbd>. Halaman yang hanya berupa gambar memberitahukan bahwa tidak ada teksnya.</li>
+<li><a href="/docs/notes/canvas/">Papan kanvas</a>, juga diagram UMLet, draw.io, atau Excalidraw, adalah daftar bentuknya, masing-masing dengan tujuan dan asal hubungannya, lalu daftar hubungannya. <kbd>Alt+Page Down</kbd> dan <kbd>Alt+Page Up</kbd> memilih item berikutnya dan sebelumnya serta menampilkannya, dengan atau tanpa pembaca layar.</li>
+</ul>
+
+<h2 id="line">Kesalahan dan perubahan pada baris</h2>
+<p>Beberapa hal hanya digambar pada baris: garis merah di bawah kesalahan atau kata yang salah eja, dan tanda di margin. Pembaca layar menyebutkannya sesaat setelah kursor tiba di baris itu. Perubahan pada beberapa baris disebutkan sekali, di tempat Anda memasukinya. Jika kesalahan muncul di baris yang sedang Anda ketik, kesalahan itu disebutkan saat Anda berhenti sejenak.</p>
+<p>Di <b>Preferensi &gt; Lain-lain &gt; Baris di Posisi Kursor</b> Anda memilih apa yang disebutkan: <b>Galat dan peringatan</b>, <b>Ejaan dan tata bahasa</b>, <b>Baris yang diubah</b>, <b>Breakpoint dan markah buku</b>.</p>
+<p><b>Play a sound for them</b> menambahkan bunyi singkat untuk tiap jenis dan juga berfungsi tanpa pembaca layar: kesalahan menurun, titik henti menaik, salah eja berupa dua ketukan cepat, dan perubahan satu ketukan. Fitur ini nonaktif sampai Anda mengaktifkannya, dan diam selama <b>Senyapkan semua suara</b> dicentang.</p>
+
 <h2 id="keyboard">Keyboard</h2>
 <ul>
 <li>Setiap perintah menu, setiap pengaturan Preferensi, dan setiap dokumen yang terbuka bisa dijangkau dari <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
-<li><kbd>Alt</kbd> atau <kbd>F10</kbd> membuka bilah menu, dan huruf yang bergaris bawah berfungsi seperti di Notepad++.</li>
+<li><kbd>F10</kbd>, atau <kbd>Alt</kbd> dengan huruf sebuah menu, memindahkan keyboard ke bilah menu. Setiap menu bisa dipakai dengan tombol panah dan huruf bergaris bawah; lihat <a href="/docs/customize/preferences/#menu-bar">Bilah menu dan keyboard</a>.</li>
+<li><kbd>Tab</kbd> dan <kbd>Shift</kbd>+<kbd>Tab</kbd> menelusuri kontrol dialog menurut urutan baca, dan sebuah garis menunjukkan kontrol mana yang memegang keyboard. Daftar adalah satu perhentian: tombol panah menelusuri barisnya.</li>
+<li><kbd>F6</kbd> berpindah dari teks ke panel-panel satu demi satu, dan garis oranye menunjukkan panel mana yang memegang keyboard. Panel bisa ditambatkan, diubah ukurannya, dan ditutup tanpa mouse; lihat <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Panel dengan keyboard</a>.</li>
 <li>Pintasan apa pun bisa diubah di <a href="/docs/customize/keyboard-shortcuts/">Peta Pintasan</a>.</li>
 </ul>
 
 <h2 id="seeing">Melihat teks</h2>
 <ul>
 <li>Perbesar teks dengan <kbd>Ctrl</kbd> dan roda mouse, atau <b>Tampilan &gt; Pembesaran</b>; <b>Pulihkan Pembesaran Baku</b> mengembalikannya.</li>
+<li>Perbesar menu, tab, panel, dan dialog dengan <b>Tampilan &gt; Pembesaran Antarmuka</b> (<kbd>Ctrl+Alt+PageUp</kbd>), sampai 300%.</li>
+<li>NotepadEX mengikuti kontras tinggi, ukuran teks, dan pengaturan pengurangan gerak sistem Anda, lihat <a href="#system">di bawah</a>.</li>
 <li>Atur fon yang lebih besar di <b>Pengaturan &gt; Konfigurator Gaya</b> (Global Styles, Global override), dan fon dialog yang lebih besar di halaman <b>Umum</b> pada Preferensi.</li>
 <li>Perlebar kursor dan ubah kecepatan kedipnya di <b>Preferensi &gt; Pengeditan</b>, dan sorot baris saat ini dengan latar atau bingkai.</li>
-<li>Pilih mode terang atau gelap, atau warna kontras tinggi buatan Anda sendiri, di <a href="/docs/customize/dark-mode-and-styles/">Mode Gelap</a>.</li>
+<li>Pilih mode terang atau gelap, atau warna Anda sendiri, di <a href="/docs/customize/dark-mode-and-styles/">Mode Gelap</a>, dan <a href="/docs/customize/dark-mode-and-styles/#high-contrast">Kontras Tinggi</a> di halaman yang sama.</li>
 </ul>
+
+<h2 id="system">Pengaturan sistem Anda</h2>
+<p>NotepadEX mengambil alih tiga pengaturan sistem Anda, juga bila Anda mengubahnya saat program berjalan. Untuk mengaturnya khusus untuk NotepadEX, aktifkan atau nonaktifkan <b>Kontras Tinggi</b> di halaman <b>Mode Gelap</b> pada Preferensi, dan hapus centang dua lainnya di halaman <b>Lain-lain</b>.</p>
+<ul>
+<li><b>Kontras Tinggi</b>: ketika sistem meminta kontras lebih besar, seluruh jendela dan kode memakai <a href="/docs/customize/dark-mode-and-styles/#high-contrast">warna kontras tinggi</a>.</li>
+<li><b>Ikuti ukuran teks sistem</b>: menu, panel, dialog, dan teks dokumen Anda menjadi lebih besar sebanyak yang ditentukan sistem. <b>Tampilan &gt; Pembesaran</b> dan <b>Tampilan &gt; Pembesaran Antarmuka</b> ditambahkan di atasnya. Jika Anda sudah memperbesar tampilan sebelum NotepadEX mengikuti sistem, opsi ini tidak dicentang, agar tidak ada yang diperbesar dua kali.</li>
+<li><b>Ikuti pengaturan pengurangan gerakan sistem</b>: bila sistem meminta gerak lebih sedikit, tidak ada yang bergerak sendiri di NotepadEX, meskipun <a href="/docs/customize/preferences/#animations">Disable all animations</a> tidak dicentang. Power Mode Effects dan Pixel Cats tetap bergerak jika Anda menyalakannya.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Kontras ada di <b>Pengaturan &gt; Accessibility &gt; Contrast themes</b>, ukuran teks di <b>Pengaturan &gt; Accessibility &gt; Ukuran teks</b>, dan gerak diatur dengan <b>Animation effects</b> di <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Kontras diatur dengan <b>Increase contrast</b> dan gerak dengan <b>Reduce motion</b> di pengaturan Aksesibilitas. macOS tidak memberi tahu program lain ukuran teksnya, jadi gunakan <b>Tampilan &gt; Pembesaran Antarmuka</b> dan <b>Tampilan &gt; Pembesaran</b> sebagai gantinya.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Kontras adalah <b>Kontras Tinggi</b> dari GNOME, atau dari desktop lain yang portal pengaturannya menyediakannya. Pengaturan gerak diikuti di GNOME, di KDE Plasma, dan di desktop lain yang portal pengaturannya menyediakannya. Ukuran teks adalah penskalaan teks GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web"><p>Kontras dan gerak adalah apa yang diteruskan browser Anda dari sistem. Ukuran teks adalah ukuran font di pengaturan browser, dan di iPhone serta iPad ukuran teks sistem.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Ada yang tidak bisa Anda jangkau atau dengar? <a href="{{newissue}}">Buka issue</a>: masalah aksesibilitas adalah bug.</p>

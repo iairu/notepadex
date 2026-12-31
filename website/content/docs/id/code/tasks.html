@@ -9,17 +9,17 @@ description: Jalankan build, tes, dan skrip sebagai tugas di NotepadEX, dengan t
 
 <h2>Menjalankan tugas</h2>
 <ul>
-<li><b>Jalankan &gt; Run Task</b>, atau <code>!</code> di palet perintah, mencantumkan tugas-tugas, dengan yang terakhir Anda jalankan di urutan pertama. Pilih salah satu lalu tekan <kbd>Enter</kbd>.</li>
-<li><b>Jalankan &gt; Rerun Last Task</b> menjalankan tugas terakhir sekali lagi.</li>
-<li><b>Jalankan &gt; Stop Task</b> menghentikan tugas yang sedang berjalan.</li>
+<li><b>Jalankan &gt; Jalankan Tugas</b>, atau <code>!</code> di palet perintah, mencantumkan tugas-tugas, dengan yang terakhir Anda jalankan di urutan pertama. Pilih salah satu lalu tekan <kbd>Enter</kbd>.</li>
+<li><b>Jalankan &gt; Jalankan Ulang Tugas Terakhir</b> menjalankan tugas terakhir sekali lagi.</li>
+<li><b>Jalankan &gt; Hentikan Tugas</b> menghentikan tugas yang sedang berjalan.</li>
 </ul>
-<p>Keluaran tugas muncul di panel <a href="/docs/code/terminal/">terminal</a>, ditandai ▶ selama berjalan, ✓ bila berhasil, dan ✗ bila gagal.</p>
+<p>Keluaran tugas muncul di panel <a href="/docs/code/terminal/">terminal</a>, ditandai ▶ saat berjalan, ✓ bila berhasil, dan ✗ bila gagal. <b>(restricted)</b> di samping namanya berarti ia berjalan dalam <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>, seperti di folder yang belum Anda percayai.</p>
 
 <h2>Kesalahan di editor</h2>
-<p>Saat tugas menulis kesalahan dengan berkas dan baris, NotepadEX menggarisbawahinya di berkas itu: merah untuk kesalahan, kuning untuk peringatan. Arahkan penunjuk ke sana untuk melihat pesannya. <b>Plugin &gt; Language Server &gt; Show Problems</b> menampilkannya untuk semua berkas bersama laporan server bahasa, dan bilah status menghitungnya.</p>
+<p>Saat tugas menulis kesalahan dengan berkas dan baris, NotepadEX menggarisbawahinya di berkas itu: merah untuk kesalahan, kuning untuk peringatan. Arahkan penunjuk ke sana untuk melihat pesannya. <b>Plugin &gt; Server Bahasa &gt; Tampilkan Masalah</b> menampilkannya untuk semua berkas bersama laporan server bahasa, dan bilah status menghitungnya.</p>
 <ul>
 <li>Format alat umum sudah dikenal: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP dan lainnya.</li>
-<li>Garis bawah bergerak bersama teks. Garis itu hilang saat Anda menyunting bagian yang ditandai, saat tugas dijalankan lagi, atau dengan <b>Jalankan &gt; Clear Build Errors</b>.</li>
+<li>Garis bawah bergerak bersama teks. Garis itu hilang saat Anda menyunting bagian yang ditandai, saat tugas dijalankan lagi, atau dengan <b>Jalankan &gt; Bersihkan Galat Build</b>.</li>
 <li>Jika server bahasa melaporkan jenis masalah yang sama pada satu baris, pesan server yang ditampilkan.</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: Jalankan build, tes, dan skrip sebagai tugas di NotepadEX, dengan t
 </ul>
 
 <h2>Runnable: ▶ di margin</h2>
-<p>NotepadEX menemukan tes, fungsi <code>main</code>, dan skrip <code>package.json</code> di dalam kode lalu menaruh ▶ di margin di sampingnya. Klik tanda itu, atau gunakan <b>Jalankan &gt; Run Runnable at Caret</b>, untuk menjalankan satu tes atau program tersebut.</p>
+<p>NotepadEX menemukan tes, fungsi <code>main</code>, dan skrip <code>package.json</code> di dalam kode lalu menaruh ▶ di margin di sampingnya. Klik tanda itu, atau gunakan <b>Jalankan &gt; Jalankan yang Dapat Dijalankan di Posisi Kursor</b>, untuk menjalankan satu tes atau program tersebut.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Berkas Rust dengan penanda putar di margin di samping main dan dua tes, serta terminal di bawah yang menampilkan keluaran cargo test untuk satu tes"><figcaption>Menjalankan satu tes Rust dari ▶ di sampingnya.</figcaption></figure>
 
 <h2>Tugas bawaan</h2>
@@ -78,7 +78,7 @@ description: Jalankan build, tes, dan skrip sebagai tugas di NotepadEX, dengan t
 <p>Ekstensi yang menambahkan bahasa dapat membawa tugas untuk bahasa itu di <code>languages/&lt;name&gt;/tasks.json</code>, dalam format Zed. Tugas tersebut ditampilkan untuk dokumen dalam bahasa itu selama ekstensi diaktifkan.</p>
 
 <h2>Tugas di aplikasi web</h2>
-<p>Aplikasi web menjalankan JavaScript di peramban, dalam worker di latar belakang. Perintah sekali jalan dijalankan sebagai JavaScript, dan tugas yang menjalankan <code>node</code>, <code>deno</code>, <code>bun</code> pada dokumen yang terbuka menjalankan dokumen itu. Keluarannya muncul di tab tersendiri, dan <b>Jalankan &gt; Stop Task</b> menghentikannya. Peramban tidak punya folder proyek, jadi tugas berasal dari dokumen terbuka bernama <code>tasks.json</code>; <b>Jalankan &gt; Edit Project Tasks</b> membuatnya.</p>
+<p>Aplikasi web menjalankan JavaScript di browser, di worker latar belakang. Perintah sekali jalan dijalankan sebagai JavaScript, dan tugas yang menjalankan <code>node</code>, <code>deno</code>, <code>bun</code> pada dokumen terbuka menjalankan dokumen itu. Keluarannya muncul di tab tersendiri, dan <b>Jalankan &gt; Hentikan Tugas</b> menghentikannya. Tugas berasal dari dokumen terbuka bernama <code>tasks.json</code>; <b>Jalankan &gt; Edit Project Tasks</b> membuatnya.</p>
 
 <h2>Menu Jalankan klasik</h2>
 <p><b>Jalankan &gt; Jalankan</b> (<kbd>F5</kbd>) adalah milik Notepad++: ketik perintah dengan variabel seperti <code>$(FULL_CURRENT_PATH)</code> lalu jalankan, atau <b>Simpan</b> dengan nama dan pintasan di bagian bawah menu Jalankan. Perintah-perintah ini menjalankan program dan tidak menampilkan keluarannya; tugas menampilkannya.</p>

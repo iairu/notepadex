@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json și setări pentru un singur limbaj
+description: Setează totul în NotepadEX ca text, plus tabulare, încadrare și formatare pe limbaj sau proiect, cu un fișier settings.json în formatul Zed.
+-->
+<p><b>Setări &gt; Preferințe</b> are setările din Notepad++. Pe deasupra, NotepadEX citește un <code>settings.json</code> în formatul Zed. Poate seta tot ce pot Preferințele și meniul Afișare, setări pentru care ele nu au loc și setări doar pentru un limbaj.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="Un settings.json nou: comentarii care spun la ce e fișierul și setări de activat, pentru toate fișierele și pentru limbaje individuale"><figcaption>settings.json pe care îl pornește NotepadEX pentru tine listează setări de activat.</figcaption></figure>
+<p>Deschide-l cu <b>Editează settings.json...</b> din partea de jos a ferestrei Preferințe. Prima dată este creat dintr-un șablon cu comentarii. Un proiect poate avea propriul <code>.zed/settings.json</code> în folderul rădăcină.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Modificările se aplică imediat ce fișierul e salvat. Dacă are o greșeală, bara de stare spune unde, iar ce spunea înainte rămâne până e salvat fără greșeli. Sunt permise comentariile și virgulele finale.</p>
+
+<h2>Taste</h2>
+<table>
+<thead><tr><th>Tastă</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Lățimea tabulatorului și mărimea indentării, de la 1 la 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> indentează cu tabulatori, <code>false</code> cu spații</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> face ca <kbd>Backspace</kbd> în indentare să elimine un nivel întreg</td></tr>
+<tr><td><code>auto_indent</code></td><td>Activează sau dezactivează indentarea automată</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> sau <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>Coloana la care se încadrează liniile, 80 fără ea</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> arată spațiile și tabulatorii, <code>"none"</code> le ascunde</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Elimină spațiile de la finalul liniilor la salvare</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Încheie fișierul cu un sfârșit de linie la salvare</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> oprește inserarea parantezelor și ghilimelelor de închidere</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code> oprește sublinierea sintaxei incorecte</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code> oprește marcarea caracterelor invizibile, inversate și asemănătoare</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> ascunde numerele de linie</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Vezi <a href="/docs/code/formatting/">Formatare</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Vezi <a href="/docs/customize/fonts/">Fonturi</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Minutele după care o filă nefolosită <a href="/docs/files/windows-and-tabs/#sleeping-tabs">adoarme</a> (10; <code>0</code> pentru niciodată)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Megaocteții pe care îi pot ocupa împreună toate filele deschise, aproximativ, înainte ca cele nevizibile să <a href="/docs/files/windows-and-tabs/#sleeping-tabs">adoarmă</a> mai devreme (256; <code>0</code> pentru fără limită)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> dezactivează marcajele de la comenzi sau readucerea terminalelor din ultima sesiune</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code> încheie shellurile odată cu NotepadEX, în loc să le lase <a href="/docs/code/terminal/#programs-that-keep-running">să ruleze</a> cât este actualizat sau repornit</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code> lipește în terminal fără <a href="/docs/code/terminal/#paste">să întrebe mai întâi</a></td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Toate setările</h2>
+<p>Propriul tău <code>settings.json</code> are o secțiune pentru fiecare pagină din Preferințe, pentru meniul Afișare și pentru ferestre precum Spell Check, panoul agentului și editorul HEX:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Clic pe <b>Toate setările</b> în partea de jos a ferestrei Preferințe ca să le listezi pe toate într-o filă nouă, cu ce face fiecare, la ce poate fi setată și valoarea de acum. Copiază ce vrei în <code>settings.json</code>.</p>
+<ul>
+<li>Ce e în fișier are prioritate față de Preferințe. Când modifici o astfel de setare în Preferințe sau într-un meniu, NotepadEX scrie noua valoare în fișier și îți lasă comentariile cum sunt.</li>
+<li>Scoate o setare din fișier și se aplică din nou valoarea dinainte.</li>
+<li><code>.zed/settings.json</code> al unui proiect nu le poate seta, deci un folder pe care îl deschizi nu poate schimba programul.</li>
+<li>Parolele, tokenurile și cheile API nu sunt niciodată în fișier.</li>
+<li>Aplicația web nu citește <code>settings.json</code>.</li>
+</ul>
+
+<h2>Care setare câștigă</h2>
+<p>De la cea mai slabă la cea mai puternică:</p>
+<ol>
+<li>Preferințe</li>
+<li><code>settings.json</code> al tău</li>
+<li><code>.zed/settings.json</code> al proiectului</li>
+<li>Blocul pentru limbajul documentului din fișierul tău</li>
+<li>Blocul pentru limbaj din fișierul proiectului</li>
+<li><code>.editorconfig</code> al fișierului</li>
+</ol>
+<p>Un bloc de limbaj se găsește după numele limbajului din meniul Limbaj sau din Zed, cum ar fi <code>"C++"</code> sau <code>"Shell Script"</code>.</p>

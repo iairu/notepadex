@@ -1,0 +1,87 @@
+<!--
+title: Trợ lý tại chỗ và gợi ý hoàn thành
+seo: Trợ lý tại chỗ và gợi ý AI khi bạn gõ
+description: Viết lại văn bản đã chọn bằng cách mô tả thay đổi, nhận gợi ý AI màu xám tại con trỏ khi gõ, và để NotepadEX dự đoán lần sửa kế tiếp.
+-->
+<h2>Trợ lý tại chỗ</h2>
+<p>Trợ lý tại chỗ thay đổi văn bản bạn đã chọn, hoặc viết văn bản mới tại con trỏ. Nó dùng mô hình hoặc tác tử đã chọn trong <a href="/docs/ai/agent-panel/">bảng tác tử</a>, và bạn có thể chọn cái khác ngay trong ô.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="Một hàm trong trình soạn thảo với các dòng sẽ bị bỏ màu đỏ và dòng mới màu xanh lá bên dưới, và dưới đó là ô trợ lý tại chỗ: chỉ dẫn, mô hình, và các nút Accept, Reject, Regenerate"><figcaption>Trợ lý tại chỗ hiển thị thay đổi trong tài liệu trước khi bạn chấp nhận.</figcaption></figure>
+<ol class="steps">
+<li>Chọn văn bản, hoặc đặt con trỏ ở nơi cần chèn văn bản mới.</li>
+<li>Nhấn <kbd>Ctrl+Shift+I</kbd>, hoặc chọn <b>Sửa &gt; Trợ giúp tại chỗ...</b>.</li>
+<li>Gõ điều bạn muốn rồi nhấn <kbd>Enter</kbd>. Thay đổi hiện ngay trong tài liệu: dòng sẽ bị bỏ màu đỏ, dòng mới màu xanh lá.</li>
+<li><b>Chấp nhận</b> (<kbd>Ctrl+Enter</kbd>) đưa nó vào thành một bước hoàn tác, <b>Từ chối</b> (<kbd>Esc</kbd>) giữ nguyên văn bản, và <b>Tạo lại</b> hỏi lại.</li>
+</ol>
+<p>Tài liệu không đổi cho đến khi bạn chấp nhận. Ô vẫn nằm trong tầm nhìn khi thay đổi dài hơn cửa sổ, và <b>&#9650;</b> cùng <b>&#9660;</b> đi đến chỗ thay đổi trước và sau.</p>
+<h3 id="inline-agents">Chọn mô hình hoặc tác tử</h3>
+<p>Danh sách bên cạnh chỉ dẫn có mọi mô hình của bảng tác tử và, trên máy tính, <b>Agent bên ngoài</b> như Claude Code, Gemini CLI và Codex. Với tác tử, một danh sách thứ hai có các mô hình mà tác tử đó cung cấp. Lựa chọn ở đây cũng được chọn trong bảng tác tử.</p>
+<p>Tác tử trả lời bằng diff giống như mô hình. Nó có thể đọc các tệp khác trong dự án. NotepadEX từ chối mọi điều nó xin phép, chẳng hạn thay đổi một tệp, nên hãy giao những việc đó cho bảng tác tử.</p>
+<p>Chương trình của agent tiếp tục chạy nền, nên lần Inline Assist tiếp theo không phải chờ nó khởi động. Nó kết thúc khi không có gì dùng đến trong 30 phút, và mỗi lần Inline Assist lại tính lại thời gian đó từ đầu. <b>Sở thích &gt; Agent AI &gt; Tiếp tục chạy trong</b> đặt một khoảng thời gian khác; 0 kết thúc nó ngay lập tức.</p>
+
+<h2>Gợi ý hoàn thành khi gõ</h2>
+<p><b>Sửa &gt; Hoàn thành bằng AI &gt; Hoàn thành khi bạn gõ</b> hiển thị phần mô hình đoán sẽ đến tiếp theo bằng màu xám tại con trỏ, sau khi bạn ngừng gõ một chút.</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="Thiết đặt AI Completion: ô đánh dấu để hiện gợi ý khi bạn gõ, máy chủ Ollama, mô hình, thời gian chờ trước khi hỏi và số dòng tối đa"><figcaption>Thiết đặt của AI Completion.</figcaption></figure>
+<table>
+<thead><tr><th>Phím</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Lấy toàn bộ gợi ý</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>Lấy từ kế tiếp</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Bỏ gợi ý</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>Xin một gợi ý ngay, kể cả khi thiết đặt đang tắt</td></tr>
+</tbody>
+</table>
+<p><b>Thiết đặt hoàn thành bằng AI...</b> chọn máy chủ, mô hình, thời gian chờ và số dòng tối đa của một gợi ý. Các mô hình nhỏ được tạo để điền mã trả lời nhanh nhất, ví dụ:</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="built-in">Gợi ý hoàn thành không cần Ollama</h2>
+<p>Trên máy tính, NotepadEX có thể tự chạy một mô hình nhỏ. Không có gì được tải về cho đến khi bạn yêu cầu, và mọi thứ khác vẫn hoạt động mà không cần nó.</p>
+<ol class="steps">
+<li>Chọn <b>Sửa &gt; Hoàn thành bằng AI &gt; Thiết đặt hoàn thành bằng AI...</b> rồi chọn <b>Tích hợp sẵn, ngoại tuyến</b>.</li>
+<li>Nhấn <b>Tải xuống</b> bên cạnh một mô hình. <b>Qwen2.5-Coder 0.5B</b> (874 MB) nhanh và hợp để hoàn thành một dòng. <b>Qwen2.5-Coder 1.5B</b> (1,9 GB) viết mã tốt hơn và chậm hơn hai đến ba lần.</li>
+<li>Bật <b>Hiện gợi ý hoàn thành khi bạn gõ</b>.</li>
+</ol>
+<p>Từ đó nó hoạt động không cần internet, và văn bản của bạn ở lại trên máy. Mô hình cần 1 đến 2,2 GB bộ nhớ khi đang dùng. Nó không dự đoán lần sửa kế tiếp của bạn. <b>Xóa</b> gỡ nó đi.</p>
+
+<h2 id="next-edit">Lần sửa kế tiếp</h2>
+<p>Một lần sửa thường để lại việc phải đổi ở nơi khác: biến đã đổi tên vẫn được dùng bằng tên cũ, một trường hoặc đối số mới còn thiếu ở nơi cần đến. <b>Sửa &gt; Hoàn thành bằng AI &gt; Dự đoán chỉnh sửa tiếp theo</b> đề xuất thay đổi đó ngay tại chỗ, với văn bản cũ màu đỏ và dòng mới trong khung xanh lá. Nó bật khi gợi ý hoàn thành khi gõ đang bật.</p>
+<table>
+<thead><tr><th>Phím</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Đi đến chỗ sửa. Khi con trỏ ở trên dòng đó, thực hiện nó thành một bước hoàn tác, và đề xuất chỗ sửa tiếp theo</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Bỏ đề xuất. Gõ hoặc di chuyển con trỏ cũng vậy</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td>Xin một đề xuất ngay, kể cả khi <b>Dự đoán chỉnh sửa tiếp theo</b> đang tắt. Gợi ý hoàn thành khi gõ phải đang bật, vì chúng lưu lại các lần sửa gần đây</td></tr>
+</tbody>
+</table>
+<p>Nếu chỗ sửa nằm ngoài tầm nhìn, một nhãn ở mép văn bản cho biết nó ở dòng nào. Sửa trong một tệp cũng dẫn đến tệp khác: chuyển sang tệp dùng thứ bạn đã đổi, và thay đổi được đề xuất ở đó.</p>
+<p>Mô hình chat hoặc mã nào cũng dùng được; mô hình chỉ điền vào giữa thì không. Mô hình khoảng 3 tỷ tham số tìm ra rõ rệt nhiều hơn mô hình nhỏ hơn, và <b>Mô hình cho chỉnh sửa</b> trong cửa sổ thiết đặt có thể là mô hình khác với mô hình dùng để hoàn thành:</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">Những gì được gửi từ tệp khác</h3>
+<p>Mô hình nhận các lần sửa gần đây của bạn dưới dạng diff, và các phần của tệp khác có chung tên gọi với văn bản quanh con trỏ: từ các tài liệu đang mở, và từ các tệp cùng thư mục mà văn bản nhắc đến, chẳng hạn một lệnh import. Tệp chứa bí mật theo tên gọi (<code>.env</code>, khóa, mật khẩu) và tài liệu mã hóa được bỏ qua, còn <a href="/docs/ai/agent-panel/#hidden-secrets">mật khẩu và khóa trong tệp khác được che</a>. <b>Send related parts of other files</b> trong cửa sổ thiết đặt tắt việc này. Mô hình lưu trữ từ xa không nhận gì từ tệp khác cho đến khi bạn đánh dấu thêm <b>Also to hosted models</b>.</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>Trên máy tính, GitHub Copilot có thể đưa ra gợi ý thay cho mô hình. Bạn cần tài khoản GitHub có gói Copilot; có cả gói miễn phí.</p>
+<ol class="steps">
+<li>Chọn <b>Sửa &gt; Hoàn thành bằng AI &gt; Thiết đặt hoàn thành bằng AI...</b> rồi chọn <b>GitHub Copilot</b>.</li>
+<li>Nhấn <b>Cài đặt và đăng nhập</b>. Lần đầu tiên, thao tác này tải máy chủ ngôn ngữ Copilot của GitHub, khoảng 150 MB.</li>
+<li>Nhấn <b>Sao chép mã và mở GitHub</b>, dán mã vào trang vừa mở rồi cho phép truy cập.</li>
+<li>Bật <b>Hiện gợi ý hoàn thành khi bạn gõ</b>.</li>
+</ol>
+<p>Các phím vẫn như cũ, và <b>Dự đoán chỉnh sửa tiếp theo</b> cũng hoạt động. Với Copilot trên máy chủ GitHub Enterprise, hãy nhập địa chỉ của nó vào <b>Địa chỉ GitHub</b>.</p>
+<p>Tài liệu bạn đang hoàn thành được gửi đến GitHub, trừ tệp chứa bí mật theo tên gọi, tài liệu mà NotepadEX tìm thấy mật khẩu hoặc khóa, và tài liệu mã hóa. Copilot chỉ biết về các tệp đang mở khác và thư mục dự án khi bạn đánh dấu <b>Cho Copilot dùng các tệp đang mở khác và các thư mục của dự án</b>.</p>
+
+<h3 id="zeta">Zeta của Zed</h3>
+<p>Zeta 2.1 là mô hình dự đoán chỉnh sửa của trình soạn thảo Zed. Zed phát hành nó theo giấy phép Apache 2.0, và NotepadEX có thể dùng nó trên Ollama của chính bạn. Nó đưa ra gợi ý hoàn thành và lần sửa kế tiếp, kể cả ở giữa dòng. Không có gì được gửi đến Zed, và bạn không cần tài khoản Zed. Mô hình không đi kèm NotepadEX.</p>
+<ol class="steps">
+<li>Cài <a href="https://ollama.com/download">Ollama</a> rồi khởi chạy nó.</li>
+<li>Chọn <b>Sửa &gt; Hoàn thành bằng AI &gt; Thiết đặt hoàn thành bằng AI...</b> rồi chọn <b>Zeta của Zed</b>.</li>
+<li>Nhấn <b>Tải xuống</b>. Ollama tải mô hình một lần, 5,1 GB từ huggingface.co. <b>Xóa</b> gỡ nó đi.</li>
+<li>Bật <b>Hiện gợi ý hoàn thành khi bạn gõ</b>.</li>
+</ol>
+<p>Nó cần khoảng 6 GB bộ nhớ và chậm nếu không có card đồ họa. Bản tải về là <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">bản chuyển đổi cho Ollama</a> không do Zed làm; NotepadEX đối chiếu nó với mã kiểm tra đã biết và xóa tệp nào khác.</p>
+<p>Nếu bạn đã có Zeta 2 hoặc 2.1 trong Ollama, kể cả cỡ khác, hãy chọn <b>Một mô hình AI</b> rồi chọn nó ở đó. Cách này cũng dùng được trong ứng dụng web.</p>
+
+<h3>Trong ứng dụng web</h3>
+<p>Trang nói chuyện với Ollama từ trình duyệt của bạn, nên Ollama phải cho phép trang. Cửa sổ thiết đặt hiển thị đúng lệnh cần dùng, trông như sau:</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>Safari không cho trang web kết nối đến máy chủ trên máy tính của bạn. Hãy dùng Chrome, Edge hoặc Firefox.</p>

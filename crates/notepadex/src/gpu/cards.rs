@@ -68,7 +68,7 @@ pub fn offers(cards: &[Card]) -> Vec<Offer> {
         out.push(offer(
             "software".into(),
             "DirectX 12".into(),
-            "without a graphics card, slower",
+            &crate::native_lang::ui("without a graphics card, slower"),
         ));
     } else if cfg!(target_os = "linux") {
         for card in cards {
@@ -81,7 +81,7 @@ pub fn offers(cards: &[Card]) -> Vec<Offer> {
         out.push(offer(
             "software".into(),
             "OpenGL".into(),
-            "without a graphics card, slower",
+            &crate::native_lang::ui("without a graphics card, slower"),
         ));
     }
     out
@@ -269,8 +269,8 @@ mod linux {
             .and_then(|b| in_pci_ids(&String::from_utf8_lossy(&b), maker, model));
         match known {
             Some(name) => format!("{short} {name}").trim().to_owned(),
-            None if short.is_empty() => format!("graphics card {maker:04x}:{model:04x}"),
-            None => format!("{short} graphics card"),
+            None if short.is_empty() => crate::said!("graphics card {maker:04x}:{model:04x}"),
+            None => crate::said!("{short} graphics card"),
         }
     }
 

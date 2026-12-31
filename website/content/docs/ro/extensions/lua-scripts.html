@@ -1,0 +1,126 @@
+<!--
+title: Scripturi Lua
+seo: Automatizează NotepadEX cu scripturi Lua
+description: Scrie scripturi Lua care editează documente, rulează comenzi de meniu și reacționează la evenimente în NotepadEX și pune-le pe scurtături.
+-->
+<p>NotepadEX are integrat limbajul de scripting Lua 5.4, pentru editările prea mari pentru un <a href="/docs/editing/macros/">macro</a> sau o căutare și înlocuire. Un script citește și modifică documente, rulează orice comandă de meniu, îți pune întrebări și poate reacționa când un fișier e deschis, modificat sau salvat. Face ce fac pluginurile PythonScript și LuaScript pentru Notepad++, pe Windows, macOS și Linux, fără nimic de instalat.</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="Un script Lua care sortează liniile după lungime deschis în editor, deasupra consolei de scripturi cu rezultat, o linie tastată și o eroare"><figcaption>Un script și consola de scripturi.</figcaption></figure>
+<div class="callout"><p>Scripturile au nevoie de programul de desktop. Rulează cu drepturile tale și pot citi și modifica fișierele tale, ca orice program: rulează doar scripturi în care ai încredere.</p></div>
+
+<h2>Scrie și rulează un script</h2>
+<ol class="steps" data-howto="Scrie un script Lua în NotepadEX">
+<li>Alege <b>Module (Plugin-uri) &gt; Scripturi Lua &gt; Script nou...</b> și dă-i un nume. Se deschide cu un mic script care transformă textul selectat în majuscule.</li>
+<li>Modifică-l și alege <b>Execută documentul curent ca script</b> din același meniu ca să îl încerci. Orice document deschis poate fi rulat așa, salvat sau nu.</li>
+<li>Salvează-l. Acum apare în <b>Module (Plugin-uri) &gt; Scripturi Lua</b> și în <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+</ol>
+<p>Tot ce modifică un script într-un document e un singur pas: <kbd>Ctrl+Z</kbd> le retrage pe toate. <b>Adaugă scripturi exemplu</b> pune în meniu câteva scripturi din care să înveți.</p>
+<p>Scripturile sunt fișiere <code>.lua</code> din folderul <code>scripts</code> al folderului de setări; <b>Deschide folderul scripturilor</b> îl deschide. Un folder din el devine submeniu. Fișierele din <code>scripts/lib</code> nu sunt listate: sunt module pe care scripturile le încarcă cu <code>require</code>.</p>
+
+<h2>Pune un script pe o scurtătură</h2>
+<p>Alege <b>Module (Plugin-uri) &gt; Scripturi Lua &gt; Modifică scurtătura...</b> sau fila <b>Comenzi de plugin</b> din <b>Setări &gt; Lista combinațiilor de taste</b> și dă dublu clic pe script. Mai multe în <a href="/docs/customize/keyboard-shortcuts/">Scurtături de tastatură</a>.</p>
+
+<h2>Consola de scripturi</h2>
+<p><b>Module (Plugin-uri) &gt; Scripturi Lua &gt; Afișează consola de scripturi</b> arată ce afișează scripturile cu <code>print</code> și erorile lor: clic pe o eroare ca să mergi la linia ei. Scrie Lua în linia de jos și apasă <kbd>Enter</kbd> ca să o rulezi; valoarea unei expresii este afișată, iar <kbd>Up</kbd> readuce liniile tastate înainte. <b>Oprește</b> oprește un script care durează prea mult.</p>
+
+<h2>Transformă un macro în script</h2>
+<p><b>Macrocomenzi (Macro-uri) &gt; Convertește macrocomanda în script</b> listează macroul înregistrat și cele salvate și deschide cel ales ca script. Pașii lui devin linii ca acestea, de modificat cum vrei:</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>Reacționează la evenimente</h2>
+<p>Scriptul <code>startup.lua</code> rulează când pornește NotepadEX: alege <b>Editează scriptul de pornire</b> ca să îl creezi. Este locul pentru funcțiile care rulează când se întâmplă ceva. Acesta elimină spațiile de la finalul liniilor la fiecare salvare a unui fișier Python:</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>Funcțiile rămân înregistrate după ce scriptul se termină. Rularea din nou a scriptului le înlocuiește, <b>Elimină gestionarii de evenimente și temporizatoarele</b> le elimină pe toate, iar una care eșuează este eliminată și eroarea ei apare în consolă. Pornirea NotepadEX cu <code>-noPlugin</code> sare peste <code>startup.lua</code>.</p>
+<table>
+<thead><tr><th>Eveniment</th><th>Când</th><th>Funcția primește</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>S-a deschis un fișier, s-a creat un document nou</td><td>documentul</td></tr>
+<tr><td><code>close</code></td><td>S-a închis un document</td><td>numele lui</td></tr>
+<tr><td><code>activate</code></td><td>Altă filă a venit în față</td><td>documentul</td></tr>
+<tr><td><code>change</code></td><td>Ai schimbat documentul activ</td><td>documentul</td></tr>
+<tr><td><code>select</code></td><td>Cursorul sau selecția s-a mutat</td><td>documentul, începutul, sfârșitul</td></tr>
+<tr><td><code>char</code></td><td>S-a tastat un caracter</td><td>documentul, caracterul</td></tr>
+<tr><td><code>beforesave</code></td><td>Chiar înainte de salvarea unui document. Modificările lui se salvează și ele; nu poate afișa dialoguri</td><td>documentul</td></tr>
+<tr><td><code>save</code></td><td>S-a salvat un document</td><td>documentul</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX se închide</td><td>nimic</td></tr>
+</tbody>
+</table>
+
+<h2>Referință: <code>npp</code></h2>
+<p><code>npp</code> este NotepadEX. Funcțiile lui se apelează cu punct.</p>
+<table>
+<thead><tr><th>Funcție</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>Rulează o comandă de meniu, după cale (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), numele Notepad++ (<code>"IDM_EDIT_UPPERCASE"</code>) sau număr. <code>false</code> când e dezactivată</td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>Apasă un buton din dialogul Căutare, cum ar fi <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>, și lasă dialogul cum e. <code>false</code> când <code>find</code> sau <code>replace</code> nu găsește nimic</td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>Căile comenzilor care conțin un text</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>Documentul activ; lista tuturor</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>Deschide un fișier sau un document nou și îl întoarce</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>Salvează toate documentele</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>Afișează un mesaj</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>Întreabă da sau nu: <code>true</code> sau <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>Cere un text; <code>nil</code> la anulare</td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>Te lasă să alegi dintr-o listă: numărul lui sau <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>Afișează un text în bara de stare</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>Textul din clipboard</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td>Pornește un program, ca <b>Executare &gt; Executare</b></td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>Rulează o funcție până când cursorul ajunge la finalul documentului</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>Așteaptă; NotepadEX rămâne utilizabil</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>Rulează o funcție la un eveniment</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>Rulează o funcție o dată mai târziu sau iar și iar</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td>Elimină ce a întors <code>on</code>, <code>after</code> sau <code>every</code></td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>Numele limbajelor, folderele din Folder as Workspace, folderul de setări</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>Versiunea și folderul de scripturi, ca texte</td></tr>
+</tbody>
+</table>
+
+<h2>Referință: documente</h2>
+<p><code>editor</code> este documentul activ, oricare ar fi în acel moment. <code>npp.current()</code>, <code>npp.open()</code> și evenimentele îți dau un anumit document. Funcțiile se apelează cu două puncte și sunt aceleași pentru ambele.</p>
+<p>Pozițiile numără caracterele de la 0, deci <code>editor:slice(0, 3)</code> sunt primele trei. Liniile și coloanele se numără de la 1, ca în bara de stare. Scrie <code>\n</code> pentru o linie nouă: devine sfârșitul de linie propriu al documentului.</p>
+<table>
+<thead><tr><th>Funcție</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>Tot textul</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>Câte caractere și linii</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>O linie, fără sfârșitul ei</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>Liniile ca listă; toate fără numere</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>Apelează <code>f(text, number)</code> pentru fiecare linie selectată sau pentru toate când nu e nimic selectat. Întoarce textul nou, <code>false</code> ca să șteargă linia sau <code>nil</code> ca să o lase</td></tr>
+<tr><td><code>change_lines(f)</code></td><td>Dă lui <code>f</code> lista acelor linii de sortat, filtrat sau înlocuit</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>Apelează <code>f(text)</code> pentru fiecare selecție sau pentru tot textul când nu e nimic selectat și pune acolo ce întoarce</td></tr>
+<tr><td><code>line_range()</code></td><td>Prima și ultima linie selectată</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>Textul dintre două poziții</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>Inserează la fiecare cursor (în locul selecției), la final sau la o poziție</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>Modifică o parte a textului</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>Tastează un text sau apasă o tastă, ca tine</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>Decupează sau copiază selecția</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>Unde e cursorul și îl mută</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>Selecția: textul, începutul și sfârșitul</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>Toate selecțiile, ca listă de <code>{start, stop}</code></td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>Transformă pozițiile în linii și invers</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>Începutul și sfârșitul cuvântului de acolo</td></tr>
+<tr><td><code>find(what, options)</code></td><td>Începutul și sfârșitul primei potriviri, apoi grupurile ei; <code>nil</code> când nu există</td></tr>
+<tr><td><code>matches(what, options)</code></td><td>Toate potrivirile: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>Înlocuiește toate potrivirile și întoarce câte sunt. <code>with</code> este un text (<code>$1</code> e primul grup) sau o funcție care primește potrivirea și grupurile ei</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>Liniile cu semn de carte</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>Un pas înapoi sau înainte</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>Numele filei, fișierul (<code>nil</code> fără unul) și dacă are modificări nesalvate</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>Ce arată bara de stare; <code>set_language</code>, <code>set_eol("crlf")</code>, <code>set_encoding("utf-8")</code> și <code>set_read_only(true)</code> le schimbă</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>Aduce fila în față, o salvează, o închide. <code>close()</code> întreabă despre modificările nesalvate, <code>close(true)</code> le abandonează</td></tr>
+</tbody>
+</table>
+<p>Butoanele lui <code>npp.search</code> sunt <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code> și <code>clear_marks</code>. Opțiunile lui sunt textele <code>find</code>, <code>replace</code>, <code>folder</code> și <code>filters</code> și, setate la <code>true</code>, <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code> și de la <code>project1</code> la <code>project3</code>, pentru butoanele care le au. Înlocuirea în fișiere listează mai întâi modificările, iar înlocuirea în toate documentele deschise întreabă, ca dialogul.</p>
+<p>Opțiunile lui <code>find</code>, <code>matches</code> și <code>replace</code> sunt o tabelă: <code>regex</code>, <code>case</code> (potrivire de majuscule), <code>word</code> (cuvinte întregi), <code>dotall</code> (<code>.</code> se potrivește cu sfârșiturile de linie) și <code>from</code> și <code>to</code>, pozițiile între care se caută.</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>Există și bibliotecile proprii Lua (<code>string</code>, <code>table</code>, <code>math</code>, <code>io</code>, <code>os</code>, <code>utf8</code>). Descrierea lor e în <a href="https://www.lua.org/manual/5.4/">manualul Lua</a>.</p>

@@ -1,0 +1,58 @@
+<!--
+title: GitHub 與 GitLab 提取要求
+seo: 在編輯器中處理 GitHub 和 GitLab 提取要求
+nav: 提取要求
+description: 不必離開 NotepadEX 編輯器，就能列出、審查、建立、合併、關閉 GitHub 提取要求和 GitLab 合併要求，加上標籤，並且處理存放庫中的各種議題。
+-->
+<p>Pull Requests 面板在程式碼旁顯示你目前所在存放庫的提取要求和議題。你可以閱讀提取要求、對其程式碼行加評論、提交審查、簽出、合併以及建立新的提取要求，完全不需開啟瀏覽器。在 GitLab 上，它顯示的是合併要求。</p>
+<p>以 <b>檢視 &gt; Git &gt; Pull Request 與 Issue</b> 開啟。它在桌面版應用程式中運作，適用於遠端位於 github.com 或 gitlab.com，或位址中含有「github」或「gitlab」之自建伺服器的存放庫。</p>
+<figure><img src="/docs-img/github-panel.webp" alt="右側的 GitHub 面板，顯示提取要求的 Files 頁籤：檔案中變更的行以綠色顯示，一行下方有審查者的評論，以及一則正在撰寫的新評論"><figcaption>提取要求中某一行的評論。</figcaption></figure>
+
+<h2 id="sign-in">登入</h2>
+<p>公開存放庫不需帳戶即可讀取，但受網站的要求次數限制。GitLab 只有在你登入後才顯示評論和標籤。若要評論、審查、建立、合併或查看私有存放庫，請按 <b>登入…</b> 並擇一：</p>
+<ul>
+<li><b>Use the GitHub CLI's Sign-In</b>（或 GitLab CLI 的登入），適用於已安裝並登入 <code>gh</code> 或 <code>glab</code> 時。NotepadEX 每次向它索取權杖，不會複製保存。</li>
+<li><b>個人存取權杖</b>。<b>建立權杖…</b> 會開啟正確的頁面。在 GitHub 上，傳統權杖需要 <code>repo</code> 範圍，細部權限權杖需要 Pull requests、Issues 和 Contents（讀寫），以及 Checks 和 Commit statuses（讀取）。若不從 NotepadEX 合併，Contents 可保持唯讀。在 GitLab 上，權杖需要 <code>api</code> 範圍。</li>
+</ul>
+<p>權杖保存在 Windows 認證管理員、macOS 鑰匙圈，或 Linux 上的 Secret Service。沒有這類服務的 Linux 系統，會存在設定資料夾中只有你能讀取的檔案。它只會傳送給你所登入的伺服器。按面板頂端的你的名稱即可登出。</p>
+
+<h2>尋找提取要求或議題</h2>
+<ul>
+<li>可在 <b>Pull Request</b> 和 <b>Issue</b> 之間、開啟中、已關閉、已合併和全部之間，以及所有人的、你自己的、指派給你的和等待你審查的之間切換。</li>
+<li>在搜尋欄位中輸入後按 Enter。GitHub 自己的搜尋詞也能用，例如 <code>label:bug</code> 或 <code>author:ada</code>。在 GitLab 上，可用 <code>label:</code>、<code>author:</code>、<code>assignee:</code>、<code>reviewer:</code> 和 <code>milestone:</code>。</li>
+<li>有多個遠端或在分叉中時，請在頂端選擇存放庫。名為 <code>upstream</code> 的遠端排在最前面。</li>
+<li><b>檢視 &gt; Git &gt; 此分支的 Pull Request</b> 會前往目前簽出分支的提取要求。</li>
+</ul>
+
+<h2>閱讀與簽出</h2>
+<ul>
+<li><b>對話</b> 包含說明、評論和審查，以及一個新增評論的欄位。</li>
+<li><b>檔案</b> 列出每個檔案的變更。看過某個檔案後勾選它的方塊。Shift 加滑鼠滾輪可左右捲動長行。按兩下某一行可在編輯器中開啟，<b>在頁籤中開啟差異</b> 將所有內容顯示為一份文件。</li>
+<li><b>檢查</b> 顯示每項檢查的狀態，失敗者排在前面，並追蹤仍在執行的項目。按一下可在瀏覽器中開啟。</li>
+<li><b>簽出</b> 會擷取變更並切換過去。存放庫本身的分支以其名稱簽出，因此你可以推送到它。來自分叉的提取要求會成為分支 <code>pr/123</code>（GitLab 上為 <code>mr/123</code>），Git 面板中的 <b>拉取</b> 可讓它保持最新。若你有會被覆蓋的變更，git 會拒絕，面板會說明原因。</li>
+</ul>
+
+<h2>審查</h2>
+<ol>
+<li>在 <b>檔案</b> 中按某一行前面的 <b>+</b>。按住 Shift 再按另一行的 <b>+</b>，可對中間所有行加評論。</li>
+<li>撰寫評論後按 <b>加入審查</b>。此時還沒有人看得到。<b>立即留言</b> 則立即單獨發布。</li>
+<li>開啟頂端的 <b>審查</b>，寫下你對整體的看法，然後按 <b>區塊式註解</b>、<b>核准</b> 或 <b>要求變更</b>。</li>
+</ol>
+<p>尚未提交的審查在你關閉 NotepadEX 後仍會保留。若提取要求在你某則評論之下發生變更，面板會在你提交前告訴你。GitHub 不允許你核准自己的提取要求。</p>
+<p>在 19.7 版以前的 GitLab 上，提交審查也會一併發布你在 GitLab 網站上為同一合併要求留下的待定評論。若 GitLab 沒有記錄你要求變更，面板會告訴你。</p>
+<p>其他人的評論顯示在對應行下方，並附 <b>回覆</b>。之後已變更的行上的評論列在檔案末尾。</p>
+
+<h2>建立</h2>
+<p><b>新增 Pull Request</b>（也在 <b>檢視 &gt; Git</b> 中）會用分支的提交或存放庫的提取要求範本填入標題和內文。選擇要合併到的分支，若尚未準備好則勾選 <b>草稿</b>，然後按 <b>Push and Create Pull Request</b>：若分支還不在伺服器上會先推送，但絕不強制推送。<b>新增 Issue</b> 位於議題清單旁。</p>
+
+<h2>合併、關閉與標籤</h2>
+<p>登入後開啟提取要求或議題。標題下方的按鈕是你的帳戶可以使用的那些。</p>
+<ul>
+<li><b>合併…</b> 會先詢問方式：<b>合併</b>、<b>壓縮並合併</b> 或 <b>重定基底並合併</b>，以存放庫允許者為限。寫下提交訊息，或留空使用預設訊息。在 GitHub 上，第一行是提交標題。勾選 <b>Delete branch</b> 可在之後移除分支。在你按下標明基底分支名稱的按鈕之前，不會合併任何東西。</li>
+<li>只有你看到的提交會被合併。若之後有人推送了新的提交，合併會停止，讓你先查看。</li>
+<li>標題下方的一行說明阻礙為何，例如衝突、缺少核准或某項檢查失敗。有衝突時，請簽出該提取要求並在 <a href="/docs/code/git/">Git 面板</a>中解決。</li>
+<li><b>可供審查</b> 用於草稿，草稿在此之前無法合併。</li>
+<li><b>Close Pull Request</b> 和 <b>Close Issue</b> 用於關閉，<b>Reopen</b> 可撤銷。在 GitHub 上，<b>以「不處理」關閉</b> 以「不處理」關閉議題。</li>
+<li><b>標籤…</b> 列出存放庫的標籤。勾選應有的標籤後按 <b>儲存標籤</b>。</li>
+</ul>
+<p>在 GitLab 上，<b>合併</b> 是否新增合併提交由專案設定決定。解決討論串、指派人員和挑選審查者要在網站上進行：<b>Open on GitHub</b> 或 <b>Open on GitLab</b> 會帶你前往。</p>

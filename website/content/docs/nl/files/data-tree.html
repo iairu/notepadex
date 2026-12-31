@@ -1,0 +1,56 @@
+<!--
+title: Data Tree voor JSON, YAML, TOML en XML
+nav: Data Tree
+seo: JSON, YAML, TOML en XML als boom bewerken
+description: Bewerk JSON, YAML, TOML en XML als boom naast de tekst: JSONPath en XPath, opmaken, verkleinen, sorteren, omzetten en JSON Schema-controles.
+-->
+<p>De Data Tree toont een JSON-, YAML-, TOML- of XML-document als boom naast de tekst. Beide blijven samen: klik op een waarde in de boom en de cursor gaat ernaartoe, verplaats de cursor en de boom volgt, wijzig de ene en de andere verandert.</p>
+<figure><img src="/docs-img/data-tree.webp" alt="Een JSON-bestand met rechts de Data Tree en daaronder de resultaten van een JSONPath-query"><figcaption>Een JSON-bestand, de boom ervan en de resultaten van een query.</figcaption></figure>
+
+<h2>De boom openen</h2>
+<ol class="steps" data-howto="De Data Tree openen in NotepadEX">
+<li>Open een JSON-, YAML-, TOML- of XML-bestand.</li>
+<li>Kies <b>Beeld &gt; Gegevensstructuur</b>.</li>
+<li>Heeft het bestand een andere extensie, kies dan het formaat linksboven in het paneel.</li>
+</ol>
+
+<h2>In de boom bewerken</h2>
+<table>
+<thead><tr><th>Om</th><th>Doe dit</th></tr></thead>
+<tbody>
+<tr><td>Een waarde wijzigen</td><td>Dubbelklik erop, of druk op <kbd>Enter</kbd></td></tr>
+<tr><td>Een sleutel hernoemen</td><td>Dubbelklik erop, of druk op <kbd>F2</kbd></td></tr>
+<tr><td>Verwijderen</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>Omhoog of omlaag verplaatsen</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> of <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>Ongedaan maken</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>Toevoegen, dupliceren, het type wijzigen, sorteren, het pad kopiëren</td><td>Klik met de rechtermuisknop</td></tr>
+</tbody>
+</table>
+<p>Een bewerking wijzigt alleen haar eigen plek in de tekst. Commentaar, witruimte en de volgorde van al het andere blijven zoals ze zijn. Als een bewerking niet veilig kan, zoals in een YAML-bestand met ongebruikelijke ankers, zegt het paneel dat en laat het de tekst met rust.</p>
+
+<h2>Waarden vinden met een query</h2>
+<p>Typ een query in het veld boven de boom: JSONPath voor JSON, YAML en TOML, XPath 1.0 voor XML. De resultaten staan eronder en zijn in de boom gemarkeerd. <kbd>Enter</kbd> gaat naar het eerste, en <b>Kopiëren</b> kopieert de waarden.</p>
+<table>
+<thead><tr><th>Query</th><th>Vindt</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>De titel van het eerste boek</td></tr>
+<tr><td><code>$..price</code></td><td>Elke prijs, op elke diepte</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>De titels van boeken onder de 10</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>In XML: de titel van het boek met die id</td></tr>
+<tr><td><code>count(//book)</code></td><td>In XML: hoeveel boeken er zijn</td></tr>
+</tbody>
+</table>
+
+<h2>Opmaken, verkleinen, sorteren en omzetten</h2>
+<p>Dit zijn knoppen van het paneel, en opdrachten in <b>Bewerken &gt; Gestructureerde gegevens</b> die ook zonder werken. Is er in een willekeurig document JSON of XML geselecteerd, zoals een regel van een logbestand, dan werken de opdrachten in het menu op de selectie.</p>
+<ul>
+<li><b>Indeling</b> zet het document op met de inspringing van zijn taal. Commentaar blijft.</li>
+<li><b>Minimaliseren</b> maakt het zo klein mogelijk en verwijdert commentaar.</li>
+<li><b>Sorteren</b> zet alle sleutels op volgorde. Wil je een lijst sorteren op een waarde of een van haar velden, klik dan met rechts op de lijst.</li>
+<li><b>Converteren</b> opent het document als JSON, YAML, TOML of XML in een nieuw tabblad. Een melding zegt waarvoor het andere formaat geen plaats heeft, zoals null in TOML.</li>
+</ul>
+
+<h2>Controleren tegen een schema</h2>
+<p><b>Schema</b> controleert JSON, YAML en TOML tegen een JSON Schema: het schema dat het document noemt, een bestand of een geopend document. De problemen staan onder de boom, en de controle draait opnieuw terwijl je bewerkt.</p>
+<p>Een <a href="/docs/code/language-servers/">taalserver</a> die voor het document draait, controleert het schema dat het document noemt al en markeert de problemen in de tekst. Gebruik voor XML de XML-taalserver, die XSD en DTD kent.</p>
+<div class="callout"><p>In de web-app moet een schema open staan in een ander tabblad, of op een webadres staan van een site die het toestaat.</p></div>

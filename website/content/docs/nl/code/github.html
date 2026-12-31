@@ -1,0 +1,58 @@
+<!--
+title: Pull requests van GitHub en GitLab
+seo: GitHub- en GitLab-pull requests in de editor
+nav: Pull requests
+description: Bekijk, review, maak, merge, sluit en label GitHub-pull requests en GitLab-merge requests, en werk met issues, in NotepadEX.
+-->
+<p>Het paneel Pull Requests toont de pull requests en issues van de repository waarin je werkt, naast de code. Je kunt een pull request lezen, opmerkingen bij regels plaatsen, een review indienen, hem uitchecken, mergen en een nieuwe openen zonder naar de browser te gaan. Bij GitLab toont het in plaats daarvan merge requests.</p>
+<p>Open het met <b>Beeld &gt; Git &gt; Pull requests en issues</b>. Het werkt in de desktop-app, voor repository's met een remote op github.com of gitlab.com, of op een eigen server waarvan het adres „github” of „gitlab” bevat.</p>
+<figure><img src="/docs-img/github-panel.webp" alt="Het GitHub-paneel rechts met het tabblad Files van een pull request: de gewijzigde regels van een bestand in groen, een opmerking van een reviewer onder een regel en een nieuwe opmerking die wordt geschreven"><figcaption>Een opmerking bij een regel van een pull request.</figcaption></figure>
+
+<h2 id="sign-in">Aanmelden</h2>
+<p>Openbare repository's kun je zonder account lezen, tot de aanvraaglimiet van de site. GitLab toont opmerkingen en labels alleen als je aangemeld bent. Om opmerkingen te plaatsen, te reviewen, aan te maken, te mergen of privérepository's te zien, klik je op <b>Aanmelden…</b> en kies je:</p>
+<ul>
+<li><b>Use the GitHub CLI's Sign-In</b> (of die van de GitLab CLI), als <code>gh</code> of <code>glab</code> is geïnstalleerd en aangemeld. NotepadEX vraagt er elke keer het token aan en kopieert het niet.</li>
+<li>Een <b>persoonlijk toegangstoken</b>. <b>Token maken…</b> opent de juiste pagina. Op GitHub heeft een klassiek token het bereik <code>repo</code> nodig, en een fijnmazig token Pull requests, Issues en Contents (lezen en schrijven), en Checks en Commit statuses (lezen). Contents mag op lezen blijven als je niet vanuit NotepadEX merget. Op GitLab heeft een token het bereik <code>api</code> nodig.</li>
+</ul>
+<p>Het token wordt bewaard in Windows Referentiebeheer, de macOS-sleutelhanger of de Secret Service op Linux. Op een Linux-systeem zonder zo'n opslag komt het in een bestand in de instellingenmap dat alleen jij kunt lezen. Het wordt alleen naar de server gestuurd waarbij je bent aangemeld. Klik op je naam bovenaan het paneel om je af te melden.</p>
+
+<h2>Een pull request of issue vinden</h2>
+<ul>
+<li>Schakel tussen <b>Pull requests</b> en <b>Issues</b>, tussen open, gesloten, gemerged en alles, en tussen die van iedereen, je eigen, die aan jou zijn toegewezen en die op jouw review wachten.</li>
+<li>Typ in het zoekveld en druk op Enter. De eigen termen van GitHub werken ook, zoals <code>label:bug</code> of <code>author:ada</code>. Op GitLab werken <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code> en <code>milestone:</code>.</li>
+<li>Bij meerdere remotes, of in een fork, kies je bovenaan de repository. Een remote met de naam <code>upstream</code> komt eerst.</li>
+<li><b>Beeld &gt; Git &gt; Pull request van deze branch</b> gaat naar de pull request van de uitgecheckte branch.</li>
+</ul>
+
+<h2>Lezen en uitchecken</h2>
+<ul>
+<li><b>Gesprek</b> bevat de beschrijving, de opmerkingen en de reviews, en een veld om een opmerking toe te voegen.</li>
+<li><b>Bestanden</b> bevat de wijzigingen van elk bestand. Vink het vakje van een bestand aan als je het hebt bekeken. Shift en het muiswiel schuiven lange regels opzij. Dubbelklik op een regel om die in de editor te openen, en <b>Diff openen in een tabblad</b> toont alles als één document.</li>
+<li><b>Controles</b> toont de status van elke controle, de mislukte eerst, en volgt de controles die nog draaien. Klik op een controle om die in de browser te openen.</li>
+<li><b>Uitchecken</b> haalt de wijzigingen op en schakelt ernaar over. Een branch van de repository zelf wordt onder zijn naam uitgecheckt, zodat je ernaar kunt pushen. Een pull request uit een fork wordt de branch <code>pr/123</code> (op GitLab <code>mr/123</code>), die <b>Pullen</b> in het Git-paneel actueel houdt. Heb je wijzigingen die zouden worden overschreven, dan weigert git en toont het paneel waarom.</li>
+</ul>
+
+<h2>Reviewen</h2>
+<ol>
+<li>Klik in <b>Bestanden</b> op de <b>+</b> vóór een regel. Shift+klik op de <b>+</b> van een andere regel om alle regels ertussen van een opmerking te voorzien.</li>
+<li>Schrijf de opmerking en klik op <b>Toevoegen aan review</b>. Niemand ziet ze nog. <b>Nu plaatsen</b> plaatst ze meteen los.</li>
+<li>Open bovenaan <b>Review</b>, schrijf wat je van het geheel vindt en klik op <b>Commentaar</b>, <b>Goedkeuren</b> of <b>Wijzigingen vragen</b>.</li>
+</ol>
+<p>Een review die je niet hebt ingediend, blijft bewaard als je NotepadEX sluit. Verandert de pull request onder een van je opmerkingen, dan zegt het paneel dat voordat je indient. GitHub laat je je eigen pull request niet goedkeuren.</p>
+<p>Bij GitLab vóór versie 19.7 publiceert het indienen van een review ook de opmerkingen die je op de website van GitLab voor dezelfde merge request had klaarstaan. Registreert GitLab niet dat je wijzigingen hebt gevraagd, dan zegt het paneel dat.</p>
+<p>Opmerkingen van anderen staan onder hun regels, met <b>Beantwoorden</b>. Die bij sindsdien gewijzigde regels staan aan het eind van het bestand.</p>
+
+<h2>Aanmaken</h2>
+<p><b>Nieuwe pull request</b> (ook in <b>Beeld &gt; Git</b>) vult de titel en tekst in vanuit de commits van de branch of vanuit het pull request-sjabloon van de repository. Kies de branch waar hij in gaat, vink <b>Concept</b> aan als hij niet klaar is en klik op <b>Push and Create Pull Request</b>: de branch wordt eerst gepusht als hij nog niet op de server staat, nooit geforceerd. <b>Nieuw issue</b> staat naast de lijst met issues.</p>
+
+<h2>Mergen, sluiten en labelen</h2>
+<p>Open een pull request of issue terwijl je bent aangemeld. De knoppen onder de titel zijn de knoppen die je account mag gebruiken.</p>
+<ul>
+<li><b>Samenvoegen…</b> vraagt eerst hoe: <b>Samenvoegen</b>, <b>Squashen en samenvoegen</b> of <b>Rebasen en samenvoegen</b>, voor zover de repository dat toestaat. Schrijf een commitbericht of laat het leeg voor het gebruikelijke. Op GitHub is de eerste regel de titel van de commit. Vink <b>Delete branch</b> aan om de branch daarna te verwijderen. Er wordt niets gemerged totdat je op de knop met de naam van de basisbranch klikt.</li>
+<li>Alleen de commits die je ziet, worden gemerged. Heeft iemand intussen nieuwe gepusht, dan stopt de merge en kun je ze eerst bekijken.</li>
+<li>Een regel onder de titel zegt wat in de weg staat, zoals conflicten, een ontbrekende goedkeuring of een mislukte controle. Bij conflicten check je de pull request uit en los je ze op in het <a href="/docs/code/git/">Git-paneel</a>.</li>
+<li><b>Klaar voor review</b> is er voor een concept, dat niet eerder kan worden gemerged.</li>
+<li><b>Close Pull Request</b> en <b>Close Issue</b> sluiten het, en <b>Reopen</b> draait dat terug. Op GitHub sluit <b>Sluiten als niet gepland</b> een issue dat niet zal worden uitgevoerd.</li>
+<li><b>Labels…</b> toont de labels van de repository. Vink aan welke erbij horen en klik op <b>Labels opslaan</b>.</li>
+</ul>
+<p>Op GitLab bepalen de projectinstellingen of <b>Samenvoegen</b> een mergecommit toevoegt. Threads oplossen, mensen toewijzen en reviewers kiezen doe je op de website: <b>Open on GitHub</b> of <b>Open on GitLab</b> gaat ernaartoe.</p>

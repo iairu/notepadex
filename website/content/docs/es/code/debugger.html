@@ -3,36 +3,70 @@ title: Depurador
 seo: Depura programas con adaptadores de depuración
 description: Depura programas en NotepadEX con los adaptadores de depuración de extensiones de Zed: puntos de interrupción, paso a paso, pila de llamadas y variables.
 -->
-<p>NotepadEX habla el Debug Adapter Protocol, el mismo que usan VS Code y Zed, y ejecuta los adaptadores de depuración que traen las extensiones de Zed, como los de Python (debugpy), Go (Delve), Rust y C (CodeLLDB) o JavaScript. Instala primero la extensión de tu lenguaje desde <b>Zed Extensions &gt; Zed Extensions Manager</b>.</p>
+<p>NotepadEX habla el Debug Adapter Protocol, el mismo que usan VS Code y Zed, y ejecuta los adaptadores de depuración que traen las extensiones de Zed, como los de Python (debugpy), Go (Delve), Rust y C (CodeLLDB) o JavaScript. Instala primero la extensión de tu lenguaje desde <b>Extensiones de Zed &gt; Gestor de extensiones de Zed</b>.</p>
 <figure><img src="/docs-img/debugger.webp" alt="El panel Debugger acoplado abajo con el selector de adaptador de depuración, los botones Continue, Pause, Step Over, Step Into, Step Out y Stop, la pila de llamadas, las variables y los puntos de interrupción, y la salida"><figcaption>El panel Debugger, acoplado bajo el editor.</figcaption></figure>
 
 <h2>Depurar un programa</h2>
 <ol class="steps" data-howto="Depurar un programa en NotepadEX">
 <li>Guarda el archivo: los puntos de interrupción se ponen en archivos.</li>
-<li>Haz clic en el margen a la izquierda de un número de línea, o usa <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b>, para poner un punto de interrupción (un punto rojo).</li>
-<li>Abre <b>Zed Extensions &gt; Debug &gt; Debugger</b>. Elige el <b>Debug adapter</b>.</li>
-<li>Revisa la <b>configuración de inicio</b>, los ajustes propios del adaptador en JSON. <b>Configuration for Current File</b> rellena una que ejecuta el archivo actual.</li>
-<li>Haz clic en <b>Start</b> (más tarde, <b>Continue</b>). El programa se detiene en el punto de interrupción y la línea se resalta.</li>
-<li>Avanza con <b>Step Over</b>, <b>Step Into</b> y <b>Step Out</b>; <b>Pause</b> y <b>Stop</b> terminan donde quieras.</li>
+<li>Haz clic en el margen a la izquierda de un número de línea, o usa <b>Extensiones de Zed &gt; Depurar &gt; Alternar punto de interrupción</b>, para poner un punto de interrupción (un punto rojo).</li>
+<li>Abre <b>Extensiones de Zed &gt; Depurar &gt; Depurador</b>. Elige el <b>Adaptador de depuración</b>.</li>
+<li>Revisa la <b>configuración de inicio</b>, los ajustes propios del adaptador en JSON. <b>Configuración para el archivo actual</b> rellena una que ejecuta el archivo actual.</li>
+<li>Haz clic en <b>Inicio</b> (más tarde, <b>Continuar</b>). El programa se detiene en el punto de interrupción y la línea se resalta.</li>
+<li>Avanza con <b>Paso por encima</b>, <b>Paso adentro</b> y <b>Paso afuera</b>; <b>Pausar</b> y <b>Detener</b> terminan donde quieras.</li>
 </ol>
 <figure><img src="/docs-img/debugger-extension.webp" alt="Un archivo Python detenido en un punto de interrupción en una ventana Debugger flotante que muestra la pila de llamadas, las variables locales, la lista de puntos de interrupción y la salida del programa"><figcaption>Un programa Python detenido en un punto de interrupción.</figcaption></figure>
 
 <h2>Qué muestra el panel</h2>
 <ul>
-<li><b>Call Stack</b>: las funciones que han llevado hasta esta línea; haz clic en una para ir allí.</li>
+<li><b>Hilos</b>: todos los hilos del programa y si están en pausa. Haz clic en uno para ver su pila de llamadas y sus variables; los botones de paso mueven entonces ese hilo.</li>
+<li><b>Pila de llamadas</b>: las funciones que han llevado hasta esta línea; haz clic en una para ir allí.</li>
 <li><b>Variables</b>: las variables locales y sus valores, que se despliegan en campos y elementos.</li>
-<li><b>Breakpoints</b>: todos los puntos de interrupción, para ir a ellos o quitarlos.</li>
-<li><b>Output</b>: lo que imprimen el programa y el adaptador, con un campo para evaluar una expresión en el programa detenido.</li>
+<li><b>Puntos de interrupción</b>: todos los puntos de interrupción, para ir a ellos, desactivarlos, editarlos o quitarlos.</li>
+<li><b>Detener en excepciones</b>: los tipos de excepciones que detienen el programa.</li>
+<li><b>Salida</b>: lo que imprimen el programa y el adaptador, con un campo para evaluar una expresión en el programa detenido.</li>
 </ul>
 
-<h2>Detenerse en excepciones</h2>
-<p>En <b>Stop on Exceptions</b>, marque los tipos de excepciones en los que el programa debe detenerse; cada adaptador ofrece los suyos. La lista aparece cuando el adaptador se ha iniciado por primera vez, y su elección se conserva para las próximas sesiones.</p>
+<h2>Detenerse en las excepciones</h2>
+<p>En <b>Detener en excepciones</b>, marca los tipos de excepciones en los que detenerte. Cada adaptador de depuración tiene los suyos: debugpy ofrece excepciones lanzadas, no capturadas y no capturadas por el código de usuario; gdb ofrece las excepciones de C++ cuando se lanzan, se relanzan o se capturan. Algunas admiten una condición. La lista aparece cuando el adaptador se ha iniciado por primera vez, y tu elección se conserva para las siguientes sesiones.</p>
+<p>Cuando el programa se detiene, el panel muestra el tipo y el mensaje de la excepción encima de los hilos, si el adaptador los proporciona.</p>
 
 <h2>Cambiar un valor</h2>
-<p>Con el programa en pausa, haga doble clic en un valor de <b>Variables</b> o del panel Watch, escriba el nuevo y pulse <kbd>Enter</kbd>; <kbd>Esc</kbd> cancela.</p>
+<p>Mientras el programa está en pausa, haz doble clic en un valor en <b>Variables</b> o en el panel <b>Mirar</b>, o haz clic en su lápiz. Escribe el nuevo valor como lo escribirías en el lenguaje del programa y pulsa <kbd>Enter</kbd>, o <kbd>Esc</kbd> para dejarlo. El programa sigue con el nuevo valor. Si el adaptador lo rechaza, el panel explica por qué.</p>
 
 <h2>Condiciones, logpoints y expresiones vigiladas</h2>
-<p><b>Edit Breakpoint</b> da a un punto de interrupción una condición, un número de pasos o un mensaje que se escribe en lugar de detenerse. <b>Zed Extensions &gt; Debug &gt; Watch</b> abre un panel de expresiones que se evalúan en cada parada.</p>
+<p><b>Editar punto de interrupción</b> da a un punto de interrupción una condición, un número de pasos o un mensaje que se escribe en lugar de detenerse. <b>Extensiones de Zed &gt; Depurar &gt; Mirar</b> abre un panel de expresiones que se evalúan en cada parada.</p>
+
+<h2 id="value-changes">Pausar cuando cambia un valor</h2>
+<p>Para saber qué cambia un valor, deja que el programa te lo diga. Mientras está en pausa, abre el menú <b>…</b> de una variable o de una expresión del panel <b>Mirar</b> y elige <b>Pausar cuando cambie</b>. Pulsa <b>Continuar</b> y el programa se detendrá en el cambio, con el valor antiguo y el nuevo encima de la pila de llamadas. El menú también puede detenerlo cuando se lee el valor.</p>
+<p>En el editor, selecciona una expresión y usa <b>Extensiones de Zed &gt; Depurar &gt; Pausar cuando cambie la selección</b>. Estos puntos de interrupción están en la lista <b>Puntos de interrupción</b>, donde puedes quitarlos, y terminan con la sesión.</p>
+<p>El adaptador de depuración tiene que admitirlo: CodeLLDB y GDB lo hacen, debugpy no. Los procesadores vigilan solo unas pocas posiciones a la vez, a menudo cuatro. Quita el punto de interrupción de una variable local cuando su función haya retornado, porque otros valores ocupan su lugar en la memoria.</p>
+
+<h2 id="memory">Ver la memoria</h2>
+<p><b>Extensiones de Zed &gt; Depurar &gt; Memoria</b> muestra los bytes del programa en pausa. Escribe una dirección o una expresión, como <code>0x7ffe10</code>, <code>&amp;count</code> o <code>$sp</code>, o elige <b>Ver memoria</b> en el menú <b>…</b> de una variable. Un puntero muestra aquello a lo que apunta.</p>
+<ul>
+<li>Muévete con la rueda del ratón, los botones de flecha o el teclado.</li>
+<li>Haz clic en un byte para leerlo como número entero y de coma flotante. Escribe dos dígitos hexadecimales para cambiarlo, si el adaptador puede escribir en memoria.</li>
+<li>Tras un paso, los bytes que han cambiado aparecen en rojo. La expresión se vuelve a calcular en cada parada.</li>
+<li><code>??</code> es memoria que no se puede leer.</li>
+</ul>
+
+<h2 id="disassembly">Ver el código máquina</h2>
+<p><b>Extensiones de Zed &gt; Depurar &gt; Desensamblado</b> muestra las instrucciones de máquina alrededor del punto en el que el programa está en pausa, con las líneas de código fuente de las que proceden. Sigue al programa y al marco que selecciones en la pila de llamadas. Escribe una dirección o el nombre de una función para mirar en otro sitio.</p>
+<ul>
+<li>Haz clic en una instrucción para poner o quitar un punto de interrupción en ella.</li>
+<li><b>Pasar por encima de la instrucción</b> y <b>Entrar en la instrucción</b> avanzan una instrucción en lugar de una línea.</li>
+<li>Los registros están en <b>Variables</b>.</li>
+</ul>
+<p>La memoria y el código máquina necesitan un adaptador para programas nativos, como CodeLLDB o GDB.</p>
+
+<h2 id="elsewhere">Depurar en un servidor, en un contenedor o en WSL</h2>
+<p>Cuando el proyecto es una carpeta abierta por SSH, en un <a href="/docs/code/dev-containers/">dev container</a> o en <a href="/docs/code/wsl/">WSL</a>, el depurador funciona igual, y el adaptador de depuración y tu programa se ejecutan allí. Los puntos de interrupción, la pila de llamadas y la salida son los de los archivos que ves en el editor.</p>
+<ul>
+<li>Los escenarios se leen de <code>.zed/debug.json</code> y <code>.vscode/launch.json</code> de la carpeta que está allí, y sus tareas de compilación se ejecutan allí.</li>
+<li>Un adaptador que descarga NotepadEX se copia la primera vez a <code>~/.cache/notepadex</code> en el servidor. Lo que necesite el adaptador, como Python o Node.js, tiene que estar instalado allí.</li>
+<li>No hay que abrir nada en un cortafuegos: todo pasa por la conexión SSH.</li>
+</ul>
 
 <p>Los comandos también están en la paleta como <b>Debug: …</b> y se les pueden asignar teclas en el Configurador de accesos directos, como <kbd>F9</kbd> para los puntos de interrupción y <kbd>F10</kbd> y <kbd>F11</kbd> para avanzar paso a paso.</p>
 <div class="callout"><p>El depurador necesita el programa de escritorio. Lo que un adaptador no puede hacer, como cambiar un valor, no se ofrece.</p></div>

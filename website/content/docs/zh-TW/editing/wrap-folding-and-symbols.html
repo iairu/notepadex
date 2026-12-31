@@ -2,7 +2,7 @@
 title: 自動換行、摺疊與顯示
 nav: 換行、摺疊與符號
 seo: 自動換行、程式碼摺疊與顯示特殊字元
-description: 在 NotepadEX 中自動換行長行、摺疊程式碼區塊和層級、顯示空格、Tab 和換行字元、縮放，以及使用全螢幕、便條和無干擾模式。
+description: 在 NotepadEX 中讓過長的行自動換行、摺疊程式碼區塊、顯示空格、定位字元與換行符號、縮放文字，也能使用全螢幕、便條模式、禪模式和打字機模式。
 -->
 <p>這些設定改變的是文件的顯示方式，而不是它的文字：把長行換行、把區塊摺疊起來、顯示看不見的字元，以及讓視窗配合你的工作。</p>
 
@@ -11,7 +11,8 @@ description: 在 NotepadEX 中自動換行長行、摺疊程式碼區塊和層�
 <ul>
 <li><b>偏好設定 &gt; 編輯一 &gt; 自動換行設定</b> 可設定換行後的列從哪裡開始：從左邊緣開始（<b>預設</b>）、對齊文字開頭（<b>對齊</b>），或再多縮排一層（<b>縮排</b>）。</li>
 <li><b>檢視 &gt; 特殊字元 &gt; 顯示自動換行符號</b> 會標示出延續上一行的列。</li>
-<li><b>偏好設定 &gt; 編輯一 &gt; Enable word wrap by default for each document</b> 會為每個新頁籤開啟自動換行。</li>
+<li><b>偏好設定 &gt; 編輯一 &gt; 預設為每份文件啟用自動換行</b> 會為每個新頁籤開啟自動換行。</li>
+<li><b>檢視 &gt; 自動換行欄位</b> 在你指定的欄位換行，而非視窗邊緣。其中的 <b>將換行文字置中</b> 將文字置於視窗中央：行寬保持不變，行號仍在左側。</li>
 </ul>
 <p>若要在檔案中實際斷行，請選取那些行，然後使用 <b>編輯 &gt; 行操作 &gt; 分割行</b>（<kbd>Ctrl+I</kbd>）。</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="一份文件中的長段落和長函式呼叫在視窗邊緣自動換行，換行後的列有縮排"><figcaption>使用縮排設定的自動換行。</figcaption></figure>
@@ -39,22 +40,29 @@ description: 在 NotepadEX 中自動換行長行、摺疊程式碼區塊和層�
 <tr><td>展開層數 1 到 8</td><td><kbd>Alt+Shift+1</kbd> 到 <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>摺疊範圍來自類 C 語言的大括號、HTML 和 XML 的標籤、<a href="/docs/code/user-defined-languages/">自訂程式語言</a>的摺疊關鍵字、Python 和 YAML 的縮排，以及執行中的語言伺服器。<b>偏好設定 &gt; 邊距／邊框／垂直參考線 &gt; 收折符號</b> 可選擇方框的外觀：簡單、箭頭、圓形樹狀或方形樹狀。</p>
+<p>每種語言依自己的區塊摺疊：C 系語言和 JSON 的大括號；Pascal、Ruby、Lua、SQL、Ada、VHDL、Verilog、MATLAB、shell 指令碼和 CMake 中的 <code>begin</code>/<code>end</code> 及類似結構；Visual Basic、AutoIt、其他 BASIC 和 Fortran 中的 <code>Sub</code>/<code>End Sub</code>、<code>If</code>/<code>End If</code> 等；HTML 和 XML 的標籤（含其中指令碼和樣式的大括號）；INI、TOML、登錄檔和 diff 的區段；Python、YAML 和 Nim 的縮排；以及<a href="/docs/code/user-defined-languages/">自訂程式語言</a>的摺疊關鍵字。語言伺服器執行時，改用它的摺疊範圍。</p>
+<p>在每種語言中，跨多行的註解都可摺疊，兩行以上連續的註解行、前置處理器區塊（<code>#if</code> ... <code>#endif</code>）以及註解中標記的區域也一樣：<code>#region</code> ... <code>#endregion</code>、<code>// region</code> ... <code>// endregion</code>、<code>{$REGION}</code> ... <code>{$ENDREGION}</code> 或 <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>。</p>
+<p><b>偏好設定 &gt; 邊距／邊框／垂直參考線 &gt; 收折符號</b> 選擇邊界外觀：簡單、箭頭、圓形樹狀或方形樹狀。樹狀樣式沿每個展開區塊畫線，結尾處有轉角。游標所在區塊的記號採用樣式設定中的 <b>使用中的收折</b> 色彩，其他採用 <b>收折</b> 色彩。</p>
 
 <h2>縮放</h2>
-<p>按住 <kbd>Ctrl</kbd> 並轉動滑鼠滾輪，或按 <kbd>Ctrl+Plus</kbd> 和 <kbd>Ctrl+Minus</kbd>，可以放大和縮小文字；<kbd>Ctrl+0</kbd>（<b>檢視 &gt; 縮放 &gt; 還原預設大小</b>）則會恢復原狀。<b>同步兩個檢視</b> 會讓兩個檢視一起縮放。文字的基本大小是<a href="/docs/customize/dark-mode-and-styles/">樣式設定</a>中 <b>預設樣式設定</b> 的字型大小。</p>
+<p><kbd>Ctrl</kbd> 加滑鼠滾輪、<kbd>Ctrl+Plus</kbd> 和 <kbd>Ctrl+Minus</kbd> 放大縮小文字；<kbd>Ctrl+0</kbd>（<b>檢視 &gt; 縮放 &gt; 還原預設大小</b>）恢復原狀。在 macOS 上改用 <kbd>Cmd</kbd>。<b>同步兩個檢視</b> 讓兩個檢視一起縮放。文字基本大小是<a href="/docs/customize/dark-mode-and-styles/">樣式設定</a>中 <b>預設樣式</b> 的字型大小。</p>
+<p><b>檢視 &gt; 介面縮放</b> 讓其他一切變大或變小：選單、工具列、頁籤、面板、對話方塊和狀態列，範圍 50% 到 300%。文字大小不變。按鍵為 <kbd>Ctrl+Alt+PageUp</kbd>、<kbd>Ctrl+Alt+PageDown</kbd>，回到 100% 用 <kbd>Ctrl+Alt+Home</kbd>。兩種縮放都會記住。</p>
 
-<h2>視窗模式</h2>
+<h2 id="window-modes">視窗模式</h2>
 <table>
 <thead><tr><th>模式</th><th>按鍵</th><th>作用</th></tr></thead>
 <tbody>
 <tr><td>切換全螢幕模式</td><td><kbd>F11</kbd></td><td>佔滿整個螢幕並隱藏標題列</td></tr>
 <tr><td>便條模式</td><td><kbd>F12</kbd></td><td>隱藏標題列、選單、工具列、頁籤列和狀態列：只留下文字，就像一張便利貼</td></tr>
 <tr><td>無干擾模式</td><td></td><td>全螢幕，文字以一欄顯示在中央；寬度可在 <b>偏好設定 &gt; 邊距／邊框／垂直參考線 &gt; 留白</b> 中設定</td></tr>
+<tr><td>禪模式</td><td><kbd>Shift+F11</kbd></td><td>全螢幕且只有文字，保持在同一欄：沒有任何列、面板、行號、其他邊界或捲軸</td></tr>
+<tr><td>打字機模式</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>讓你正在輸入的行維持在視窗中央，改為移動文字</td></tr>
 <tr><td>永遠在最上層</td><td></td><td>讓 NotepadEX 保持在其他視窗之上</td></tr>
 </tbody>
 </table>
-<p>再按一次相同的按鍵，或在無干擾模式中按 <kbd>Esc</kbd>，即可返回。</p>
+<p>按同一按鍵即可返回。連按兩下 <kbd>Esc</kbd> 也能離開禪模式，但使用 Vim 或 Helix 按鍵時除外，因為它們自己會用到。</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="視窗中央一欄短篇故事，其餘空白，沒有任何列、行號或面板"><figcaption>同時使用禪模式與打字機模式。</figcaption></figure>
+<p>禪模式和打字機模式可單獨或同時使用。離開禪模式時，先前開啟的面板會回來；選單隱藏時，<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>（<kbd>Ctrl+Shift+P</kbd>）可執行所有命令。在打字機模式中，你點按的行會立即移到中央。滾輪可捲離它，下一次按鍵或點按會帶回。</p>
 
 <h2>文件導覽與統計摘要</h2>
 <p><b>檢視 &gt; 文件導覽</b> 會在文字旁以縮圖顯示整份文件，並框出目前可見的部分；在其中按一下或拖曳即可捲動。<b>檢視 &gt; 統計摘要</b> 會計算文件和選取範圍的字元數、字數、行數和位元組數。</p>

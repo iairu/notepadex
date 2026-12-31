@@ -11,8 +11,11 @@ description: Trage o filă în afara NotepadEX ca s-o deschizi într-o fereastr�
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop">
 <ul>
-<li>Trage o filă afară din bara de file și plaseaz-o în afara oricărei ferestre NotepadEX: se deschide într-o fereastră nouă, acolo unde ai plasat-o.</li>
-<li>Plaseaz-o în schimb pe altă fereastră NotepadEX și se mută în acea fereastră.</li>
+<li>Trage o filă cu butonul stâng al mouse-ului, fără vreo tastă, și las-o în afara oricărei ferestre NotepadEX: se deschide într-o fereastră nouă unde ai lăsat-o.</li>
+<li>Las-o în mijlocul editorului și se deschide tot într-o fereastră nouă, ceea ce merge și când fereastra e maximizată. Un contur marcat <b>Fereastră nouă</b> o arată înainte să dai drumul. Lângă o margine a editorului se deschide în schimb într-o <a href="/docs/editing/tabs-and-views/">vedere divizată</a>.</li>
+<li>Las-o pe altă fereastră NotepadEX și trece în ea: între două file ale barei, într-o vedere sau într-o vedere nouă la o margine. Acea fereastră se luminează unde va ajunge fila.</li>
+<li>Ca să unești două ferestre, trage filele uneia în cealaltă. Fereastra se închide când pleacă ultima filă.</li>
+<li>Apasă <kbd>Esc</kbd> în timp ce tragi ca să lași fila unde e.</li>
 <li>În ambele cazuri, documentul își păstrează modificările nesalvate: nimic nu se salvează și nimic nu se pierde pe drum.</li>
 <li>Dă clic dreapta pe o filă și alege <b>Mută documentul &gt; Mută în instanță nouă</b> sau <b>Deschide în instanță nouă</b>, ca în Notepad++.</li>
 <li>Rulează <code>notepadex --new-window</code> (sau <code>-multiInst</code>) ca să deschizi o fereastră nouă dintr-un terminal.</li>
@@ -20,10 +23,16 @@ description: Trage o filă în afara NotepadEX ca s-o deschizi într-o fereastr�
 <p>Fiecare fereastră își păstrează propriile file și propria sesiune, iar ferestrele pot fi <a href="/docs/sync/synced-sessions/">sincronizate între dispozitivele tale</a>.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Aplicația web">
-<p>Aplicația web are o singură fereastră, așa că tragerea unei file doar o mută în alt loc din bara de file. Deschide aplicația web într-o a doua filă a browserului pentru o a doua fereastră.</p>
+<p>Aplicația web are o singură fereastră, deci tragerea unei file o mută în alt loc din bara de file sau într-o vedere divizată. Deschide aplicația web într-o a doua filă de browser pentru o a doua fereastră.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>Ca să afișezi două documente în aceeași fereastră, folosește în schimb a doua vizualizare: dă clic dreapta pe o filă și alege <b>Mută documentul &gt; Mută în alt panou</b> sau <b>Clonează în alt panou</b>. Vezi <a href="/docs/editing/tabs-and-views/">File și vizualizări</a>.</p>
+
+<h2 id="sleeping-tabs">File adormite</h2>
+<p>În aplicația de desktop, o filă nevăzută de 10 minute adoarme: textul ei e comprimat în memorie, așa că multe fișiere mari deschise ocupă mai puțin. Clic pe filă și revine, cu cursorul, semnele de carte, pliurile și pașii de anulare. Fișierul nu e citit din nou pentru asta.</p>
+<p>Filele adorm mai devreme când toate împreună ocupă mai mult de circa 256 MB: mai întâi cea privită cel mai demult. Imaginile, PDF-urile, desenele și jurnalele își eliberează și ele memoria și se redeschid unde erai.</p>
+<p>Când calculatorul însuși rămâne fără memorie, filele adorm după un minut, iar modelele AI integrate, de dictare și de recunoaștere a textului sunt descărcate din memorie până le folosești din nou. Când e aproape fără memorie, toate filele nevăzute adorm deodată.</p>
+<p>O filă cu modificări nesalvate își ține textul încărcat, dacă textul nu e lung și calculatorul aproape fără memorie. Atunci e comprimat și el, fără să se piardă nimic. Ca să schimbi timpul sau limita ori să le dezactivezi, setează <code>sleep_tabs_after</code> și <code>tabs_memory_limit</code> în <a href="/docs/customize/settings-json/">settings.json</a>.</p>
 
 <h2 id="panels">Panouri</h2>
 <p>Panourile din meniul Afișare (Folder ca spațiu de lucru, Lista documentelor, Harta documentului, Lista funcțiilor, panourile de proiecte, Istoricul clipboard-ului, panoul de inserare a codurilor ASCII) și cele adăugate de NotepadEX (Git, Markdown Preview, terminalul, rezultatele căutării) se andochează toate la fel.</p>
@@ -36,9 +45,23 @@ description: Trage o filă în afara NotepadEX ca s-o deschizi într-o fereastr�
 </ol>
 <figure><img src="/docs-img/dock-drag.webp" alt="Un panou tras spre marginea din dreapta a ferestrei, evidențiată cu galben acolo unde se va andoca"><figcaption>Tragerea unui panou: marginea unde se va andoca se luminează.</figcaption></figure>
 <h3>Andocare din meniu</h3>
-<p>Butonul ▾ din bara de titlu deschide un meniu cu <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> și <b>Unpin (Float)</b>. Butonul × închide panoul.</p>
+<p>Butonul ▾ din bara de titlu deschide un meniu cu <b>Andochează la stânga</b>, <b>Andochează la dreapta</b>, <b>Andochează sus</b>, <b>Andochează jos</b> și <b>Anulează fixarea (flotant)</b>. Butonul × închide panoul.</p>
 <figure><img src="/docs-img/dock-menu.webp" alt="Meniul de andocare din bara de titlu a unui panou, cu Dock Left, Dock Right, Dock Top, Dock Bottom și Unpin (Float)"><figcaption>Meniul de andocare.</figcaption></figure>
 <h3>Panouri flotante</h3>
 <p>Un panou desprins plutește deasupra editorului într-o fereastră proprie, pe care o poți muta și redimensiona. Andochează-l din nou din meniul său ▾ sau trăgându-l la o margine.</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="Panoul Git și terminalul plutind deasupra editorului"><figcaption>Panouri flotante.</figcaption></figure>
 <p>Panourile andocate pe aceeași latură o împart, cu câte o filă pentru fiecare în partea de jos. Locul fiecărui panou este memorat pentru următoarea pornire.</p>
+<h3 id="panels-by-keyboard">Panouri de la tastatură</h3>
+<p>Panoul care are tastatura are o linie portocalie deasupra titlului, ca fila activă. Linia filei este între timp palidă.</p>
+<table>
+<thead><tr><th>Taste</th><th>Ce fac</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>Treci la panoul următor sau anterior și la text</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>Treci la fila următoare a panourilor care împart o latură</td></tr>
+<tr><td><kbd>Tab</kbd>, taste săgeți</td><td>Parcurge butoanele, câmpurile și rândurile panoului</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Înapoi la text</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>Mută sau redimensionează panoul</td></tr>
+</tbody>
+</table>
+<p>După <kbd>Ctrl+F6</kbd>, tastele săgeți andochează panoul în acea parte, <kbd>Shift</kbd> cu o săgeată îl redimensionează, <kbd data-fixed="">Space</kbd> îl lasă să plutească, <kbd>Ctrl</kbd> cu o săgeată mută un panou flotant, iar <kbd>Tab</kbd> îl pune lângă celelalte din partea lui. <kbd>Enter</kbd> păstrează noul loc, iar <kbd>Esc</kbd> pune totul la loc. Tastele sunt afișate pe ecran în acest timp.</p>
+<p>Aceiași pași sunt în <b>Afișare &gt; Panouri</b> și în paleta de comenzi, și fiecare poate primi o tastă în <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</p>

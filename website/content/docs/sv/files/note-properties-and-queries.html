@@ -1,0 +1,64 @@
+<!--
+title: Anteckningsegenskaper och frågor
+seo: Anteckningsegenskaper, Dataview-frågor, Bases
+description: Redigera front matter i Markdown-anteckningar som fält i NotepadEX och visa levande tabeller, listor och kort med Dataview-frågor eller Obsidian Bases.
+-->
+<p>Anteckningar kan ha <b>egenskaper</b>: en status, ett förfallodatum, taggar, ett betyg. NotepadEX redigerar dem som fält, och en <b>fråga</b> i en anteckning visar en levande tabell, lista eller kort med anteckningarna vars egenskaper, taggar, länkar eller mapp matchar. Filerna förblir ren Markdown, och frågor skrivna för Obsidians Dataview och Bases fungerar för det mesta som de är.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="En läslista i redigeraren och dess förhandsvisning med en tabell över böcker grupperade efter status"><figcaption>En fråga i en anteckning och tabellen den visar i Markdown-förhandsvisningen.</figcaption></figure>
+
+<h2 id="properties">Redigera egenskaper som fält</h2>
+<p>Välj <b>Visa &gt; Egenskaper</b>. Panelen visar den aktuella anteckningens front matter, blocket mellan två <code>---</code>-rader överst:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Skriv ett namn under <b>Lägg till egenskap</b>, eller välj ett som andra anteckningar använder. En anteckning utan front matter får ett.</li>
+<li>Knappen framför en egenskap byter dess typ (text, lista, tal, kryssruta, datum, datum och tid), flyttar den eller tar bort den.</li>
+<li>Pilen bredvid ett fält erbjuder värdena andra anteckningar har, eller en kalender för ett datum.</li>
+<li>Varje ändring är ett steg du kan ångra, och bara den egenskapens rader ändras. Nästlad YAML visas men redigeras bara i texten.</li>
+</ul>
+
+<h2 id="queries">Visa anteckningar med en fråga</h2>
+<p>Lägg ett <code>dataview</code>-block i en Markdown-anteckning, eller kör <b>Anteckningar: Infoga fråga</b> från <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a>, och öppna <b>Visa &gt; Förhandsgranskning av Markdown</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li><code>TABLE</code>, <code>LIST</code> eller <code>CARDS</code> kommer först, med egenskaperna att visa. <code>WITHOUT ID</code> utelämnar kolumnen med anteckningen.</li>
+<li><code>FROM</code> tar en <code>#tag</code>, en <code>"folder"</code> eller en <code>[[note]]</code> för anteckningarna som länkar till den, sammanfogade med <code>AND</code> och <code>OR</code>; ett <code>-</code> framför utelämnar anteckningar.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> och <code>LIMIT</code> fungerar som i Dataview. Grupperat efter en lista, till exempel <code>file.tags</code>, visas en anteckning under varje post.</li>
+<li>Varje anteckning har även <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> och <code>file.inlinks</code>.</li>
+</ul>
+<p>Ett <code>query</code>-block tar också en sökning som panelen Tags gör, till exempel <code>#book status:reading</code>, och visar en lista.</p>
+<p>Anteckningarna är de i mapparna som är öppna i <a href="/docs/files/workspace-and-projects/">utforskaren</a> och de öppna dokumenten. Resultatet följer med medan du skriver och fångar upp ändringar på disken inom ungefär tio sekunder. Webbappen läser också mapparna som är öppna i den.</p>
+
+<h2 id="edit">Arbeta i resultatet</h2>
+<ul>
+<li>Klicka på en anteckning för att öppna den och på en tagg för att söka efter den.</li>
+<li>Klicka på en kolumns namn för att sortera efter den; igen för att vända ordningen och en gång till för frågans egen.</li>
+<li>Dubbelklicka på en egenskap för att redigera den, eller bocka för dess ruta. Anteckningen ändras i sin flik när den är öppen; annars <b>sparas dess fil direkt</b>.</li>
+<li>Knappen <b>…</b> kopierar resultatet som Markdown-tabell eller CSV.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>En <code>.base</code>-fil, eller ett <code>base</code>-block i en anteckning, visar sina vyer i Markdown-förhandsvisningen: tabeller, listor och kort med bilder, med filter, formler, sortering och grupper.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Vad som inte finns än</h2>
+<p>Dataviews frågor <code>TASK</code> och <code>CALENDAR</code>, inline-fält med <code>key:: value</code>, JavaScript-frågor och funktioner som tar en funktion, till exempel <code>filter</code> och <code>map</code>, stöds inte. Sammanfattningar i Bases utelämnas, och dess kartvyer visas som tabeller.</p>

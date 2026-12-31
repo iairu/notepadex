@@ -24,6 +24,20 @@ description: Cum observă NotepadEX fișierele modificate de alte programe, le r
 <figure><img src="/docs-img/prefs-misc.webp" alt="Pagina DIVERSE din Preferințe, cu Detectează automat starea fișierului și opțiunile ei printre alte setări"><figcaption>Preferințe &gt; DIVERSE.</figcaption></figure>
 <p>Un document cu modificări nesalvate nu este niciodată reîncărcat fără să fii întrebat, pentru că reîncărcarea ți-ar arunca modificările.</p>
 
+<h2>Când salvezi peste un fișier modificat</h2>
+<p>Chiar înainte să salveze, aplicația de desktop se mai uită o dată la fișier, chiar cu File Status Auto-Detection dezactivată. Dacă alt program a modificat fișierul de când l-ai deschis sau salvat ultima dată, nu se scrie nimic până alegi:</p>
+<table>
+<thead><tr><th>Buton</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td>Compare</td><td>Nu salvează încă și arată textul tău lângă fișierul de pe disc</td></tr>
+<tr><td>Merge...</td><td>Deschide editorul de îmbinare cu ambele seturi de modificări. Doar liniile modificate de amândoi rămân de decis. <b>Finalizează îmbinarea</b> salvează rezultatul</td></tr>
+<tr><td>Overwrite</td><td>Salvează textul tău. Modificările celuilalt program se pierd</td></tr>
+<tr><td>Save As...</td><td>Salvează textul tău în alt fișier</td></tr>
+<tr><td>Cancel</td><td>Nu salvează</td></tr>
+</tbody>
+</table>
+<p>Un fișier doar atins, cu același text ca înainte, se salvează fără întrebare. Compare și Merge nu sunt oferite pentru registre Excel, fișiere protejate cu parolă și fișiere peste 16 MB.</p>
+
 <h2>Urmărește un fișier jurnal</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="Un fișier jurnal în modul monitorizare, cu fila care afișează pictograma de monitorizare și cele mai noi linii jos"><figcaption>Un fișier jurnal urmărit cu Afișare &gt; Monitorizare.</figcaption></figure>
 <ol class="steps" data-howto="Urmărește un fișier jurnal în NotepadEX">
@@ -32,5 +46,6 @@ description: Cum observă NotepadEX fișierele modificate de alte programe, le r
 <li>Documentul devine doar în citire și se reîncarcă singur ori de câte ori fișierul crește, rămânând la ultima linie.</li>
 <li>Alege din nou comanda ca să oprești.</li>
 </ol>
+<p>Ca să vezi nivelurile colorate, să filtrezi liniile sau să îl îmbini cu alte jurnale, folosește <a href="/docs/files/log-viewer/">vizualizatorul de jurnale</a>.</p>
 <p>Monitorizarea are nevoie de un document salvat într-un fișier. Ca să pornești cu un fișier deja urmărit, rulează <code>notepadex -monitor app.log</code>.</p>
-<div class="callout"><p>Aplicația web vede doar copia unui fișier pe care l-ai deschis, nu fișierul de pe disc, așa că nici nu observă modificări, nici nu monitorizează fișiere.</p></div>
+<div class="callout"><p>În Chrome, Edge și alte browsere Chromium, aplicația web observă în câteva secunde când un fișier deschis se schimbă pe disc. În alte browsere are doar copia deschisă.</p></div>

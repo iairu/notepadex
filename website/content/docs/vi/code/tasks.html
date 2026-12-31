@@ -9,17 +9,17 @@ description: Chạy lệnh build, kiểm thử và script dưới dạng tác v�
 
 <h2>Chạy một tác vụ</h2>
 <ul>
-<li><b>Chạy &gt; Run Task</b>, hoặc <code>!</code> trong bảng lệnh, liệt kê các tác vụ, tác vụ bạn chạy gần nhất ở đầu. Chọn một tác vụ và nhấn <kbd>Enter</kbd>.</li>
-<li><b>Chạy &gt; Rerun Last Task</b> chạy lại tác vụ gần nhất.</li>
-<li><b>Chạy &gt; Stop Task</b> dừng tác vụ đang chạy.</li>
+<li><b>Chạy &gt; Chạy tác vụ</b>, hoặc <code>!</code> trong bảng lệnh, liệt kê các tác vụ, tác vụ bạn chạy gần nhất ở đầu. Chọn một tác vụ và nhấn <kbd>Enter</kbd>.</li>
+<li><b>Chạy &gt; Chạy lại tác vụ gần nhất</b> chạy lại tác vụ gần nhất.</li>
+<li><b>Chạy &gt; Dừng tác vụ</b> dừng tác vụ đang chạy.</li>
 </ul>
-<p>Đầu ra của tác vụ xuất hiện trong bảng <a href="/docs/code/terminal/">terminal</a>, được đánh dấu ▶ khi đang chạy, ✓ khi thành công và ✗ khi thất bại.</p>
+<p>Kết quả của tác vụ hiện trong bảng <a href="/docs/code/terminal/">terminal</a>, được đánh dấu ▶ khi đang chạy, ✓ khi thành công và ✗ khi thất bại. <b>(restricted)</b> bên cạnh tên nghĩa là nó chạy ở <a href="/docs/files/workspace-and-projects/#restricted-mode">chế độ hạn chế</a>, như trong thư mục bạn chưa tin cậy.</p>
 
 <h2>Lỗi trong trình soạn thảo</h2>
-<p>Khi một tác vụ ghi ra lỗi kèm tệp và dòng, NotepadEX gạch chân lỗi đó trong tệp: lỗi màu đỏ, cảnh báo màu vàng. Để con trỏ lên đó để xem thông báo. <b>Trình cắm &gt; Language Server &gt; Show Problems</b> liệt kê lỗi của mọi tệp cùng với những gì máy chủ ngôn ngữ báo, và thanh trạng thái đếm số lỗi.</p>
+<p>Khi một tác vụ ghi ra lỗi kèm tệp và dòng, NotepadEX gạch chân lỗi đó trong tệp: lỗi màu đỏ, cảnh báo màu vàng. Để con trỏ lên đó để xem thông báo. <b>Trình cắm &gt; Máy chủ ngôn ngữ &gt; Hiện các vấn đề</b> liệt kê lỗi của mọi tệp cùng với những gì máy chủ ngôn ngữ báo, và thanh trạng thái đếm số lỗi.</p>
 <ul>
 <li>Dạng lỗi của các công cụ phổ biến đều được nhận ra: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP và nhiều công cụ khác.</li>
-<li>Đường gạch chân di chuyển theo văn bản. Nó mất đi khi bạn sửa chỗ được đánh dấu, khi tác vụ chạy lại, hoặc với <b>Chạy &gt; Clear Build Errors</b>.</li>
+<li>Đường gạch chân di chuyển theo văn bản. Nó mất đi khi bạn sửa chỗ được đánh dấu, khi tác vụ chạy lại, hoặc với <b>Chạy &gt; Xóa các lỗi dựng</b>.</li>
 <li>Nếu máy chủ ngôn ngữ báo cùng loại vấn đề trên một dòng, thông báo của máy chủ sẽ được hiển thị.</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: Chạy lệnh build, kiểm thử và script dưới dạng tác v�
 </ul>
 
 <h2>Runnable: dấu ▶ ở lề</h2>
-<p>NotepadEX tìm các bài kiểm thử, hàm <code>main</code> và script trong <code>package.json</code> trong mã và đặt một dấu ▶ ở lề bên cạnh chúng. Nhấp vào đó, hoặc dùng <b>Chạy &gt; Run Runnable at Caret</b>, để chạy riêng bài kiểm thử hoặc chương trình đó.</p>
+<p>NotepadEX tìm các bài kiểm thử, hàm <code>main</code> và script trong <code>package.json</code> trong mã và đặt một dấu ▶ ở lề bên cạnh chúng. Nhấp vào đó, hoặc dùng <b>Chạy &gt; Chạy mục chạy được tại con trỏ</b>, để chạy riêng bài kiểm thử hoặc chương trình đó.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Một tệp Rust với các dấu chạy ở lề cạnh main và hai bài kiểm thử, và terminal bên dưới hiển thị đầu ra của cargo test cho một bài kiểm thử"><figcaption>Chạy một bài kiểm thử Rust từ dấu ▶ bên cạnh nó.</figcaption></figure>
 
 <h2>Tác vụ có sẵn</h2>
@@ -78,7 +78,7 @@ description: Chạy lệnh build, kiểm thử và script dưới dạng tác v�
 <p>Một tiện ích mở rộng thêm ngôn ngữ có thể mang theo các tác vụ cho ngôn ngữ đó trong <code>languages/&lt;name&gt;/tasks.json</code>, theo định dạng của Zed. Chúng được liệt kê cho các tài liệu thuộc ngôn ngữ đó khi tiện ích đang bật.</p>
 
 <h2>Tác vụ trong ứng dụng web</h2>
-<p>Ứng dụng web chạy JavaScript trong trình duyệt, trong một worker chạy nền. Lệnh một lần được chạy như JavaScript, còn tác vụ chạy <code>node</code>, <code>deno</code>, <code>bun</code> trên một tài liệu đang mở sẽ chạy tài liệu đó. Kết quả hiện trong một thẻ riêng, và <b>Chạy &gt; Stop Task</b> dừng nó. Trình duyệt không có thư mục dự án, nên tác vụ lấy từ các tài liệu đang mở tên <code>tasks.json</code>; <b>Chạy &gt; Edit Project Tasks</b> tạo một tài liệu như vậy.</p>
+<p>Ứng dụng web chạy JavaScript trong trình duyệt, trong một worker nền. Lệnh một lần chạy dưới dạng JavaScript, và tác vụ chạy <code>node</code>, <code>deno</code>, <code>bun</code> trên tài liệu đang mở sẽ chạy tài liệu đó. Kết quả hiện trong một thẻ riêng, và <b>Chạy &gt; Dừng tác vụ</b> dừng nó. Tác vụ lấy từ các tài liệu đang mở có tên <code>tasks.json</code>; <b>Chạy &gt; Edit Project Tasks</b> tạo một tài liệu như vậy.</p>
 
 <h2>Menu Chạy cổ điển</h2>
 <p><b>Chạy &gt; Chạy</b> (<kbd>F5</kbd>) là của Notepad++: gõ một lệnh có biến như <code>$(FULL_CURRENT_PATH)</code> rồi chạy, hoặc <b>Lưu</b> nó với một tên và phím tắt ở cuối menu Chạy. Các lệnh này khởi động một chương trình và không hiển thị đầu ra; tác vụ thì có.</p>

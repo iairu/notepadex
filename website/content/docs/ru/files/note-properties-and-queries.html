@@ -1,0 +1,64 @@
+<!--
+title: Свойства заметок и запросы
+seo: Свойства заметок, запросы Dataview, Bases
+description: Правьте front matter заметок Markdown в виде полей в NotepadEX и показывайте живые таблицы, списки и карточки заметок по запросам Dataview и Bases.
+-->
+<p>У заметок могут быть <b>свойства</b>: статус, срок, теги, оценка. NotepadEX редактирует их как поля, а <b>запрос</b> в заметке показывает живую таблицу, список или карточки заметок, подходящих по свойствам, тегам, ссылкам или папке. Файлы остаются обычным Markdown, а запросы для Dataview и Bases из Obsidian в основном работают как есть.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="Заметка со списком чтения в редакторе и её предпросмотр с таблицей книг, сгруппированных по статусу"><figcaption>Запрос в заметке и таблица, которую он показывает в предпросмотре Markdown.</figcaption></figure>
+
+<h2 id="properties">Свойства в виде полей</h2>
+<p>Выберите <b>Вид &gt; Свойства</b>. Панель показывает front matter текущей заметки — блок между двумя строками <code>---</code> в начале:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Введите имя в поле <b>Добавить свойство</b> или выберите то, что используют другие заметки. Заметка без front matter получает его.</li>
+<li>Кнопка перед свойством меняет его тип (текст, список, число, флажок, дата, дата и время), перемещает или удаляет его.</li>
+<li>Стрелка рядом с полем предлагает значения из других заметок или календарь для даты.</li>
+<li>Каждое изменение — один отменяемый шаг, и меняются только строки этого свойства. Вложенный YAML показывается, но редактируется только в тексте.</li>
+</ul>
+
+<h2 id="queries">Показ заметок по запросу</h2>
+<p>Добавьте в заметку Markdown блок <code>dataview</code> или выполните <b>Заметки: Вставить запрос</b> из <a href="/docs/customize/title-bar-and-palette/">палитры команд</a> и откройте <b>Вид &gt; Просмотр Markdown</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li>Сначала идёт <code>TABLE</code>, <code>LIST</code> или <code>CARDS</code> со свойствами для показа. <code>WITHOUT ID</code> убирает столбец с заметкой.</li>
+<li><code>FROM</code> принимает <code>#tag</code>, <code>"folder"</code> или <code>[[note]]</code> для заметок со ссылкой на эту, объединяемые через <code>AND</code> и <code>OR</code>; <code>-</code> впереди исключает заметки.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> и <code>LIMIT</code> работают как в Dataview. При группировке по списку, например <code>file.tags</code>, заметка показывается под каждым элементом.</li>
+<li>У каждой заметки есть также <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> и <code>file.inlinks</code>.</li>
+</ul>
+<p>Блок <code>query</code> принимает и поиск, как панель тегов, например <code>#book status:reading</code>, и показывает список.</p>
+<p>Берутся заметки из папок, открытых в <a href="/docs/files/workspace-and-projects/">проводнике</a>, и открытые документы. Результат обновляется по мере ввода, а изменения на диске подхватывает примерно за десять секунд. Веб-приложение тоже читает открытые в нём папки.</p>
+
+<h2 id="edit">Работа с результатом</h2>
+<ul>
+<li>Щёлкните заметку, чтобы открыть её, и тег, чтобы искать по нему.</li>
+<li>Щёлкните название столбца для сортировки; ещё раз — обратный порядок, ещё раз — порядок самого запроса.</li>
+<li>Дважды щёлкните свойство, чтобы изменить его, или отметьте флажок. Заметка меняется во вкладке, если открыта; иначе <b>её файл сразу сохраняется</b>.</li>
+<li>Кнопка <b>…</b> копирует результат как таблицу Markdown или CSV.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>Файл <code>.base</code> или блок <code>base</code> в заметке показывает свои представления в предпросмотре Markdown: таблицы, списки и карточки с картинками, с фильтрами, формулами, сортировкой и группами.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Чего пока нет</h2>
+<p>Запросы <code>TASK</code> и <code>CALENDAR</code> из Dataview, встроенные поля <code>key:: value</code>, запросы на JavaScript и функции, принимающие функцию, такие как <code>filter</code> и <code>map</code>, не поддерживаются. Итоги в Bases пропускаются, а представления-карты показываются таблицами.</p>

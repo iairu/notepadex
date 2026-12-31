@@ -1,0 +1,58 @@
+<!--
+title: Pull request di GitHub e GitLab
+seo: Pull request di GitHub e GitLab nell'editor
+nav: Pull request
+description: Elenca, rivedi, crea, unisci, chiudi ed etichetta pull request di GitHub e merge request di GitLab, e gestisci le issue, in NotepadEX.
+-->
+<p>Il pannello Pull Requests mostra le pull request e le issue del repository in cui stai lavorando, accanto al codice. Puoi leggere una pull request, commentarne le righe, inviare una revisione, estrarla, unirla e aprirne una nuova senza andare nel browser. Su GitLab mostra invece le merge request.</p>
+<p>Aprilo con <b>Visualizza &gt; Git &gt; Pull request e issue</b>. Funziona nell'app desktop, per repository con un remoto su github.com o gitlab.com, oppure su un tuo server il cui indirizzo contiene “github” o “gitlab”.</p>
+<figure><img src="/docs-img/github-panel.webp" alt="Il pannello GitHub a destra con la scheda Files di una pull request: le righe modificate di un file in verde, un commento di un revisore sotto una riga e un nuovo commento in fase di scrittura"><figcaption>Un commento su una riga di una pull request.</figcaption></figure>
+
+<h2 id="sign-in">Accedere</h2>
+<p>I repository pubblici si possono leggere senza account, fino al limite di richieste del sito. GitLab mostra commenti ed etichette solo quando hai effettuato l'accesso. Per commentare, rivedere, creare, unire o vedere repository privati, fai clic su <b>Accedi…</b> e scegline uno:</p>
+<ul>
+<li><b>Use the GitHub CLI's Sign-In</b> (o quello della CLI di GitLab), quando <code>gh</code> o <code>glab</code> è installata e ha effettuato l'accesso. NotepadEX le chiede il token ogni volta e non lo copia.</li>
+<li>Un <b>personal access token</b>. <b>Crea token…</b> apre la pagina giusta. Su GitHub, un token classico richiede lo scope <code>repo</code>, e un token fine-grained richiede Pull requests, Issues e Contents (lettura e scrittura), e Checks e Commit statuses (lettura). Contents può restare in lettura se non esegui merge da NotepadEX. Su GitLab, un token richiede lo scope <code>api</code>.</li>
+</ul>
+<p>Il token è conservato in Gestione credenziali di Windows, in Accesso Portachiavi di macOS o nel Secret Service su Linux. Su un sistema Linux che non ne ha uno, è conservato in un file nella cartella delle impostazioni che solo tu puoi leggere. Viene inviato solo al server a cui hai effettuato l'accesso. Fai clic sul tuo nome in cima al pannello per uscire.</p>
+
+<h2>Trovare una pull request o una issue</h2>
+<ul>
+<li>Passa tra <b>Pull request</b> e <b>Issue</b>, tra aperte, chiuse, unite e tutte, e tra quelle di chiunque, le tue, quelle assegnate a te e quelle in attesa della tua revisione.</li>
+<li>Digita nel campo di ricerca e premi Invio. Funzionano anche i termini di GitHub, come <code>label:bug</code> o <code>author:ada</code>. Su GitLab funzionano <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code> e <code>milestone:</code>.</li>
+<li>Con più remoti, o in un fork, scegli il repository in alto. Un remoto di nome <code>upstream</code> viene per primo.</li>
+<li><b>Visualizza &gt; Git &gt; Pull request di questo branch</b> va alla pull request del ramo estratto.</li>
+</ul>
+
+<h2>Leggere ed estrarre</h2>
+<ul>
+<li><b>Conversazione</b> contiene la descrizione, i commenti e le revisioni, e un campo per aggiungere un commento.</li>
+<li><b>File</b> contiene le modifiche di ogni file. Spunta la casella di un file quando l'hai guardato. Maiusc e la rotella del mouse scorrono lateralmente le righe lunghe. Fai doppio clic su una riga per aprirla nell'editor, e <b>Apri diff in una scheda</b> mostra tutto come un unico documento.</li>
+<li><b>Controlli</b> contiene lo stato di ogni controllo, prima quelli non riusciti, e segue quelli ancora in esecuzione. Fai clic su uno per aprirlo nel browser.</li>
+<li><b>Checkout</b> scarica le modifiche e passa ad esse. Un ramo del repository stesso viene estratto con il suo nome, così puoi farne push. Una pull request da un fork diventa il ramo <code>pr/123</code> (su GitLab, <code>mr/123</code>), che <b>Pull</b> nel pannello Git mantiene aggiornato. Se hai modifiche che verrebbero sovrascritte, git si rifiuta e il pannello mostra perché.</li>
+</ul>
+
+<h2>Revisione</h2>
+<ol>
+<li>In <b>File</b>, fai clic sul <b>+</b> prima di una riga. Maiusc+clic sul <b>+</b> di un'altra riga per commentare tutte le righe comprese.</li>
+<li>Scrivi il commento e fai clic su <b>Aggiungi alla revisione</b>. Nessuno lo vede ancora. <b>Commenta ora</b> lo pubblica subito da solo.</li>
+<li>Apri <b>Revisione</b> in alto, scrivi cosa pensi dell'insieme e fai clic su <b>Commento</b>, <b>Approva</b> o <b>Richiedi modifiche</b>.</li>
+</ol>
+<p>Una revisione non inviata viene conservata quando chiudi NotepadEX. Se la pull request cambia sotto uno dei tuoi commenti, il pannello te lo dice prima dell'invio. GitHub non permette di approvare la propria pull request.</p>
+<p>Su GitLab prima della versione 19.7, l'invio di una revisione pubblica anche i commenti lasciati in sospeso sul sito di GitLab per la stessa merge request. Se GitLab non registra che hai richiesto modifiche, il pannello te lo dice.</p>
+<p>I commenti degli altri sono mostrati sotto le loro righe, con <b>Rispondi</b>. Quelli su righe che nel frattempo sono cambiate sono in fondo al file.</p>
+
+<h2>Creare</h2>
+<p><b>Nuova pull request</b> (anche in <b>Visualizza &gt; Git</b>) compila titolo e testo dai commit del ramo, o dal modello di pull request del repository. Scegli il ramo di destinazione, spunta <b>Bozza</b> se non è pronta e fai clic su <b>Push and Create Pull Request</b>: se il ramo non è ancora sul server viene prima inviato con push, mai forzato. <b>Nuova issue</b> è accanto all'elenco delle issue.</p>
+
+<h2>Unire, chiudere ed etichettare</h2>
+<p>Apri una pull request o una issue dopo aver effettuato l'accesso. I pulsanti sotto il titolo sono quelli che il tuo account può usare.</p>
+<ul>
+<li><b>Unione…</b> chiede prima come: <b>Unione</b>, <b>Squash e merge</b> o <b>Rebase e merge</b>, nella misura in cui il repository li consente. Scrivi un messaggio di commit, o lascialo vuoto per quello consueto. Su GitHub, la sua prima riga è il titolo del commit. Spunta <b>Delete branch</b> per rimuovere poi il ramo. Nulla viene unito finché non fai clic sul pulsante che indica il ramo base.</li>
+<li>Vengono uniti solo i commit che vedi. Se nel frattempo qualcuno ne ha inviati di nuovi, il merge si ferma e puoi guardarli prima.</li>
+<li>Una riga sotto il titolo dice che cosa lo impedisce, come conflitti, un'approvazione mancante o un controllo non riuscito. In caso di conflitti, estrai la pull request e risolvili nel <a href="/docs/code/git/">pannello Git</a>.</li>
+<li><b>Pronta per la revisione</b> serve per una bozza, che prima non può essere unita.</li>
+<li><b>Close Pull Request</b> e <b>Close Issue</b> la chiudono, e <b>Reopen</b> annulla la chiusura. Su GitHub, <b>Chiudi come non pianificata</b> chiude una issue che non verrà realizzata.</li>
+<li><b>Etichette…</b> elenca le etichette del repository. Spunta quelle che deve avere e fai clic su <b>Salva etichette</b>.</li>
+</ul>
+<p>Su GitLab, sono le impostazioni del progetto a decidere se <b>Unione</b> aggiunge un commit di merge. Risolvere le discussioni, assegnare persone e scegliere i revisori si fa sul sito: <b>Open on GitHub</b> o <b>Open on GitLab</b> porta lì.</p>

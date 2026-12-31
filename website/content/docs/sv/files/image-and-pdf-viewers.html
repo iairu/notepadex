@@ -1,7 +1,7 @@
 <!--
 title: Bild- och PDF-visare
 seo: Visa bilder och PDF-filer i NotepadEX
-description: NotepadEX visar bilder och PDF-filer i fliken i stället för som byte: zooma, anpassa, sök och kopiera PDF-text, eller öppna dem som text som i Notepad++.
+description: NotepadEX visar bilder och PDF:er i fliken i stället för som byte: zooma, beskär, kopiera text ur dem eller öppna dem som text, som i Notepad++.
 -->
 <p>Öppnar du en bild eller en PDF i Notepad++ får du en skärm full av binära tecken. NotepadEX visar den som den är tänkt att ses, som Zed gör, och låter dig ändå öppna bytes som text när det är det du vill.</p>
 
@@ -9,36 +9,76 @@ description: NotepadEX visar bilder och PDF-filer i fliken i stället för som b
 <figure><img src="/docs-img/image-viewer.webp" alt="En PNG-bild som visas i sin flik på en schackrutig bakgrund, med storlek, format och filstorlek samt zoomknapparna ovanför"><figcaption>Bildvisaren.</figcaption></figure>
 <p>PNG-, JPEG-, GIF-, WebP-, BMP-, ICO-, TIFF-, TGA- och SVG-filer öppnas i bildvisaren, anpassade till fliken, på ett schackrutigt mönster där de är genomskinliga, med bildens storlek, format och filstorlek ovanför.</p>
 <ul>
-<li>Zooma med <kbd>Ctrl</kbd> och mushjulet, <kbd>Ctrl+Plus</kbd> och <kbd>Ctrl+Minus</kbd>, eller med knapparna. <b>Fit</b> anpassar bilden till fliken och <b>100%</b> visar den i verklig storlek.</li>
+<li>Zooma med <kbd>Ctrl</kbd> och mushjulet, <kbd>Ctrl+Plus</kbd> och <kbd>Ctrl+Minus</kbd>, eller med knapparna. <b>Anpassa</b> anpassar bilden till fliken och <b>100%</b> visar den i verklig storlek.</li>
 <li>Dra i bilden för att flytta den när den är större än fliken.</li>
-<li><b>Open as Text</b>, eller <b>Visa &gt; Show Image as Text</b>, visar filens bytes i redigeraren.</li>
+<li><kbd>Ctrl+C</kbd> eller <b>Redigera &gt; Kopiera</b> kopierar hela bilden som bild, i dess egen storlek, för att klistra in i ett annat program.</li>
+<li><b>Beskär</b> lägger en ram över bilden, se <a href="#crop-images">Beskär en bild</a>.</li>
+<li><b>Öppna som text</b>, eller <b>Visa &gt; Show Image as Text</b>, visar filens bytes i redigeraren.</li>
+<li><b>Kopiera text</b> läser texten i bilden och kopierar den till urklipp. Högerklicka på det för <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Beskär en bild</h3>
+<ol>
+<li>Tryck på <b>Beskär</b> i sidhuvudet och dra över den del du vill behålla. Dra i ramen för att flytta den, eller i sidorna och hörnen för att ändra storlek. Piltangenterna flyttar den en pixel, med <kbd>Shift</kbd> tio.</li>
+<li><b>Form</b> håller ramens proportioner, till exempel 1:1 eller 16:9. De två talen är dess bredd och höjd i pixlar: dra i dem eller klicka på ett för att skriva in det. <b>Anpassa till innehåll</b> utelämnar enfärgade kanter.</li>
+<li>Tryck på <kbd>Enter</kbd> eller <b>Verkställ beskärning</b>. <kbd>Esc</kbd> lämnar bilden som den är.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> ångrar det, och filen ändras först när du sparar den med <kbd>Ctrl+S</kbd>. Bilden behåller sitt format, sin färgprofil samt datum och plats i ett foto. Animerade GIF-bilder behåller alla bildrutor. Så länge ramen är öppen kopierar <kbd>Ctrl+C</kbd> bara det som ligger i den.</p>
+<p>JPEG-bilder komprimeras på nytt, med hög kvalitet. WebP-bilder sparas förlustfritt, så filen kan bli större. Animerade PNG- och WebP-bilder, TIFF-filer med flera sidor, markörer och ikoner med flera storlekar kan inte beskäras.</p>
+
+<h3 id="text-in-pictures">Text i bilder</h3>
+<p>Bilder av text blir text även i dokument. Klistra in en skärmbild med <kbd>Ctrl+V</kbd> i ett dokument så klistras dess text in vid markören, eller använd <b>Redigera &gt; Klistra in text från bild (OCR)</b>. Texten läses på din dator av en inbyggd OCR-motor som läser det latinska alfabetet. Dess modeller (12 MB) laddas ner första gången du använder den.</p>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Skrivbord"><p>Alla formaten ovan öppnas i visaren.</p></div><!-- /panel -->
-<div data-os="web" data-label="Webbapp"><p>Webbappen visar PNG-, BMP- och ICO-filer i visaren; andra bilder öppnas som text.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Skrivbord"><p>Alla format ovan öppnas i visaren, och text i bilder kan kopieras.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webbapp"><p>Webbappen visar PNG-, BMP- och ICO-filer i visaren; andra bilder öppnas som text. Läsning av text i bilder finns bara i skrivbordsprogrammet.</p></div><!-- /panel -->
 </div><!-- /os -->
 
 <h2 id="pdf">PDF-filer</h2>
 <figure><img src="/docs-img/pdf-viewer.webp" alt="Ett PDF-dokument i sin flik, med sidorna under varandra och sidnummer, zoom och sökfält i rubriken"><figcaption>PDF-visaren.</figcaption></figure>
 <p>En <code>.pdf</code>-fil visar sina sidor under varandra, så att du kan rulla igenom dem. Visaren är inbyggd i NotepadEX, så den behöver inget PDF-program på datorn, och den fungerar även i webbappen.</p>
 <ul>
-<li><b>Page</b>: sidan du är på. Skriv ett nummer för att gå till den sidan.</li>
-<li><b>Zoom</b>: <b>Automatic</b>, <b>Fit Width</b> eller <b>Fit Page</b>, eller knapparna &minus; och +. <kbd>Ctrl</kbd> med mushjulet, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> och <kbd>Ctrl+0</kbd> fungerar också.</li>
+<li><b>Sida</b>: sidan du är på. Skriv ett nummer för att gå till den sidan.</li>
+<li><b>Zoom</b>: <b>Automatiskt</b>, <b>Anpassa till bredden</b> eller <b>Anpassa till sidan</b>, eller knapparna &minus; och +. <kbd>Ctrl</kbd> med mushjulet, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> och <kbd>Ctrl+0</kbd> fungerar också.</li>
 <li><b>Search</b>: tryck på <kbd>Ctrl+F</kbd>, skriv och använd sedan <kbd>Enter</kbd> och <kbd>Shift+Enter</kbd> för nästa och föregående träff.</li>
+<li><b>Visa</b>: en sida efter en annan, två sidor bredvid varandra eller två med en omslagssida. Papperet kan vara originalet, sepia eller mörkt. Bilder behåller sina färger på mörkt papper. NotepadEX kommer ihåg båda valen.</li>
 <li>Dra över texten för att markera den. <kbd>Ctrl+C</kbd> kopierar den och <kbd>Ctrl+A</kbd> markerar allt.</li>
+<li><kbd>Ctrl+F7</kbd> slår på och av en textmarkör: piltangenterna går genom sidornas text och markerar den med <kbd>Shift</kbd>.</li>
 </ul>
+<p>En PDF som skyddas av ett lösenord frågar efter det när du öppnar den.</p>
 <figure><img src="/docs-img/pdf-search.webp" alt="Ett ord som hittats i en PDF, med träffarna framhävda på sidan"><figcaption>Sökning i en PDF med Ctrl+F.</figcaption></figure>
 <figure><img src="/docs-img/pdf-selection.webp" alt="Ett stycke i en PDF markerat med musen, redo att kopieras"><figcaption>Text markeras för att kopieras.</figcaption></figure>
 
-<h3 id="pdf-review">Kommentera och fylla i PDF-filer</h3>
+<figure><img src="/docs-img/pdf-thumbnails.webp" alt="En PDF med små bilder av sidorna i en panel till vänster och den aktuella sidan markerad"><figcaption>Miniatyrer av sidorna.</figcaption></figure>
+
+<h3 id="pdf-review">Granska och fylla i PDF:er</h3>
+<figure><img src="/docs-img/pdf-review.webp" alt="En PDF med överstruken text, listan över kommentarer till vänster och en kommentar som håller på att skrivas"><figcaption>Överstrykningar och kommentarer.</figcaption></figure>
 <ul>
-<li><b>Contents</b>: PDF-filens innehållsförteckning i en panel till vänster och bredvid den <b>Comments</b>, listan över alla kommentarer. Klicka på en post för att gå dit.</li>
-<li><b>Länkar</b>: Ett klick går till sidan eller öppnar webbadressen. ⏴ i sidhuvudet tar dig tillbaka.</li>
-<li><b>Highlight</b>: markera text och klicka på <b>Highlight</b>, eller klicka först och dra sedan över texten. Pricken bredvid har färgerna, <b>Underline</b> (understrykning) och <b>Strikethrough</b> (genomstrykning).</li>
-<li><b>Comment</b>: kommenterar den markerade texten eller stället du klickar på därnäst. Klicka på en kommentar eller en överstrykning för att ändra, besvara eller ta bort den.</li>
-<li><b>Formulär</b>: klicka på ett fält för att skriva, kryssa eller välja. <kbd>Tab</kbd> går till nästa fält.</li>
+<li><b>Innehåll</b>: öppnar en panel till vänster med PDF:ens innehållsförteckning, <b>Kommentarer</b>, listan över alla kommentarer, och <b>Miniatyrer</b>, små bilder av sidorna. Klicka på en post eller bild för att gå dit. Dra i panelens kant för att få plats med fler eller färre miniatyrer i bredd. NotepadEX kommer ihåg vilken av de tre du använde senast.</li>
+<li><b>Länkar</b>: Klicka på en för att gå till dess sida eller öppna dess webbadress. ⏴ i sidhuvudet tar dig tillbaka.</li>
+<li><b>Överstrykning</b>: markera text och tryck på <b>Överstrykning</b>, eller tryck först och dra över texten. Punkten bredvid har färgerna, <b>Understruken</b> och <b>Genomstruken</b>.</li>
+<li><b>Kommentar</b>: kommentera den markerade texten, eller platsen du klickar på härnäst. Klicka på en kommentar eller överstrykning för att ändra, svara eller ta bort.</li>
+<li><b>Formulär</b>: klicka i ett fält för att skriva, bocka för eller välja. <kbd>Tab</kbd> går till nästa fält.</li>
 </ul>
-<p>Ändringarna blir en del av PDF-filen, så andra PDF-program visar dem också. <kbd>Ctrl+S</kbd> sparar dem och <kbd>Ctrl+Z</kbd> ångrar dem. Krypterade PDF-filer kan läsas men inte ändras, och skript i formulär körs inte.</p>
+<p>Ändringarna blir en del av PDF:en, så andra PDF-program visar dem också. <kbd>Ctrl+S</kbd> sparar dem och <kbd>Ctrl+Z</kbd> ångrar dem. Krypterade PDF:er kan läsas men inte ändras, och skript i formulär körs inte.</p>
+
+<h3 id="pdf-edit">Redigera PDF:er</h3>
+<p>Tryck på <b>Redigera PDF</b> i sidhuvudet. Ett fält med verktygen visas, och sidans textrader och bilder får en ram när du pekar på dem.</p>
+<ul>
+<li><b>Primär text</b>: klicka på en rad och skriv över den. <kbd>Enter</kbd> behåller ändringen och <kbd>Esc</kbd> kastar den. Dra en rad, eller tryck på piltangenterna, för att flytta den (med <kbd>Shift</kbd> i större steg). Fältet har storlek och färg, och <kbd>Del</kbd> tar bort den. Varje rad står för sig: raderna under flyttas inte.</li>
+<li><b>Bilder</b>: dra i en bild för att flytta den, eller i hörnen för att ändra storlek. <b>Picture&hellip;</b> lägger en egen på sidan.</li>
+<li><b>Textrutor och teckningar</b>: <b>Textruta</b>, <b>Penna</b>, linjer, pilar, rektanglar och ellipser, med färg, fyllning, linjebredd och opacitet. Håll ner <kbd>Shift</kbd> för en vågrät linje, en kvadrat eller en cirkel.</li>
+<li><b>Sidor</b>: menyn <b>Sida</b> roterar, beskär, duplicerar, tar bort och extraherar sidor och infogar tomma sidor eller sidor från en annan PDF. Under <b>Miniatyrer</b> markerar du flera sidor med <kbd>Ctrl</kbd> eller <kbd>Shift</kbd>, drar dem till en ny ordning eller högerklickar på dem.</li>
+</ul>
+<h3 id="pdf-crop">Beskär sidor</h3>
+<p>Tryck på <b>Beskär</b> i sidhuvudet och dra över den del av sidan som ska visas. <b>Anpassa till innehåll</b> utelämnar de tomma kanterna. Välj <b>Den här sidan</b>, eller <b>Alla sidor</b> för att skära bort lika mycket av alla, och tryck på <kbd>Enter</kbd> eller <b>Verkställ beskärning</b>. För att beskära några av sidorna markerar du dem under <b>Miniatyrer</b>, högerklickar på dem och väljer <b>Crop Pages&hellip;</b></p>
+<p>Beskärning döljer det som ligger utanför ramen, den tar inte bort det: <b>Ta bort beskärning</b> i menyn <b>Sida</b> visar det igen, och det kan alla som har filen göra, även i en rensad kopia.</p>
+
+<h3 id="pdf-edits">Vad en redigering lämnar kvar i filen</h3>
+<p>En ändring läggs till i slutet av PDF:en, så att det går snabbt och andra program visar samma sidor. Filen innehåller därför fortfarande det du tagit bort. Vill du ge bort en PDF utan det väljer du <b>Sida &gt; Save Clean Copy&hellip;</b>, som skriver en ny fil med bara det sidorna visar nu.</p>
+
+<h2 id="protection">Skydd mot skadliga filer</h2>
+<p>En bild eller PDF från en främling kan vara gjord för att angripa programmet som öppnar den. I skrivbordsprogrammet läser NotepadEX därför bilder och PDF:er i en separat, låst process, som inte kan öppna dina filer, använda internet eller starta andra program. Om en skadlig fil kraschar den förblir bara den filen stängd: NotepadEX och dina dokument fortsätter.</p>
+<p>Word-, EPUB- och Excel-filer och webbsidor som du importerar läses på samma sätt, var och en i en egen process.</p>
+<p>Om ditt system inte låter NotepadEX starta den låsta processen säger NotepadEX det och läser inte filen. <b>Öppna utan skydd</b>, eller <b>Fortsätt utan skydd</b> för Office-filer, läser filer utan den tills du stänger NotepadEX. Använd det bara för filer du litar på.</p>
 
 <h2 id="turn-off">Stäng av visarna</h2>
-<p>För att alltid öppna bilder eller PDF-filer som text, som Notepad++ gör, avmarkerar du <b>Visa &gt; Image Viewer</b> eller <b>Visa &gt; PDF Viewer</b>. <b>Open as Text</b> i visarens rubrik gör det för en enskild fil.</p>
+<p>För att alltid öppna bilder eller PDF-filer som text, som Notepad++ gör, avmarkerar du <b>Visa &gt; Bildvisare</b> eller <b>Visa &gt; PDF-visare</b>. <b>Öppna som text</b> i visarens rubrik gör det för en enskild fil.</p>

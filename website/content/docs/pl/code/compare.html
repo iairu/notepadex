@@ -1,10 +1,10 @@
 <!--
-title: Porównywanie plików
+title: Porównywanie plików i folderów
 nav: Porównywanie
-seo: Porównywanie dwóch plików obok siebie
-description: Porównuj w NotepadEX dokument z zapisanym plikiem, innym dokumentem, schowkiem, plikiem lub ostatnim commitem, obok siebie, ze zmianami na poziomie słów.
+seo: Porównywanie plików i folderów, scalanie
+description: Porównuj w NotepadEX pliki i całe foldery obok siebie, kopiuj zmiany w obie strony i scalaj trzy wersje: bazę, obie strony i wynik.
 -->
-<p><b>Widok &gt; Compare</b> pokazuje dokument obok innego tekstu, z wyrównanymi liniami i pokolorowanymi różnicami, tak jak widoki różnic w Zed i VS Code. Nie potrzeba żadnej wtyczki.</p>
+<p><b>Widok &gt; Porównaj</b> pokazuje dokument obok innego tekstu, z wyrównanymi liniami i pokolorowanymi różnicami, tak jak widoki różnic w Zed i VS Code. Nie potrzeba żadnej wtyczki.</p>
 <figure><img src="/docs-img/compare.webp" alt="Dwa pliki Rust obok siebie: usunięte linie na czerwono po lewej, dodane na zielono po prawej, wyróżnione zmienione słowa i linijka zmian przy prawej krawędzi"><figcaption>Porównanie obok siebie ze zmianami na poziomie słów.</figcaption></figure>
 
 <h2>Z czym porównywać</h2>
@@ -19,37 +19,60 @@ description: Porównuj w NotepadEX dokument z zapisanym plikiem, innym dokumente
 <tr><td>Compare with Last Commit</td><td>Plik w postaci z ostatniego commita git (program na komputer)</td></tr>
 </tbody>
 </table>
-<p>Z terminala <code>notepadex --diff old.txt new.txt</code> od razu otwiera porównanie, co pozwala też używać NotepadEX jako narzędzia diff dla gita.</p>
+<p>W terminalu <code>notepadex --diff old.txt new.txt</code> od razu otwiera porównanie; dwa foldery są porównywane jako foldery.</p>
 
 <h2>Czytanie porównania i praca z nim</h2>
 <ul>
-<li>Drugi tekst jest po lewej, a Twój dokument po prawej; <b>Swap Sides</b> zamienia je miejscami.</li>
-<li>Usunięte linie są czerwone, dodane zielone, zmienione są po obu stronach z wyróżnionymi zmienionymi słowami, a kreskowane przerwy stoją tam, gdzie jedna strona nie ma linii.</li>
-<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) i <b>Previous Change</b> (<kbd>Alt+Up</kbd>) przechodzą przez zmiany; linijka po prawej pokazuje je wszystkie.</li>
-<li>Kliknij strzałkę między kolumnami, aby skopiować zmianę z drugiej strony do swojego dokumentu.</li>
-<li><b>Ignore Whitespace</b> i <b>Ignore Case</b> zmieniają to, co liczy się jako zmiana.</li>
-<li>Naciśnij <kbd>Esc</kbd> lub wybierz <b>Close Compare</b>, aby zakończyć porównanie.</li>
+<li>Drugi tekst jest po lewej, a Twój dokument po prawej; <b>Zamień strony</b> zamienia je miejscami.</li>
+<li>Usunięte linie są czerwone, dodane zielone, zmienione są po obu stronach z wyróżnionymi zmienionymi słowami, a tam, gdzie jedna strona nie ma linii, widać przerwy.</li>
+<li>Blok, który tylko zmienił miejsce, jest po obu stronach fioletowy zamiast czerwono-zielonego i ma etykietę taką jak <b>Moved to line 27</b>. Kliknij etykietę, aby przejść do drugiego miejsca.</li>
+<li><b>Następna zmiana</b> (<kbd>Alt+Down</kbd>) i <b>Poprzednia zmiana</b> (<kbd>Alt+Up</kbd>) przechodzą przez zmiany; linijka po prawej pokazuje je wszystkie.</li>
+<li>Kliknij strzałkę między kolumnami, aby skopiować zmianę na stronę, którą wskazuje. Gdy druga strona jest plikiem, otwiera się on w karcie ze zmianą, do zapisania lub cofnięcia.</li>
+<li><b>Ignoruj białe znaki</b> i <b>Ignoruj wielkość liter</b> zmieniają to, co liczy się jako zmiana.</li>
+<li>Naciśnij <kbd>Esc</kbd> lub wybierz <b>Zamknij porównanie</b>, aby zakończyć porównanie.</li>
 </ul>
 
+<h2>Wygląd klasyczny lub nowoczesny</h2>
+<p>Na końcu menu <b>Widok &gt; Porównaj</b> oraz przyciskami w prawym górnym rogu porównania wybierasz, jak ma ono wyglądać. NotepadEX to zapamiętuje.</p>
+<ul>
+<li><b>Wygląd nowoczesny</b> ma łagodniejsze kolory, pasek wzdłuż zmienionych linii i zmiany połączone między kolumnami. Zmienione słowa są wyróżniane tylko tam, gdzie większość linii została bez zmian.</li>
+<li><b>Wygląd klasyczny</b> ma mocniejsze kolory, zakreskowane przerwy i wyróżnia każde zmienione słowo.</li>
+<li><b>Widok ujednolicony</b> (Modern Look) pokazuje jedną kolumnę: linie, które zniknęły, stoją nad tymi, które doszły, z − i + na marginesie. <b>Wycofaj</b> cofa zmianę. Aby edytować lub kopiować z drugiego tekstu, przełącz z powrotem na dwie kolumny.</li>
+<li><b>Ukryj niezmienione linie</b> (Modern Look) zostawia tylko zmiany i po trzy linie wokół każdej. Kliknij pasek, na przykład <b>40 unchanged lines</b>, aby je pokazać.</li>
+</ul>
+<p>Jeśli używasz wtyczki ComparePlus, <b>Wygląd nowoczesny</b> i <b>Wygląd klasyczny</b> dotyczą też jej kolorów i ikon na marginesie.</p>
+
 <h2>Edycja w porównaniu</h2>
-<p>Obie strony są edytorami: kliknij w jedną i pisz, a różnice będą się aktualizować. Cofanie, schowek i <b>Save</b> działają na stronie, w której jesteś. Plik, który nie jest otwarty, otwiera się na karcie z pierwszą zmianą. Zapisanego pliku, ostatniego commita, schowka i wersji z historii lokalnej nie można zmieniać, można je tylko zaznaczać i kopiować.</p>
+<p>Obie strony są edytorami: kliknij w jedną i pisz, a różnice będą na bieżąco aktualizowane. Zaznaczanie, schowek, Cofnij i Ponów działają tak jak poza porównaniem i razem z poleceniami menu Edycja oraz <b>Zapisz</b> dotyczą strony, w której jesteś. Gwiazdka za nazwą oznacza, że ta strona ma zmiany do zapisania.</p>
+<ul>
+<li>Gdy druga strona jest otwartym dokumentem, edytujesz ten dokument.</li>
+<li>Gdy jest nieotwartym plikiem, przy pierwszej zmianie otwiera się on w karcie za porównaniem.</li>
+<li>Zapisanego pliku, ostatniego commita i schowka nie można zmieniać. Możesz tam zaznaczać i kopiować tekst.</li>
+</ul>
 
 <h2>Porównywanie folderów</h2>
-<p><b>Widok &gt; Compare &gt; Compare Folders…</b> pokazuje dwa foldery obok siebie jako jedno drzewo (wersja desktopowa). Pliki różniące się są niebieskie, obecne tylko po lewej czerwone, a tylko po prawej zielone; identyczne pliki są początkowo ukryte.</p>
+<p><b>Widok &gt; Porównaj &gt; Porównywanie folderów…</b> pokazuje dwa foldery jako jedno drzewo, obok siebie (program na komputer). W Eksploratorze kliknij prawym przyciskiem folder lub plik i wybierz <b>Wybierz do porównania</b>, a następnie kliknij prawym przyciskiem drugi i wybierz <b>Porównaj z wybranym</b>.</p>
 <ul>
-<li>Kliknij plik dwukrotnie, aby porównać jego dwie wersje.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) i <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) po potwierdzeniu kopiują zaznaczone pliki i foldery; zastąpione pliki pozostają w <a href="/docs/files/local-history/">historii lokalnej</a>.</li>
+<li>Pliki różniące się są niebieskie, pliki tylko po lewej czerwone, a tylko po prawej zielone. Przyciski u góry pokazują lub ukrywają każdy rodzaj; identyczne pliki są początkowo ukryte.</li>
+<li>Kliknij dwukrotnie plik (lub naciśnij <kbd>Enter</kbd>), aby porównać jego dwie wersje i kopiować tam pojedyncze zmiany w obie strony.</li>
+<li><b>Kopiuj w lewo</b> (<kbd>Ctrl+Left</kbd>) i <b>Kopiuj w prawo</b> (<kbd>Ctrl+Right</kbd>) kopiują zaznaczone pliki i foldery. Najpierw zobaczysz pytanie o potwierdzenie, a zastępowane pliki trafiają do Kosza. Pliki, które są tylko po drugiej stronie, zostają.</li>
+<li>Kliknij prawym przyciskiem, aby użyć <b>Usuń lewy</b> i <b>Usuń prawy</b>, które przenoszą pliki do Kosza.</li>
+<li><b>Pomiń</b> wskazuje nazwy plików i folderów do pominięcia, z <code>*</code> i <code>?</code>, rozdzielone znakiem <code>;</code>. <b>Ignoruj znaki końca linii</b> traktuje jako identyczne teksty różniące się tylko końcami linii Windows i Unix.</li>
 </ul>
 
 <h2>Scalanie trójstronne</h2>
-<p>Edytor scalania pokazuje obok siebie wersję bieżącą, wspólną bazę i wersję przychodzącą, a pod nimi wynik w zwykłym edytorze. Otwórz go przez <b>Widok &gt; Compare &gt; Three-Way Merge…</b> albo przyciskiem <b>Merge</b> w <a href="/docs/code/git/">panelu Git</a>.</p>
+<p>Edytor scalania pokazuje obok siebie wersję bieżącą, wspólną bazę i wersję przychodzącą, a pod nimi wynik w zwykłym edytorze. Otwórz go przez <b>Widok &gt; Porównaj &gt; Scalanie trójstronne…</b>, a dla pliku z konfliktami git przez <b>Scal</b> w <a href="/docs/code/git/">panelu Git</a>.</p>
 <ul>
-<li>Zmiany wprowadzone tylko po jednej stronie są już w wyniku. Przy konflikcie zaznacz <b>Current</b>, <b>Incoming</b> lub <b>Base</b>; zaznaczenie obu stron zachowuje obie.</li>
-<li>Możesz też pisać w wyniku. <b>Complete Merge</b> zapisuje go, gdy nie ma już konfliktów, i oznacza plik git jako rozwiązany.</li>
+<li>Zmiany wprowadzone tylko przez jedną stronę są już w wyniku; odznacz zmianę, aby ją pominąć.</li>
+<li>Przy konflikcie zaznacz <b>Bieżące</b>, <b>Przychodzące</b> lub <b>Base</b>. Zaznaczenie obu stron zachowuje obie, w kolejności zaznaczania. <b>Połącz</b> pojawia się, gdy obie strony zmieniły różne słowa w tych samych liniach.</li>
+<li>Możesz też pisać w wyniku, a Cofnij działa dla wszystkiego.</li>
+<li><kbd>Alt+Down</kbd> i <kbd>Alt+Up</kbd> przechodzą do następnego i poprzedniego konfliktu. <b>Więcej</b> przyjmuje jedną stronę dla wszystkich otwartych konfliktów, ukrywa bazę lub zaczyna od nowa.</li>
+<li><b>Zakończ scalanie</b> zapisuje wynik, gdy nie ma już konfliktów, i oznacza plik git jako rozwiązany.</li>
 </ul>
+<p>W terminalu: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. Bazę i wynik można pominąć.</p>
 
-<h2>Użycie z poziomu gita</h2>
-<p><b>Widok &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> konfiguruje gita tak, że <code>git mergetool</code> otwiera edytor scalania, a <code>git difftool</code> porównuje pliki i foldery.</p>
+<h2>Użycie z gita</h2>
+<p><b>Widok &gt; Git &gt; Użyj NotepadEX jako narzędzia scalania Git…</b> pokazuje ustawienia, które doda do globalnej konfiguracji git, i je zapisuje. Następnie <code>git mergetool</code> otwiera każdy plik z konfliktami w edytorze scalania, <code>git difftool</code> porównuje pliki, a <code>git difftool --dir-diff</code> porównuje foldery. Każde otwiera się we własnym oknie; zamknięcie go bez dokończenia scalania informuje git, że plik nie jest rozwiązany.</p>
 
 <h2>Porównanie ze starszą wersją</h2>
-<p><a href="/docs/files/local-history/">Historia lokalna</a> przechowuje wcześniejsze zapisy każdego pliku. <b>Plik &gt; Local History &gt; Compare with Previous Version</b> porównuje dokument z zapisem sprzed ostatniego.</p>
+<p>Aby porównywać z wcześniejszymi wersjami, przechowuj pliki <a href="/docs/files/local-history/">w git</a>.</p>

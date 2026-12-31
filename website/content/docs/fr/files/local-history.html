@@ -1,0 +1,31 @@
+<!--
+title: Historique des fichiers avec git
+seo: Historique des fichiers avec git
+description: NotepadEX laisse l’historique à git. Faites d’un dossier un dépôt git en une commande, validez votre travail et revenez aux versions antérieures.
+-->
+<p>NotepadEX ne garde pas lui-même de copies de vos enregistrements : <a href="/docs/code/git/">git</a> le fait mieux. <b>Initialiser le dépôt Git</b> prépare un dossier pour cela.</p>
+
+<h2>Pourquoi git</h2>
+<ul>
+<li>Un commit est une version de tout le dossier, fichiers supprimés compris, pas d’un seul fichier.</li>
+<li>Vous choisissez ce qu’est une version et notez ce qui a changé.</li>
+<li>Les versions n’expirent pas et n’ont pas de limite de taille imposée par NotepadEX.</li>
+<li>Vous pouvez copier l’historique sur un serveur comme GitHub, et d’autres programmes le lisent aussi.</li>
+</ul>
+
+<h2>Commencer un historique</h2>
+<ol class="steps">
+<li>Installez <a href="https://git-scm.com/downloads">git</a> si vous ne l’avez pas.</li>
+<li>Ouvrez un fichier du dossier, ou le dossier lui-même avec <b>Fichier &gt; Ouvrir le dossier en tant qu’espace de travail</b>.</li>
+<li>Choisissez <b>Fichier &gt; Initialiser le dépôt Git...</b>. Le bouton est aussi dans le panneau Git et sous <b>Chronologie</b> dans l’Explorer.</li>
+<li>Vérifiez le dossier dans la fenêtre et cliquez sur <b>Initialiser</b>. Cela ajoute un dossier caché <code>.git</code> et ne change aucun de vos fichiers.</li>
+<li>Dans le panneau Git, tapez un message et cliquez sur <b>Tout committer</b>. C’est votre première version.</li>
+</ol>
+<p>Rien n’est conservé avant que vous validiez : validez donc chaque fois que vous voudrez pouvoir revenir.</p>
+
+<h2>Voir les versions antérieures</h2>
+<p><b>Affichage &gt; Git &gt; Historique du fichier actuel</b> liste les commits qui ont modifié un fichier, et <b>Diff du fichier actuel</b> montre ce que vous avez changé depuis le dernier. <a href="/docs/code/git/">Git</a> décrit le reste.</p>
+
+<h2>Versions gardées par les anciens NotepadEX</h2>
+<p>Jusqu’à la version 0.6.7, NotepadEX gardait une copie de chaque enregistrement, appelée Local History. Ces copies ne sont pas supprimées : ce sont des fichiers ordinaires dans le dossier <code>history</code> du dossier des paramètres. Dans chaque dossier, <code>entries.json</code> nomme le fichier dont ce sont les copies. Supprimez <code>history</code> quand vous n’en avez plus besoin.</p>
+<div class="callout"><p>Git est un programme de votre ordinateur : c’est donc dans le programme de bureau, pas dans l’application web.</p></div>

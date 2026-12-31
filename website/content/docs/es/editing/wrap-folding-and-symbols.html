@@ -2,7 +2,7 @@
 title: Ajuste de línea, plegado y visualización
 nav: Ajuste, plegado y símbolos
 seo: Ajuste de línea, plegado de código y símbolos
-description: Ajusta líneas largas en NotepadEX, pliega bloques y niveles, muestra espacios, tabulaciones y finales de línea, haz zoom y usa pantalla completa y Post-It.
+description: Ajusta líneas largas en NotepadEX, pliega código, muestra espacios, tabulaciones y finales de línea, haz zoom y usa Post-It, zen o máquina de escribir.
 -->
 <p>Estos ajustes cambian cómo se muestra un documento, no su texto: ajustar las líneas largas, plegar bloques para quitarlos de la vista, mostrar los caracteres invisibles y adaptar la ventana al trabajo.</p>
 
@@ -11,7 +11,8 @@ description: Ajusta líneas largas en NotepadEX, pliega bloques y niveles, muest
 <ul>
 <li><b>Preferencias &gt; Edición 1 &gt; Ajuste de línea</b> define dónde empiezan las filas ajustadas: en el borde izquierdo (<b>Por defecto</b>), bajo el inicio del texto (<b>Alineado</b>) o una sangría más allá (<b>Sangría</b>).</li>
 <li><b>Vista &gt; Mostrar opciones de líneas &gt; Mostrar símbolo de ajuste</b> marca las filas que continúan una línea.</li>
-<li><b>Preferencias &gt; Edición 1 &gt; Enable word wrap by default for each document</b> lo activa en cada pestaña nueva.</li>
+<li><b>Preferencias &gt; Edición 1 &gt; Activar el ajuste del texto de forma predeterminada en cada documento</b> lo activa en cada pestaña nueva.</li>
+<li><b>Vista &gt; Columna de ajuste del texto</b> parte las líneas en la columna que elijas en lugar de en el borde de la ventana. <b>Centrar el texto ajustado</b>, en el mismo sitio, pone el texto en el centro de la ventana: las líneas conservan su longitud y los números de línea se quedan a la izquierda.</li>
 </ul>
 <p>Para cortar las líneas en el propio archivo, selecciónalas y usa <b>Editar &gt; Operaciones con líneas &gt; Dividir líneas</b> (<kbd>Ctrl+I</kbd>).</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Un documento cuyo párrafo largo y cuya llamada a función larga se ajustan en el borde de la ventana, con las filas ajustadas sangradas"><figcaption>Ajuste de línea con la opción Sangría.</figcaption></figure>
@@ -39,22 +40,29 @@ description: Ajusta líneas largas en NotepadEX, pliega bloques y niveles, muest
 <tr><td>Expandir los niveles 1 a 8</td><td><kbd>Alt+Shift+1</kbd> a <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>Los pliegues salen de las llaves en los lenguajes de tipo C, de las etiquetas en HTML y XML, de las palabras clave de plegado de un <a href="/docs/code/user-defined-languages/">lenguaje definido por el usuario</a>, de la sangría en Python y YAML, y del servidor de lenguaje cuando hay uno en marcha. <b>Preferencias &gt; Margen, borde y líneas &gt; Estilo de margen</b> elige el aspecto de las casillas: simple, flecha, árbol de círculos o árbol de cuadros.</p>
+<p>Cada lenguaje se pliega por sus propios bloques: llaves en los lenguajes tipo C y JSON; <code>begin</code>/<code>end</code> y similares en Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, scripts de shell y CMake; <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> y similares en Visual Basic, AutoIt y los demás BASIC y en Fortran; etiquetas en HTML y XML (con las llaves de sus scripts y estilos); secciones en INI, TOML, archivos de registro y diffs; la sangría en Python, YAML y Nim; y las palabras de plegado de un <a href="/docs/code/user-defined-languages/">lenguaje definido por el usuario</a>. Los rangos de plegado de un servidor de lenguaje toman el relevo mientras hay uno en marcha.</p>
+<p>En todos los lenguajes se pliegan los comentarios de varias líneas, igual que las series de dos o más líneas de comentario, los bloques de preprocesador (<code>#if</code> ... <code>#endif</code>) y las regiones marcadas en comentarios: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> o <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
+<p><b>Preferencias &gt; Margen, borde y líneas &gt; Estilo de margen</b> elige el aspecto del margen: simple, flecha, árbol de círculos o árbol de cuadros. Los estilos de árbol dibujan una línea a lo largo de cada bloque abierto, con una esquina donde termina. Las marcas del bloque en el que está el cursor toman el color <b>Plegado activo</b> del Configurador de estilos, y las demás, los colores <b>Contraer</b>.</p>
 
 <h2>Zoom</h2>
-<p><kbd>Ctrl</kbd> con la rueda del ratón, <kbd>Ctrl+Plus</kbd> y <kbd>Ctrl+Minus</kbd> amplían y reducen el texto; <kbd>Ctrl+0</kbd> (<b>Vista &gt; Zoom &gt; Restaurar zoom 100%</b>) vuelve al tamaño normal. <b>Sincronizar entre vistas</b> aplica el zoom a las dos vistas a la vez. El tamaño base del texto es el tamaño de fuente del <b>Estilo por defecto</b> en el <a href="/docs/customize/dark-mode-and-styles/">Configurador de estilos</a>.</p>
+<p><kbd>Ctrl</kbd> con la rueda del ratón, <kbd>Ctrl+Plus</kbd> y <kbd>Ctrl+Minus</kbd> acercan y alejan el texto; <kbd>Ctrl+0</kbd> (<b>Vista &gt; Zoom &gt; Restaurar zoom 100%</b>) vuelve atrás. En macOS es <kbd>Cmd</kbd> con cada uno de ellos. <b>Sincronizar entre vistas</b> aplica el zoom a las dos vistas a la vez. El tamaño base del texto es el tamaño de fuente de <b>Estilo predeterminado</b> en el <a href="/docs/customize/dark-mode-and-styles/">Configurador de estilos</a>.</p>
+<p><b>Vista &gt; Zoom de la interfaz</b> agranda o reduce todo lo demás: menús, barra de herramientas, pestañas, paneles, cuadros de diálogo y barra de estado, del 50 % al 300 %. El texto conserva su tamaño. Las teclas son <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> y, para volver al 100 %, <kbd>Ctrl+Alt+Home</kbd>. Los dos zooms se recuerdan.</p>
 
-<h2>Modos de ventana</h2>
+<h2 id="window-modes">Modos de ventana</h2>
 <table>
 <thead><tr><th>Modo</th><th>Teclas</th><th>Qué hace</th></tr></thead>
 <tbody>
 <tr><td>Activar modo de pantalla completa</td><td><kbd>F11</kbd></td><td>Ocupa toda la pantalla y oculta la barra de título</td></tr>
 <tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Oculta la barra de título, el menú, la barra de herramientas, la barra de pestañas y la barra de estado: solo queda el texto, como en una nota adhesiva</td></tr>
 <tr><td>Modo "Sin distracciones"</td><td></td><td>Pantalla completa con el texto en una columna en el centro; la anchura se define en <b>Preferencias &gt; Margen, borde y líneas &gt; Relleno</b></td></tr>
+<tr><td>Modo Zen</td><td><kbd>Shift+F11</kbd></td><td>Pantalla completa sin nada más que el texto, en la misma columna: sin barras, paneles, números de línea, otros márgenes ni barra de desplazamiento</td></tr>
+<tr><td>Modo máquina de escribir</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>Mantiene en el centro de la ventana la línea que escribes y mueve el texto</td></tr>
 <tr><td>Siempre visible</td><td></td><td>Mantiene NotepadEX por encima de las demás ventanas</td></tr>
 </tbody>
 </table>
-<p>Pulsa la misma tecla, o <kbd>Esc</kbd> en el modo sin distracciones, para volver.</p>
+<p>Pulsa la misma tecla para volver. <kbd>Esc</kbd> pulsada dos veces también sale del modo Zen, excepto con las teclas de Vim o Helix, que la usan para sí.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="Un relato corto en una columna en el centro de una ventana por lo demás vacía, sin barras, números de línea ni paneles"><figcaption>El modo Zen y el modo máquina de escribir juntos.</figcaption></figure>
+<p>El modo Zen y el modo máquina de escribir funcionan solos o juntos. Los paneles que estaban abiertos vuelven al salir del modo Zen, y la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>) ejecuta cualquier comando mientras los menús están ocultos. En el modo máquina de escribir, la línea en la que haces clic va al centro al momento. La rueda se aleja de ella, y la siguiente tecla o clic la devuelve.</p>
 
 <h2>Mapa del documento y Resumen</h2>
 <p><b>Vista &gt; Mapa del documento</b> muestra todo el documento en miniatura junto al texto, con la parte visible recuadrada; haz clic o arrastra en él para desplazarte. <b>Vista &gt; Resumen</b> cuenta los caracteres, palabras, líneas y bytes del documento y de la selección.</p>

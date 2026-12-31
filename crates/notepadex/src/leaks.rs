@@ -154,7 +154,7 @@ pub fn list_ui(ui: &mut egui::Ui, found: &[String]) {
         ui.add(egui::Label::new(format!("•  {f}")).wrap());
     }
     if found.len() > 6 {
-        ui.label(format!("•  and {} more", found.len() - 6));
+        ui.label(crate::said!("•  and {} more", found.len() - 6));
     }
 }
 

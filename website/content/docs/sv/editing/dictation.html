@@ -1,0 +1,55 @@
+<!--
+title: Diktering och transkribering av ljud
+seo: Röstdiktering och transkribering offline
+description: Diktera text vid markören och gör inspelningar till dokument eller undertexter i NotepadEX, med en Whisper-talmodell som körs på din egen dator.
+-->
+<p>NotepadEX skriver ner det du säger vid markören och gör ljudfiler till dokument eller undertexter. En Whisper-talmodell gör jobbet <b>på din egen dator</b>: inget ljud och ingen text skickas någonstans, och det fungerar utan internet när modellen väl är nedladdad. Diktering finns i skrivbordsprogrammet. Webbappen har det inte.</p>
+<figure><img src="/docs-img/dictation.webp" alt="Diktering i ett dokument i NotepadEX, med dikteringsfältet längst ner i fönstret"><figcaption>Fältet längst ner visar att mikrofonen är på.</figcaption></figure>
+
+<h2 id="set-up">Ställ in diktering</h2>
+<ol class="steps" data-howto="Ställ in diktering i NotepadEX">
+<li>Välj <b>Redigera &gt; Diktering &gt; Dikteringsinställningar</b>.</li>
+<li>Klicka på <b>Ladda ned</b> bredvid en talmodell. <b>Base</b> är ett bra ställe att börja.</li>
+<li>Välj <b>Språk</b> som du talar. NotepadEX kan ta reda på det själv, men det går snabbare och blir mer exakt om du väljer det.</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="NotepadEX:s fönster Dictation Settings med fyra talmodeller"><figcaption>Ingenting laddas ner förrän du klickar på Download.</figcaption></figure>
+<table>
+<thead><tr><th>Modell</th><th>Ladda ner</th><th>Bra för</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>Långsamma datorer, mest på engelska.</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>Engelska och andra stora språk.</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>De flesta språk. Ungefär tre gånger långsammare än Base.</td></tr>
+<tr><td>Large v3 Turbo</td><td>1,1 GB</td><td>Bäst träffsäkerhet på alla språk, för ljudfiler. Långsam och behöver 2 GB minne.</td></tr>
+</tbody>
+</table>
+<p>Modellerna kan omkring 100 språk. För mindre språk, till exempel slovakiska eller tjeckiska, använder du Small eller Large v3 Turbo.</p>
+
+<h2 id="dictate">Diktera</h2>
+<p>Sätt markören där texten ska in och tryck på <kbd>Ctrl+F9</kbd>, eller välj <b>Redigera &gt; Diktering &gt; Diktera vid markören</b>. Tala och gör en kort paus: texten skrivs efter varje paus. Tryck på <kbd>Ctrl+F9</kbd> igen för att sluta. Dikteringen slutar också av sig själv efter en minuts tystnad, vilket du kan ändra i inställningarna.</p>
+<p>Modellen sätter ut skiljetecken själv. Du kan också säga dem, på 19 språk:</p>
+<table>
+<thead><tr><th>Säg</th><th>Du får</th></tr></thead>
+<tbody>
+<tr><td>comma, period, question mark, colon</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>open quote, close quote, open parenthesis, close parenthesis</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>new line, new paragraph</td><td>En radbrytning, en tom rad</td></tr>
+<tr><td>literal comma</td><td>Ordet ”comma” (på engelska)</td></tr>
+<tr><td>undo that</td><td>Tar tillbaka det senast skrivna</td></tr>
+<tr><td>stop dictation</td><td>Avslutar dikteringen</td></tr>
+</tbody>
+</table>
+<p>Säg <b>undo that</b> och <b>stop dictation</b> för sig, med en paus före och efter. <b>What you can say</b> i inställningarna listar orden för ditt språk. Under <b>Skiljetecken</b> kan du välja att bara få tecknen du säger, eller bara dem modellen sätter ut.</p>
+<p>Lägg till namn och ovanliga ord i <b>Namn och ord</b> så att modellen stavar dem rätt.</p>
+
+<h2 id="audio-files">Gör en ljudfil till text</h2>
+<ol class="steps" data-howto="Transkribera en ljudfil i NotepadEX">
+<li>Välj <b>Redigera &gt; Diktering &gt; Transkribera ljudfil</b> och välj en inspelning eller en video.</li>
+<li>Välj språk och vad som ska skrivas: text, text med tider eller undertexter (SRT eller WebVTT).</li>
+<li>Klicka på <b>Transkribera</b>. Texten visas i ett nytt dokument allteftersom den skrivs.</li>
+</ol>
+<p>NotepadEX läser MP3-, M4A-, WAV-, FLAC-, Ogg-, Opus-, AIFF- och CAF-filer och ljudet i MP4-, MOV-, MKV- och WebM-videor. <b>Översätt till engelska</b> skriver engelska vad som än talas, med alla modeller utom Large v3 Turbo.</p>
+
+<p>Vill du ha en inspelning i en anteckning, med en utskrift du kan klicka i för att höra ett ställe igen, se <a href="/docs/notes/handwriting-and-recordings/">Handskrift och inspelningar</a>.</p>
+
+<h2 id="problems">Om det inte hör dig</h2>
+<p>I Windows tillåter du skrivbordsappar att använda mikrofonen under <b>Inställningar &gt; Privacy &amp; security &gt; Mikrofon</b>. I macOS tillåter du NotepadEX under <b>System Settings &gt; Privacy &amp; Security &gt; Mikrofon</b>. I Linux spelar NotepadEX in med <code>parec</code>, <code>pw-record</code> eller <code>arecord</code>, och ett av dem måste vara installerat. Om du har mer än en mikrofon väljer du rätt i dikteringsinställningarna.</p>

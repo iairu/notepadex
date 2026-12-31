@@ -1,0 +1,31 @@
+<!--
+title: Historia plików z gitem
+seo: Historia plików z gitem
+description: NotepadEX zostawia historię plików gitowi. Jednym poleceniem zrób z folderu repozytorium git, commituj pracę i wracaj do wcześniejszych wersji.
+-->
+<p>NotepadEX sam nie przechowuje kopii twoich zapisów: <a href="/docs/code/git/">git</a> robi to lepiej. <b>Zainicjuj repozytorium Git</b> przygotowuje do tego folder.</p>
+
+<h2>Dlaczego git</h2>
+<ul>
+<li>Commit to wersja całego folderu, także usuniętych plików, a nie jednego pliku.</li>
+<li>Sam decydujesz, czym jest wersja, i zapisujesz, co się zmieniło.</li>
+<li>Wersje nie wygasają i nie mają limitu rozmiaru narzuconego przez NotepadEX.</li>
+<li>Historię możesz skopiować na serwer taki jak GitHub, a inne programy też ją czytają.</li>
+</ul>
+
+<h2>Rozpoczynanie historii</h2>
+<ol class="steps">
+<li>Zainstaluj <a href="https://git-scm.com/downloads">git</a>, jeśli go nie masz.</li>
+<li>Otwórz plik z folderu albo sam folder przez <b>Plik &gt; Dodaj folder do obszaru roboczego</b>.</li>
+<li>Wybierz <b>Plik &gt; Zainicjuj repozytorium Git...</b>. Przycisk jest też w panelu Git i pod <b>Oś czasu</b> w Eksploratorze.</li>
+<li>Sprawdź folder w oknie i kliknij <b>Zainicjuj</b>. Dodaje to ukryty folder <code>.git</code> i nie zmienia żadnego z twoich plików.</li>
+<li>W panelu Git wpisz opis i kliknij <b>Zatwierdź wszystko</b>. To twoja pierwsza wersja.</li>
+</ol>
+<p>Nic nie jest zachowywane, dopóki nie zacommitujesz, więc commituj, gdy tylko chcesz mieć możliwość powrotu.</p>
+
+<h2>Wcześniejsze wersje</h2>
+<p><b>Widok &gt; Git &gt; Historia bieżącego pliku</b> wyświetla commity, które zmieniały plik, a <b>Różnice w bieżącym pliku</b> pokazuje, co zmieniono od ostatniego. Resztę opisuje <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Wersje zachowane przez starszy NotepadEX</h2>
+<p>Do wersji 0.6.7 NotepadEX zachowywał kopię każdego zapisu, pod nazwą Local History. Tych kopii nie usunięto: to zwykłe pliki w folderze <code>history</code> w folderze ustawień. W każdym tamtejszym folderze plik <code>entries.json</code> wskazuje, którego pliku to kopie. Usuń <code>history</code>, gdy ich nie potrzebujesz.</p>
+<div class="callout"><p>Git to program na twoim komputerze, więc jest to w programie na komputer, a nie w aplikacji webowej.</p></div>

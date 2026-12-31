@@ -290,7 +290,7 @@ pub fn question(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let mut answer = None;
-    egui::Modal::new(egui::Id::unique("unprotected")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("unprotected"), |ui| {
         ui.set_max_width(crate::narrow::width(ui.ctx(), 440.0));
         ui.strong("The locked-down process did not start");
         ui.add_space(4.0);
@@ -298,7 +298,7 @@ pub fn question(app: &mut App, ctx: &egui::Context) {
             ui.label(again.path().display().to_string());
         }
         if asked.again.len() > SHOWN {
-            ui.label(format!("and {} more", asked.again.len() - SHOWN));
+            ui.label(crate::said!("and {} more", asked.again.len() - SHOWN));
         }
         ui.add_space(4.0);
         ui.label(&asked.why);

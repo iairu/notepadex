@@ -1,0 +1,101 @@
+<!--
+title: Agenten-Fenster
+seo: Agent Panel: ein KI-Agent für Ihr Projekt
+description: Ein KI-Agent liest, schreibt, durchsucht Ihre Projektdateien in NotepadEX. Änderungen bestätigen, zurücknehmen oder Claude Code, Gemini CLI, Codex.
+-->
+<p><b>Ansicht &gt; Agentenpanel</b> öffnet einen Chat mit einem Agenten, der die Dateien Ihres Projekts lesen und ändern kann: die Ordner im Explorer oder, wenn dort keine sind, die Ordner der geöffneten Dateien. Er arbeitet auch mit den geöffneten Dokumenten, einschließlich ungespeicherter. Richten Sie zuerst ein Modell ein, siehe <a href="/docs/ai/">KI</a>.</p>
+<div class="callout"><p>Das Fenster funktioniert auch in der <a href="/docs/getting-started/web-app/">Web-App</a>, mit Modellen von Ollama, Claude, OpenAI, OpenRouter und Gemini. Externe Agenten, MCP-Server und Projektkopien brauchen das Desktop-Programm.</p></div>
+<figure><img src="/docs-img/agent-panel.webp" alt="Ein Thread im Agenten-Fenster: die Bitte, einen Kreis hinzuzufügen, die Datei, die der Agent gelesen hat, seine Antwort und eine Änderung, die auf Allow oder Deny wartet"><figcaption>Der Agent hat eine Datei gelesen und wartet auf Ihre Antwort, bevor er sie bearbeitet.</figcaption></figure>
+
+<h2>Änderungen bestätigen</h2>
+<p>Ein Werkzeug, das etwas ändert, wartet auf einer Karte, die die Änderung als Diff zeigt:</p>
+<ul>
+<li><b>Zulassen</b> führt es einmal aus.</li>
+<li><b>Always Allow</b> führt das Werkzeug ab dann ohne Nachfrage aus, außer außerhalb des Projekts und bei <a href="#what-it-reads">Dateien mit Geheimnissen</a>. Die Einstellungen listen diese Werkzeuge auf und können die Erlaubnis zurücknehmen.</li>
+<li><b>Ablehnen</b> teilt dem Modell mit, dass es abgelehnt wurde.</li>
+</ul>
+<p>Das Profil neben dem Modell legt fest, was der Agent überhaupt verwenden darf:</p>
+<table>
+<thead><tr><th>Profil</th><th>Werkzeuge</th></tr></thead>
+<tbody>
+<tr><td>Write</td><td>Alle</td></tr>
+<tr><td>Ask</td><td>Nur die, die lesen und suchen</td></tr>
+<tr><td>Minimal</td><td>Keine: ein reiner Chat</td></tr>
+</tbody>
+</table>
+<p>Ein Modell, das keine Werkzeuge nutzen kann, antwortet trotzdem, und jeder Codeblock hat <b>Neue Datei</b>, <b>Einfügen</b> und <b>Kopieren</b>.</p>
+<p>In einem leeren Eingabefeld gehen <kbd>↑</kbd> und <kbd>↓</kbd> durch die Nachrichten, die Sie zuvor gesendet haben. Das Feld von Inline Assist macht dasselbe.</p>
+
+<h2 id="what-it-reads">Was er lesen darf</h2>
+<p>Der Agent liest die Projektdateien und die geöffneten Dokumente ohne Nachfrage. Bei einem gehosteten Modell wird das Gelesene an diesen Anbieter gesendet. Deshalb fragt er in jedem Profil vorher, bevor er Folgendes öffnet:</p>
+<ul>
+<li><b>eine Datei oder einen Ordner außerhalb des Projekts</b>, auch wenn ein Link im Projekt dorthin führt;</li>
+<li><b>eine Datei, die Passwörter oder Schlüssel enthalten kann</b>, im Projekt oder in einem Tab geöffnet: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, alles in <code>.ssh</code> und Ähnliches. Suchen lassen diese Dateien aus.</li>
+</ul>
+<p>Die Karte zeigt, wo die Datei wirklich liegt. <b>Zulassen</b> gilt einmal, <b>In diesem Thread zulassen</b> auch für die nächsten Male im selben Thread. <b>Always Allow</b> gilt nicht für diese Dateien, eine Änderung an einer davon wird also ebenfalls nachgefragt. Soll der Agent einen anderen Ordner frei nutzen dürfen, fügen Sie ihn zum Arbeitsbereich hinzu.</p>
+<h3 id="hidden-secrets">Ausgeblendete Passwörter und Schlüssel</h3>
+<p><b>Passwörter und Schlüssel in gewöhnlichen Dateien werden ausgeblendet.</b> Das Modell bekommt an ihrer Stelle einen Platzhalter wie <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code>, im Agenten, in Inline Assist und bei Vervollständigungen. Bearbeitet der Agent die Datei, wird das Geheimnis wieder eingesetzt. <b>Kennwörter und Schlüssel in Texten für Modelle verbergen</b> in den Einstellungen des Fensters schaltet das ab.</p>
+<div class="callout"><p>Nicht jedes Geheimnis lässt sich erkennen, halten Sie sie also möglichst aus Quelldateien heraus. Externe Agenten und MCP-Server fragen vor dem Lesen nicht. Unter Linux und macOS öffnen sie nur <a href="/docs/files/workspace-and-projects/#program-access">das Projekt und ihre eigenen Dateien</a>. Vor externen Agenten wird nichts ausgeblendet.</p></div>
+<p>Ohne Arbeitsbereich macht eine Datei, die direkt in Ihrem persönlichen Ordner oder auf der obersten Ebene eines Laufwerks geöffnet ist, nicht den ganzen Ordner zum Projekt. Der Agent arbeitet dann nur mit der geöffneten Datei.</p>
+
+<h2>Dateien an eine Nachricht anhängen</h2>
+<p>Tippen Sie <code>@</code> und einen Teil eines Namens, um eine Datei des Projekts in die Nachricht zu setzen, <code>@selection</code> für den markierten Text oder <code>@open</code> für die geöffneten Dokumente. Eine Datei, die Passwörter oder Schlüssel enthalten kann, wird so nicht hinzugefügt.</p>
+<p><code>/</code> bietet Befehle: <code>/compact</code> verdichtet die Unterhaltung, <code>/clear</code> beginnt einen neuen Thread, <code>/rules</code> zeigt die verwendeten Regeln und <code>/skills</code> listet die Skills auf. Ein Skill ist ein Ordner mit einer <code>SKILL.md</code> im Ordner <code>skills</code> des Projekts oder im Ordner <code>skills</code> neben den Einstellungen von NotepadEX.</p>
+
+<h2>Rückgängig machen, was er getan hat</h2>
+<p>Nachdem der Agent ein Dokument geändert hat, zeigt die Leiste darüber, wie viele Zeilen neu und wie viele weg sind. <b>Accept</b> behält die Änderung, <b>Ablehnen</b> nimmt sie zurück. Die Leiste verschwindet, sobald Sie das Dokument selbst bearbeiten.</p>
+<p>Unter jeder Ihrer Nachrichten, die zu einer Änderung geführt hat, setzt <b>Prüfpunkt wiederherstellen</b> jede Datei und jedes Dokument auf den Stand vor dieser Nachricht zurück. Das gibt es für Nachrichten, die seit dem Start von NotepadEX gesendet wurden.</p>
+
+<h2>Lange Aufgaben</h2>
+<ul>
+<li>Nach 200 Werkzeugrunden oder wenn er sich wiederholt, pausiert der Agent, bis Sie auf <b>Fortfahren</b> klicken. Die Anzahl steht in den Einstellungen.</li>
+<li>Wenn eine Unterhaltung fast ausfüllt, was das Modell lesen kann, wird ihr älterer Teil zusammengefasst. <b>Verdichten</b> tut das sofort.</li>
+<li><b>Neuer Thread</b> startet einen weiteren, und <b>Verlauf</b> führt zurück zu den letzten 100 Threads. Sie werden nur auf diesem Computer gespeichert, und das lässt sich in den Einstellungen abschalten.</li>
+</ul>
+
+<h2 id="several-jobs">Mehrere Aufgaben gleichzeitig</h2>
+<p>Ein Thread arbeitet an seiner Aufgabe weiter, wenn Sie einen anderen starten oder öffnen. Die Liste oben im Fenster zeigt, welche Threads arbeiten, Ihre Antwort brauchen oder Änderungen zum Prüfen haben.</p>
+<p>Ein Thread, der gestartet wird, während ein anderer arbeitet, bekommt eine eigene Kopie des Projekts, einen Git-Worktree. Die Auswahl unter dem Eingabefeld, <b>Im Projekt</b> oder <b>In eigener Kopie</b>, legt das für jeden neuen Thread fest. In seiner Kopie bearbeitet der Agent ohne Nachfrage, und am Ende prüfen Sie alles:</p>
+<ul>
+<li><b>Auf Projekt anwenden</b> führt die angehakten Dateien mit dem zusammen, was Sie inzwischen geändert haben. Haben Sie beide dieselben Zeilen geändert, wählen Sie im Editor aus.</li>
+<li><b>Verwerfen</b> verwirft die Änderungen.</li>
+<li><b>Rückgängig</b> macht beides wieder rückgängig.</li>
+</ul>
+<p>Das Projekt muss in einem Git-Repository auf diesem Computer liegen. Dateien, die Git ignoriert, sind nicht in der Kopie.</p>
+
+<h2>Einstellungen</h2>
+<p><b>Einstellungen &gt; Optionen &gt; KI-Agent</b> enthält den Anbieter, seinen Schlüssel, das Modell und das Aussehen des Fensters: <b>Group with panels</b> macht es zu einem Tab unter den anderen Fenstern. Der Anbieter <b>OpenAI-compatible</b> ist für einen eigenen Server, etwa LM Studio.</p>
+
+<h2 id="unsafe-options">Unsichere Optionen</h2>
+<p><b>Unsichere Optionen...</b> auf derselben Seite bietet vier Optionen, die ausgeschaltet sind. Bei jeder steht, was schiefgehen kann, und eingeschaltet wird sie nur, indem Sie ihren Satz von Hand eintippen:</p>
+<ul>
+<li><b>Jede Anfrage externer Agenten zulassen</b>: Sie führen Befehle aus und ändern Dateien ohne Nachfrage.</li>
+<li><b>API-Schlüssel als Klartext speichern</b>: in <code>apiKeys.json</code> im Einstellungsordner, statt im Anmeldeinformationsspeicher des Systems.</li>
+<li><b>Agenten meine Bearbeitungen überschreiben lassen</b>: Eine Datei, die ein Agent ändert, ersetzt das geöffnete Dokument, einschließlich ungespeicherter Änderungen, und <b>Ablehnen</b> nimmt auch zurück, was Sie nach dem Agenten getippt haben.</li>
+<li><b>Mit @ auch Dateien mit Kennwörtern anhängen</b>: Sie gehen unverändert an das Modell, ebenso Dateien außerhalb des Projekts.</li>
+</ul>
+<p>Das Fenster zeigt, wie viele eingeschaltet sind. Sie gelten nur für diesen Computer, werden dort gespeichert, wo die API-Schlüssel liegen, und nicht in <code>settings.json</code> oder <code>agent.json</code>, und für <b>Ausschalten</b> muss nichts getippt werden.</p>
+
+<h2>Regeln</h2>
+<p>Der Agent befolgt die erste Regeldatei, die er auf der obersten Ebene eines Projektordners findet, etwa <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> oder <code>CLAUDE.md</code>. <b>Einstellungen &gt; Regeln &gt; Meine Regeln bearbeiten</b> enthält Ihre eigenen Regeln für alle Projekte.</p>
+
+<h2>Wenn ein Modell nicht verwendet werden kann</h2>
+<p>Wenn Sie ein Modell oder einen externen Agenten wählen, prüft das Fenster, ob es funktioniert. Wenn nicht, steht im Thread der Grund: Der Server ist nicht erreichbar, das Modell ist nicht installiert, der API-Schlüssel wurde abgelehnt oder das Programm des Agenten fehlt. Beheben Sie das und klicken Sie auf <b>Erneut prüfen</b>, oder wählen Sie einen anderen. Auch eine Nachricht daran wird mit dem Grund beantwortet.</p>
+
+<h2>Externe Agenten</h2>
+<p>Oben in der Modellliste stehen <b>Externe Agenten</b>. Sie laufen mit eigenen Modellen, eigener Anmeldung und eigener Abrechnung und zeigen hier ihren Plan, ihre Antworten und für jeden Werkzeugaufruf eine Karte.</p>
+<table>
+<thead><tr><th>Agent</th><th>Benötigt</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>Node.js 22</td></tr>
+<tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
+<tr><td>Codex</td><td>Node.js</td></tr>
+<tr><td>OpenCode</td><td>Das Programm <code>opencode</code></td></tr>
+<tr><td>Antigravity</td><td>Das Programm <code>agy</code></td></tr>
+</tbody>
+</table>
+<p><b>Einstellungen &gt; Externe Agenten</b> fügt jeden anderen Agenten, der das <a href="https://agentclientprotocol.com">Agent Client Protocol</a> spricht, über seine Befehlszeile hinzu.</p>
+<p>Die Liste neben dem Agenten enthält <b>die eigenen Modelle des Agenten</b>. Ihre Wahl gilt ab der nächsten Nachricht und in neuen Threads.</p>
+
+<h2>Mehr Werkzeuge von MCP-Servern</h2>
+<p><b>Einstellungen &gt; MCP-Server</b> fügt Server des Model Context Protocol mit einem Namen und einer Befehlszeile hinzu. Ihre Werkzeuge kommen zu denen des Agenten hinzu. Die nur lesenden laufen sofort, alle anderen fragen zuerst. Siehe auch <a href="/docs/integrations/context-servers/">Kontextserver</a>.</p>

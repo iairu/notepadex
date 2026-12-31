@@ -1,0 +1,54 @@
+<!--
+title: Links, Tags und der Graph
+seo: Wiki-Links, Tags und Graphansicht
+description: Markdown-Notizen mit [[Wiki-Links]] verknüpfen, Links auf eine Notiz sehen, nach Tag finden und als Graph mit Gruppen und Filtern erkunden.
+-->
+<p>Notizen können wie in Obsidian aufeinander verlinken. NotepadEX listet die Links zu und von einer Notiz auf und zeichnet alle Notizen und ihre Links als <b>Graph</b>. Die Dateien bleiben reines Markdown.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="Die vergrößerte Graphansicht mit Notizen als Punkten, Pfeilen für ihre Links, zwei Farbgruppen und den rechts geöffneten Optionen"><figcaption>Die Graphansicht, vergrößert, mit zwei Gruppen und Pfeilen.</figcaption></figure>
+
+<h2 id="links">Notizen verknüpfen</h2>
+<ul>
+<li><code>[[Name]]</code> verlinkt auf die Notiz <code>Name.md</code>, wo immer sie in den im <a href="/docs/files/workspace-and-projects/">Explorer</a> geöffneten Ordnern liegt. <code>[[folder/Name]]</code> wählt eine von mehreren, <code>[[Name#Heading]]</code> geht zu einer Überschrift, und <code>[[Name|text]]</code> zeigt anderen Text.</li>
+<li>Markdown-Links auf Dateien wie <code>[text](folder/Name.md)</code> zählen ebenfalls als Links zwischen Notizen. Links in Code nicht.</li>
+<li>Doppelklicken Sie auf einen <code>[[link]]</code>, um seine Notiz zu öffnen. Eine noch nicht vorhandene Notiz wird erstellt. <b>Notizen: Link am Cursor folgen</b> in der Befehlspalette tut dasselbe per Tastatur.</li>
+<li><code>[[diagram.png]]</code> verlinkt auf eine Datei, die keine Notiz ist.</li>
+<li><b>Ansicht &gt; Backlinks</b> listet die Notizen auf, die auf die aktuelle verlinken, mit der Zeile jedes Links, und die ausgehenden Links.</li>
+</ul>
+
+<h2 id="rename">Eine Notiz umbenennen oder verschieben</h2>
+<p>Wenn Sie eine Datei oder einen Ordner im Explorer oder mit <b>Datei &gt; Umbenennen</b> umbenennen oder verschieben, sucht NotepadEX in den Notizen der offenen Ordner nach Links, die nicht mehr dorthin führen würden. Gibt es welche, listet <b>Links aktualisieren</b> jeden mit der Zeile davor und danach auf. Noch wird nichts geändert.</p>
+<ul>
+<li>Entfernen Sie den Haken eines Links, um ihn zu lassen, und klicken Sie dann auf <b>Aktualisieren</b>. <b>Links belassen</b> ändert keinen.</li>
+<li><code>[[links]]</code>, Markdown-Links, Bilder und die Notizen auf einem <a href="/docs/notes/canvas/">Canvas</a> werden angepasst, ebenso die relativen Links einer verschobenen Notiz. Überschriften und angezeigter Text bleiben.</li>
+<li>In einem Tab geöffnete Notizen werden dort geändert und nicht gespeichert. Andere Notizen werden sofort gespeichert.</li>
+<li><b>Rückgängig</b> nimmt Links und Umbenennung gemeinsam zurück. Später wählen Sie <b>Suchen &gt; Umbenennung und ihre Links rückgängig machen</b>.</li>
+</ul>
+<p>Links in Remote-Ordnern werden nicht angepasst.</p>
+
+<h2 id="tags">Notizen mit Tags versehen</h2>
+<p>Schreiben Sie <code>#tag</code> in den Text einer Notiz oder <code>tags: [a, b]</code> in ihr Front Matter. Tags mit Schrägstrich wie <code>#work/ideas</code> sind verschachtelt. <b>Ansicht &gt; Tags</b> listet alle Tags und Eigenschaften und wie viele Notizen jedes hat. Ein Klick zeigt die Notizen, oder tippen Sie eine Suche wie <code>#work status:open</code>.</p>
+
+<h2 id="graph">Den Graphen öffnen</h2>
+<p>Wählen Sie <b>Ansicht &gt; Graphansicht</b> oder führen Sie <b>Ansicht: Graphansicht</b> aus der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> aus. Jede Notiz ist ein Punkt, je mehr Links, desto größer, und die aktuelle Notiz hat einen Ring. Die Schaltfläche mit den zwei Pfeilen oder <b>Ansicht &gt; Graphoptionen &gt; Großer Graph</b> vergrößert das Fenster über das Hauptfenster und zurück.</p>
+<table>
+<tr><th>Zweck</th><th>So geht's</th></tr>
+<tr><td>Eine Notiz öffnen</td><td>Klicken Sie auf ihren Punkt. Ein hohler Punkt ist eine noch nicht vorhandene Notiz: Ein Klick erstellt sie.</td></tr>
+<tr><td>Sehen, womit eine Notiz verlinkt ist</td><td>Zeigen Sie auf ihren Punkt.</td></tr>
+<tr><td>Sich bewegen</td><td>Ziehen Sie den Hintergrund und drehen Sie das Rad. Nach einem Klick auf den Hintergrund bewegen die Pfeiltasten den Graphen, und <kbd>+</kbd> und <kbd>-</kbd> zoomen.</td></tr>
+<tr><td>Einen Punkt bewegen</td><td>Ziehen Sie ihn.</td></tr>
+<tr><td>Einen Link kopieren, den Ordner öffnen und mehr</td><td>Klicken Sie mit rechts auf einen Punkt oder den Hintergrund.</td></tr>
+</table>
+<p><b>Ansicht &gt; Lokaler Graph</b> zeigt nur die Notizen in der Nähe der aktuellen und folgt Ihnen von Notiz zu Notiz. Unter <b>Optionen</b> legen Sie fest, wie viele Links weit sie geht und ob sie eingehenden, ausgehenden oder beiden folgt.</p>
+
+<h2 id="options">Filtern, färben und anordnen</h2>
+<p>Das Feld oben nimmt dieselben Suchen wie das Tags-Fenster, etwa <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> oder <code>-#done</code>. <b>Optionen</b> öffnet den Rest:</p>
+<ul>
+<li><b>Filter</b> zeigen oder verbergen Tags als eigene Punkte, Anhänge, noch nicht erstellte Notizen und Notizen ohne Links.</li>
+<li><b>Gruppen</b> geben den von einer Suche gefundenen Notizen eine Farbe. Die erste passende Gruppe gewinnt; die anderen sind nach ihrem ersten Tag gefärbt.</li>
+<li><b>Anzeigen</b> enthält Pfeile, wann Namen erscheinen, Größe von Punkten und Links und <b>Zeitraffer abspielen</b>, das die Notizen in der Reihenfolge ihrer Entstehung zeigt.</li>
+<li><b>Kräfte</b> legen fest, wie stark Notizen zur Mitte gezogen, auseinandergedrückt und durch ihre Links zusammengehalten werden.</li>
+</ul>
+<p>Die Optionen werden für das nächste Mal behalten. Die meistverwendeten stehen auch unter <b>Ansicht &gt; Graphoptionen</b> und in der Befehlspalette als <b>Graph: ...</b>, zusammen mit <b>Graph als SVG speichern</b>.</p>
+
+<h2 id="limits">Gut zu wissen</h2>
+<p>Der Graph umfasst die offenen Ordner und offenen Dokumente und übernimmt Änderungen auf der Festplatte innerhalb von etwa zehn Sekunden. Er zeichnet bis zu 3.000 Notizen und lässt darüber hinaus die am wenigsten verlinkten weg. Der Zeitraffer läuft nicht, solange Animationen unter <b>Optionen &gt; Diverses</b> abgeschaltet sind. In der Web-App öffnen Sie einen Ordner, um seine Notizen zu verknüpfen; ohne Ordner funktionieren Links zwischen den offenen Dokumenten.</p>

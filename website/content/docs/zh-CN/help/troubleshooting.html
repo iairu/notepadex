@@ -15,10 +15,36 @@ description: NotepadEX 常见问题的解决方法：首次启动、窗口打不
 
 <h2 id="window">窗口不出现或显示异常</h2>
 <ul>
-<li>NotepadEX 使用 OpenGL 绘制界面。如果电脑或虚拟机没有可用的显卡驱动，请先更新驱动。</li>
+<li id="graphics">NotepadEX 用 OpenGL 绘制。在没有可用 OpenGL 驱动的 Windows 上（例如远程桌面、虚拟机或旧驱动），它改用 DirectX 12，必要时不使用显卡。<b>? &gt; 调试信息</b> 在 <b>图形</b> 之后显示它使用的方式。</li>
+<li>如果 Windows 上窗口打开但显示异常，请关闭 NotepadEX 并用 <code>notepadex -graphics=directx</code> 启动，或用 <code>notepadex -graphics=software</code> 在不使用显卡的情况下绘制（速度较慢）。要始终使用其他方式或显卡（Linux 上也一样），请在<a href="/docs/customize/preferences/#graphics">首选项 &gt; Graphics</a> 中选择。如果 NotepadEX 无法按你的选择运行，它会自行恢复。</li>
+<li id="rendering-mode">如果 Windows 上的字母显示异常或过细，请在 <b>首选项 &gt; 其他</b> 中尝试其他<b>渲染模式</b>：GDI、DirectWrite，或绘制到 GDI DC 的 DirectWrite（对比度遵循 Windows 的 ClearType 设置）。更改立即生效。各模式绘制字母的方式不同；列和连字保持不变。</li>
+<li>如果提示无法绘制窗口，请更新显卡或虚拟机的驱动。该消息列出尝试过的方式。</li>
+<li>如果显卡驱动使 NotepadEX 在启动时关闭，请<a href="#safe-start">安全启动</a>：在 Windows 上，安全启动用 DirectX 而非 OpenGL 绘制。</li>
 <li>如果更换显示器后 NotepadEX 在屏幕外打开，请用 <code>notepadex -x0 -y0</code> 启动，把它放到左上角。</li>
-<li>如果标题栏与你的桌面环境不协调，请在<a href="/docs/customize/title-bar-and-palette/">首选项 &gt; Title Bar</a> 中勾选 <b>Use the system's title bar</b>。</li>
+<li>如果标题栏与你的桌面环境不协调，请在<a href="/docs/customize/title-bar-and-palette/">首选项 &gt; Title Bar</a> 中勾选 <b>使用系统标题栏</b>。</li>
 </ul>
+
+<h2 id="safe-start">NotepadEX 启动后立即关闭或卡住</h2>
+<p>再次打开它。如果 NotepadEX 在启动后 20 秒内崩溃，或卡住直到你结束它，它会询问这次如何启动：</p>
+<ul>
+<li><b>安全启动</b> 不加载插件、启动脚本、Zed 扩展和上次会话。不会删除任何内容：会话及其未保存文本在下次正常启动时打开。安全启动没有自己的会话，因此请保存你在其中写的内容。其 <b>安全启动</b> 窗口中的 <b>正常重启</b> 结束安全启动。</li>
+<li>当 NotepadEX 已更新而新版本尚未正常启动过时，会出现 <b>Return to</b> 上一版本。参见<a href="/docs/getting-started/updating/#return">更新</a>。</li>
+<li><b>正常启动</b> 带全部内容再试一次。</li>
+</ul>
+<p>在 Windows 上，按钮名为 <b>是</b>、<b>否</b>、<b>确定</b> 和 <b>取消</b>，文字说明各按钮的作用。任何时候要安全启动，请运行 <code>notepadex -safeStart</code>。</p>
+
+<h2 id="slow-start">NotepadEX 启动缓慢</h2>
+<p><b>? &gt; 调试信息</b> 在 <b>起点</b> 之后显示本次启动耗时及耗时最长的三个步骤。最近 20 次启动记录在本机设置文件夹的 <code>starts.log</code> 中，因此之后可以查看某次缓慢的启动。该文件记录步骤和时间，不含你的文件名。在 Windows 上，其第一行是 NotepadEX 自身代码开始之前的时间，这段时间花在 Windows 和杀毒软件上。</p>
+<p>如果你<a href="{{newissue}}">报告启动缓慢</a>，请附上该文件。</p>
+
+<h2 id="freeze">NotepadEX 卡住或部分功能失效</h2>
+<p>当 NotepadEX 的某个部分失效，或窗口超过一秒无响应时，NotepadEX 会在你的电脑上写一份报告。<b>? &gt; 崩溃报告...</b> 列出这些报告：</p>
+<ul>
+<li><b>显示报告</b> 打开某份报告。卡死报告说明 NotepadEX 卡在程序何处、正在运行什么以及持续多久。其中没有你的文档名称或文本。</li>
+<li><b>在 GitHub 上报告...</b> 在浏览器中打开新议题，并打开报告所在文件夹供你附加。NotepadEX 从不自行发送报告。</li>
+<li><b>统计此崩溃</b> 告知开发者发生了崩溃。按一次会向 notepadex.com 发送版本、系统和失败的函数，仅此而已；窗口会事先显示这一行内容。</li>
+</ul>
+<p>如果你在 NotepadEX 卡住时不得不结束它，下次启动会显示该报告，你<a href="/docs/files/sessions-and-backup/#snapshot">未保存的文档</a>会恢复。网页版不写报告。</p>
 
 <h2 id="reset">使用全新的设置启动</h2>
 <p>要判断问题是否由某项设置引起，可以用一个空的设置文件夹启动一次，而不会动到你自己的设置：</p>
@@ -28,16 +54,17 @@ description: NotepadEX 常见问题的解决方法：首次启动、窗口打不
 <h2 id="plugins">某个插件或扩展工作异常</h2>
 <ul>
 <li>用 <code>notepadex -noPlugin</code> 启动，不加载 Notepad++ 插件。</li>
-<li>在 <b>Zed Extensions &gt; Zed Extensions Manager</b> 中逐个禁用扩展。</li>
+<li>如果某个 Notepad++ 插件缺少某些功能，让它<a href="/docs/extensions/notepad-plus-plus-plugins/#separate">在 NotepadEX 进程内运行</a>。</li>
+<li>在 <b>Zed 扩展 &gt; Zed 扩展管理器</b> 中逐个禁用扩展。</li>
 </ul>
 
 <h2 id="lsp">没有显示补全或错误</h2>
-<p>需要为该语言安装一个<a href="/docs/code/language-servers/">语言服务器</a>。缺少语言服务器时状态栏会提示：选择<b>插件 &gt; Language Server &gt; Install for This Language</b>（也可以在命令面板中找到），或者自己安装，然后在 <code>lsp.json</code>（<b>插件 &gt; Language Server &gt; Settings (lsp.json)</b>）中填写它的路径。</p>
+<p>需要为该语言安装一个<a href="/docs/code/language-servers/">语言服务器</a>。缺少语言服务器时状态栏会提示：选择<b>插件 &gt; 语言服务器 &gt; 为此语言安装</b>（也可以在命令面板中找到），或者自己安装，然后在 <code>lsp.json</code>（<b>插件 &gt; 语言服务器 &gt; 设置 (lsp.json)</b>）中填写它的路径。</p>
 
 <h2 id="unsaved">关闭 NotepadEX 后我的文字不见了</h2>
 <ul>
 <li>开启<a href="/docs/files/sessions-and-backup/#snapshot">会话快照</a>（默认开启）时，未保存的文档会在下次启动时恢复。请正常启动 NotepadEX，不要加 <code>-nosession</code>。</li>
-<li>对于已保存的文件，<a href="/docs/files/local-history/">文件 &gt; Local History</a> 保留了它早先的保存版本。</li>
+<li>对于已保存的文件，如果其文件夹由 <a href="/docs/files/local-history/">git 管理</a>，可回到更早的提交。</li>
 <li>在网页版中，文字保存在浏览器为该网站提供的存储空间中：必须使用同一个浏览器和同一个配置文件，并且不能清除该网站的数据。</li>
 </ul>
 
@@ -46,7 +73,7 @@ description: NotepadEX 常见问题的解决方法：首次启动、窗口打不
 
 <h2 id="sync">Dropbox 同步停止了</h2>
 <ul>
-<li>打开<b>设置 &gt; Dropbox Sync...</b>：这里会显示所有错误。<b>Sync now</b> 会立即重试。</li>
+<li>打开 <b>设置 &gt; 云同步...</b>：它会显示任何错误。<b>立即同步</b> 立即重试。</li>
 <li>如果 Dropbox 不允许你关联，请<a href="/docs/sync/own-dropbox-app/">使用你自己的 Dropbox 应用</a>。</li>
 <li>名为 <b>(conflicted copy)</b> 的标签页表示某个文档同时在两台设备上被编辑过；参见<a href="/docs/sync/dropbox-sync/#conflicts">在两台设备上编辑</a>。</li>
 </ul>

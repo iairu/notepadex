@@ -1,0 +1,89 @@
+<!--
+title: Notebooks et REPL
+seo: Notebooks Jupyter et code en cellules
+description: Ouvrez des notebooks Jupyter dans NotepadEX et exécutez le code cellule par cellule dans un noyau Jupyter, Python ou Node.js, avec sortie et graphes.
+-->
+<p>Exécutez un morceau de code et voyez sa sortie en dessous, dans l’éditeur. Le code tourne dans un noyau qui reste actif d’une exécution à l’autre : les cellules suivantes voient les variables des précédentes.</p>
+<figure><img src="/docs-img/notebook.webp" alt="Un notebook avec une cellule de texte et trois cellules de code, le résultat affiché de l’une et un graphique à barres sous une autre"><figcaption>Un notebook Jupyter, avec la sortie sous chaque cellule.</figcaption></figure>
+
+<h2>Exécuter du code</h2>
+<p><b>Exécuter &gt; Exécuter la cellule ou la sélection</b> (<kbd>Ctrl+Shift+Enter</kbd>) exécute :</p>
+<ul>
+<li>la sélection, s’il y en a une,</li>
+<li>sinon la cellule au curseur, quand le script est découpé en cellules par des lignes commençant par <code># %%</code>,</li>
+<li>sinon la ligne du curseur.</li>
+</ul>
+<p>Le curseur passe alors à la cellule ou à la ligne suivante, pour appuyer de nouveau sur la touche et continuer. <b>Exécuter toutes les cellules</b> exécute tout le document.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>Les cellules d’un notebook</h2>
+<p>Dans un notebook (<code>.ipynb</code>), chaque cellule est un champ avec son propre bouton d’exécution. C’est pourtant un seul document : tapez n’importe où, et cherchez, annulez et sélectionnez à travers les cellules.</p>
+<ul>
+<li>Cliquez sur le <b>&#9654;</b> à côté d’une cellule pour l’exécuter. Pendant son exécution, le même bouton interrompt le noyau.</li>
+<li>Appuyez sur <kbd>Enter</kbd> pour ajouter des lignes : le champ grandit avec son texte.</li>
+<li>Pointez une cellule et cliquez sur <b>+ Code</b> ou <b>+ Texte</b> au-dessus de son champ pour ajouter une cellule en dessous. Les cellules de texte sont en Markdown.</li>
+<li>Pour diviser une cellule, tapez <code># %%</code> seul sur une ligne. Pour réunir ou supprimer des cellules, allez avec les flèches à la ligne au-dessus d’un champ : son <code># %%</code> s’y affiche, et vous pouvez le modifier ou le supprimer.</li>
+</ul>
+<p>Une ligne sous du code dans un notebook signale un vrai problème, comme un nom inexistant ou un <a href="#packages">paquet non installé</a>. Ce qui est normal dans une cellule n’en a pas : les commandes comme <code>%matplotlib inline</code> et <code>!pip install</code>, la valeur de la dernière ligne et l’ordre des imports. L’orthographe est vérifiée dans les cellules de texte et les commentaires.</p>
+
+<h2>Noyaux</h2>
+<p>NotepadEX utilise un noyau Jupyter du langage du document quand il y en a un d’installé : ipykernel, IJulia, IRkernel, evcxr et d’autres. Sans Jupyter, Python et Node.js fonctionnent quand même avec un REPL intégré. <b>Exécuter &gt; Choisir le noyau…</b> en choisit un autre, et chaque document a son propre noyau.</p>
+<p>Le noyau d’un fichier sur un serveur SSH, dans un conteneur de développement ou dans WSL s’exécute là-bas ; voir <a href="#servers">Serveurs et conteneurs</a>.</p>
+<p><b>Interrompre le noyau</b> arrête du code trop long, <b>Redémarrer le noyau</b> repart avec des variables vides et <b>Arrêter le noyau</b> le termine.</p>
+<p>Dans un dossier non approuvé, le noyau s’exécute en <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a> : sans vos autres fichiers, et sans internet tant que vous n’autorisez pas un site.</p>
+
+<h2 id="python-environment">L’environnement Python du projet</h2>
+<p>Les notebooks et cellules Python s’exécutent dans l’environnement qu’affiche la barre d’état : le dossier <code>.venv</code> ou <code>venv</code> du projet quand il existe, ou <a href="/docs/code/language-servers/#python">un autre que vous choisissez ou liez</a>. Avec ipykernel installé dedans, c’est un noyau Jupyter. Sans, c’est le REPL intégré avec les paquets de l’environnement, qui montre aussi graphes et tableaux. Pour les widgets, et les magics comme <code>%timeit</code>, installez ipykernel avec <a href="#packages">Run &gt; Python Packages…</a> et redémarrez le noyau.</p>
+<p>Choisir un autre environnement arrête le noyau, et la prochaine cellule exécutée en démarre un dans le nouvel environnement. Un notebook qui nomme son propre noyau, autre que <code>python3</code>, obtient celui-là quand il est installé. <b>Exécuter &gt; Choisir le noyau…</b> les liste tous.</p>
+
+<h2 id="packages">Installer les paquets qu’un notebook nécessite</h2>
+<p>Un import dont le paquet n’est pas installé est souligné dans les notebooks et les fichiers Python, même sans serveur de langage. Cliquez dessus pour installer le paquet :</p>
+<ul>
+<li><b>Install to .venv</b> l’installe dans l’environnement du projet, avec pip, <code>uv add</code>, <code>uv pip</code> ou <code>poetry add</code>, selon la façon dont l’environnement a été créé. La fenêtre montre d’abord la commande, qui s’exécute dans le terminal.</li>
+<li><b>Install All</b> installe aussi les autres paquets manquants du fichier que NotepadEX connaît.</li>
+<li>Sans environnement, <b>Install to a New Environment</b> crée d’abord un dossier <code>.venv</code> dans le projet, avec uv si vous l’avez, sinon avec le venv propre à Python.</li>
+<li>Vous pouvez aussi installer dans un autre environnement, que le projet utilise ensuite.</li>
+<li><b>Ne jamais souligner ceci</b> sert aux modules qui viennent d’un endroit où NotepadEX ne regarde pas.</li>
+</ul>
+<p>Un paquet peut porter un autre nom que son module : <code>cv2</code> vient de <code>opencv-python</code>. NotepadEX connaît les noms de plusieurs centaines de paquets courants. Pour les autres, il dit que le nom est une supposition ; ouvrez sa page sur PyPI pour vérifier, car n’importe qui peut publier un paquet sous un nom libre.</p>
+<h3>Partir d’un modèle</h3>
+<p><b>Exécuter &gt; Paquets Python…</b> crée un environnement avec les paquets pour un type de travail : notebooks, analyse de données, graphiques, statistiques et sciences, apprentissage automatique, apprentissage profond ou données du web. Il peut aussi prendre ce que le fichier ouvert importe, ou le <code>requirements.txt</code> du projet. Modifiez la liste des paquets à votre guise et appuyez sur <b>Créer</b>. Pour ajouter des paquets à un environnement existant, choisissez-le sous <b>Installer dans</b>.</p>
+<p>Rien n’est installé dans un dossier non <a href="/docs/files/workspace-and-projects/#trust">approuvé</a>, ni dans le Python du système. Cela fonctionne pour les fichiers de cet ordinateur, pas sur des serveurs, dans des conteneurs ou dans WSL.</p>
+
+<h2>Sortie</h2>
+<ul>
+<li>Les graphes de <a href="https://matplotlib.org/">Matplotlib</a>, seaborn et pandas, et les autres images, s’affichent sous la cellule, avec ou sans <code>plt.show()</code>. Seule la bibliothèque doit être <a href="#packages">installée</a>. <b>Exécuter &gt; Ouvrir les images de la cellule</b> les ouvre dans la visionneuse d’images.</li>
+<li>Les tableaux, comme un DataFrame pandas, s’affichent en tableaux. Cliquez sur le nom d’une colonne pour trier, et <b>Ouvrir en CSV</b> permet de travailler sur le tableau dans son propre onglet.</li>
+<li>Le Markdown, le texte HTML et les formules LaTeX s’affichent mis en forme.</li>
+<li>Les pages web interactives, comme les graphiques Plotly et Bokeh, ont un bouton qui les ouvre dans votre navigateur. Cela exécute leurs scripts : n’utilisez-le donc que pour des notebooks de confiance.</li>
+<li>Une sortie longue montre ses premières lignes. Cliquez sur la ligne qui dit combien il en reste pour tout voir. D’une cellule qui affiche sans fin, les 20 premiers Mo sont conservés.</li>
+<li><b>Effacer les résultats</b> retire les sorties.</li>
+</ul>
+
+<h2 id="input">Code qui demande une saisie</h2>
+<p>Quand le code appelle <code>input()</code> ou <code>getpass()</code>, un champ s’affiche sous la cellule. Tapez la réponse et appuyez sur <kbd>Enter</kbd> ; le code continue alors. Cela fonctionne dans les noyaux Jupyter et dans le REPL Python intégré.</p>
+
+<h2 id="widgets">Widgets interactifs</h2>
+<p>Les widgets d’<a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> fonctionnent sous la cellule : curseurs, champs de texte, listes, boutons, sélecteurs de date et de couleur, envois de fichiers, barres de progression (tqdm aussi), onglets et boîtes, et <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>Les widgets nécessitent un noyau Jupyter avec ipywidgets installé. Enregistrer le notebook conserve leur apparence ; réexécutez leur cellule pour les utiliser. Les widgets qui apportent leur propre JavaScript, comme ipympl et anywidget, nécessitent Jupyter dans un navigateur.</p>
+
+<h2 id="servers">Serveurs et conteneurs</h2>
+<p>Ouvrez un fichier ou un dossier sur un <a href="/docs/files/sftp/">serveur SSH</a>, dans un <a href="/docs/code/dev-containers/">conteneur de développement</a> ou dans <a href="/docs/code/wsl/">WSL</a>, et son code s’y exécute, dans le dossier du fichier. Un environnement virtuel du projet passe en premier, puis les noyaux que Jupyter a à cet endroit. Le serveur a besoin de Python 3.</p>
+<p>Pour utiliser un serveur Jupyter déjà lancé (JupyterLab, Notebook ou JupyterHub) :</p>
+<ol>
+<li>Choisissez <b>Exécuter &gt; Choisir le noyau…</b>.</li>
+<li>Sous <b>Utiliser un serveur Jupyter en marche</b>, collez l’adresse affichée par Jupyter, avec son jeton, et appuyez sur <b>Connecter</b>.</li>
+<li>Choisissez l’un de ses noyaux.</li>
+</ol>
+<p>Le code s’exécute alors sur ce serveur, dans son dossier et non celui du document. NotepadEX mémorise l’adresse et conserve le jeton dans le magasin d’identifiants du système. Les serveurs qui demandent un mot de passe et n’ont pas de jeton ne sont pas pris en charge.</p>
+
+<h2>Notebooks Jupyter</h2>
+<p>Un notebook (<code>.ipynb</code>) s’ouvre comme un script de cellules avec leurs sorties en dessous. L’enregistrement réécrit un notebook, avec les sorties des cellules exécutées. L’application web ouvre les notebooks avec leurs sorties, mais n’exécute aucun noyau.</p>

@@ -9,17 +9,17 @@ description: Esegui comandi di build, test e script come task in NotepadEX, con 
 
 <h2>Eseguire un task</h2>
 <ul>
-<li><b>Esegui &gt; Run Task</b>, oppure <code>!</code> nella palette dei comandi, elenca i task, con l'ultimo eseguito in cima. Scegline uno e premi <kbd>Enter</kbd>.</li>
-<li><b>Esegui &gt; Rerun Last Task</b> esegue di nuovo l'ultimo.</li>
-<li><b>Esegui &gt; Stop Task</b> ferma quello in esecuzione.</li>
+<li><b>Esegui &gt; Esegui attività</b>, oppure <code>!</code> nella palette dei comandi, elenca i task, con l'ultimo eseguito in cima. Scegline uno e premi <kbd>Enter</kbd>.</li>
+<li><b>Esegui &gt; Riesegui ultima attività</b> esegue di nuovo l'ultimo.</li>
+<li><b>Esegui &gt; Ferma attività</b> ferma quello in esecuzione.</li>
 </ul>
-<p>L'output del task compare nel pannello del <a href="/docs/code/terminal/">terminale</a>, segnato con ▶ durante l'esecuzione, ✓ se è riuscito e ✗ se è fallito.</p>
+<p>L'output del task compare nel pannello <a href="/docs/code/terminal/">terminale</a>, contrassegnato da ▶ mentre è in esecuzione, ✓ quando è riuscito e ✗ quando è fallito. <b>(restricted)</b> accanto al nome significa che gira in <a href="/docs/files/workspace-and-projects/#restricted-mode">modalità limitata</a>, come avviene in una cartella che non hai considerato attendibile.</p>
 
 <h2>Errori nell'editor</h2>
-<p>Quando un task scrive un errore con un file e una riga, NotepadEX lo sottolinea in quel file: in rosso gli errori, in giallo gli avvisi. Fermi il puntatore sopra per leggere il messaggio. <b>Plugin &gt; Language Server &gt; Show Problems</b> li elenca per tutti i file insieme a ciò che segnalano i server di linguaggio, e la barra di stato li conta.</p>
+<p>Quando un task scrive un errore con un file e una riga, NotepadEX lo sottolinea in quel file: in rosso gli errori, in giallo gli avvisi. Fermi il puntatore sopra per leggere il messaggio. <b>Plugin &gt; Server di linguaggio &gt; Mostra problemi</b> li elenca per tutti i file insieme a ciò che segnalano i server di linguaggio, e la barra di stato li conta.</p>
 <ul>
 <li>I formati degli strumenti comuni sono noti: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP e altri.</li>
-<li>La sottolineatura si sposta con il testo. Scompare quando si modifica ciò che segna, quando il task viene eseguito di nuovo o con <b>Esegui &gt; Clear Build Errors</b>.</li>
+<li>La sottolineatura si sposta con il testo. Scompare quando si modifica ciò che segna, quando il task viene eseguito di nuovo o con <b>Esegui &gt; Cancella errori di compilazione</b>.</li>
 <li>Se un server di linguaggio segnala lo stesso tipo di problema su una riga, viene mostrato il messaggio del server.</li>
 </ul>
 
@@ -32,7 +32,7 @@ description: Esegui comandi di build, test e script come task in NotepadEX, con 
 </ul>
 
 <h2>Runnable: il ▶ nel margine</h2>
-<p>NotepadEX trova nel codice i test, le funzioni <code>main</code> e gli script di <code>package.json</code>, e mette un ▶ nel margine accanto a ciascuno. Fai clic su di esso, oppure usa <b>Esegui &gt; Run Runnable at Caret</b>, per eseguire quel singolo test o programma.</p>
+<p>NotepadEX trova nel codice i test, le funzioni <code>main</code> e gli script di <code>package.json</code>, e mette un ▶ nel margine accanto a ciascuno. Fai clic su di esso, oppure usa <b>Esegui &gt; Esegui elemento nel punto del cursore</b>, per eseguire quel singolo test o programma.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Un file Rust con i segni play nel margine accanto a main e a due test, e il terminale sotto con l'output di cargo test per un test"><figcaption>Esecuzione di un singolo test Rust dal ▶ accanto a esso.</figcaption></figure>
 
 <h2>Task integrati</h2>
@@ -78,7 +78,7 @@ description: Esegui comandi di build, test e script come task in NotepadEX, con 
 <p>Un'estensione che aggiunge un linguaggio può portare attività per esso in <code>languages/&lt;name&gt;/tasks.json</code>, nel formato di Zed. Sono elencate per i documenti in quel linguaggio finché l'estensione è attiva.</p>
 
 <h2>Attività nell'app web</h2>
-<p>L'app web esegue JavaScript nel browser, in un worker in background. Un comando una tantum viene eseguito come JavaScript, e un'attività che esegue <code>node</code>, <code>deno</code>, <code>bun</code> su un documento aperto esegue quel documento. L'output compare in una scheda a parte e <b>Esegui &gt; Stop Task</b> lo interrompe. Il browser non ha cartelle di progetto, quindi le attività provengono dai documenti aperti chiamati <code>tasks.json</code>; <b>Esegui &gt; Edit Project Tasks</b> ne crea uno.</p>
+<p>L'app web esegue JavaScript nel browser, in un worker in background. Un comando una tantum viene eseguito come JavaScript, e un task che esegue <code>node</code>, <code>deno</code> o <code>bun</code> su un documento aperto esegue quel documento. L'output compare in una scheda propria, e <b>Esegui &gt; Ferma attività</b> lo ferma. I task provengono dai documenti aperti di nome <code>tasks.json</code>; <b>Esegui &gt; Edit Project Tasks</b> ne crea uno.</p>
 
 <h2>Il classico menu Esegui</h2>
 <p><b>Esegui &gt; Esegui</b> (<kbd>F5</kbd>) è quello di Notepad++: scrivi un comando con variabili come <code>$(FULL_CURRENT_PATH)</code> ed eseguilo, oppure <b>Salva</b>lo con un nome e una scorciatoia in fondo al menu Esegui. Questi comandi avviano un programma ma non ne mostrano l'output; i task sì.</p>

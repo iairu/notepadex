@@ -1,0 +1,33 @@
+<!--
+title: Note zilnice și șabloane
+seo: Note zilnice, ciornă și șabloane
+description: Ține o notiță pentru fiecare zi în NotepadEX, scrie într-o ciornă care se salvează singură și pornește documente din șabloane cu data și titlul.
+-->
+<h2>Note zilnice</h2>
+<p><b>Fișier &gt; Note zilnice &gt; Nota zilnică de astăzi</b> (<kbd>Ctrl+Alt+D</kbd>) deschide notița numită după data de azi. Prima dată în fiecare zi este creată din șablonul de notă zilnică. Meniul are și notele de ieri și de mâine.</p>
+<figure><img src="/docs-img/daily-notes-settings.webp" alt="Daily Notes Settings cu folderul, numele de fișier yyyy-MM-dd, șablonul și calea notei de azi"><figcaption>Daily Notes Settings.</figcaption></figure>
+<p><b>Setări pentru notele zilnice...</b> alege folderul, care la început e <code>Documents/NotepadEX/Daily notes</code>, șablonul și numele fișierului ca dată, cum ar fi <code>yyyy-MM-dd</code>. Un <code>/</code> în nume creează foldere, de exemplu câte unul pentru fiecare lună.</p>
+
+<h2>Ciornă</h2>
+<p><b>Fișier &gt; Carnet de ciorne</b> deschide un document pentru însemnări rapide. Fiecare modificare se salvează o clipă mai târziu, deci nu e nimic de salvat sau numit.</p>
+
+<h2 id="quick-note">Notiță rapidă de oriunde</h2>
+<p><kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> funcționează în orice program: deschide o fereastră mică în fața a ce faci. Scrie, apasă <kbd>Enter</kbd> și notița e păstrată. Fereastra dispare și ești înapoi unde erai.</p>
+<p>Notița merge în nota zilnică de azi, în ciornă sau în sarcini. Clic pe cea dorită sau apasă <kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd> sau <kbd>Ctrl+3</kbd>. Ultima alegere rămâne. O sarcină primește cuvinte precum <code>Call Mia tomorrow 15:00</code>, ca în panoul To-Do, și ți se amintește atunci. <kbd>Shift+Enter</kbd> începe o linie nouă, iar <kbd>Esc</kbd> închide fereastra și păstrează ce ai scris pentru data viitoare.</p>
+<p>NotepadEX trebuie să ruleze. Fereastra lui poate fi minimizată sau în zona de sistem, iar meniul pictogramei și <b>Fișier &gt; Notă rapidă</b> deschid și ele fereastra mică. <b>Fișier &gt; Setări pentru nota rapidă...</b> schimbă scurtătura sau o dezactivează și poate ține NotepadEX în zona de sistem când îi închizi fereastra. Niciun alt program nu primește scurtătura cât o are NotepadEX.</p>
+<p>Pe Linux, scurtătura cere un desktop X11. Wayland nu are astfel de scurtături. Aplicația web nu are Quick Note.</p>
+
+<h2>Șabloane</h2>
+<p><b>Fișier &gt; Nou din șablon</b> creează un document nou dintr-un fișier din folderul de șabloane. Sunt trei exemple pentru început. <b>Salvează ca șablon...</b> păstrează documentul curent ca șablon, iar <b>Gestionează șabloanele...</b> le editează.</p>
+<p>Acestea se completează, fiecare între acolade duble:</p>
+<table>
+<thead><tr><th>Nume</th><th>Devine</th></tr></thead>
+<tbody>
+<tr><td><code>date</code>, <code>time</code>, <code>datetime</code></td><td>Acum</td></tr>
+<tr><td><code>date:dddd d MMMM yyyy</code></td><td>Data cum o scrii tu, de exemplu vineri, 18 decembrie 2026</td></tr>
+<tr><td><code>yesterday</code>, <code>tomorrow</code></td><td>Zilele din jur</td></tr>
+<tr><td><code>title</code>, <code>filename</code></td><td>Numele documentului</td></tr>
+<tr><td><code>cursor</code></td><td>Unde ajunge cursorul</td></tr>
+</tbody>
+</table>
+<p>Aplicația web păstrează notele zilnice, șabloanele și ciorna în browser.</p>

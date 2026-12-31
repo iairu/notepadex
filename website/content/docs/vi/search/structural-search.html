@@ -1,0 +1,51 @@
+<!--
+title: Tìm và thay thế theo cấu trúc
+seo: Tìm và thay mã theo cấu trúc
+description: Tìm, thay mã theo cú pháp trong NotepadEX: mẫu có metavariable, xem trước mọi thay đổi, tìm trong một tài liệu hoặc cả thư mục.
+-->
+<p>Tìm theo cấu trúc tìm mã theo cú pháp thay vì văn bản. Viết một đoạn mã, đặt <code>$NAME</code> ở nơi có thể là bất cứ thứ gì, và NotepadEX tìm mọi chỗ được dựng như vậy, dù cách khoảng hay xuống dòng ra sao, và không bao giờ trong chú thích hay chuỗi. Chọn <b>Tìm &gt; Tìm kiếm và thay thế theo cấu trúc</b>. <a href="/docs/search/find-and-replace/">Hộp thoại Tìm</a> vẫn như cũ.</p>
+<figure><img src="/docs-img/structural-search.webp" alt="Cửa sổ Structural Search and Replace với mẫu console.log và ba chấm đối số, phần thay thế, và danh sách thay đổi trong ba tệp, dòng cũ đỏ và dòng mới xanh lá, mỗi cái có ô đánh dấu"><figcaption>Mọi thay đổi được hiển thị trước khi thực hiện.</figcaption></figure>
+
+<h2>Tìm mã</h2>
+<ol class="steps" data-howto="Tìm mã theo cú pháp trong NotepadEX">
+<li>Chọn <b>Tìm &gt; Tìm kiếm và thay thế theo cấu trúc</b>. Mã đang chọn trở thành mẫu.</li>
+<li>Trong <b>Tìm mã giống như</b>, viết mã cần tìm, với metavariable cho phần thay đổi: <code>console.log($$$ARGS)</code>.</li>
+<li>Trong <b>Tìm trong</b>, chọn tài liệu hiện tại, vùng chọn, mọi tài liệu đang mở hoặc một thư mục.</li>
+<li>Kết quả được liệt kê khi bạn gõ. Với thư mục, nhấp <b>Tìm tất cả</b> hoặc nhấn <kbd>Ctrl+Enter</kbd>.</li>
+<li>Nhấp một kết quả để đến đó, hoặc nhấp <b>Hiện trong Kết quả tìm kiếm</b> để duyệt bằng <kbd>F4</kbd> trong bảng <a href="/docs/search/search-results/">Search results</a>.</li>
+</ol>
+
+<h2>Mẫu</h2>
+<p>Mẫu là mã trong ngôn ngữ của tài liệu, như trong <a href="https://ast-grep.github.io/">ast-grep</a>. Tên metavariable viết hoa.</p>
+<table>
+<thead><tr><th>Ghi</th><th>Đại diện cho</th></tr></thead>
+<tbody>
+<tr><td><code>$NAME</code></td><td>Một biểu thức, tên hoặc câu lệnh bất kỳ</td></tr>
+<tr><td><code>$$$NAME</code></td><td>Số lượng bất kỳ, hoặc không có: đối số của lời gọi, câu lệnh của khối</td></tr>
+<tr><td><code>$$NAME</code></td><td>Một cái bất kỳ, cả toán tử: <code>$A $$OP $B</code></td></tr>
+<tr><td><code>$_</code></td><td>Một cái bất kỳ, mỗi lần một cái khác</td></tr>
+<tr><td><code>\$NAME</code></td><td>Chính văn bản <code>$NAME</code></td></tr>
+</tbody>
+</table>
+<p>Tên dùng hai lần phải là cùng đoạn mã cả hai lần: <code>$A == $A</code> tìm phép so sánh một thứ với chính nó. Nhiều câu lệnh liền nhau cũng được.</p>
+
+<h2>Thay mã</h2>
+<ol class="steps" data-howto="Thay mã theo cú pháp trong NotepadEX">
+<li>Đánh dấu <b>Thay bằng</b> rồi viết mã mới với cùng metavariable: <code>log.debug($$$ARGS)</code>. Để trống để xóa mã.</li>
+<li>Xem qua các thay đổi. Dòng cũ đỏ, dòng mới xanh lá. Bỏ đánh dấu một thay đổi, hoặc cả tệp, để bỏ ra.</li>
+<li>Nhấp <b>Thay thế</b>.</li>
+<li>Để lấy lại, nhấp <b>Hoàn tác</b>, hoặc sau này chọn <b>Tìm &gt; Hoàn tác thay thế theo cấu trúc</b>. Nó khôi phục mọi tệp cùng lúc.</li>
+</ol>
+<p>Tài liệu đang mở được đổi trong trình soạn thảo và chưa được lưu; <kbd>Ctrl+Z</kbd> lấy lại ở một tài liệu. Tệp không mở được lưu ngay. Undo dùng được trong 30 ngày, <a href="/docs/search/find-in-files/#undo">cả sau khi khởi động lại</a>. Tệp bị bỏ ra khi đã đổi từ lúc tìm, bị khóa ghi, hoặc không chứa được văn bản mới theo biên mã, và Undo bỏ tệp bạn đã đổi sau khi thay.</p>
+
+<h2>Thu hẹp kết quả</h2>
+<p>Mở <b>Chỉ khi</b> và viết mỗi dòng một điều kiện:</p>
+<ul>
+<li><code>$A ~ ^get</code>: mã khớp một <a href="/docs/search/regular-expressions/">biểu thức chính quy</a>.</li>
+<li><code>$A !~ ^get</code>: mã không khớp.</li>
+<li><code>$A is identifier</code>: nó là loại nút này trong ngữ pháp của ngôn ngữ.</li>
+</ul>
+
+<h2>Ngôn ngữ và thư mục</h2>
+<p>Nó hoạt động với mọi ngôn ngữ có <a href="/docs/code/syntax-highlighting/">ngữ pháp tree-sitter</a>. Mẫu được đọc theo ngôn ngữ của tài liệu hiện tại trừ khi bạn chọn cái khác. Trong thư mục, chỉ tệp của ngôn ngữ đó được tìm, và mẫu JavaScript cũng tìm trong tệp TypeScript và TSX, mẫu C trong C++. <b>Tệp</b> nhận bộ lọc như <a href="/docs/search/find-in-files/">Find in Files</a>. Thư mục ẩn và thư mục như <code>node_modules</code>, <code>target</code> được bỏ qua. Thư mục trên máy chủ không được tìm, chỉ các tài liệu mở từ đó. Trong ứng dụng web bạn tìm được các tài liệu đang mở.</p>
+<p>Những gì ngữ pháp không đọc là mã thì không tìm thấy: lời gọi bên trong đối số của macro Rust như <code>assert!</code> chỉ là một dãy token đối với nó.</p>

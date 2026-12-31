@@ -1,10 +1,10 @@
 <!--
-title: Membandingkan berkas
+title: Membandingkan berkas dan folder
 nav: Compare
-seo: Membandingkan dua berkas berdampingan
-description: Bandingkan dokumen dengan berkas tersimpannya, dokumen lain, papan klip, berkas apa pun, atau commit git terakhir, berdampingan dengan perubahan per kata.
+seo: Banding berkas dan folder, gabung tiga arah
+description: Bandingkan berkas dan folder berdampingan di NotepadEX, salin perubahan ke dua arah, dan gabungkan tiga versi dengan dasar, kedua sisi, dan hasil.
 -->
-<p><b>Tampilan &gt; Compare</b> menampilkan dokumen di samping teks lain, dengan baris-baris yang disejajarkan dan perbedaannya diwarnai, seperti tampilan diff di Zed dan VS Code. Tidak perlu plugin.</p>
+<p><b>Tampilan &gt; Bandingkan</b> menampilkan dokumen di samping teks lain, dengan baris-baris yang disejajarkan dan perbedaannya diwarnai, seperti tampilan diff di Zed dan VS Code. Tidak perlu plugin.</p>
 <figure><img src="/docs-img/compare.webp" alt="Dua berkas Rust berdampingan: baris yang dihapus berwarna merah di kiri, baris yang ditambahkan berwarna hijau di kanan, kata yang berubah ditandai, dan penggaris perubahan di tepi kanan"><figcaption>Perbandingan berdampingan dengan perubahan per kata.</figcaption></figure>
 
 <h2>Dibandingkan dengan apa</h2>
@@ -19,37 +19,60 @@ description: Bandingkan dokumen dengan berkas tersimpannya, dokumen lain, papan 
 <tr><td>Compare with Last Commit</td><td>Berkas seperti yang terakhir di-commit git (desktop)</td></tr>
 </tbody>
 </table>
-<p>Dari terminal, <code>notepadex --diff old.txt new.txt</code> langsung membuka perbandingan, yang juga memungkinkan Anda memakai NotepadEX sebagai alat diff git.</p>
+<p>Dari terminal, <code>notepadex --diff old.txt new.txt</code> langsung membuka perbandingan; dua folder dibandingkan sebagai folder.</p>
 
 <h2>Membaca dan memakai perbandingan</h2>
 <ul>
-<li>Teks lain ada di kiri dan dokumen Anda di kanan; <b>Swap Sides</b> menukar keduanya.</li>
-<li>Baris yang dihapus berwarna merah, baris yang ditambahkan hijau, baris yang berubah ada di kedua sisi dengan kata yang berubah ditandai, dan celah berarsir menandai tempat salah satu sisi tidak punya baris.</li>
-<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) dan <b>Previous Change</b> (<kbd>Alt+Up</kbd>) berpindah dari satu perubahan ke perubahan lain; penggaris di kanan menampilkan semuanya.</li>
-<li>Klik panah di antara kolom untuk menyalin perubahan dari sisi lain ke dokumen Anda.</li>
-<li><b>Ignore Whitespace</b> dan <b>Ignore Case</b> mengubah apa yang dianggap sebagai perubahan.</li>
-<li>Tekan <kbd>Esc</kbd> atau pilih <b>Close Compare</b> untuk mengakhiri perbandingan.</li>
+<li>Teks lain ada di kiri dan dokumen Anda di kanan; <b>Tukar Sisi</b> menukar keduanya.</li>
+<li>Baris yang dihapus berwarna merah, baris yang ditambahkan hijau, baris yang diubah ada di kedua sisi dengan kata yang berubah disorot, dan celah muncul di tempat salah satu sisi tidak punya baris.</li>
+<li>Blok yang hanya berpindah tempat berwarna ungu di kedua sisi, bukan merah dan hijau, dengan label seperti <b>Moved to line 27</b>. Klik label untuk menuju tempatnya yang lain.</li>
+<li><b>Perubahan Selanjutnya</b> (<kbd>Alt+Down</kbd>) dan <b>Perubahan Sebelumnya</b> (<kbd>Alt+Up</kbd>) berpindah dari satu perubahan ke perubahan lain; penggaris di kanan menampilkan semuanya.</li>
+<li>Klik panah di antara kolom untuk menyalin perubahan ke sisi yang ditunjuknya. Bila sisi lainnya berupa berkas, ia terbuka di tab berisi perubahan itu, untuk disimpan atau diurungkan.</li>
+<li><b>Abaikan Spasi Kosong</b> dan <b>Abaikan Besar/Kecil</b> mengubah apa yang dianggap sebagai perubahan.</li>
+<li>Tekan <kbd>Esc</kbd> atau pilih <b>Tutup Perbandingan</b> untuk mengakhiri perbandingan.</li>
 </ul>
 
-<h2>Mengedit dalam perbandingan</h2>
-<p>Kedua sisi adalah editor: klik salah satunya dan ketik, dan perbedaannya ikut diperbarui. Urungkan, papan klip, dan <b>Save</b> berlaku pada sisi tempat Anda berada. Berkas yang belum terbuka akan dibuka di tab dengan perubahan pertama Anda. Berkas tersimpan, commit terakhir, papan klip, dan versi dari riwayat lokal tidak dapat diubah, hanya dapat dipilih dan disalin.</p>
+<h2>Klasik atau modern</h2>
+<p>Di akhir <b>Tampilan &gt; Bandingkan</b>, dan dengan tombol di kanan atas perbandingan, Anda memilih tampilannya. NotepadEX mengingatnya.</p>
+<ul>
+<li><b>Tampilan Modern</b> memiliki warna yang lebih lembut, garis di sepanjang baris yang berubah, dan perubahan yang disambungkan antar kolom. Kata yang berubah hanya disorot bila sebagian besar baris tetap sama.</li>
+<li><b>Tampilan Klasik</b> memiliki warna yang lebih kuat, celah berarsir, dan setiap kata yang berubah disorot.</li>
+<li><b>Tampilan Terpadu</b> (Modern Look) menampilkan satu kolom: baris yang hilang ada di atas baris yang datang, dengan − dan + di margin. <b>Revert</b> membatalkan sebuah perubahan. Untuk menyunting atau menyalin dari teks lain, kembalilah ke dua kolom.</li>
+<li><b>Sembunyikan Baris yang Tidak Berubah</b> (Modern Look) hanya menyisakan perubahan dan tiga baris di sekitar masing-masing. Klik jalur seperti <b>40 unchanged lines</b> untuk menampilkannya.</li>
+</ul>
+<p>Jika Anda memakai plugin ComparePlus, <b>Tampilan Modern</b> dan <b>Tampilan Klasik</b> juga berlaku untuk warna dan ikon marginnya.</p>
+
+<h2>Menyunting dalam perbandingan</h2>
+<p>Kedua sisi adalah editor: klik salah satunya lalu ketik, dan perbedaannya mengikuti. Pemilihan, papan klip, Urungkan, dan Ulangi berfungsi seperti di luar perbandingan, dan bersama perintah menu Edit serta <b>Simpan</b> berlaku pada sisi tempat Anda berada. Tanda bintang setelah nama berarti sisi itu punya perubahan yang belum disimpan.</p>
+<ul>
+<li>Bila sisi lainnya adalah dokumen terbuka, Anda menyunting dokumen itu.</li>
+<li>Bila berupa berkas yang belum dibuka, ia terbuka di tab di belakang perbandingan pada perubahan pertama Anda.</li>
+<li>Berkas tersimpan, commit terakhir, dan papan klip tidak bisa diubah. Anda bisa memilih dan menyalin teks di sana.</li>
+</ul>
 
 <h2>Membandingkan folder</h2>
-<p><b>Tampilan &gt; Compare &gt; Compare Folders…</b> menampilkan dua folder berdampingan sebagai satu pohon (desktop). Berkas yang berbeda berwarna biru, yang hanya ada di kiri merah, dan yang hanya ada di kanan hijau; berkas yang sama awalnya disembunyikan.</p>
+<p><b>Tampilan &gt; Bandingkan &gt; Bandingkan Folder…</b> menampilkan dua folder sebagai satu pohon, berdampingan (desktop). Di Explorer, klik kanan folder atau berkas lalu pilih <b>Pilih untuk Dibandingkan</b>, kemudian klik kanan yang lain dan pilih <b>Bandingkan dengan yang Dipilih</b>.</p>
 <ul>
-<li>Klik ganda sebuah berkas untuk membandingkan kedua versinya.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) dan <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) menyalin berkas dan folder yang dipilih setelah konfirmasi; berkas yang diganti disimpan di <a href="/docs/files/local-history/">riwayat lokal</a>.</li>
+<li>Berkas yang berbeda berwarna biru, berkas yang hanya ada di kiri merah, dan yang hanya ada di kanan hijau. Tombol di atas menampilkan atau menyembunyikan tiap jenis; berkas identik awalnya disembunyikan.</li>
+<li>Klik ganda berkas (atau tekan <kbd>Enter</kbd>) untuk membandingkan kedua versinya, dan salin perubahan satu per satu ke arah mana pun di sana.</li>
+<li><b>Salin ke Kiri</b> (<kbd>Ctrl+Left</kbd>) dan <b>Salin ke Kanan</b> (<kbd>Ctrl+Right</kbd>) menyalin berkas dan folder yang dipilih. Anda ditanya dulu, dan berkas yang digantikan masuk ke Recycle Bin atau tempat sampah. Berkas yang hanya ada di sisi lain tetap ada.</li>
+<li>Klik kanan untuk <b>Hapus yang Kiri</b> dan <b>Hapus yang Kanan</b>, yang memindahkan berkas ke Recycle Bin atau tempat sampah.</li>
+<li><b>Lewatkan</b> menyebutkan berkas dan folder yang dilewati, dengan <code>*</code> dan <code>?</code>, dipisahkan oleh <code>;</code>. <b>Abaikan Akhir Baris</b> menganggap teks yang hanya berbeda pada akhir baris Windows dan Unix sebagai identik.</li>
 </ul>
 
-<h2>Penggabungan tiga arah</h2>
-<p>Editor penggabungan menampilkan versi saat ini, basis bersama, dan versi masuk secara berdampingan, dengan hasilnya di bawah dalam editor biasa. Buka dengan <b>Tampilan &gt; Compare &gt; Three-Way Merge…</b> atau dengan <b>Merge</b> di <a href="/docs/code/git/">panel Git</a>.</p>
+<h2>Menggabungkan tiga arah</h2>
+<p>Editor merge menampilkan versi saat ini, dasar bersama, dan versi yang masuk secara berdampingan, dan hasilnya di bawah dalam editor biasa. Buka dengan <b>Tampilan &gt; Bandingkan &gt; Merge Tiga Arah…</b>, atau untuk berkas dengan konflik git dengan <b>Gabung</b> di <a href="/docs/code/git/">panel Git</a>.</p>
 <ul>
-<li>Perubahan yang hanya dibuat satu sisi sudah ada di hasil. Pada konflik, centang <b>Current</b>, <b>Incoming</b>, atau <b>Base</b>; mencentang kedua sisi mempertahankan keduanya.</li>
-<li>Anda juga bisa mengetik di hasil. <b>Complete Merge</b> menyimpannya setelah tidak ada konflik tersisa dan menandai berkas git sebagai terselesaikan.</li>
+<li>Perubahan yang dibuat hanya oleh satu sisi sudah ada di hasil; hapus centangnya untuk tidak menyertakannya.</li>
+<li>Pada konflik, centang <b>Saat Ini</b>, <b>Masuk</b>, atau <b>Base</b>. Mencentang kedua sisi mempertahankan keduanya, sesuai urutan Anda mencentang. <b>Gabungkan</b> muncul bila kedua sisi mengubah kata yang berbeda pada baris yang sama.</li>
+<li>Anda juga bisa mengetik di hasil, dan Urungkan berlaku untuk semuanya.</li>
+<li><kbd>Alt+Down</kbd> dan <kbd>Alt+Up</kbd> menuju konflik berikutnya dan sebelumnya. <b>Lainnya</b> mengambil satu sisi untuk semua konflik terbuka, menyembunyikan dasar, atau mengulang dari awal.</li>
+<li><b>Selesaikan Merge</b> menyimpan hasil setelah tidak ada konflik tersisa, dan menandai berkas git sebagai terselesaikan.</li>
 </ul>
+<p>Dari terminal: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. Dasar dan hasil boleh tidak disertakan.</p>
 
-<h2>Menggunakannya dari git</h2>
-<p><b>Tampilan &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> mengatur git agar <code>git mergetool</code> membuka editor penggabungan dan <code>git difftool</code> membandingkan berkas dan folder.</p>
+<h2>Memakainya dari git</h2>
+<p><b>Tampilan &gt; Git &gt; Gunakan NotepadEX sebagai Alat Merge Git…</b> menampilkan pengaturan yang ditambahkannya ke konfigurasi git global Anda lalu menerapkannya. Setelah itu <code>git mergetool</code> membuka setiap berkas berkonflik di editor merge, <code>git difftool</code> membandingkan berkas, dan <code>git difftool --dir-diff</code> membandingkan folder. Masing-masing terbuka di jendela sendiri; menutupnya tanpa menyelesaikan merge memberi tahu git bahwa berkas belum terselesaikan.</p>
 
 <h2>Membandingkan dengan versi lama</h2>
-<p><a href="/docs/files/local-history/">Riwayat lokal</a> menyimpan simpanan sebelumnya dari setiap berkas. <b>Berkas &gt; Local History &gt; Compare with Previous Version</b> membandingkan dokumen dengan simpanan sebelum yang terakhir.</p>
+<p>Untuk membandingkan dengan versi sebelumnya, simpan berkas Anda <a href="/docs/files/local-history/">di git</a>.</p>

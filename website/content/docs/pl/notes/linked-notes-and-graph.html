@@ -1,0 +1,54 @@
+<!--
+title: Odnośniki, tagi i graf
+seo: Odnośniki wiki, tagi i widok grafu
+description: Łącz notatki Markdown przez [[odnośniki wiki]], zobacz, co odsyła do notatki, znajduj po tagach i oglądaj je jako graf z grupami i filtrami.
+-->
+<p>Notatki mogą się do siebie odnosić, jak w Obsidian. NotepadEX wyświetla odnośniki do notatki i z niej oraz rysuje wszystkie notatki i ich odnośniki jako <b>graf</b>. Pliki pozostają zwykłym Markdown.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="Powiększony widok grafu z notatkami jako kropkami, strzałkami odnośników, dwiema grupami kolorów i otwartymi opcjami po prawej"><figcaption>Powiększony widok grafu z dwiema grupami i strzałkami.</figcaption></figure>
+
+<h2 id="links">Łączenie notatek</h2>
+<ul>
+<li><code>[[Name]]</code> odsyła do notatki <code>Name.md</code>, gdziekolwiek jest w folderach otwartych w <a href="/docs/files/workspace-and-projects/">Eksploratorze</a>. <code>[[folder/Name]]</code> wybiera jedną z kilku, <code>[[Name#Heading]]</code> prowadzi do nagłówka, a <code>[[Name|text]]</code> pokazuje inny tekst.</li>
+<li>Odnośniki Markdown do plików, takie jak <code>[text](folder/Name.md)</code>, też liczą się jako odnośniki między notatkami. Odnośniki w kodzie nie.</li>
+<li>Kliknij dwukrotnie <code>[[link]]</code>, aby otworzyć notatkę. Nieistniejąca notatka jest tworzona. <b>Notatki: Otwórz łącze w miejscu kursora</b> w palecie poleceń robi to samo z klawiatury.</li>
+<li><code>[[diagram.png]]</code> odsyła do pliku, który nie jest notatką.</li>
+<li><b>Widok &gt; Łącza zwrotne</b> wyświetla notatki odsyłające do bieżącej, z linią każdego odnośnika, oraz odnośniki wychodzące z niej.</li>
+</ul>
+
+<h2 id="rename">Zmiana nazwy lub przenoszenie notatki</h2>
+<p>Gdy zmieniasz nazwę lub przenosisz plik lub folder w Eksploratorze albo przez <b>Plik &gt; Zmień nazwę</b>, NotepadEX przegląda notatki otwartych folderów w poszukiwaniu odnośników, które przestałyby do niego prowadzić. Jeśli takie są, <b>Aktualizuj łącza</b> wyświetla każdy z linią przed i po. Nic jeszcze się nie zmienia.</p>
+<ul>
+<li>Odznacz pole odnośnika, aby zostawić go bez zmian, i kliknij <b>Aktualizuj</b>. <b>Pozostaw łącza</b> nie zmienia żadnego.</li>
+<li>Aktualizowane są <code>[[links]]</code>, odnośniki Markdown, obrazy i notatki na <a href="/docs/notes/canvas/">canvasie</a>, a także względne odnośniki przeniesionej notatki. Nagłówki i pokazywany tekst zostają.</li>
+<li>Notatki otwarte w karcie są zmieniane w niej i niezapisywane. Inne są zapisywane od razu.</li>
+<li><b>Cofnij</b> cofa razem odnośniki i zmianę nazwy. Później wybierz <b>Szukaj &gt; Cofnij zmianę nazwy i łączy</b>.</li>
+</ul>
+<p>Odnośniki w folderach zdalnych nie są aktualizowane.</p>
+
+<h2 id="tags">Tagowanie notatek</h2>
+<p>Wpisz <code>#tag</code> w tekście notatki lub <code>tags: [a, b]</code> w jej metadanych. Tagi z ukośnikiem, takie jak <code>#work/ideas</code>, są zagnieżdżone. <b>Widok &gt; Tagi</b> wyświetla wszystkie tagi i właściwości oraz ile notatek ma każdy. Kliknij, aby zobaczyć notatki, lub wpisz wyszukiwanie, takie jak <code>#work status:open</code>.</p>
+
+<h2 id="graph">Otwieranie grafu</h2>
+<p>Wybierz <b>Widok &gt; Widok grafu</b> lub uruchom <b>Widok: Widok grafu</b> z <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a>. Każda notatka to kropka, tym większa, im więcej ma odnośników, a bieżąca ma obwódkę. Przycisk z dwiema strzałkami lub <b>Widok &gt; Opcje grafu &gt; Duży graf</b> powiększa panel na całe okno i przywraca.</p>
+<table>
+<tr><th>Aby</th><th>Zrób to</th></tr>
+<tr><td>Otwarcie notatki</td><td>Kliknij jej kropkę. Pusta kropka to notatka, której jeszcze nie ma: kliknięcie ją tworzy.</td></tr>
+<tr><td>Zobaczenie powiązań notatki</td><td>Wskaż jej kropkę.</td></tr>
+<tr><td>Przesuwanie widoku</td><td>Przeciągaj tło i kręć kółkiem. Po kliknięciu w tło klawisze strzałek przesuwają graf, a <kbd>+</kbd> i <kbd>-</kbd> powiększają.</td></tr>
+<tr><td>Przesunięcie kropki</td><td>Przeciągnij ją.</td></tr>
+<tr><td>Kopiowanie odnośnika, otwieranie folderu i inne</td><td>Kliknij prawym przyciskiem kropkę lub tło.</td></tr>
+</table>
+<p><b>Widok &gt; Lokalny graf</b> pokazuje tylko notatki w pobliżu bieżącej i podąża za tobą z notatki na notatkę. W sekcji <b>Opcje</b> ustaw, na ile odnośników sięga i czy idzie za przychodzącymi, wychodzącymi czy obydwoma.</p>
+
+<h2 id="options">Filtrowanie, kolorowanie i układ</h2>
+<p>Pole u góry przyjmuje takie same wyszukiwania jak panel tagów, jak <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> lub <code>-#done</code>. <b>Opcje</b> otwiera resztę:</p>
+<ul>
+<li><b>Filtry</b> pokazują lub ukrywają tagi jako osobne kropki, załączniki, notatki jeszcze nieutworzone i notatki bez odnośników.</li>
+<li><b>Grupy</b> nadają kolor notatkom znalezionym przez wyszukiwanie. Wygrywa pierwsza pasująca grupa; pozostałe są kolorowane według pierwszego tagu.</li>
+<li><b>Pokazuj</b> ma strzałki, moment pojawiania się nazw, rozmiar kropek i linii oraz <b>Odtwórz animację powstawania</b>, które pokazuje notatki w kolejności powstawania.</li>
+<li><b>Siły</b> określają, jak mocno notatki są przyciągane do środka, odpychane i trzymane razem przez odnośniki.</li>
+</ul>
+<p>Opcje są zapamiętywane na następny raz. Najczęściej używane są też pod <b>Widok &gt; Opcje grafu</b> i w palecie poleceń jako <b>Graph: ...</b>, razem z <b>Zapisywanie grafu jako SVG</b>.</p>
+
+<h2 id="limits">Warto wiedzieć</h2>
+<p>Graf obejmuje otwarte foldery i dokumenty, a zmiany na dysku pojawiają się w ciągu około dziesięciu sekund. Rysuje do 3000 notatek i pomija najsłabiej powiązane powyżej tej liczby. Animacja w czasie nie odtwarza się, gdy animacje są wyłączone w <b>Ustawienia &gt; Inne</b>. W aplikacji webowej otwórz folder, aby łączyć jego notatki; bez niego odnośniki działają między otwartymi dokumentami.</p>

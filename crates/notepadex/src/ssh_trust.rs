@@ -49,7 +49,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let mut answer = None;
-    let modal = egui::Modal::new(egui::Id::unique("ssh_trust")).show(ctx, |ui| {
+    let modal = crate::a11y::modal(ctx, egui::Id::unique("ssh_trust"), |ui| {
         ui.set_width(crate::narrow::width(ui.ctx(), 480.0));
         answer = question(ui, &q);
     });

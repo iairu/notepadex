@@ -1,0 +1,41 @@
+<!--
+title: Markdown と Word、EPUB、HTML の相互変換
+nav: Word、EPUB、HTML
+seo: Markdown と Word、EPUB の相互変換
+description: NotepadEX から Markdown を、画像、表、数式付きで Word、EPUB、Web ページに書き出し、それらのファイルを Markdown として取り込めます。Pandoc は不要です。
+-->
+<p>NotepadEX は Markdown 文書を Word 文書、EPUB 書籍、Web ページに書き出し、Word 文書、EPUB 書籍、Web ページを Markdown に変換します。変換機能はプログラムの一部で、インストールは不要、デスクトップと Web アプリでオフラインで動作します。</p>
+
+<h2>Markdown を書き出す</h2>
+<p>Markdown 文書を手前にして、<b>ファイル &gt; Markdownをエクスポート</b> を選び、次のいずれかを選びます。</p>
+<ul>
+<li><b>Word文書(.docx)</b>: Word の見出し、リスト、表、脚注、チェックボックスを使います。数式は Word で編集できる数式になります。</li>
+<li><b>EPUBブック(.epub)</b>: 章と目次を持つ、電子書籍リーダー向けの EPUB 3 書籍です。</li>
+<li><b>Webページ(.html)</b>: 画像を含む 1 つのファイルです。接続なしでどのブラウザーでも、ライトかダークの色で開きます。</li>
+</ul>
+<figure><img src="/docs-img/export-markdown.webp" alt="Markdown 文書の上に開いた NotepadEX の Export Markdown メニュー。Word Document、EPUB Book、Web Page があります"><figcaption>ファイル &gt; Export Markdown。</figcaption></figure>
+<p>PDF には、<a href="/docs/files/printing/#pdf-file">Print to File (PDF)</a> を使います。</p>
+<h3>書き出される内容</h3>
+<p>見出し、リストとタスクリスト、表、引用とアラート、コード、リンク、脚注、定義リスト、<code>$math$</code>、Mermaid 図、ファイル・Web アドレス・<code>data:</code> アドレスの画像。画像が見つからない、または図が描けない場合もファイルは書き出され、不足がメッセージに表示されます。</p>
+<p>タイトル、著者、日付、言語は、文書冒頭の YAML から取得します。EPUB 書籍は表紙もそこから取ります。</p>
+<pre><code>---
+title: Field report
+author: [Ada Lovelace, Grace Hopper]
+date: 2026-12-22
+lang: en
+cover: cover.jpg
+---</code></pre>
+
+<h2>Markdown として取り込む</h2>
+<p><b>ファイル &gt; Markdownとしてインポート...</b> を選び、Word 文書（<code>.docx</code>）、EPUB 書籍、Web ページを選びます。NotepadEX は Markdown の保存先を尋ね、画像を横のフォルダー（<code>report.md</code> には <code>report-media</code>）に置いて開きます。Web アプリでは、画像を埋め込んだ Markdown が新しいタブに開きます。</p>
+<ul>
+<li>Word の数式と MathML は <code>$math$</code> になります。</li>
+<li>脚注、表、入れ子のリスト、チェックボックスはそのままです。</li>
+<li>変更履歴は承諾済みとして読み込みます。コメント、ヘッダー、フッター、目次は省きます。</li>
+</ul>
+
+<p>デスクトップ版は、これらのファイルを<a href="/docs/files/image-and-pdf-viewers/#protection">隔離されたプロセス</a>で読み込むため、有害なファイルが他のファイルに到達することはできません。</p>
+
+<h2>引き継がれないもの</h2>
+<p>Markdown にはフォント、色、ページレイアウト、結合セルがないため、取り込み時に失われます。古い <code>.doc</code> ファイルは先に <code>.docx</code> として保存する必要があり、コピー保護のある電子書籍は読めません。</p>
+<p>ノートのフォルダー全体を Web サイトにするには、<a href="/docs/notes/publish-as-website/">ノートを Web サイトとして公開する</a>を参照してください。</p>

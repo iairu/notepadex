@@ -14,19 +14,27 @@ description: Navigeer door code met het paneel Functielijst, de breadcrumbs bove
 <p>De balk boven elke weergave toont waar de cursor staat: het pad van het bestand, vanaf de werkruimtemap als het in een werkruimte staat, gevolgd door de items rond de cursor, zoals <code>impl Display for Point › fn fmt</code>. Klik op een item om erheen te gaan, of klik op het pad om de outline van het bestand in het opdrachtenpalet te openen. <b>Beeld &gt; Breadcrumbs</b> toont of verbergt de balk.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="De breadcrumbs-balk boven een Rust-bestand met het bestandspad, impl fmt::Display for Point en de methode fmt, met een tooltip bij een item"><figcaption>Breadcrumbs boven de editor.</figcaption></figure>
 
-<h2>Vastgezette regels</h2>
-<p>Als u door een lange functie scrolt, blijven de regels die de omringende blokken openen boven in de editor staan, hoogstens vijf. Klik op een regel om erheen te gaan. Schakel dit in of uit met <b>Sticky Scroll</b> in het menu Beeld.</p>
+<h2>Sticky scroll</h2>
+<p>Als je door een lange functie scrolt, blijven de regels die de blokken openen waarin je zit, zoals de <code>impl</code>, de functie en de lus, bovenaan de editor vastgezet, maximaal vijf. Klik op een vastgezette regel om ernaartoe te gaan. Het werkt in elke taal die kan inklappen. Het staat eerst uit: <b>Beeld &gt; Plakkend scrollen</b> zet het aan of uit, en <b>Voorkeuren &gt; Bewerken 1 &gt; Plakkend scrollen standaard inschakelen voor elk document</b> zet het aan voor elk nieuw tabblad.</p>
 
-<h2>Minimap en tekens op de schuifbalk</h2>
-<p>De minimap rechts toont het document in het klein; klik of sleep erin om te scrollen. De tekens op de schuifbalk tonen links wijzigingen sinds de laatste commit, in het midden zoekresultaten en rechts fouten en waarschuwingen. Schakel ze in of uit met <b>Minimap</b> en <b>Scroll Bar Marks</b> in het menu Beeld.</p>
+<h2>Minimap en markeringen op de schuifbalk</h2>
+<p>De minimap rechts van de editor toont het document in het klein, in de kleuren van de tekst. Klik erin om ernaartoe te gaan, of sleep het gearceerde deel om te scrollen. Ze verbergt zich in een smalle editor en zolang de Overzichtskaart van document open is.</p>
+<p>Markeringen langs de schuifbalk en in de minimap tonen waar iets in het hele document staat:</p>
+<ul>
+<li><b>Links:</b> toegevoegde, gewijzigde of verwijderde regels sinds de laatste git-commit.</li>
+<li><b>Midden:</b> zoektreffers: de overeenkomsten van het zoekvenster zolang het open is of een ervan is geselecteerd, de andere plekken van het geselecteerde woord en gemarkeerde tekst.</li>
+<li><b>Rechts:</b> fouten, waarschuwingen en opmerkingen van de <a href="/docs/code/language-servers/">taalserver</a>.</li>
+</ul>
+<p><b>Beeld &gt; Minimap</b> en <b>Beeld &gt; Markeringen op schuifbalk</b> zetten ze aan of uit, en ook een rechtsklik in de minimap.</p>
 
 <h2>Outline in het palet</h2>
 <p>Druk op <kbd>Ctrl+Shift+P</kbd> en typ <code>@</code> om de symbolen van het document te tonen; typ verder om te filteren en druk op <kbd>Enter</kbd> om erheen te gaan. Typ in plaats daarvan <code>#</code> om de symbolen van het hele project te doorzoeken; daarvoor is een <a href="/docs/code/language-servers/">language server</a> nodig.</p>
+<p><kbd>Alt+Page Down</kbd> gaat naar de volgende kop of functie van het document, en <kbd>Alt+Page Up</kbd> naar de vorige.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Het opdrachtenpalet na het typen van @, met pub struct Point, de velden ervan, impl Display for Point, fn fmt, mod geometry en fn main met hun regelnummers"><figcaption><code>@</code> toont de outline met regelnummers.</figcaption></figure>
 
 <h2>Documentenlijst en Overzichtskaart van document</h2>
 <ul>
 <li><b>Beeld &gt; Documentenlijst</b> toont de geopende documenten in een paneel, met hun extensie; klik op een ervan om erheen te wisselen.</li>
-<li><b>Beeld &gt; Overzichtskaart van document</b> toont een miniatuur van het hele document; klik of sleep erin om te scrollen.</li>
+<li><b>Beeld &gt; Overzichtskaart van document</b> toont een miniatuur van het document in een paneel, met dezelfde markeringen als de minimap; klik of sleep erin om te scrollen.</li>
 </ul>
 <figure><img src="/docs-img/panel-document-list.webp" alt="Het paneel Documentenlijst links met drie geopende bestanden, en de Overzichtskaart van document rechts met een miniatuur van de code"><figcaption>Documentenlijst links, Overzichtskaart van document rechts.</figcaption></figure>

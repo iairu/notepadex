@@ -14,19 +14,27 @@ description: Navigieren Sie durch Code mit dem Fenster Funktionsliste, den Bread
 <p>Die Leiste über jeder Ansicht zeigt, wo der Cursor steht: den Pfad der Datei, ab ihrem Arbeitsbereichsordner, wenn sie in einem liegt, gefolgt von den Elementen um den Cursor herum, etwa <code>impl Display for Point › fn fmt</code>. Klicken Sie auf ein Element, um dorthin zu springen, oder auf den Pfad, um die Gliederung der Datei in der Befehlspalette zu öffnen. <b>Ansicht &gt; Breadcrumbs</b> blendet die Leiste ein oder aus.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Die Breadcrumb-Leiste über einer Rust-Datei mit dem Dateipfad, impl fmt::Display for Point und der Methode fmt sowie einem Tooltip an einem Element"><figcaption>Breadcrumbs über dem Editor.</figcaption></figure>
 
-<h2>Angeheftete Zeilen</h2>
-<p>Beim Scrollen durch eine lange Funktion bleiben die Zeilen, die die umgebenden Blöcke öffnen, oben im Editor stehen, höchstens fünf. Ein Klick auf eine Zeile springt dorthin. Sie schalten das im Menü Ansicht mit <b>Sticky Scroll</b> ein oder aus.</p>
+<h2>Fixiertes Scrollen (Sticky Scroll)</h2>
+<p>Während Sie durch eine lange Funktion scrollen, bleiben die Zeilen, die die umschließenden Blöcke öffnen, etwa <code>impl</code>, die Funktion und die Schleife, oben im Editor angeheftet, bis zu fünf Stück. Ein Klick auf eine angeheftete Zeile führt zu ihr. Das funktioniert in jeder Sprache, die Blöcke einklappen kann. Zunächst ist es aus: <b>Ansicht &gt; Fixierter Bildlauf</b> schaltet es ein oder aus, und <b>Optionen &gt; Bearbeiten 1 &gt; Fixierten Bildlauf standardmäßig für jedes Dokument aktivieren</b> schaltet es für jeden neuen Tab ein.</p>
 
 <h2>Minimap und Markierungen an der Bildlaufleiste</h2>
-<p>Die Minimap rechts zeigt das Dokument verkleinert; klicken oder ziehen Sie darin, um zu scrollen. Die Markierungen an der Bildlaufleiste zeigen links Änderungen seit dem letzten Commit, in der Mitte Suchtreffer und rechts Fehler und Warnungen. Beides schalten Sie im Menü Ansicht mit <b>Minimap</b> und <b>Scroll Bar Marks</b> ein oder aus.</p>
+<p>Die Minimap rechts im Editor zeigt das Dokument in Miniatur, in den Farben des Textes. Ein Klick führt an die Stelle, Ziehen des schattierten Teils scrollt. In einem schmalen Editor und bei geöffneter Miniaturansicht ist sie ausgeblendet.</p>
+<p>Markierungen an der Bildlaufleiste und in der Minimap zeigen, wo im ganzen Dokument etwas ist:</p>
+<ul>
+<li><b>Links:</b> seit dem letzten Git-Commit hinzugefügte, geänderte oder gelöschte Zeilen.</li>
+<li><b>Mitte:</b> Suchtreffer: die Treffer des Suchdialogs, solange er offen oder einer davon markiert ist, die anderen Stellen des markierten Wortes und markierter Text.</li>
+<li><b>Rechts:</b> Fehler, Warnungen und Hinweise des <a href="/docs/code/language-servers/">Language Servers</a>.</li>
+</ul>
+<p><b>Ansicht &gt; Minimap</b> und <b>Ansicht &gt; Markierungen auf der Bildlaufleiste</b> schalten sie ein oder aus, ebenso ein Rechtsklick in der Minimap.</p>
 
 <h2>Gliederung in der Palette</h2>
 <p>Drücken Sie <kbd>Ctrl+Shift+P</kbd> und tippen Sie <code>@</code>, um die Symbole des Dokuments aufzulisten; tippen Sie weiter, um zu filtern, und drücken Sie <kbd>Enter</kbd>, um dorthin zu springen. Tippen Sie stattdessen <code>#</code>, um die Symbole des ganzen Projekts zu durchsuchen; dafür ist ein <a href="/docs/code/language-servers/">Language Server</a> nötig.</p>
+<p><kbd>Alt+Page Down</kbd> springt zur nächsten Überschrift oder Funktion des Dokuments, <kbd>Alt+Page Up</kbd> zur vorherigen.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Die Befehlspalette nach Eingabe von @ mit pub struct Point, seinen Feldern, impl Display for Point, fn fmt, mod geometry und fn main samt Zeilennummern"><figcaption><code>@</code> listet die Gliederung mit Zeilennummern auf.</figcaption></figure>
 
 <h2>Dokumentenliste und Miniaturansicht</h2>
 <ul>
 <li><b>Ansicht &gt; Dokumentenliste</b> listet die geöffneten Dokumente mit ihrer Endung in einem Fenster auf; klicken Sie auf eines, um dorthin zu wechseln.</li>
-<li><b>Ansicht &gt; Miniaturansicht</b> zeigt das ganze Dokument verkleinert; klicken oder ziehen Sie darin, um zu scrollen.</li>
+<li><b>Ansicht &gt; Miniaturansicht</b> zeigt eine Miniatur des Dokuments in einem Fenster, mit denselben Markierungen wie die Minimap; Klicken oder Ziehen darin scrollt.</li>
 </ul>
 <figure><img src="/docs-img/panel-document-list.webp" alt="Das Fenster Dokumentenliste links mit drei geöffneten Dateien und rechts die Miniaturansicht mit dem verkleinerten Code"><figcaption>Links die Dokumentenliste, rechts die Miniaturansicht.</figcaption></figure>

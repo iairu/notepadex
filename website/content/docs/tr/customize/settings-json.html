@@ -1,0 +1,73 @@
+<!--
+title: settings.json
+seo: settings.json ve tek bir dile özel ayarlar
+description: NotepadEX'te her şeyi metinle ayarlayın: sekme boyutu, kaydırma ve biçimlendirme her dil ya da proje için, Zed biçimindeki settings.json ile.
+-->
+<p><b>Ayarlar &gt; Tercihler</b> Notepad++ ayarlarını içerir. NotepadEX bunun üzerine Zed biçiminde bir <code>settings.json</code> okur. Tercihler'in ve Görünüm menüsünün yapabildiği her şeyi, onlarda yeri olmayan ayarları ve yalnızca tek bir dile ait ayarları belirleyebilir.</p>
+<figure><img src="/docs-img/settings-json.webp" alt="Yeni bir settings.json: dosyanın ne işe yaradığını anlatan yorumlar ve tüm dosyalar ile tek tek diller için açılabilecek ayarlar"><figcaption>NotepadEX'in sizin için başlattığı settings.json, açılabilecek ayarları listeler.</figcaption></figure>
+<p>Tercihler penceresinin altındaki <b>settings.json dosyasını düzenle...</b> ile açın. İlk seferde yorumlu bir şablondan oluşturulur. Bir projenin kök klasöründe kendi <code>.zed/settings.json</code> dosyası olabilir.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Değişiklikler dosya kaydedilir kaydedilmez uygulanır. Dosyada hata varsa durum çubuğu yerini söyler ve hatasız kaydedilene kadar önceki ayarlar geçerli kalır. Yorumlara ve sondaki virgüllere izin verilir.</p>
+
+<h2>Tuşlar</h2>
+<table>
+<thead><tr><th>Tuş</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Sekme genişliği ve girinti boyutu, 1 ile 64 arası</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> sekmeyle, <code>false</code> boşlukla girinti yapar</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code>, girintide <kbd>Backspace</kbd> tuşunun bir düzeyi tümüyle silmesini sağlar</td></tr>
+<tr><td><code>auto_indent</code></td><td>Otomatik girintiyi açar ya da kapatır</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> ya da <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>Satırların kaydırıldığı sütun; belirtilmezse 80</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> boşlukları ve sekmeleri gösterir, <code>"none"</code> gizler</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Kaydederken satır sonlarındaki boşlukları kırpar</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Kaydederken dosyayı bir satır sonuyla bitirir</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code>, kapanış ayraç ve tırnaklarının eklenmesini durdurur</td></tr>
+<tr><td><code>syntax_errors</code></td><td><code>false</code>, hatalı söz diziminin altının çizilmesini durdurur</td></tr>
+<tr><td><code>deceptive_characters</code></td><td><code>false</code>, görünmez, ters sıralı ve benzer görünen karakterlerin işaretlenmesini durdurur</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> satır numaralarını gizler</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>Bkz. <a href="/docs/code/formatting/">Biçimlendirme</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>Bkz. <a href="/docs/customize/fonts/">Yazı tipleri</a></td></tr>
+<tr><td><code>sleep_tabs_after</code></td><td>Kullanılmayan bir sekmenin <a href="/docs/files/windows-and-tabs/#sleeping-tabs">uykuya geçeceği</a> dakika (10; hiçbir zaman için <code>0</code>)</td></tr>
+<tr><td><code>tabs_memory_limit</code></td><td>Ekran dışındaki sekmeler erken <a href="/docs/files/windows-and-tabs/#sleeping-tabs">uykuya geçmeden</a> önce tüm açık sekmelerin birlikte yaklaşık kullanabileceği megabayt (256; sınır yoksa <code>0</code>)</td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code>, komutlardaki işaretleri ya da son oturumun terminallerinin geri getirilmesini kapatır</td></tr>
+<tr><td><code>terminal.keep_running</code></td><td><code>false</code>, NotepadEX güncellenirken ya da yeniden başlatılırken kabukların <a href="/docs/code/terminal/#programs-that-keep-running">çalışmaya devam etmesine</a> izin vermek yerine onları NotepadEX ile sonlandırır</td></tr>
+<tr><td><code>terminal.warn_before_paste</code></td><td><code>false</code>, <a href="/docs/code/terminal/#paste">önce sormadan</a> terminale yapıştırır</td></tr>
+</tbody>
+</table>
+
+<h2 id="all">Tüm ayarlar</h2>
+<p>Kendi <code>settings.json</code> dosyanızda Tercihler'in her sayfası, Görünüm menüsü ve Spell Check, Agent Panel, HEX-Editor gibi pencereler için birer bölüm vardır:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Tümünü, ne yaptıkları, neye ayarlanabildikleri ve şu anki değerleriyle yeni bir sekmede listelemek için Tercihler penceresinin altındaki <b>Tüm ayarlar</b> düğmesine tıklayın. İstediklerinizi <code>settings.json</code> dosyanıza kopyalayın.</p>
+<ul>
+<li>Dosyada yazan Tercihler'den önceliklidir. Böyle bir ayarı Tercihler'de ya da menüde değiştirdiğinizde NotepadEX yeni değeri dosyaya yazar ve yorumlarınıza dokunmaz.</li>
+<li>Bir ayarı dosyadan çıkarın; önceki değer yeniden geçerli olur.</li>
+<li>Projenin <code>.zed/settings.json</code> dosyası bunları ayarlayamaz; böylece açtığınız bir klasör programı değiştiremez.</li>
+<li>Parolalar, belirteçler ve API anahtarları hiçbir zaman dosyada yer almaz.</li>
+<li>Web uygulaması <code>settings.json</code> dosyasını okumaz.</li>
+</ul>
+
+<h2>Hangi ayar kazanır</h2>
+<p>En zayıftan en güçlüye:</p>
+<ol>
+<li>Tercihler</li>
+<li>Sizin <code>settings.json</code> dosyanız</li>
+<li>Projenin <code>.zed/settings.json</code> dosyası</li>
+<li>Sizin dosyanızda belgenin diline ait blok</li>
+<li>Proje dosyasında o dile ait blok</li>
+<li>Dosyanın <code>.editorconfig</code> dosyası</li>
+</ol>
+<p>Bir dil bloğu, dilin Diller menüsündeki ya da Zed'deki adıyla bulunur, örneğin <code>"C++"</code> ya da <code>"Shell Script"</code>.</p>

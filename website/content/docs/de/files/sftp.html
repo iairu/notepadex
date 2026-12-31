@@ -1,0 +1,50 @@
+<!--
+title: Dateien auf einem Server (SFTP/SSH)
+nav: SFTP / SSH
+seo: Serverdateien über SFTP/SSH bearbeiten
+description: Einen Server über SSH durchsuchen, Dateien öffnen und an Ort und Stelle zurückspeichern, mit SSH-Schlüsseln, Agent und ~/.ssh/config.
+-->
+<p>NotepadEX öffnet und speichert Dateien auf jedem Server, den Sie per SSH erreichen, wie NppFTP es für Notepad++ tut. Es funktioniert unter Windows, macOS und Linux.</p>
+<figure><img src="/docs-img/sftp-open.webp" alt="Der Dialog Open from Server (SFTP) mit Feldern für Server und Passwort"><figcaption>Open from Server (SFTP).</figcaption></figure>
+
+<h2>Eine Datei öffnen</h2>
+<ol>
+<li>Wählen Sie <b>Datei &gt; Von Server öffnen (SFTP)...</b> (oder <b>File: Open from Server</b> in der Befehlspalette).</li>
+<li>Tippen Sie den Server: <code>user@host</code>, <code>user@host:port</code> oder den Namen eines <code>Host</code> in Ihrer <code>~/.ssh/config</code>. Klicken Sie auf <b>Verbinden</b>.</li>
+<li>Durchsuchen Sie die Ordner (Doppelklick zum Öffnen, ⬆ nach oben, oder tippen Sie einen Pfad) und doppelklicken Sie auf eine Datei, um sie zu öffnen.</li>
+</ol>
+<p>Die Befehlszeile nimmt auch URLs: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> ist eine Datei in Ihrem persönlichen Ordner.</p>
+<p>Die Titelleiste des Tabs zeigt die <code>sftp://</code>-Adresse der Datei. Die verwendeten Server und der jeweils letzte Ordner stehen unter <b>Zuletzt verwendet</b>.</p>
+
+<h2>Speichern</h2>
+<ul>
+<li><b>Speichern</b> (Strg+S) schreibt die Datei auf den Server zurück. Die Datei behält Eigentümer und Rechte.</li>
+<li>Hat jemand die Datei auf dem Server seit dem Öffnen geändert, fragt NotepadEX, bevor es dessen Version überschreibt.</li>
+<li>Ist der Server nicht erreichbar, erhalten Sie eine Meldung, und das Dokument bleibt geändert: Speichern Sie erneut, um es noch einmal zu versuchen.</li>
+<li><b>Datei &gt; Auf Server speichern (SFTP)...</b> speichert das aktuelle Dokument (auch ein neues) in einen Ordner eines Servers.</li>
+</ul>
+
+<h2>Anmelden</h2>
+<p>NotepadEX verwendet das Programm <code>ssh</code> Ihres Systems (OpenSSH, das mit Windows 10 und neuer, macOS und Linux kommt), daher funktionieren Ihre Schlüssel, der SSH-Agent, <code>~/.ssh/config</code> (Host-Aliase, Benutzer, Ports, Sprunghosts) und <code>known_hosts</code> wie in einem Terminal.</p>
+<ul>
+<li><b>Schlüssel und Agent</b> werden zuerst versucht. Brauchen Sie ein Passwort oder die Passphrase eines Schlüssels, der nicht im Agenten ist, tippen Sie es in das Feld <b>Kennwort</b> und verbinden erneut. Es bleibt im Arbeitsspeicher, bis NotepadEX beendet wird, nie auf der Festplatte. Passwörter brauchen OpenSSH 8.4 oder neuer (Windows 11, aktuelles macOS und Linux); bei einem älteren verwenden Sie einen Schlüssel.</li>
+<li id="host-key"><b>NotepadEX fragt, bevor es einem neuen Server vertraut.</b> Bei der ersten Verbindung zeigt es den Fingerabdruck des Hostschlüssels des Servers. Vergleichen Sie ihn mit dem Ihres Anbieters oder Administrators und klicken Sie dann auf <b>Vertrauen und verbinden</b>, was den Schlüssel zu <code>known_hosts</code> hinzufügt, oder auf <b>Nicht verbinden</b>. Ihr Passwort wird nicht gesendet, bevor Sie antworten. Remote-Ordner, Git, Dev-Container und über SSH erreichte Datenbanken fragen ebenso, und ein Terminal fragt im Terminal.</li>
+<li>Ändert sich der Schlüssel eines Servers später, verweigert NotepadEX die Verbindung, wie <code>ssh</code>.</li>
+<li>Die Frage braucht OpenSSH 8.4 oder neuer. Bei einem älteren verbinden Sie sich einmal mit <code>ssh</code> in einem Terminal, um den Schlüssel anzunehmen.</li>
+<li>Wird unter Windows kein <code>ssh</code> gefunden, installieren Sie es unter Einstellungen &gt; System &gt; Optionale Features &gt; OpenSSH-Client.</li>
+</ul>
+
+<h2>So funktioniert es</h2>
+<p>Eine geöffnete Datei ist eine Kopie auf Ihrem Computer, im Cache-Ordner von NotepadEX (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> unter Windows, <code>~/Library/Caches/NotepadEX/sftp</code> unter macOS, <code>~/.cache/notepadex/sftp</code> unter Linux). Alles, was mit Dateien arbeitet, funktioniert mit ihr: Sitzungen, zuletzt geöffnete Dateien, Syntaxhervorhebung. Speichern schreibt die Kopie und sendet sie dann an den Server. Wurde der Cache geleert, wird eine Datei Ihrer letzten Sitzung erneut vom Server geholt. Dateien jeder Größe lassen sich öffnen: Während eine große ankommt, wird der Fortschritt mit einer Schaltfläche zum Abbrechen gezeigt, und sie wird erst wieder geholt, wenn sie sich auf dem Server ändert.</p>
+
+<h2 id="shared-connection">In einem Ordner auf einem Server arbeiten</h2>
+<p>Git und die Dateibefehle eines mit <b>Datei &gt; Remote-Ordner öffnen (SSH)</b> geöffneten Ordners teilen sich eine Verbindung und melden sich also nicht jedes Mal beim Server an. Je weiter der Server entfernt ist, desto mehr Zeit spart das.</p>
+<ul>
+<li><b>Änderungen auf dem Server erscheinen von selbst.</b> Wenn ein anderes Programm dort Dateien anlegt, ändert oder löscht, folgen der Explorer und das Git-Fenster nach ein paar Sekunden. In sehr großen Ordnern dauert es länger. Änderungen in <code>node_modules</code>, auf anderen im Ordner eingehängten Datenträgern und in Dev-Containern erscheinen langsamer.</li>
+<li><b>Eine verlorene Verbindung wird neu aufgebaut</b>, etwa nach dem Ruhezustand Ihres Laptops. Brach sie ab, während auf dem Server etwas geändert wurde, etwa bei einem Commit, sagt es NotepadEX und wiederholt es nicht: Sehen Sie nach, ob es geschehen ist.</li>
+<li><b>Auf dem Server wird nichts installiert.</b> NotepadEX sendet ein kleines Shell-Skript über die Verbindung. Das Skript hält seine Dateien in einem eigenen Ordner in <code>/tmp</code>, den es beim Ende der Verbindung entfernt. Auf einem Server, wo das Skript nicht laufen kann, meldet sich jeder Befehl selbst an.</li>
+</ul>
+<p>Terminals, Language Server und die Dateiübertragung haben eigene Verbindungen.</p>
+
+<h2>In der Web-App</h2>
+<p>Ein Browser kann keine SSH-Verbindungen öffnen, daher zeigt die Web-App diese Befehle, erreicht aber keine Server: Verwenden Sie für Dateien auf einem Server die Desktop-App.</p>

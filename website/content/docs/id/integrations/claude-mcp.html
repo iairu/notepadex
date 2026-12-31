@@ -9,22 +9,29 @@ description: Aktifkan server MCP bawaan NotepadEX agar Claude Code dan Claude De
 
 <h2 id="turn-on">Mengaktifkan server</h2>
 <ol class="steps" data-howto="Mengaktifkan server MCP NotepadEX">
-<li>Pilih <b>Pengaturan &gt; Preferensi &gt; MCP Server</b>.</li>
-<li>Centang <b>Enable the MCP server for Claude and other AI assistants</b>. Halaman itu menampilkan alamat yang didengarkannya, secara bawaan <code>http://127.0.0.1:39217/mcp</code>.</li>
-<li>Hapus centang <b>Allow changes to documents (edit, save, run commands)</b> jika asisten sebaiknya hanya membaca, mencari, dan membuka dokumen.</li>
+<li>Pilih <b>Pengaturan &gt; Preferensi &gt; Server MCP</b>.</li>
+<li>Centang <b>Aktifkan server MCP untuk Claude dan asisten AI lainnya</b>. Halaman itu menampilkan alamat yang didengarkannya, secara bawaan <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Hapus centang <b>Izinkan perubahan pada dokumen (mengedit, menyimpan, menjalankan perintah)</b> jika asisten sebaiknya hanya membaca, mencari, dan membuka dokumen.</li>
 </ol>
-<p>Server ini mati secara bawaan, dan tidak ada yang mendengarkan sampai Anda mengaktifkannya. Server hanya mendengarkan di komputer Anda sendiri (127.0.0.1) dan menolak permintaan yang tidak berasal dari komputer itu, sehingga mesin lain dan halaman web tidak bisa menjangkaunya. Ubah <b>Port</b> jika 39217 sudah dipakai. Bila beberapa jendela NotepadEX terbuka, jendela pertama yang menjawab.</p>
+<p>Server ini mati secara bawaan, dan tidak ada yang mendengarkan sampai Anda menyalakannya. Ia hanya mendengarkan di komputer Anda sendiri (127.0.0.1) dan menolak permintaan yang bukan dari sana, sehingga mesin lain dan halaman web tidak bisa menjangkaunya. Program lain di komputer Anda memerlukan <a href="#key">key</a> server. Ubah <b>Port</b> bila 39217 sudah terpakai. Dengan beberapa jendela NotepadEX terbuka, yang pertama yang menjawab.</p>
+
+<p>Kata sandi dan key yang ditemukan NotepadEX di dokumen sampai ke asisten sebagai penanda, dan menjadi rahasia lagi saat asisten menyunting dokumen lewat NotepadEX. <a href="/docs/ai/agent-panel/#hidden-secrets">Sebuah pengaturan</a> mematikan ini.</p>
+
+<h2 id="key">Key</h2>
+<p>Hanya program yang mengirim key server yang boleh masuk. NotepadEX membuat key itu sendiri, dan penyiapan yang Anda salin dari Preferensi sudah memuatnya, jadi tidak perlu mengetik apa pun. NotepadEX menyimpannya di Windows Credential Manager, macOS Keychain, atau keyring Linux; tanpa keyring, di berkas yang hanya bisa dibaca oleh Anda.</p>
+<p>Bila Anda menghubungkan asisten dengan versi 0.6.7 atau lebih lama, salin penyiapannya lagi dan ganti yang lama: NotepadEX menolaknya sampai ia punya key.</p>
+<p>Asisten menyimpan key di berkas pengaturannya sendiri, jadi jangan bagikan berkas itu atau memasukkannya ke repositori proyek. <b>Kunci Baru</b> di halaman MCP Server membuat key lain dan menutup akses semua yang memakai key lama. Setelah itu salin lagi penyiapan ke asisten Anda.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p>Klik <b>Copy Claude Code Command</b> lalu jalankan di terminal, atau ketik sendiri:</p>
-<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
-<p>Tambahkan <code>--scope user</code> agar NotepadEX ada di setiap proyek. Di Claude Code, <code>/mcp</code> menunjukkan apakah koneksinya tersambung.</p>
+<p>Klik <b>Salin Perintah Claude Code</b> lalu jalankan di terminal. Bentuknya seperti ini, dengan key Anda menggantikan <code>&lt;key&gt;</code>:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
+<p>Bila NotepadEX sudah disiapkan di sana, jalankan <code>claude mcp remove notepadex</code> dulu. Tambahkan <code>--scope user</code> agar NotepadEX ada di setiap proyek. Di Claude Code, <code>/mcp</code> menunjukkan apakah sudah terhubung.</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop menjalankan server lokalnya sebagai program, dan <code>notepadex --mcp-stdio</code> adalah program itu: ia meneruskan pesan Claude ke NotepadEX yang sedang berjalan, dan menjalankan NotepadEX bila belum berjalan.</p>
 <ol class="steps" data-howto="Menghubungkan Claude Desktop ke NotepadEX">
-<li>Klik <b>Copy Claude Desktop Config</b>. Tombol ini menyalin entri di bawah dengan jalur NotepadEX Anda.</li>
-<li>Di Claude Desktop, pilih <b>Settings &gt; Developer &gt; Edit Config</b> untuk membuka <code>claude_desktop_config.json</code>.</li>
+<li>Klik <b>Salin Konfigurasi Claude Desktop</b>. Ini menyalin entri di bawah dengan jalur NotepadEX Anda dan key-nya.</li>
+<li>Di Claude Desktop, pilih <b>Pengaturan &gt; Developer &gt; Edit Config</b> untuk membuka <code>claude_desktop_config.json</code>.</li>
 <li>Tambahkan entri itu di bawah <code>mcpServers</code>, simpan, lalu jalankan ulang Claude Desktop.</li>
 </ol>
 <div class="os">
@@ -33,7 +40,8 @@ description: Aktifkan server MCP bawaan NotepadEX agar Claude Code dan Claude De
   "mcpServers": {
     "notepadex": {
       "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -43,7 +51,8 @@ description: Aktifkan server MCP bawaan NotepadEX agar Claude Code dan Claude De
   "mcpServers": {
     "notepadex": {
       "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -53,7 +62,8 @@ description: Aktifkan server MCP bawaan NotepadEX agar Claude Code dan Claude De
   "mcpServers": {
     "notepadex": {
       "command": "/usr/bin/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -89,6 +99,7 @@ description: Aktifkan server MCP bawaan NotepadEX agar Claude Code dan Claude De
 <h2 id="troubleshooting">Jika tidak tersambung</h2>
 <ul>
 <li>Periksa bahwa halaman itu menyatakan server aktif. <b>Cannot listen on port</b> berarti program lain, atau NotepadEX lain, memakai port tersebut: pilih port lain dan perbarui alamatnya di klien Anda.</li>
+<li>Bila NotepadEX mengatakan program tanpa key ditolak, salin lagi penyiapan asisten Anda. Lihat <a href="#key">Key</a>.</li>
 <li>Claude Code harus berjalan di komputer yang sama dengan NotepadEX.</li>
 <li>Untuk Claude Desktop, periksa bahwa jalur di konfigurasi adalah tempat NotepadEX terpasang, dan jalankan ulang Claude Desktop setelah menyuntingnya.</li>
 </ul>

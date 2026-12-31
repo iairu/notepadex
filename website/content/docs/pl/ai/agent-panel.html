@@ -1,0 +1,101 @@
+<!--
+title: Panel agenta
+seo: Panel agenta: agent AI do twojego projektu
+description: Pozwól agentowi AI czytać, zapisywać i przeszukiwać pliki projektu w NotepadEX, zatwierdzaj i cofaj zmiany albo użyj Claude Code, Gemini CLI lub Codex.
+-->
+<p><b>Widok &gt; Panel agenta</b> otwiera czat z agentem, który może czytać i zmieniać pliki twojego projektu: foldery w Eksploratorze, a jeśli ich nie ma, foldery otwartych plików. Pracuje też na otwartych dokumentach, również niezapisanych. Najpierw skonfiguruj model, patrz <a href="/docs/ai/">AI</a>.</p>
+<div class="callout"><p>Panel działa też w <a href="/docs/getting-started/web-app/">aplikacji webowej</a>, z modelami Ollama, Claude, OpenAI, OpenRouter i Gemini. Agenty zewnętrzne, serwery MCP i kopie projektu wymagają programu na komputer.</p></div>
+<figure><img src="/docs-img/agent-panel.webp" alt="Wątek w panelu agenta: prośba o dodanie okręgu, plik przeczytany przez agenta, jego odpowiedź i edycja czekająca na Allow lub Deny"><figcaption>Agent przeczytał plik i czeka na twoją odpowiedź, zanim go edytuje.</figcaption></figure>
+
+<h2>Zatwierdzanie zmian</h2>
+<p>Narzędzie, które coś zmienia, czeka na karcie pokazującej zmianę jako diff:</p>
+<ul>
+<li><b>Zezwól</b> uruchamia je jeden raz.</li>
+<li><b>Always Allow</b> od tej pory uruchamia to narzędzie bez pytania, z wyjątkiem działań poza projektem i na <a href="#what-it-reads">plikach z sekretami</a>. Ustawienia pokazują listę takich narzędzi i pozwalają cofnąć zgodę.</li>
+<li><b>Odmów</b> informuje model, że odmówiono mu zgody.</li>
+</ul>
+<p>Profil obok modelu decyduje, czego agent w ogóle może używać:</p>
+<table>
+<thead><tr><th>Profil</th><th>Narzędzia</th></tr></thead>
+<tbody>
+<tr><td>Pisanie</td><td>Wszystkie</td></tr>
+<tr><td>Pytania</td><td>Tylko te, które czytają i wyszukują</td></tr>
+<tr><td>Minimalny</td><td>Żadnych: zwykły czat</td></tr>
+</tbody>
+</table>
+<p>Model, który nie potrafi używać narzędzi, nadal odpowiada, a każdy blok kodu ma przyciski <b>Nowy plik</b>, <b>Wstaw</b> i <b>Kopiuj</b>.</p>
+<p>W pustym polu wiadomości <kbd>↑</kbd> i <kbd>↓</kbd> przechodzą po wiadomościach wysłanych wcześniej. Tak samo działa pole Inline Assist.</p>
+
+<h2 id="what-it-reads">Co agent może czytać</h2>
+<p>Agent czyta pliki projektu i otwarte dokumenty bez pytania. Przy modelu hostowanym to, co czyta, jest wysyłane do dostawcy. Dlatego w każdym profilu najpierw pyta, zanim otworzy:</p>
+<ul>
+<li><b>plik lub folder spoza projektu</b>, także gdy prowadzi tam dowiązanie w projekcie;</li>
+<li><b>plik, który może zawierać hasła lub klucze</b>, w projekcie lub otwarty w karcie: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, wszystko w <code>.ssh</code> i tym podobne. Wyszukiwania pomijają te pliki.</li>
+</ul>
+<p>Karta pokazuje, gdzie plik naprawdę się znajduje. <b>Zezwól</b> dotyczy jednego razu, a <b>Zezwól w tym wątku</b> także kolejnych razów w tym samym wątku. <b>Always Allow</b> nie obejmuje tych plików, więc zmiana w którymś z nich też wymaga zgody. Aby agent mógł swobodnie korzystać z innego folderu, dodaj go do obszaru roboczego.</p>
+<h3 id="hidden-secrets">Ukryte hasła i klucze</h3>
+<p><b>Hasła i klucze wewnątrz zwykłych plików są ukrywane.</b> Zamiast nich model dostaje symbol zastępczy, taki jak <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code>, w agencie, w Inline Assist i w uzupełnieniach. Gdy agent edytuje plik, sekret jest wstawiany z powrotem. Opcja <b>Ukrywaj hasła i klucze w tekście przekazywanym modelom</b> w ustawieniach panelu wyłącza tę funkcję.</p>
+<div class="callout"><p>Nie każdy sekret da się rozpoznać, więc w miarę możliwości nie trzymaj ich w plikach źródłowych. Agenty zewnętrzne i serwery MCP nie pytają przed odczytem. W Linuksie i macOS otwierają tylko <a href="/docs/files/workspace-and-projects/#program-access">projekt i własne pliki</a>. Przed agentami zewnętrznymi nic nie jest ukrywane.</p></div>
+<p>Bez obszaru roboczego plik otwarty bezpośrednio w katalogu domowym lub w katalogu głównym dysku nie czyni projektem całego tego folderu. Agent pracuje wtedy tylko z otwartym plikiem.</p>
+
+<h2>Dodawanie plików do wiadomości</h2>
+<p>Wpisz <code>@</code> i część nazwy, aby dołączyć do wiadomości plik projektu, <code>@selection</code>, aby dołączyć zaznaczony tekst, lub <code>@open</code>, aby dołączyć otwarte dokumenty. Pliku, który może zawierać hasła lub klucze, nie da się dodać w ten sposób.</p>
+<p><code>/</code> udostępnia polecenia: <code>/compact</code> streszcza rozmowę, <code>/clear</code> rozpoczyna nowy wątek, <code>/rules</code> pokazuje używane reguły, a <code>/skills</code> wyświetla listę umiejętności. Umiejętność to folder z plikiem <code>SKILL.md</code> w folderze <code>skills</code> projektu albo w folderze <code>skills</code> obok ustawień NotepadEX.</p>
+
+<h2>Cofanie tego, co zrobił agent</h2>
+<p>Po zmianie dokumentu przez agenta pasek nad nim pokazuje, ile linii przybyło i ile ubyło. <b>Zaakceptuj</b> zachowuje zmianę, a <b>Odrzuć</b> ją cofa. Pasek znika, gdy tylko sam edytujesz dokument.</p>
+<p>Pod każdą twoją wiadomością, która doprowadziła do zmiany, <b>Przywróć punkt kontrolny</b> przywraca wszystkie pliki i dokumenty do stanu sprzed tej wiadomości. Jest dostępne dla wiadomości wysłanych od uruchomienia NotepadEX.</p>
+
+<h2>Długie zadania</h2>
+<ul>
+<li>Po 200 rundach użycia narzędzi lub gdy agent zaczyna się powtarzać, wstrzymuje pracę, aż naciśniesz <b>Kontynuuj</b>. Liczbę rund ustawisz w ustawieniach.</li>
+<li>Gdy rozmowa prawie wypełnia to, co model jest w stanie przeczytać, jej starsza część zostaje streszczona. <b>Skróć</b> robi to od razu.</li>
+<li><b>Nowy wątek</b> rozpoczyna kolejny wątek, a <b>Historia</b> pozwala wrócić do 100 ostatnich wątków. Są przechowywane tylko na tym komputerze, co można wyłączyć w ustawieniach.</li>
+</ul>
+
+<h2 id="several-jobs">Kilka zadań naraz</h2>
+<p>Wątek kontynuuje swoje zadanie, gdy rozpoczynasz lub otwierasz inny. Lista u góry panelu pokazuje, które wątki pracują, czekają na twoją odpowiedź lub mają zmiany do przejrzenia.</p>
+<p>Wątek rozpoczęty w czasie pracy innego dostaje własną kopię projektu, czyli git worktree. Wybór pod polem wiadomości, <b>W projekcie</b> lub <b>We własnej kopii</b>, decyduje o tym dla każdego nowego wątku. W swojej kopii agent edytuje bez pytania, a na koniec przeglądasz wszystko:</p>
+<ul>
+<li><b>Zastosuj w projekcie</b> scala zaznaczone pliki z twoimi zmianami wprowadzonymi w międzyczasie. Jeśli obie strony zmieniły te same linie, wybierasz w edytorze.</li>
+<li><b>Odrzuć</b> odrzuca zmiany.</li>
+<li><b>Cofnij</b> cofa jedno i drugie.</li>
+</ul>
+<p>Projekt musi być w repozytorium git na tym komputerze. Plików ignorowanych przez git nie ma w kopii.</p>
+
+<h2>Ustawienia</h2>
+<p>W <b>Ustawienia &gt; Ustawienia &gt; Agent AI</b> znajdziesz dostawcę, jego klucz i model oraz wygląd panelu: <b>Group with panels</b> robi z niego kartę wśród innych paneli. Dostawca <b>OpenAI-compatible</b> służy do własnego serwera, na przykład LM Studio.</p>
+
+<h2 id="unsafe-options">Opcje niebezpieczne</h2>
+<p><b>Opcje niebezpieczne...</b> na tej samej stronie zawiera cztery domyślnie wyłączone opcje. Każda informuje, co może pójść źle, i włącza się ją tylko przez ręczne przepisanie jej zdania:</p>
+<ul>
+<li><b>Zezwalaj na każde żądanie zewnętrznych agentów</b>: uruchamiają polecenia i zmieniają pliki bez pytania.</li>
+<li><b>Przechowuj klucze API jako zwykły tekst</b>: w pliku <code>apiKeys.json</code> w folderze ustawień zamiast w systemowym magazynie poświadczeń.</li>
+<li><b>Pozwalaj agentom nadpisywać moje zmiany</b>: plik zmieniony przez agenta zastępuje otwarty dokument razem z niezapisanymi zmianami, a <b>Odrzuć</b> cofa też to, co wpisano po zmianie agenta.</li>
+<li><b>Pozwalaj dołączać przez @ pliki z hasłami</b>: trafiają do modelu bez zmian, podobnie jak pliki spoza projektu.</li>
+</ul>
+<p>Panel pokazuje, ile z nich jest włączonych. Obowiązują tylko na tym komputerze, są przechowywane tam, gdzie klucze API, a nie w <code>settings.json</code> ani <code>agent.json</code>, a <b>Wyłącz</b> nie wymaga wpisywania.</p>
+
+<h2>Reguły</h2>
+<p>Agent stosuje pierwszy plik reguł, jaki znajdzie w głównym katalogu folderu projektu, na przykład <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> lub <code>CLAUDE.md</code>. <b>Ustawienia &gt; Reguły &gt; Edytuj moje reguły</b> to twoje własne reguły dla wszystkich projektów.</p>
+
+<h2>Gdy modelu nie można użyć</h2>
+<p>Po wybraniu modelu lub agenta zewnętrznego panel sprawdza, czy działa. Jeśli nie, wątek podaje powód: nie można połączyć się z serwerem, model nie jest zainstalowany, klucz API został odrzucony albo brakuje programu agenta. Usuń przyczynę i naciśnij <b>Sprawdź ponownie</b> albo wybierz inny. Na wysłaną do niego wiadomość też odpowie ten powód.</p>
+
+<h2>Agenty zewnętrzne</h2>
+<p>Na górze listy modeli znajduje się pozycja <b>Zewnętrzni agenci</b>. Działają z własnymi modelami, logowaniem i rozliczeniami, a tutaj pokazują swój plan, odpowiedzi i kartę dla każdego wywołania narzędzia.</p>
+<table>
+<thead><tr><th>Agent</th><th>Wymaga</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>Node.js 22</td></tr>
+<tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
+<tr><td>Codex</td><td>Node.js</td></tr>
+<tr><td>OpenCode</td><td>programu <code>opencode</code></td></tr>
+<tr><td>Antigravity</td><td>programu <code>agy</code></td></tr>
+</tbody>
+</table>
+<p><b>Ustawienia &gt; Zewnętrzni agenci</b> pozwala dodać dowolnego innego agenta obsługującego <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, podając jego wiersz poleceń.</p>
+<p>Lista obok agenta zawiera <b>własne modele agenta</b>. Twój wybór obowiązuje od następnej wiadomości i w nowych wątkach.</p>
+
+<h2>Więcej narzędzi z serwerów MCP</h2>
+<p>W <b>Ustawienia &gt; Serwery MCP</b> dodasz serwery Model Context Protocol, podając nazwę i wiersz poleceń. Ich narzędzia dołączają do narzędzi agenta. Te, które tylko czytają, uruchamiają się od razu, a wszystkie pozostałe najpierw pytają o zgodę. Zobacz też <a href="/docs/integrations/context-servers/">serwery kontekstu</a>.</p>

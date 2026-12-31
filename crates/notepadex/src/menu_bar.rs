@@ -219,6 +219,13 @@ impl State {
         self.menus.iter().map(of).collect()
     }
 
+    /// Whether a menu of the bar can be seen, which takes what is typed.
+    #[cfg(test)]
+    pub fn shows_menu(&self, ctx: &Context) -> bool {
+        let seen = |m: &Menu| ctx.memory(|mem| mem.areas().visible_last_frame(&m.layer));
+        self.open().is_some() && self.menus.iter().any(seen)
+    }
+
     /// The letters of the menus in the bar.
     #[cfg(test)]
     pub fn bar_letters(&self) -> Vec<Option<char>> {

@@ -1,0 +1,41 @@
+<!--
+title: Markdown 与 Word、EPUB 和 HTML 互相转换
+nav: Word、EPUB 和 HTML
+seo: Markdown 与 Word、EPUB 互相转换
+description: 在 NotepadEX 中把 Markdown 导出为 Word、EPUB 或网页，包含图片、表格和公式，并可将这些文件导入为 Markdown。无需 Pandoc。转换器内置于程序中，桌面版和网页版都可离线使用。
+-->
+<p>NotepadEX 可将 Markdown 文档导出为 Word 文档、EPUB 电子书或网页，并把 Word 文档、EPUB 电子书和网页转换为 Markdown。转换器是程序的一部分：无需安装任何东西，在桌面版和网页版中都可离线工作。</p>
+
+<h2>导出 Markdown</h2>
+<p>在当前文档为 Markdown 时，选择 <b>文件 &gt; 导出 Markdown</b> 和以下之一：</p>
+<ul>
+<li><b>Word 文档 (.docx)</b>：使用 Word 自身的标题、列表、表格、脚注和复选框。公式成为可在 Word 中编辑的方程。</li>
+<li><b>EPUB 电子书 (.epub)</b>：带章节和目录的 EPUB 3 电子书，供电子书阅读器使用。</li>
+<li><b>网页 (.html)</b>：内含图片的单个文件。无需联网即可在任何浏览器中打开，支持浅色和深色配色。</li>
+</ul>
+<figure><img src="/docs-img/export-markdown.webp" alt="NotepadEX 的导出 Markdown 菜单在 Markdown 文档上展开，显示 Word Document、EPUB Book 和 Web Page"><figcaption>文件 &gt; Export Markdown。</figcaption></figure>
+<p>如需 PDF，请使用<a href="/docs/files/printing/#pdf-file">打印到文件 (PDF)</a>。</p>
+<h3>导出哪些内容</h3>
+<p>标题、列表和任务列表、表格、引用和提示框、代码、链接、脚注、定义列表、<code>$math$</code>、Mermaid 图，以及来自文件、网址和 <code>data:</code> 地址的图片。如果某张图片找不到或某个图无法绘制，文件仍会写出，并有消息列出缺失的内容。</p>
+<p>标题、作者、日期和语言取自文档顶部的 YAML。EPUB 电子书的封面也从那里获取：</p>
+<pre><code>---
+title: Field report
+author: [Ada Lovelace, Grace Hopper]
+date: 2026-12-22
+lang: en
+cover: cover.jpg
+---</code></pre>
+
+<h2>导入为 Markdown</h2>
+<p>选择 <b>文件 &gt; 导入为 Markdown...</b>，挑选一个 Word 文档（<code>.docx</code>）、EPUB 电子书或网页。NotepadEX 会询问 Markdown 的保存位置，将图片放入旁边的文件夹（<code>report.md</code> 对应 <code>report-media</code>）并打开它。在网页版中，Markdown 会在新标签页中打开，图片包含在其中。</p>
+<ul>
+<li>Word 的公式和 MathML 会变成 <code>$math$</code>。</li>
+<li>脚注、表格、嵌套列表和复选框保持原样。</li>
+<li>修订按接受后的状态读取。批注、页眉、页脚和目录会略去。</li>
+</ul>
+
+<p>桌面版应用在<a href="/docs/files/image-and-pdf-viewers/#protection">受限进程</a>中读取这些文件，因此有害文件无法访问你的其他文件。</p>
+
+<h2>无法保留的内容</h2>
+<p>Markdown 没有字体、颜色、页面布局和合并单元格，因此导入时会丢弃这些内容。旧的 <code>.doc</code> 文件须先另存为 <code>.docx</code>，带版权保护的电子书无法读取。</p>
+<p>要把整个笔记文件夹做成网站，请参见<a href="/docs/notes/publish-as-website/">将笔记发布为网站</a>。</p>

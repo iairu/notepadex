@@ -1,6 +1,7 @@
 //! The panel: query, tree, and the list of what a query or a schema found.
 
 use super::*;
+use crate::roles::roles;
 use crate::scroll_menu::{ResponseExt as _, UiExt as _};
 use egui::{pos2, vec2, Align2, Color32, FontId, Key, Rect, Sense, Ui};
 use nex_data::query::Found;
@@ -57,18 +58,12 @@ struct Colours {
 }
 
 fn colours(t: &crate::theme::Theme) -> Colours {
-    // Catppuccin's, as the default themes of the editor
-    let (key, text, number, word) = if t.is_dark() {
-        (0x8CAAEE, 0xA6D189, 0xEF9F76, 0xCA9EE6)
-    } else {
-        (0x1E66F5, 0x2F7D20, 0xC2410C, 0x8839EF)
-    };
-    let c = |v: u32| Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8);
+    let r = roles();
     Colours {
-        key: c(key),
-        text: c(text),
-        number: c(number),
-        word: c(word),
+        key: r.key,
+        text: r.string,
+        number: r.number,
+        word: r.word,
         dim: t.dim_text,
     }
 }
@@ -233,7 +228,7 @@ fn value_text(tree: &Tree, id: Id, c: &Colours) -> (String, Color32) {
             let count = n.children.len();
             let mut s = match n.kind {
                 Kind::Object => format!("{{{count}}}"),
-                Kind::Stream => format!("{count} documents"),
+                Kind::Stream => crate::said!("{count} documents"),
                 _ => format!("[{count}]"),
             };
             // a glance at the scalars inside
@@ -427,8 +422,8 @@ fn header(app: &mut App, ui: &mut Ui, index: usize, acts: &mut Vec<Act>) {
             .selected_text(format.map_or("Format", Format::name))
             .show_ui(ui, |ui| {
                 let auto = match detected {
-                    Some(f) => format!("Automatic ({})", f.name()),
-                    None => "Automatic".into(),
+                    Some(f) => crate::said!("Automatic ({})", f.name()),
+                    None => crate::native_lang::ui("Automatic").into_owned(),
                 };
                 let dv = &mut app.data_view;
                 ui.selectable_value(&mut dv.pick, None, auto);
@@ -459,7 +454,7 @@ fn header(app: &mut App, ui: &mut Ui, index: usize, acts: &mut Vec<Act>) {
         }
         ui.scroll_menu_button("Convert", |ui| {
             for (i, f) in Format::ALL.into_iter().enumerate() {
-                if Some(f) != format && ui.button(format!("To {}", f.name())).clicked() {
+                if Some(f) != format && ui.button(crate::said!("To {}", f.name())).clicked() {
                     acts.push(Act::Command(CMD_TO_JSON + i as i32));
                 }
             }
@@ -505,7 +500,7 @@ fn header(app: &mut App, ui: &mut Ui, index: usize, acts: &mut Vec<Act>) {
                     _ => "JSONPath: $.items[?@.price < 10].name",
                 }),
         );
-        crate::a11y::rename(&r, &format!("{name} query"));
+        crate::a11y::rename(&r, &crate::said!("{name} query"));
         if r.has_focus() && ui.input(|i| i.key_pressed(Key::Escape)) {
             clear = true;
         }
@@ -716,11 +711,17 @@ fn tree_ui(
                 ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
             let is_selected = selected == Some(row.id);
             let key = key_text(tree, row.id);
-            let (value, colour) = value_text(tree, row.id, &c);
+            let (value, mut colour) = value_text(tree, row.id, &c);
+            let mut key_colour = if tree.node(row.id).key.is_some() {
+                c.key
+            } else {
+                c.dim
+            };
             crate::a11y::item(&resp, &format!("{key}: {value}"), is_selected);
             let p = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
             if is_selected {
-                p.rect_filled(r, 0.0, t.accent.gamma_multiply(0.3));
+                p.rect_filled(r, 0.0, t.text_selection());
+                (key_colour, colour) = (t.text, t.text);
             } else if resp.hovered() {
                 p.rect_filled(r, 0.0, t.hot_bg);
             }
@@ -763,13 +764,12 @@ fn tree_ui(
                 field_ui(ui, field, editing, acts);
                 field.right()
             } else {
-                let colour = if has_key { c.key } else { c.dim };
                 p.text(
                     pos2(x, mid),
                     Align2::LEFT_CENTER,
                     &key,
                     font.clone(),
-                    colour,
+                    key_colour,
                 )
                 .right()
             };
@@ -1199,7 +1199,7 @@ fn sort_menu(ui: &mut Ui, tree: &Tree, id: Id, acts: &mut Vec<Act>) {
         }
         ui.separator();
         for f in fields {
-            ui.scroll_menu_button(format!("By {f}"), |ui| {
+            ui.scroll_menu_button(crate::said!("By {f}"), |ui| {
                 entry(ui, "Ascending", SortBy::Field(f.clone()), false);
                 entry(ui, "Descending", SortBy::Field(f.clone()), true);
             });
@@ -1283,14 +1283,14 @@ fn list_ui(app: &mut App, ui: &mut Ui, tree: &Tree, acts: &mut Vec<Act>) {
         ui.add_space(6.0);
         if !dv.query.trim().is_empty() {
             let title = if dv.query_error.is_some() || dv.value.is_some() {
-                "Result".to_string()
+                crate::native_lang::ui("Result").into_owned()
             } else {
-                format!("Results ({})", dv.results.len())
+                crate::said!("Results ({})", dv.results.len())
             };
             ui.selectable_value(&mut dv.shown, Shown::Results, title);
         }
         if dv.schema.is_some() {
-            let title = format!("Schema Problems ({})", dv.problems.len());
+            let title = crate::said!("Schema Problems ({})", dv.problems.len());
             ui.selectable_value(&mut dv.shown, Shown::Problems, title);
         }
         if dv.shown == Shown::Results {

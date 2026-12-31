@@ -1,0 +1,113 @@
+<!--
+title: Samen bewerken
+seo: Samen in realtime een document bewerken
+description: Deel geopende documenten uit NotepadEX, bewerk ze tegelijk met anderen en praat, end-to-end versleuteld, zonder account of server ertussen.
+-->
+<p>Meerdere mensen kunnen tegelijk dezelfde documenten bewerken en elkaars cursors zien. Eén persoon deelt, en de anderen verbinden rechtstreeks met de NotepadEX van die persoon. Er is geen account. Het zit in het desktopprogramma, onder <b>Bestand &gt; Samenwerken</b>. De web-app kan deelnemen aan een sessie die een <a href="#who-can-connect">relay</a> gebruikt, en er zelf <a href="#web">een starten</a>.</p>
+<figure><img src="/docs-img/collab-share.webp" alt="Het venster Collaborate nadat een document is gedeeld, met de knop Copy Invitation, de mensen in de sessie en de gedeelde documenten"><figcaption>Een gedeeld document. Stuur de uitnodiging naar de mensen met wie je wilt werken.</figcaption></figure>
+
+<h2>Een document delen</h2>
+<ol class="steps">
+<li>Open het document en kies <b>Bestand &gt; Samenwerken &gt; Dit document delen…</b>.</li>
+<li>Controleer de naam die de anderen zien, of ze mogen bewerken of alleen kijken, of mensen op internet mogen deelnemen en wanneer uitnodigingen verlopen. Druk op <b>Delen</b>.</li>
+<li>Druk op <b>Uitnodiging kopiëren</b> en stuur de regel die begint met <code>notepadex-share:</code> naar de anderen.</li>
+<li>Komt iemand ermee, dan vraagt NotepadEX het je. Druk op <b>Toelaten</b> of <b>Weigeren</b>.</li>
+</ol>
+<div class="callout"><p>De naam in de vraag is wat de ander heeft getypt. Verwacht je die niet, weiger dan.</p></div>
+<p>Dezelfde opdracht op een ander document voegt het aan de sessie toe. Het venster Collaborate toont de mensen en de documenten, stopt het delen van een document, verwijdert iemand en beëindigt de sessie. Met een wachtwoord beveiligde documenten, afbeeldingen, PDF-bestanden en documenten boven 32 MB kunnen niet worden gedeeld.</p>
+<h3 id="secrets">Wachtwoorden en sleutels in gedeelde documenten</h3>
+<p>NotepadEX vraagt het voordat het een document deelt dat een wachtwoord of sleutel lijkt te bevatten. Plak je er een in een gedeeld document, dan wachten je wijzigingen totdat je het eruit haalt of op <b>Toch verzenden</b> drukt.</p>
+
+<h2 id="let-in">Kies wie binnenkomt</h2>
+<p>Niemand ziet iets van een sessie voordat je die persoon binnenlaat. Wie de verbinding verliest, komt binnen drie minuten zonder vraag terug.</p>
+<ul>
+<li>Een uitnodiging verloopt één uur nadat je haar voor het laatst hebt gekopieerd. <b>Uitnodigingen verlopen na</b> verandert dat in 15 minuten, 8 uur of 1 dag.</li>
+<li>Daarna maakt <b>Uitnodiging kopiëren</b> een nieuwe.</li>
+<li><b>Nieuwe uitnodiging</b> maakt er meteen een, en de eerder verzonden laten niemand meer binnen.</li>
+</ul>
+<p>Wie al in de sessie zit, blijft. Een <a href="#channels">kanaal</a> vraagt het maar één keer per persoon.</p>
+
+<h2 id="project-folder">Een projectmap delen</h2>
+<p><b>Bestand &gt; Samenwerken &gt; Projectmap delen…</b> deelt een hele map: een die in Map als Werkruimte open is, of een andere. De anderen krijgen het paneel <b>Gedeeld project</b>, waar ze:</p>
+<ul>
+<li>door de bestanden kunnen bladeren, ze op naam kunnen filteren en zien wie in welk bestand is,</li>
+<li>met een klik een bestand kunnen openen en bewerken, samen met iedereen die het open heeft,</li>
+<li>de tekst van alle bestanden kunnen doorzoeken, met niet-opgeslagen wijzigingen,</li>
+<li>kunnen opslaan met <kbd>Ctrl+S</kbd>, wat het bestand in jouw map schrijft,</li>
+<li>bestanden en mappen kunnen maken, hernoemen en verwijderen, met de knoppen boven de bestanden of met de rechtermuisknop.</li>
+</ul>
+<p>De bestanden die zij openen verschijnen in tabbladen achter de jouwe, en sluiten weer als niemand ze gebruikt. Wat de anderen verwijderen, gaat naar de prullenbak van je computer, en je hoort wie wat heeft gewijzigd. Wie alleen kijkt, kan niets wijzigen.</p>
+<p>Verborgen bestanden, in <code>.gitignore</code> genoemde bestanden en bestanden die meestal sleutels bevatten, zoals <code>.env</code> of <code>id_rsa</code>, worden weggelaten: de anderen kunnen ze niet zien, openen of doorzoeken.</p>
+<p>Een bestand waarin NotepadEX een wachtwoord of sleutel vindt, gaat voor de anderen pas open nadat je instemt, en zoekopdrachten tonen <code>*</code> op die plek.</p>
+<div class="callout"><p>Niet elk wachtwoord in een bestand kan worden herkend, en wie mag bewerken, kan bestanden wijzigen die jij later uitvoert. Deel een map alleen met mensen die je vertrouwt, of laat ze alleen kijken.</p></div>
+<p>Beide kanten hebben een versie van NotepadEX met deze functie nodig.</p>
+
+<h2 id="terminal">Een terminal delen</h2>
+<p>Je kunt de anderen een terminal tonen en ze erin laten typen. Het staat uit totdat je het aanzet, in elke sessie opnieuw.</p>
+<ol class="steps">
+<li>Kies <b>Bestand &gt; Samenwerken &gt; Terminal delen…</b>.</li>
+<li>Vink <b>De anderen kunnen erin typen</b> aan als ze meer mogen dan kijken.</li>
+<li>Druk op <b>Terminal delen</b>. Een nieuwe shell start in je Terminal-paneel, en de anderen zien die in het paneel <b>Gedeelde terminal</b>. Je andere terminals blijven privé.</li>
+</ol>
+<div class="callout"><p>Wie kan typen, kan als jij elke opdracht op je computer uitvoeren en bij al je bestanden, niet alleen bij de gedeelde map. Sta het alleen toe aan mensen die je aan je toetsenbord zou laten zitten.</p></div>
+<p><b>Delen stoppen</b> boven de terminal trekt het meteen in. De shell blijft voor jou open, en programma's die erin zijn gestart, blijven draaien totdat je ze beëindigt.</p>
+
+<h2 id="web">Delen vanuit de web-app</h2>
+<p>In de web-app start <b>Bestand &gt; Samenwerken &gt; Dit document delen…</b> een sessie via je eigen <a href="#who-can-connect">relay</a>. Houd de pagina open: de sessie eindigt als je haar sluit of herlaadt. Je kunt erin praten en ook <a href="#screen">je scherm tonen</a>.</p>
+<p>Projectmappen kunnen worden gedeeld vanuit browsers die mappen openen. Chrome en Edge kunnen er ook in opslaan. Let op het volgende:</p>
+<ul>
+<li>Laat de pagina in beeld, bijvoorbeeld in een eigen venster. Browsers zetten een verborgen pagina stil, en bestanden gaan voor de anderen pas open als ze weer zichtbaar is.</li>
+<li>Je wordt gevraagd voordat iemand een bestand verwijdert, omdat browsers geen prullenbak hebben.</li>
+</ul>
+<p>Terminals en kanalen hebben het desktopprogramma nodig.</p>
+
+<h2 id="screen">Je scherm tonen</h2>
+<p>Iedereen in een sessie of kanaal kan een scherm tonen, en de anderen kiezen of ze ernaar kijken. Tot vier mensen kunnen dat tegelijk.</p>
+<ol class="steps">
+<li>Druk op <b>Scherm delen…</b> in het venster Collaborate of Channels, of kies <b>Bestand &gt; Samenwerken &gt; Scherm delen…</b>.</li>
+<li>Kies het scherm en druk op <b>Scherm delen</b>. In de web-app vraagt de browser het, en biedt ook losse vensters en tabbladen.</li>
+<li>De anderen drukken op <b>Kijken</b> onder je naam. Een venster opent met je scherm, in <b>Aan venster aanpassen</b> of <b>Werkelijke grootte</b>.</li>
+</ol>
+<div class="callout"><p>Wie kijkt, ziet alles op dat scherm: berichten die opduiken en andere vensters. NotepadEX <a href="/docs/files/password-protected-files/#hide">verbergt intussen de wachtwoorden en sleutels</a> die het in zijn eigen vensters vindt, maar kan er een missen. Sluit eerst wat niet voor hen is.</p></div>
+<p><b>Scherm delen stoppen</b> beëindigt het. Terwijl je scherm wordt getoond, zegt de statusbalk dat. Niets wordt verzonden zolang niemand kijkt. Tekst blijft scherp, maar video's spelen niet soepel, en geluid wordt niet verzonden.</p>
+<p>macOS vraagt één keer of NotepadEX het scherm mag opnemen. Op Linux met Wayland vraagt je bureaublad welk scherm moet worden getoond, en NotepadEX heeft GStreamer met de PipeWire-plug-in nodig.</p>
+
+<h2>Aan een sessie deelnemen</h2>
+<p>Kies <b>Bestand &gt; Samenwerken &gt; Deelnemen aan sessie…</b>, plak de uitnodiging en druk op <b>Join</b>. Wie deelt, wordt gevraagd of die je binnenlaat. Daarna openen de gedeelde documenten in tabbladen. Ze staan in geen bestand op je computer, dus sla er een op om een kopie te houden.</p>
+
+<h2>Terwijl je samenwerkt</h2>
+<ul>
+<li>Iedereen heeft een kleur, en de naam verschijnt bij een cursor nadat die is verplaatst.</li>
+<li><b>Ga naar</b> toont waar iemand is, en <b>Volgen</b> blijft dat tonen totdat je je eigen cursor verplaatst.</li>
+<li>Ongedaan maken en Opnieuw draaien alleen je eigen wijzigingen terug.</li>
+<li>Valt een verbinding weg, dan kunnen beide kanten doorgaan met bewerken. NotepadEX probeert ongeveer drie minuten opnieuw te verbinden, en daarna krijgen beide wat ze hebben gemist.</li>
+</ul>
+
+<h2 id="calls">Met elkaar praten</h2>
+<p>Druk op <b>Oproep starten</b> in het venster Collaborate om te praten terwijl je werkt. De anderen zien dat er een gesprek is en drukken op <b>Deelnemen aan oproep</b>. <a href="/docs/sync/voice-calls/">Spraakgesprekken</a> legt uit hoe je dempt, een microfoon kiest en problemen oplost.</p>
+
+<h2 id="channels">Weer afspreken in een kanaal</h2>
+<p>Een sessie eindigt als degene die deelt stopt. Een kanaal blijft, voor de mensen met wie je vaak werkt. Het heeft geen server nodig: wie het eerst komt, opent het, en het gaat door totdat de laatste vertrekt.</p>
+<ol class="steps">
+<li>Kies <b>Bestand &gt; Samenwerken &gt; Kanalen…</b>, voer een naam in en druk op <b>Kanaal maken</b>. Voer een <a href="#who-can-connect">relay</a> in als de leden niet allemaal in één netwerk of VPN zitten.</li>
+<li>Druk op <b>Uitnodiging kopiëren</b> en stuur de regel die begint met <code>notepadex-channel:</code> naar de anderen.</li>
+<li>Zij plakken die onder <b>Een kanaal toevoegen waarvoor u bent uitgenodigd</b>. Iedereen in het kanaal wordt gevraagd: druk op <b>Toelaten</b> of <b>Weigeren</b>.</li>
+<li>Daarna zijn ze lid, en is <b>Enter</b> genoeg.</li>
+</ol>
+<ul>
+<li><b>Oproep starten</b> begint een <a href="/docs/sync/voice-calls/">spraakgesprek</a> met wie er is.</li>
+<li><b>Notities openen</b> opent een document waarin iedereen in het kanaal kan schrijven. Elk lid houdt een kopie, en wat apart is geschreven, wordt samengevoegd als jullie elkaar treffen.</li>
+<li><b>Share "…" Here</b> deelt het huidige document en toont het aan het kanaal.</li>
+<li><b>Meer &gt; Openen als NotepadEX start</b> gaat vanzelf naar binnen.</li>
+<li>Wie het kanaal heeft gemaakt, kan met <b>Verwijderen</b> een lid verwijderen, ook een dat er niet is. De anderen blijven lid.</li>
+</ul>
+<p>Een uitnodiging verloopt zoals die van een sessie, en laat iemand alleen vragen. Naast de naam in de vraag staat een code die de ander ook ziet: vraag die persoon ernaar om zeker te weten wie het is.</p>
+<div class="callout"><p>In een kanaal dat met een eerdere versie is gemaakt, kan iedereen met de uitnodiging zonder vraag binnenkomen. Heb je het gemaakt, druk dan op <b>Toestemming vragen voordat iemand deelneemt…</b> en stuur de anderen een nieuwe uitnodiging.</p></div>
+
+<h2>Wie kan verbinden</h2>
+<ul>
+<li><b>In hetzelfde netwerk of VPN</b> werkt het zoals het is. Het systeem kan één keer vragen of NotepadEX verbindingen mag accepteren.</li>
+<li><b>Via internet</b> vink je <b>Let people on the internet join</b> aan. NotepadEX vraagt je router een poort te openen en sluit die aan het eind. Het venster zegt of het is gelukt.</li>
+<li><b>Via een relay</b> als geen rechtstreekse verbinding mogelijk is: een kleine server waarmee beide kanten verbinden en die niet kan lezen wat hij doorgeeft. Er is nog geen openbare; <a href="{{repo}}/blob/main/docs/COLLABORATION.md">de instructies</a> zeggen hoe je er zelf een draait.</li>
+</ul>
+<p>Verbindingen zijn van deelnemer tot deelnemer versleuteld met een geheim dat alleen in de uitnodiging staat.</p>

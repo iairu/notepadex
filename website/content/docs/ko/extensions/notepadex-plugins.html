@@ -1,0 +1,41 @@
+<!--
+title: NotepadEX 플러그인
+seo: 모든 플랫폼에서 도는 NotepadEX 플러그인
+description: Windows, macOS, Linux, 웹 앱의 샌드박스에서 실행되는 NotepadEX 자체 플러그인을 설치하고 허용 범위를 정하거나, Rust로 직접 작성하세요.
+-->
+<p>NotepadEX 플러그인은 Windows, macOS, Linux, 웹 앱에서 실행되는 <code>.wasm</code> 파일 하나입니다. 명령, 메뉴 항목, 패널, 편집기 표시, 설정을 추가할 수 있습니다. 샌드박스에서 실행되며 허용한 일만 할 수 있습니다.</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="Install Plugin, Install the Sample, Reload, Write a Plugin 버튼이 있는 NotepadEX Plugins 창"><figcaption>첫 플러그인을 설치하기 전의 NotepadEX Plugins 창.</figcaption></figure>
+
+<h2>플러그인 설치</h2>
+<ol class="steps">
+<li><b>플러그인 &gt; NotepadEX 플러그인...</b> 메뉴를 선택하고 <b>플러그인 설치...</b> 버튼을 클릭합니다.</li>
+<li><code>.wasm</code> 파일을 고릅니다. NotepadEX가 플러그인의 요청 권한을 보여 줍니다.</li>
+<li>주고 싶지 않은 것은 해제하고 <b>허용하고 켜기</b> 버튼을 클릭합니다. 그 전에는 플러그인의 어떤 것도 실행되지 않습니다.</li>
+</ol>
+<p><b>샘플 설치</b> 버튼은 TODO와 FIXME를 강조하고 패널에 나열하는 TODO Lens를 설치합니다.</p>
+
+<h2>권한</h2>
+<table>
+<thead><tr><th>권한</th><th>플러그인이 할 수 있는 일</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>열린 문서 읽기(비밀번호로 보호된 문서는 절대 안 됨)</td></tr>
+<tr><td><code>documents:write</code></td><td>열린 문서 변경과 새 문서 만들기</td></tr>
+<tr><td><code>workspace:read</code></td><td>Explorer 폴더의 파일 나열과 읽기</td></tr>
+<tr><td><code>workspace:write</code></td><td>그곳에 파일 만들기와 덮어쓰기</td></tr>
+</tbody>
+</table>
+<p>이 권한은 나중에 같은 창에서 바꿀 수 있습니다. 더 많은 권한을 요청하는 업데이트는 다시 응답을 기다립니다. 창에는 플러그인별 설정과 로그가 있고, 끄거나 삭제할 수 있습니다.</p>
+
+<h2>플러그인 작성</h2>
+<p>플러그인은 <code>nex-plugin</code> 라이브러리로 Rust로 작성합니다. 선택 영역을 더 크게 보이게 하는 명령은 이만큼 짧습니다.</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">플러그인 안내서</a>는 첫 플러그인을 단계별로 설명하고 플러그인이 쓸 수 있는 모든 것을 나열합니다.</p>
+
+<h2>다른 종류의 추가 기능</h2>
+<p>NotepadEX는 Windows의 <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ 플러그인</a>과 데스크톱의 <a href="/docs/extensions/zed-extensions/">Zed 확장</a>도 받습니다.</p>

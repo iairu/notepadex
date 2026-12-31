@@ -1,0 +1,30 @@
+<!--
+title: Anlama göre arama
+nav: Anlama göre arama
+seo: Yerel AI ile kodu ve notu anlamla bulun
+description: Kendi sözlerinizle soru sorun; bilgisayarınızda çalışan bir gömme modeliyle onu yanıtlayan kodu ya da notları bulun.
+-->
+<p><b>Ara &gt; Anlama Göre Ara</b>, “parolalar nerede denetleniyor” ya da “fiyat hakkında ne karar verdik” gibi düz dille sorulan sorudan kodu ve notları bulur. Sorunuzdan başka sözcükler kullanan bölümleri de bulur. Folder as Workspace'te açık klasörleri ve not klasörünüzü arar; masaüstü programındadır.</p>
+<figure><img src="/docs-img/search-by-meaning.webp" alt="&quot;how far apart are two points&quot; sorusu ve bulduğu bölümlerle Search by Meaning paneli"><figcaption>Düz sözlerle bir soru ve ona uyan bölümler.</figcaption></figure>
+
+<h2>Kurma</h2>
+<ol>
+<li><b>Ara &gt; Anlama Göre Ara</b> seçin.</li>
+<li>Yerleşik modeli (123 MB, birçok dil) almak için <b>İndir</b> düğmesine basın. NotepadEX'in içinde çalışır ve sonrasında internet gerektirmez. <a href="https://ollama.com/download">Ollama</a>'nız varsa bunun yerine onun gömme modellerinden birini kullanabilirsiniz. Siz düğmeye basana kadar hiçbir şey indirilmez.</li>
+<li>Aramak istediğiniz her klasör için <b>Dizin Oluştur</b> düğmesine basın. İlk sefer biraz sürer, ekran kartı olmadan daha uzun. Bu arada hazır olanı arayabilirsiniz.</li>
+</ol>
+
+<h2>Arama</h2>
+<p>Bir soru yazıp <kbd>Enter</kbd> tuşuna basın. Her sonuç dosyayı, satırı, altında olduğu başlık ya da fonksiyonu ve ilk satırlarını gösterir. Dosyayı orada açmak için bir sonuca tıklayın. Adlar da çalışır: sorunuzun sözcüklerini aynen içeren bölüm yukarı çıkar.</p>
+<p>Dizin dosyalarınızı izler. NotepadEX her aramadan önce sonuncusundan beri kaydedilen dosyaları okur; henüz kaydetmediğiniz metin aranmaz.</p>
+
+<h2>Ne okunur ve nereye gider</h2>
+<ul>
+<li>Yerleşik modelle ya da bu bilgisayardaki Ollama'daki bir modelle hiçbir şey bilgisayardan çıkmaz. Dizin bu bilgisayarın ayarlar klasöründe tutulur ve dosyalarınızın metnini içermez.</li>
+<li>Ollama sunucunuz başka bir bilgisayarsa ya da <b>☰</b> menüsünde OpenAI veya OpenRouter'ın barındırılan bir modelini seçerseniz panel metnin nereye gideceğini söyler ve o klasör için düğmeye basana kadar hiçbir şey göndermez. Barındırılan model için anahtarı Agent Panel ayarlarında gerekir ve sağlayıcısı ücretlendirir.</li>
+<li>Gizli dosyalar, <code>.gitignore</code> içinde adı geçen dosyalar, <code>node_modules</code> ve benzeri klasörler, anahtar ve sertifika dosyaları, resimler, arşivler ve 512 KB'ı aşan dosyalar atlanır. Sunucudan açılan klasörler de.</li>
+<li><b>☰ &gt; Delete the Index</b> bir klasörün dizinini kaldırır.</li>
+</ul>
+
+<h2>Agent Panel'de</h2>
+<p>Klasör dizinlendiğinde ajan aynı aramayı <code>semantic_search</code> aracı olarak kullanır. Bulduğu bölümler, okuduğu dosyalar gibi sohbet ettiğiniz modele gider; barındırılan bir modelse sağlayıcısına gider. Aracı ajandan uzak tutmak için <b>☰</b> menüsünde <b>Ajanın anlama göre aramasına izin ver</b> seçeneğini kapatın.</p>

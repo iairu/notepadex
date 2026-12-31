@@ -407,7 +407,7 @@ pub fn adopt(name: &str, xml: &str) {
             names.push(l.name);
         }
     }
-    let _ = crate::app::write_config(&index, &names.join("\n"));
+    crate::app::store_config(&index, &names.join("\n"));
 }
 
 impl Udls {
@@ -493,7 +493,7 @@ impl Udls {
         let Some(l) = self.langs.get(index) else {
             return;
         };
-        let _ = crate::app::write_config(&file_name(&l.name), &write(std::slice::from_ref(l)));
+        crate::app::store_config(&file_name(&l.name), &write(std::slice::from_ref(l)));
         #[cfg(target_arch = "wasm32")]
         self.save_index();
     }
@@ -501,7 +501,7 @@ impl Udls {
     #[cfg(target_arch = "wasm32")]
     fn save_index(&self) {
         let names: Vec<&str> = self.langs.iter().skip(1).map(|l| l.name.as_str()).collect();
-        let _ = crate::app::write_config(&format!("{DIR}/index"), &names.join("\n"));
+        crate::app::store_config(&format!("{DIR}/index"), &names.join("\n"));
     }
 
     fn delete_file(&self, name: &str) {
@@ -509,7 +509,7 @@ impl Udls {
         let _ = std::fs::remove_file(crate::app::config_dir().join(file_name(name)));
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = crate::app::write_config(&file_name(name), "");
+            crate::app::store_config(&file_name(name), "");
             self.save_index();
         }
     }

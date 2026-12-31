@@ -1,0 +1,46 @@
+<!--
+title: Criptografia de ponta a ponta
+seo: Criptografe arquivos sincronizados na nuvem
+description: Criptografe documentos, configurações e pastas do NotepadEX com uma senha que só você sabe, para Dropbox, Google ou Microsoft não os lerem.
+-->
+<p>Sem criptografia, os arquivos que o NotepadEX sincroniza podem ser lidos pelo serviço que os armazena e por quem entrar na sua conta lá. Com <b>Criptografia de ponta a ponta</b>, seu dispositivo os criptografa antes de enviar, e só os seus dispositivos podem lê-los. Ela cobre tudo o que o Cloud Sync armazena: documentos abertos, sessões, configurações e pastas sincronizadas, nomes incluídos. Fica desativada até você ativar.</p>
+<div class="note warn"><p>Se você perder a senha e não sobrar nenhum dispositivo que sincronize, <b>tudo na nuvem se perde</b>. Ninguém pode redefinir a senha. Os arquivos nos seus dispositivos ficam como estão.</p></div>
+
+<h2 id="turn-on">Ativar</h2>
+<ol class="steps" data-howto="Criptografar arquivos sincronizados no NotepadEX">
+<li>Atualize o NotepadEX em todos os dispositivos. <a href="#older">Versões antigas</a> não conseguem ler arquivos criptografados.</li>
+<li>Abra <b>Configurações &gt; Sincronização na nuvem...</b> em um dispositivo vinculado e clique em <b>Ativar...</b> em <b>Criptografia de ponta a ponta</b>.</li>
+<li>Escolha uma senha com pelo menos 10 caracteres. Algumas palavras aleatórias formam uma boa senha. Guarde-a em um lugar seguro, como um gerenciador de senhas.</li>
+<li>Clique em <b>Ativar</b>. O que já está na nuvem é criptografado agora. A janela diz quantos arquivos faltam.</li>
+</ol>
+<p>Os arquivos legíveis só são excluídos depois que todos foram criptografados e as cópias conferidas. A sincronização pausa até lá. Você pode continuar trabalhando e fechar o NotepadEX: ele continua na próxima inicialização.</p>
+<p>O Dropbox e o OneDrive mantêm arquivos excluídos por algum tempo. Remova-os de vez no site do serviço: em <b>Deleted files</b> no Dropbox, na <b>Recycle bin</b> no OneDrive.</p>
+
+<h2 id="devices">Seus outros dispositivos</h2>
+<p>Cada um para de sincronizar e pede a senha uma vez, em <b>Configurações &gt; Sincronização na nuvem...</b>. O programa para desktop guarda a chave no repositório de credenciais do sistema, ou em um arquivo que só você pode ler, se não houver um. O aplicativo web a guarda no navegador. <b>Desvincular</b> a remove.</p>
+
+<h2 id="password">Mudar a senha</h2>
+<p>Clique em <b>Alterar senha...</b> em um dispositivo que sincroniza. Ele não pede a senha antiga, então você também pode usá-lo quando a esqueceu. Os dispositivos que já sincronizam não são consultados de novo.</p>
+<p>Uma senha nova não muda a chave em si. Se alguém sabe a senha antiga e pode ter copiado seus arquivos, desative e ative a criptografia de novo.</p>
+
+<h2 id="older">Dispositivos com uma versão antiga</h2>
+<p>Para uma versão anterior à 0.6.8, os arquivos criptografados parecem ter sumido. Ela fecha abas sincronizadas sem texto não salvo e para de sincronizar pastas, cujos arquivos ficam. O que você mudar ali depois vai para a nuvem legível. A janela nos outros dispositivos então diz quantos arquivos ainda podem ser lidos: atualize o dispositivo antigo e clique em <b>Criptografá-los</b>.</p>
+
+<h2 id="visible">O que o serviço ainda vê</h2>
+<ul>
+<li>Quantos documentos, sessões e pastas há, o tamanho dos arquivos, se dois deles são iguais e quando mudam.</li>
+<li>Arquivos que você mesmo coloca na pasta do NotepadEX na nuvem, em pastas abaixo de outras.</li>
+</ul>
+<p>Ele pode excluir arquivos ou trazer de volta versões antigas, mas não mudar o que há neles, e o NotepadEX <a href="#old-files">percebe isso</a>. Os arquivos nos seus próprios dispositivos não são criptografados por isso. Para arquivos individuais, use <b>Arquivo &gt; Proteção por senha</b>.</p>
+
+<h2 id="old-files">Quando a nuvem devolve arquivos antigos</h2>
+<p>Cada dispositivo lembra a versão mais nova de todo arquivo que viu, e seus dispositivos mantêm na nuvem um registro criptografado das mudanças. Se falta um arquivo lá, ou ele tem uma versão antiga, e nenhum dos seus dispositivos registrou essa mudança, o NotepadEX deixa seus arquivos como estão: nenhuma aba fecha, e nada é excluído ou substituído. Depois de dois minutos, ele avisa e lista os arquivos em <b>Configurações &gt; Sincronização na nuvem...</b>:</p>
+<ul>
+<li><b>Manter os arquivos deste dispositivo</b> envia de novo para a nuvem o que este dispositivo tem. Use se você não sabe por que os arquivos mudaram.</li>
+<li><b>Usar o que está na nuvem</b> adota a mudança em todos os seus dispositivos. Use se você mesmo restaurou ou excluiu os arquivos, por exemplo no site do serviço.</li>
+</ul>
+<p>Um dispositivo com uma versão do NotepadEX que não mantém esse registro causa o mesmo aviso quando fecha ou exclui algo: atualize-o. Se você não achar motivo, mude a senha da conta no serviço e confira quem tem acesso a ela.</p>
+<p>O NotepadEX não consegue perceber uma mudança que o serviço esconde completamente de um dispositivo, junto com o registro dela. Arquivos novos em uma pasta sincronizada só são registrados quando mudam, então um que nunca chega a um segundo dispositivo não é informado lá.</p>
+
+<h2 id="turn-off">Desativar</h2>
+<p>Clique em <b>Desativar...</b>. Tudo na nuvem é descriptografado. Seus outros dispositivos param e perguntam antes de sincronizar sem criptografia. Se você não a desativou, não concorde: alguém pode ter apagado a chave para tornar seus arquivos legíveis.</p>

@@ -1,0 +1,33 @@
+<!--
+title: Controllo ortografico
+seo: Controllo ortografico come in DSpellCheck
+description: Controlla l'ortografia di testi, commenti e stringhe in NotepadEX in una o più lingue, e la grammatica e lo stile dei testi inglesi, offline.
+-->
+<p>NotepadEX ha integrato il correttore ortografico fornito con Notepad++, DSpellCheck. Le parole errate ricevono una sottolineatura rossa ondulata. Usa dizionari Hunspell, come LibreOffice e Firefox.</p>
+<figure><img src="/docs-img/spell-check.webp" alt="Una lettera con sottolineature rosse ondulate sotto le parole errate"><figcaption>Le parole errate ricevono una sottolineatura rossa ondulata.</figcaption></figure>
+
+<h2>Attivarlo</h2>
+<p><b>Plugin &gt; DSpellCheck &gt; Controlla automaticamente l'ortografia del documento</b> attiva e disattiva le sottolineature. L'inglese (Stati Uniti) è incluso nel programma.</p>
+<ul>
+<li>Fai clic destro su una parola sottolineata per vedere le correzioni, ignorare la parola o aggiungerla al tuo dizionario.</li>
+<li>Nel codice vengono controllati solo commenti e stringhe. In testo semplice, Markdown, LaTeX e HTML si controlla tutto, tranne codice, link e tag. Le impostazioni permettono di disattivarlo.</li>
+</ul>
+
+<h2>Linguaggi</h2>
+<p><b>Plugin &gt; DSpellCheck &gt; Cambia lingua corrente</b> sceglie la lingua, e <b>Altre lingue...</b> apre l'elenco dei dizionari da scaricare. Spuntane diversi per controllare con tutti insieme: una parola è corretta se uno di essi la contiene.</p>
+<p>Il programma desktop trova anche i dizionari Hunspell già presenti sul computer, quelli di Notepad++, LibreOffice o del sistema. L'app web scarica di nuovo i dizionari a ogni visita, a meno che il browser non li abbia ancora.</p>
+
+<h2>Le tue parole</h2>
+<p>La finestra delle impostazioni di DSpellCheck ha una pagina <b>Dizionario utente</b> con le parole che hai aggiunto, una per riga. <b>Cancella parole ignorate</b> dimentica le parole che hai scelto di ignorare.</p>
+
+<h2 id="grammar">Grammatica e stile</h2>
+<p><b>Plugin &gt; DSpellCheck &gt; Controlla grammatica e stile</b> controlla anche le frasi dei testi in inglese. Gli errori, come <i>an car</i>, <i>should of</i> o una parola scritta due volte, ricevono una sottolineatura ondulata blu. Le questioni di stile, come <i>in order to</i>, <i>free gift</i> e le frasi molto lunghe, ne ricevono una viola. È disattivato finché non lo attivi, perché le regole richiedono circa un secondo per caricarsi e circa 150 MB di memoria.</p>
+<p>Tutto viene controllato sul tuo computer. Funziona senza internet e il tuo testo non viene inviato da nessuna parte. L'app web controlla nel browser allo stesso modo.</p>
+<figure><img src="/docs-img/grammar.webp" alt="Una nota con sottolineature ondulate blu e viola e un suggerimento su un'espressione ridondante"><figcaption>Gli errori sono blu, le questioni di stile viola.</figcaption></figure>
+<ul>
+<li>Fermati con il mouse su una sottolineatura per leggere cosa non va. Fai clic destro per scegliere una correzione, ignorarla fino alla chiusura di NotepadEX o disattivare la regola che l'ha trovata.</li>
+<li><b>Problema di grammatica o stile successivo</b> e <b>Problema di grammatica o stile precedente</b> nello stesso menu percorrono l'intero documento, e la barra di stato dice cosa non va a ogni tappa.</li>
+<li>In Markdown, HTML e LaTeX i paragrafi vengono controllati senza marcatura, codice e formule. Nel codice si controllano i commenti.</li>
+<li>I paragrafi in altre lingue vengono lasciati stare. L'ortografia continua a essere controllata dai dizionari sopra.</li>
+</ul>
+<p><b>Impostazioni di grammatica e stile...</b> attiva e disattiva separatamente errori, stile e commenti del codice, e sceglie l'inglese americano, britannico, canadese, australiano o indiano. Per impostazione predefinita è l'inglese del tuo dizionario ortografico. L'elenco sottostante contiene tutte le regole, più di 900. Alcune sono inizialmente disattivate perché sono questione di gusto, come <b>Oxford Comma</b>. La forma passiva è un'altra. La maggior parte delle regole è quella di <a href="https://writewithharper.com">Harper</a>, un correttore grammaticale open source.</p>

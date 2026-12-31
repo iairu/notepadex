@@ -1,0 +1,87 @@
+<!--
+title: Bảng CSV và Markdown
+seo: Sửa CSV như bảng tính, và bảng Markdown
+description: Sửa tệp CSV, TSV, Excel như bảng tính, có công thức, bộ lọc, biểu đồ, bảng tổng hợp; định dạng, sắp xếp, mở rộng bảng Markdown khi gõ.
+-->
+<h2>Tệp CSV dạng bảng</h2>
+<p><b>Xem &gt; Xem CSV dạng bảng</b> hiển thị tệp CSV hoặc TSV đang mở thành bảng tính, ngay trong thẻ của tệp. Mỗi thẻ giữ lựa chọn của nó, kể cả sau khi khởi động lại. <b>Mở dưới dạng văn bản</b>, hoặc chính lệnh đó lần nữa, quay lại văn bản, với con trỏ ở ô bạn đã chọn. Một thay đổi trong bảng là một bước hoàn tác của tài liệu. Chỉ các trường bạn đổi được ghi; phần còn lại của tệp giữ nguyên.</p>
+<figure><img src="/docs-img/csv-table.webp" alt="CSV Table View với danh sách các chuyến đi trong thẻ của tệp, một khối ô được chọn, tổng và trung bình bên dưới"><figcaption>Tệp CSV dạng bảng tính, trong thẻ riêng.</figcaption></figure>
+<ul>
+<li>Các nút mũi tên bên cạnh chữ cái của cột sắp xếp theo cột đó: tăng, giảm, và về như trong tệp. Tệp giữ thứ tự cho đến khi bạn nhấp <b>Áp dụng sắp xếp vào tệp</b>.</li>
+<li><b>Bộ lọc</b> chỉ hiện các hàng có văn bản bạn gõ. Để lọc <a href="#filters">một cột</a>, dùng cái phễu bên cạnh chữ cái của nó.</li>
+<li><b>Dấu ngăn cách</b> được tự tìm ra. Chọn dấu phẩy, chấm phẩy, tab hoặc gạch đứng khi đoán sai, và đánh dấu <b>Hàng đầu là tiêu đề</b> nếu đúng vậy: hàng tiêu đề khi đó luôn hiện.</li>
+<li>Kéo mép chữ cái cột để đổi cỡ, hoặc nhấp đúp để vừa với văn bản.</li>
+<li>Kéo thanh cuộn bên phải và bên dưới để đến bất kỳ hàng và cột nào. Chữ cái cột, hàng tiêu đề và số hàng luôn hiện.</li>
+<li><b>Tìm &gt; Tìm</b> tìm trong tệp, và chọn ô chứa kết quả.</li>
+<li>Để xem văn bản và bảng cạnh nhau, nhấp chuột phải vào thẻ và chọn <b>Sao đôi sang khung nhìn khác</b>: một trong hai hiển thị bảng, cái kia hiển thị văn bản.</li>
+</ul>
+
+<h3 id="cells">Chọn và gõ</h3>
+<ul>
+<li>Kéo qua các ô, hoặc giữ <kbd>Shift</kbd> khi nhấp hoặc bấm phím mũi tên, để chọn một khối. Số hàng và chữ cái cột chọn cả hàng, cả cột.</li>
+<li>Gõ để thay một ô. <kbd>F2</kbd> hoặc nhấp đúp sửa văn bản của ô, ô nhập phía trên bảng cũng vậy. <kbd>Enter</kbd> đi xuống, <kbd>Tab</kbd> sang phải, và <kbd>Esc</kbd> để ô như cũ.</li>
+<li><kbd>Ctrl</kbd> cùng phím mũi tên nhảy đến cuối các ô có dữ liệu. <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd> và <kbd>Page Down</kbd> hoạt động như ở bảng tính khác, còn <kbd>Ctrl+Space</kbd> và <kbd>Shift+Space</kbd> chọn cột và hàng.</li>
+<li>Hàng và cột đánh dấu <b>+</b> còn trống: gõ vào đó để thêm.</li>
+</ul>
+
+<h3 id="blocks">Sao chép, dán và điền</h3>
+<ul>
+<li>Cắt, sao chép và dán các khối ô, cả từ và đến Excel, LibreOffice và Google Sheets. Bảng rộng ra khi khối cần thêm chỗ.</li>
+<li>Dán một giá trị vào vùng chọn lớn hơn để điền kín. <kbd>Ctrl+D</kbd> lặp hàng đầu được chọn xuống các hàng dưới, và <kbd>Del</kbd> xóa trống các ô.</li>
+</ul>
+
+<h3 id="rows-and-columns">Hàng và cột</h3>
+<p>Các nút <b>Chèn</b> và <b>Xóa</b>, và menu chuột phải, thêm và xóa số hàng hoặc cột bằng số đang chọn. Công thức đi theo ô mà chúng tham chiếu.</p>
+
+<h3 id="formulas">Tổng và công thức</h3>
+<p>Dòng dưới bảng hiển thị tổng, trung bình, nhỏ nhất, lớn nhất và số lượng của các ô được chọn. <b>Σ Sum</b> ghi tổng đó dưới các ô được chọn, hoặc dưới cả cột khi chọn một ô.</p>
+<p>Ô bắt đầu bằng <code>=</code> là công thức: <code>=B2*C2</code>, <code>=SUM(D2:D20)</code>, <code>=IF(C2&gt;10,"many","few")</code>. Tệp giữ công thức, Excel và LibreOffice cũng tính khi mở, còn bảng hiển thị kết quả. Khi đang gõ công thức, nhấp hoặc kéo qua các ô để đưa chúng vào. <code>$</code> giữ tham chiếu cố định khi sao chép công thức, như trong <code>$B$1</code>.</p>
+<ul>
+<li>Số: <code>SUM</code>, <code>AVERAGE</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>PRODUCT</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>COUNTBLANK</code>, <code>SUMIF</code>, <code>COUNTIF</code>, <code>AVERAGEIF</code>, <code>ROUND</code>, <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>TRUNC</code>, <code>INT</code>, <code>ABS</code>, <code>SQRT</code>, <code>POWER</code>, <code>MOD</code></li>
+<li>Điều kiện: <code>IF</code>, <code>IFERROR</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code></li>
+<li>Văn bản: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code>, và <code>&amp;</code> để nối văn bản</li>
+</ul>
+<p>Trong tệp có số dùng dấu phẩy thập phân, như <code>2,5</code>, công thức cũng dùng vậy, với dấu chấm phẩy giữa các đối số: <code>=ROUND(A2*1,2;1)</code>.</p>
+<p>Với chương trình không đọc được công thức, chọn các ô rồi chọn <b>Thay công thức bằng kết quả</b> trong menu chuột phải.</p>
+
+<h2 id="filters">Lọc theo cột</h2>
+<p>Cái phễu bên cạnh chữ cái cột mở bộ lọc của cột đó. Chọn điều kiện, như <b>Chứa</b>, <b>Lớn hơn</b> hoặc <b>Nằm giữa</b>, hoặc bỏ đánh dấu các giá trị không muốn thấy. Ô tìm kiếm tìm một giá trị trong danh sách dài, và con số bên mỗi giá trị cho biết có bao nhiêu hàng chứa nó.</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="Bộ lọc của cột Region, với giá trị East bỏ đánh dấu và ba vùng còn lại được đánh dấu"><figcaption>Các hàng của vùng East bị ẩn.</figcaption></figure>
+<p>Hàng hiện khi qua được bộ lọc của mọi cột. Phễu có màu là bộ lọc đang bật, và <b>Xóa các bộ lọc</b> bỏ tất cả. Bộ lọc chỉ ẩn hàng trong bảng: tệp giữ mọi hàng.</p>
+
+<h2 id="pivot-tables">Bảng tổng hợp</h2>
+<p><b>Bảng tổng hợp</b>, ở đầu bảng, nhóm các hàng theo giá trị của một cột và cộng dồn cột khác. Chọn cái gì tạo <b>Hàng</b>, cái gì tạo <b>Cột đứng</b> nếu cần, và tính gì trong <b>Giá trị</b>: tổng, số lượng, trung bình, nhỏ nhất, lớn nhất, hoặc số giá trị khác nhau. Ngày như <code>2026-12-24</code> có thể nhóm theo tháng, quý hoặc năm.</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="Bảng tổng hợp số đơn vị bán ở mỗi vùng, mỗi sản phẩm một cột, và tổng cộng"><figcaption>Số đơn vị bán, theo vùng và sản phẩm.</figcaption></figure>
+<p>Nó chỉ đếm các hàng mà bộ lọc cho qua, và theo mọi thay đổi của bảng. <b>Sao chép</b> đưa nó vào bảng tạm, <b>Mở dưới dạng CSV</b> mở trong thẻ mới, và <b>Tạo biểu đồ</b> vẽ biểu đồ.</p>
+
+<h2 id="charts">Biểu đồ</h2>
+<p><b>Biểu đồ</b> vẽ các hàng đang hiển thị dạng cột, thanh, đường, vùng, tròn hoặc phân tán. Chọn cột đặt tên nhóm và một hay nhiều cột giá trị. Khi nhiều hàng có cùng tên, <b>Cùng tên</b> cộng, đếm hoặc lấy trung bình. Trỏ vào một phần biểu đồ để đọc số.</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="Biểu đồ cột chồng cho mỗi vùng, mỗi sản phẩm một màu, và số liệu của một vùng cạnh con trỏ"><figcaption>Biểu đồ của bảng tổng hợp.</figcaption></figure>
+<p><b>Sao chép hình ảnh</b>, <b>Lưu dưới dạng PNG</b> và <b>Lưu dưới dạng SVG</b> cho bạn biểu đồ trên nền trắng, cho tài liệu hay trang chiếu. NotepadEX nhớ biểu đồ và bảng tổng hợp của từng tệp.</p>
+
+<h2 id="excel">Tệp Excel</h2>
+<p>Mở sổ làm việc <code>.xlsx</code> hoặc <code>.xlsm</code> như mọi tệp khác. Thẻ của nó hiển thị một trang tính dạng bảng, và <b>Tờ</b> chuyển đến trang khác. Sửa ô, hàng, cột như với tệp CSV, và lưu bằng <kbd>Ctrl+S</kbd>. Chỉ những ô bạn đổi được ghi vào sổ: định dạng, biểu đồ, macro và các trang khác giữ nguyên.</p>
+<figure><img src="/docs-img/excel.webp" alt="Một sổ làm việc về ngân sách: trang tính dạng bảng với ngày, số tiền và tỷ lệ phần trăm"><figcaption>Một trang tính của sổ Excel.</figcaption></figure>
+<ul>
+<li><b>Mở dưới dạng văn bản</b> hiển thị trang tính dạng CSV, với công thức như trong Excel.</li>
+<li>Kết quả màu xám đến từ Excel: NotepadEX không tính được công thức đó, và hiển thị giá trị Excel có khi lưu tệp. Excel tính lại mọi công thức khi mở sổ.</li>
+<li><b>Lưu dưới dạng Excel</b> lưu bản sao tệp CSV thành sổ làm việc, và <b>Lưu dưới dạng CSV</b> lưu những gì trang tính hiển thị. <b>Tệp &gt; Lưu như</b> với phần mở rộng <code>.xlsx</code> hoặc <code>.csv</code> làm tương tự và tiếp tục với tệp mới.</li>
+</ul>
+<p>Vài điều cần biết trước khi sửa sổ làm việc:</p>
+<ul>
+<li>Chèn hoặc xóa hàng, cột làm ô di chuyển nhưng không kèm định dạng, và công thức ở trang khác không đi theo.</li>
+<li>Biểu đồ và bảng tổng hợp bạn tạo ở đây không được ghi vào sổ.</li>
+<li>Tệp <code>.xls</code> cũ và sổ có mật khẩu không mở được.</li>
+<li>Trong ứng dụng web, hãy lưu trước khi sang trang tính khác.</li>
+</ul>
+<p>Ứng dụng máy tính đọc và sửa sổ làm việc trong một <a href="/docs/files/image-and-pdf-viewers/#protection">tiến trình bị khóa chặt</a>, nên sổ độc hại không chạm được đến các tệp khác của bạn.</p>
+
+<h2>Bảng Markdown</h2>
+<p>Với con trỏ trong bảng Markdown, <b>Sửa &gt; Bảng Markdown</b> có các lệnh làm việc trên bảng:</p>
+<ul>
+<li><b>Định dạng bảng</b> căn thẳng các cột.</li>
+<li>Chèn và xóa hàng, cột, và chuyển cột sang trái hoặc phải.</li>
+<li>Căn cột sang trái, giữa hoặc phải.</li>
+<li>Sắp xếp hàng theo cột có con trỏ, tăng hoặc giảm.</li>
+</ul>
+<p><kbd>Tab</kbd> và <kbd>Shift+Tab</kbd> di chuyển giữa các ô. <b>Chèn bảng</b> bắt đầu bảng mới, và <b>Chuyển phần CSV/TSV được chọn thành bảng</b> biến các dòng đã chọn thành bảng.</p>

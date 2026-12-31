@@ -1,0 +1,50 @@
+<!--
+title: Przeglądarka logów
+nav: Przeglądarka logów
+seo: Przeglądarka logów: poziomy, filtry, scalanie
+description: Śledź logi w NotepadEX: linie kolorowane według poziomu, filtry, reguły wyróżniania, skok do czasu, logi scalone po znaczniku czasu i rotacja.
+-->
+<p>Przeglądarka logów pokazuje plik dziennika z poziomami w kolorze i śledzi go w miarę zapisywania. Ukrywa niepotrzebne linie, przechodzi do wybranego czasu i składa kilka logów w kolejności znaczników czasu.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="Dwa logi scalone w przeglądarce logów, z błędami na czerwono, ostrzeżeniami na żółto i osią czasu nad liniami"><figcaption>Dwa logi scalone według czasu.</figcaption></figure>
+
+<h2>Otwieranie logu</h2>
+<ol class="steps" data-howto="Otwórz log w przeglądarce logów NotepadEX">
+<li>Otwórz plik logu.</li>
+<li>Wybierz <b>Widok &gt; Przeglądarka dzienników</b>.</li>
+<li>Nowe linie pojawiają się w miarę zapisywania. Przewiń w górę, a widok zostanie tam, gdzie jesteś; <kbd>Ctrl</kbd>+<kbd>End</kbd> wraca na koniec.</li>
+<li>Wybierz <b>Otwórz jako tekst</b>, aby wrócić do edytora w zaznaczonej linii.</li>
+</ol>
+<p>Przeglądarka korzysta z <a href="/docs/files/monitoring/">Monitorowania (tail -f)</a>: pole <b>Śledź</b> je wyłącza i włącza. Aby każdy plik <code>.log</code> otwierać w ten sposób, zaznacz <b>Otwieraj pliki .log w przeglądarce dzienników</b> w sekcji <b>Wyróżnienie...</b>.</p>
+
+<h2>Pokazywanie tylko tego, co ważne</h2>
+<ul>
+<li><b>Poziomy.</b> Przyciski u góry liczą wpisy fatal, error, warning, info, debug i trace. Kliknij jeden, aby ukryć ten poziom, lub <kbd>Ctrl</kbd>+kliknięcie, aby widzieć tylko jego.</li>
+<li><b>Tekst.</b> Wpisz tekst w polu <b>Filtruj linie</b>, aby widzieć tylko pasujące linie, jako tekst lub wyrażenie regularne. <b>Zachowaj</b> dodaje filtr do wiersza poniżej, a <b>Ukryj</b> pomija pasujące linie. Przy kilku zachowanych filtrach linia jest pokazywana, gdy pasuje do któregokolwiek.</li>
+<li><b>Czas.</b> Przeciągnij po osi czasu, aby widzieć tylko ten fragment, albo kliknij linię prawym przyciskiem i wybierz <b>Ukryj linie sprzed tego czasu</b> lub <b>Ukryj linie po tym czasie</b>.</li>
+</ul>
+<p>Ślad stosu należy do wpisu nad nim: ma ten sam kolor, a filtry pokazują je lub ukrywają razem. Kliknij słowo prawym przyciskiem, aby po nim filtrować, wyróżnić je lub znaleźć. <b>Pokaż tę linię bez filtrów</b> pokazuje, co działo się wokół linii.</p>
+
+<h2>Reguły wyróżniania</h2>
+<p><b>Wyróżnienie...</b> otwiera reguły kolorujące tekst lub całe linie w każdym logu. Każda ma własny kolor i może być wyrażeniem regularnym. Gdy dwie reguły pasują do tego samego tekstu, wygrywa pierwsza.</p>
+
+<h2>Przejście do czasu</h2>
+<p>Naciśnij <kbd>Ctrl</kbd>+<kbd>G</kbd> i wpisz:</p>
+<table>
+<thead><tr><th>Wpisz</th><th>Aby przejść do</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>Ta godzina w dniu, na który patrzysz</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>Data i godzina</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>Później lub wcześniej niż zaznaczona linia</td></tr>
+<tr><td><code>120</code></td><td>Numer linii</td></tr>
+</tbody>
+</table>
+<p>Kliknięcie na osi czasu przechodzi do tej chwili. Przyciski <b>Błąd</b> przechodzą od jednego błędu do następnego.</p>
+
+<h2>Kilka logów razem</h2>
+<p><b>Dodaj dziennik</b> dodaje pliki lub otwarte dokumenty. Ich linie są scalane według znacznika czasu, każda z nazwą swojego logu na marginesie. Kliknij nazwę logu, aby go ukryć, usunąć lub przesunąć jego czasy, gdy jego zegar się myli.</p>
+<p>Rozpoznawane są typowe formaty znaczników czasu, między innymi ISO 8601, syslog, Apache, nginx, JSON lines i czas uniksowy. Znacznik bez strefy czasowej jest traktowany jako czas lokalny.</p>
+
+<h2>Logi rotowane</h2>
+<p>Gdy log zostaje przemianowany lub wyczyszczony i zaczęty od nowa, przeglądarka czyta stary plik do końca i przechodzi do nowego; linia oznacza to miejsce. Aby zobaczyć zawartość starszych plików, takich jak <code>app.log.1</code> czy <code>app.log.2.gz</code>, kliknij nazwę logu i wybierz <b>Load Older Files</b>.</p>
+<p>Z bardzo dużego logu pokazywane jest ostatnie 256 MB.</p>
+<div class="callout"><p>Aplikacja webowa pokazuje kopię otwartego logu. Nie może śledzić pliku na dysku ani wczytać starszych plików.</p></div>

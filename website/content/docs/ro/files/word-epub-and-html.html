@@ -1,0 +1,41 @@
+<!--
+title: Convertește Markdown în și din Word, EPUB și HTML
+nav: Word, EPUB și HTML
+seo: Convertește Markdown în și din Word și EPUB
+description: Exportă Markdown din NotepadEX în Word, EPUB sau pagină web, cu imagini, tabele și formule, și importă acele fișiere. Fără Pandoc.
+-->
+<p>NotepadEX exportă un document Markdown ca document Word, carte EPUB sau pagină web și transformă documente Word, cărți EPUB și pagini web în Markdown. Convertorul face parte din program: nu e nimic de instalat și funcționează offline pe desktop și în aplicația web.</p>
+
+<h2>Exportă Markdown</h2>
+<p>Cu un document Markdown în față, alege <b>Fișier &gt; Exportă Markdown</b> și una dintre:</p>
+<ul>
+<li><b>Document Word (.docx)</b>: cu titlurile, listele, tabelele, notele de subsol și casetele de bifat ale Word. Formulele devin ecuații pe care le poți edita în Word.</li>
+<li><b>Carte EPUB (.epub)</b>: o carte EPUB 3 cu capitole și cuprins, pentru cititoare de cărți electronice.</li>
+<li><b>Pagină web (.html)</b>: un fișier cu imaginile în el. Se deschide în orice browser fără conexiune, în culori luminoase sau întunecate.</li>
+</ul>
+<figure><img src="/docs-img/export-markdown.webp" alt="Meniul Export Markdown din NotepadEX deschis peste un document Markdown, cu Word Document, EPUB Book și Web Page"><figcaption>File &gt; Export Markdown.</figcaption></figure>
+<p>Pentru PDF, folosește <a href="/docs/files/printing/#pdf-file">Print to File (PDF)</a>.</p>
+<h3>Ce se exportă</h3>
+<p>Titluri, liste și liste de sarcini, tabele, citate și alerte, cod, linkuri, note de subsol, liste de definiții, <code>$math$</code>, diagrame Mermaid și imagini din fișiere, adrese web și adrese <code>data:</code>. Dacă o imagine nu e găsită sau o diagramă nu poate fi desenată, fișierul e scris oricum, iar un mesaj listează ce lipsește.</p>
+<p>Titlul, autorii, data și limba vin din YAML-ul de la începutul documentului. O carte EPUB își ia și coperta de acolo:</p>
+<pre><code>---
+title: Field report
+author: [Ada Lovelace, Grace Hopper]
+date: 2026-12-22
+lang: en
+cover: cover.jpg
+---</code></pre>
+
+<h2>Importă ca Markdown</h2>
+<p>Alege <b>Fișier &gt; Importă ca Markdown...</b> și selectează un document Word (<code>.docx</code>), o carte EPUB sau o pagină web. NotepadEX întreabă unde să salveze Markdown-ul, pune imaginile într-un folder alături (<code>report-media</code> pentru <code>report.md</code>) și îl deschide. În aplicația web, Markdown-ul se deschide într-o filă nouă cu imaginile în el.</p>
+<ul>
+<li>Ecuațiile Word și MathML devin <code>$math$</code>.</li>
+<li>Notele de subsol, tabelele, listele imbricate și casetele de bifat rămân ce sunt.</li>
+<li>Modificările urmărite sunt citite ca acceptate. Comentariile, anteturile, subsolurile și cuprinsul sunt omise.</li>
+</ul>
+
+<p>Aplicația de desktop citește aceste fișiere într-un <a href="/docs/files/image-and-pdf-viewers/#protection">proces izolat</a>, ca unul dăunător să nu ajungă la celelalte fișiere.</p>
+
+<h2>Ce nu se păstrează</h2>
+<p>Markdown nu are fonturi, culori, aspect de pagină sau celule îmbinate, deci acestea se pierd la import. Fișierele vechi <code>.doc</code> trebuie salvate mai întâi ca <code>.docx</code>, iar cărțile cu protecție împotriva copierii nu pot fi citite.</p>
+<p>Ca să faci un site dintr-un folder întreg de notițe, vezi <a href="/docs/notes/publish-as-website/">Publică notițe ca site</a>.</p>

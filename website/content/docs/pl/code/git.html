@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: zmiany, stage, commit, push, blame
-description: Git w NotepadEX: zmienione linie na marginesie, gałąź na pasku stanu, panel Git do dodawania do indeksu, commitowania, pull i push oraz diff i blame.
+seo: Git: blame, graf commitów, rebase i worktree
+description: Git w NotepadEX: blame w linii, stage fragmentów, gałęzie, graf commitów, interaktywny rebase, tagi, worktree, cofanie, stash i konflikty scalania.
 -->
 <p>Gdy plik znajduje się w repozytorium git, NotepadEX pokazuje, co się zmieniło, i pozwala tworzyć commity bez wychodzenia z edytora. Uruchamia w tle program <code>git</code> zainstalowany na komputerze, więc edytor nigdy na niego nie czeka.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="Panel Git po lewej z gałęzią main, przyciskami Pull, Push i Fetch, polem na opis commita oraz listami plików w indeksie i zmienionych, a także znacznikami zmian na marginesie edytora"><figcaption>Panel Git i znaczniki zmian na marginesie.</figcaption></figure>
@@ -9,43 +9,76 @@ description: Git w NotepadEX: zmienione linie na marginesie, gałąź na pasku s
 <h2>Na marginesie i pasku stanu</h2>
 <ul>
 <li>Linie dodane od ostatniego commita są oznaczone na marginesie na zielono, zmienione na niebiesko, a czerwony znacznik pokazuje, gdzie usunięto linie.</li>
-<li><b>Git &gt; Next Change</b> i <b>Previous Change</b> przeskakują między nimi.</li>
+<li><b>Git &gt; Następna zmiana</b> i <b>Poprzednia zmiana</b> przeskakują między nimi.</li>
 <li>Pasek stanu pokazuje gałąź.</li>
-<li><b>Blame w wierszu</b>: za końcem wiersza z kursorem, bladym kolorem, kto ostatnio go zmienił, jak dawno i podsumowanie commita („Ada, 3 days ago • Fix the parser”). Po najechaniu widać id commita, e-mail autora i datę. Wiersze zmienione, a jeszcze niezacommitowane, pokazują „You, uncommitted changes”. Wyłącza się to w <b>Widok &gt; Git &gt; Inline Blame</b>.</li>
+<li><b>Blame w linii</b>: za końcem linii z kursorem, bladym kolorem, kto ją ostatnio zmienił, jak dawno temu i streszczenie commita („Ada, 3 days ago • Fix the parser”). Najedź na to, aby zobaczyć identyfikator commita, e-mail autora i datę. Linie, które zmieniłeś i nie zacommitowałeś, mają opis „You, uncommitted changes”. Wyłączysz to przez <b>Widok &gt; Git &gt; Blame w linii</b> lub opcję <b>Pokazuj, kto ostatnio zmienił bieżącą linię (Git blame)</b> w <b>Ustawienia &gt; Edycja 1</b>.</li>
 <li>W panelu Obszar roboczy pliki są kolorowane według stanu w gicie.</li>
 </ul>
 
 <h2>Panel Git</h2>
-<p><b>Widok &gt; Git &gt; Git Panel</b> otwiera panel:</p>
+<p><b>Widok &gt; Git &gt; Panel Git</b> otwiera panel:</p>
 <ul>
-<li><b>Pull</b>, <b>Push</b> i <b>Fetch</b> u góry, z nazwą gałęzi.</li>
-<li><b>Changes</b>: zmienione pliki, oznaczone M (zmodyfikowany), A (dodany), D (usunięty) lub R (o zmienionej nazwie). <b>Stage</b> dodaje jeden plik do indeksu, a <b>Stage all</b> wszystkie. Kliknij plik, aby go otworzyć.</li>
-<li><b>Staged Changes</b>: zawartość następnego commita. <b>Unstage</b> usuwa jeden plik z indeksu, a <b>Unstage all</b> wszystkie.</li>
-<li>Kliknij strzałkę przed plikiem, aby zobaczyć jego zmiany po kolei (fragmenty). <b>+ Stage</b> dodaje tylko ten fragment, a w Staged Changes <b>− Unstage</b> go wycofuje, więc commit może zawierać tylko część zmian pliku. Kliknięcie numerów wierszy fragmentu przenosi do niego.</li>
-<li>Wpisz opis i kliknij <b>Commit</b>, aby zatwierdzić zmiany z indeksu, lub <b>Commit All</b>, aby dodać do indeksu wszystkie zmiany, także nowe pliki, i je zatwierdzić.</li>
+<li><b>Ściągnij</b>, <b>Wypchnij</b> i <b>Pobierz</b> u góry, z nazwą gałęzi.</li>
+<li><b>Zmiany</b>: zmienione pliki, oznaczone M (zmodyfikowany), A (dodany), D (usunięty) lub R (o zmienionej nazwie). <b>Dodaj do indeksu</b> dodaje jeden plik do indeksu, a <b>Dodaj wszystko do indeksu</b> wszystkie. Kliknij plik, aby go otworzyć.</li>
+<li><b>Zmiany w indeksie</b>: zawartość następnego commita. <b>Usuń z indeksu</b> usuwa jeden plik z indeksu, a <b>Usuń wszystko z indeksu</b> wszystkie.</li>
+<li>Kliknij strzałkę przed plikiem, aby zobaczyć jego zmiany po kolei (fragmenty). <b>+ Do indeksu</b> dodaje tylko ten fragment, a w Staged Changes <b>− Z indeksu</b> go wycofuje, więc commit może zawierać tylko część zmian pliku. Kliknięcie numerów wierszy fragmentu przenosi do niego.</li>
+<li>Wpisz opis i kliknij <b>Zatwierdź</b>, aby zatwierdzić zmiany z indeksu, lub <b>Zatwierdź wszystko</b>, aby dodać do indeksu wszystkie zmiany, także nowe pliki, i je zatwierdzić.</li>
+</ul>
+<p>Pod przyciskami pozycje <b>Zmiany</b>, <b>Historia</b>, <b>Odłożone zmiany (stash)</b>, <b>Tagi</b> i <b>Drzewa robocze</b> przełączają to, co pokazuje panel.</p>
+<p>Panel pokazuje repozytorium aktywnego pliku. Jeśli plik nie należy do żadnego, mówi o tym mała notka u góry, a panel pokazuje repozytorium folderu otwartego w Eksploratorze. Jeśli żaden z nich nie jest w repozytorium, panel proponuje utworzyć je dla folderu. Dla pliku spoza tego folderu ostrzega i proponuje też własny folder pliku.</p>
+
+<h2>Historia, stash i stałe odnośniki</h2>
+<p><b>Historia.</b> <b>Historia</b> w panelu Git lub <b>Widok &gt; Git &gt; Graf commitów</b> wyświetla commity wszystkich gałęzi, od najnowszych, z grafem pokazującym ich rozgałęzienia i scalenia. Gałęzie i tagi są etykietami przed streszczeniem commita, wypisany commit ma kropkę z obwódką, a commit scalający pustą w środku. Zaznacz <b>Tylko bieżąca gałąź</b>, aby pominąć pozostałe gałęzie.</p>
+<ul>
+<li>Kliknij commit, aby otworzyć go wraz z plikami i zmianami w nowej karcie. Najedź na niego, aby zobaczyć pełny identyfikator, autora i datę.</li>
+<li>Kliknij commit prawym przyciskiem, aby wybrać <b>Kopiuj skrót commita</b>, <b>Kopiuj stały link do commita</b>, <b>Przełącz (odłączony HEAD)</b>, <b>Cherry-Pick</b> i <b>Wycofaj</b>, a także opisane poniżej polecenia rebase, reset, gałęzi, tagów i worktree.</li>
+<li>Klikaj commity z Ctrl albo zaznacz zakres z Shift, aby wykonać cherry-pick lub revert na kilku naraz. Cherry-pick przebiega od najstarszego, revert od najnowszego.</li>
 </ul>
 
-<h2>Historia, schowki i stałe linki</h2>
-<p><b>History</b> w panelu Git (<b>Widok &gt; Git &gt; Commit Graph</b>) pokazuje commity wszystkich gałęzi jako graf z nazwami gałęzi i tagów; kliknij commit, aby go otworzyć, albo prawym przyciskiem skopiuj jego hash lub link, przełącz się na niego, wykonaj cherry-pick lub revert. <b>Stashes</b> odkłada zmiany z opisem (także nowe pliki albo tylko zmiany w indeksie) i oferuje <b>Apply</b>, <b>Pop</b> oraz usunięcie. <b>Copy Permalink to Line</b> kopiuje link do wiersza z kursorem lub zaznaczonych wierszy na GitHubie, GitLabie lub Bitbuckecie w bieżącym commicie; <b>Open Line on Remote</b> otwiera go w przeglądarce.</p>
+<p><b>Stashes.</b> <b>Odłożone zmiany (stash)</b> w panelu Git lub <b>Widok &gt; Git &gt; Odłożone zmiany (stash)</b> odkłada zmiany na bok, abyś mógł zająć się czymś innym, i później je przywraca.</p>
+<ul>
+<li>Wpisz opis, jeśli chcesz, i kliknij <b>Odłóż (stash)</b>: zmiany są odkładane, a pliki wracają do stanu z ostatniego commita. <b>Także nowe pliki</b> odkłada też pliki, których git jeszcze nie śledzi. <b>Odłóż z indeksu</b> odkłada tylko zmiany dodane do stage.</li>
+<li>Każdy stash pokazuje swój opis, gałąź, na której powstał, i jak dawno. Kliknij go, aby zobaczyć jego zmiany w nowej karcie.</li>
+<li><b>Zastosuj</b> przywraca zmiany i zachowuje stash, <b>Przywróć</b> przywraca je i usuwa stash, a <b>🗑</b>, kliknięte dwa razy, usuwa go.</li>
+<li><b>Widok &gt; Git &gt; Odłóż zmiany (stash)</b> i <b>Przywróć ostatnio odłożone zmiany</b> robią to samo bez panelu.</li>
+</ul>
+
+<p><b>Stałe odnośniki.</b> <b>Widok &gt; Git &gt; Kopiuj stały link do linii</b> kopiuje odnośnik do linii z kursorem lub do zaznaczonych linii na GitHub, GitLab lub Bitbucket, przy bieżącym commicie, więc odnośnik nadal wskazuje ten sam tekst po zmianie pliku. <b>Otwórz linię w zdalnym repozytorium</b> zamiast tego otwiera go w przeglądarce. Odnośnik korzysta ze zdalnego repozytorium śledzonego przez gałąź, a w przeciwnym razie z <code>origin</code>. Własne serwery GitHub Enterprise, GitLab i Bitbucket działają, gdy ich adres je nazywa (na przykład <code>gitlab.example.com</code>). NotepadEX informuje, gdy commit nie został jeszcze wypchnięty lub gdy plik ma niezacommitowane zmiany, bo linie w zdalnym repozytorium mogą wtedy być inne.</p>
+<p>Oba polecenia są w palecie jako <b>Git: …</b> i można im nadać skróty lub dodać je do menu kontekstowego edytora.</p>
 
 <h2>Gałęzie</h2>
-<p>Kliknij nazwę gałęzi u góry panelu Git albo użyj <b>Widok &gt; Git &gt; Switch Branch…</b>, aby otworzyć wybór gałęzi. Pokazuje on gałęzie lokalne, ostatnio zmienione najpierw, a potem zdalne. Pisz, aby filtrować listę, i kliknij gałąź (lub naciśnij Enter), aby się na nią przełączyć; gałąź zdalna staje się gałęzią lokalną, która ją śledzi. Aby utworzyć gałąź, wpisz jej nazwę i kliknij <b>Create branch</b>: zaczyna się od bieżącego commita i od razu staje się aktywna. Jeśli przełączenie nadpisałoby Twoje zmiany, git odmawia, a panel pokazuje dlaczego.</p>
+<p>Kliknij nazwę gałęzi u góry panelu Git albo użyj <b>Widok &gt; Git &gt; Przełącz gałąź…</b>, aby otworzyć wybór gałęzi. Pokazuje on gałęzie lokalne, ostatnio zmienione najpierw, a potem zdalne. Pisz, aby filtrować listę, i kliknij gałąź (lub naciśnij Enter), aby się na nią przełączyć; gałąź zdalna staje się gałęzią lokalną, która ją śledzi. Aby utworzyć gałąź, wpisz jej nazwę i kliknij <b>Utwórz gałąź</b>: zaczyna się od bieżącego commita i od razu staje się aktywna. Jeśli przełączenie nadpisałoby Twoje zmiany, git odmawia, a panel pokazuje dlaczego.</p>
 
 <h2>Przepisywanie historii</h2>
-<p>Kliknij commit prawym przyciskiem w <b>History</b> i wybierz <b>Interactive Rebase from Here…</b>. Przeciągnij commity, aby zmienić ich kolejność, lub przesuń je klawiszami <b>Alt+Up</b>/<b>Alt+Down</b>, i wybierz dla każdego <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: zachowaj, zmień opis, zatrzymaj się na nim, połącz z poprzednim (z opisem lub bez) albo pomiń.</p>
-<p><b>Reset … to Here…</b> przenosi gałąź na commit: <b>Soft</b> zostawia zmiany w poczekalni, <b>Mixed</b> zostawia je w plikach, a <b>Hard</b> je odrzuca. Okno najpierw mówi, co zostanie utracone.</p>
-<p><b>Undo…</b> w panelu Git cofa ostatnią czynność wykonaną w NotepadEX, na przykład commit, rebase lub reset. Niezatwierdzone zmiany zostają. <b>Force Push…</b> zastępuje gałąź w zdalnym repozytorium po przepisaniu historii.</p>
+<p><b>Interaktywny rebase.</b> Kliknij commit prawym przyciskiem w <b>Historia</b> i wybierz <b>Interaktywny rebase od tego miejsca…</b>, aby zmienić ten commit i kolejne. <b>Widok &gt; Git &gt; Interaktywny rebase…</b> bierze commity jeszcze niewypchnięte albo ostatnie dziesięć. Commity są wymienione od najstarszego. Przeciągnij commit za <b>☰</b>, aby go przenieść, lub naciśnij <b>Alt+Up</b> i <b>Alt+Down</b>, i wybierz, co stanie się z każdym:</p>
+<table>
+<thead><tr><th>Wybór</th><th>Klawisz</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>Zachowuje commit</td></tr>
+<tr><td>Reword</td><td>R</td><td>Zachowuje go z nowym opisem, wpisanym pod listą</td></tr>
+<tr><td>Edit</td><td>E</td><td>Zatrzymuje się po nim. Dodaj zmiany do stage, aby dołączyć je do niego, i kliknij <b>Kontynuuj</b></td></tr>
+<tr><td>Squash</td><td>S</td><td>Łączy go z commitem powyżej i łączy opisy, które możesz edytować</td></tr>
+<tr><td>Fixup</td><td>F</td><td>Łączy go z commitem powyżej i zachowuje tylko opis tamtego</td></tr>
+<tr><td>Drop</td><td>D</td><td>Pomija commit</td></tr>
+</tbody>
+</table>
+<p>Niezacommitowane zmiany można odłożyć na czas rebase. Okno ostrzega, gdy część commitów jest już wypchnięta, gdy commity są usuwane i gdy commity scalające zostaną pominięte. <b>Rebase … onto This…</b> w menu commita przenosi własne commity bieżącej gałęzi na ten commit.</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> przesuwa gałąź na wybrany commit. <b>Soft</b> zachowuje zmiany w stage, <b>Mixed</b> zachowuje je w plikach, a <b>Hard</b> je odrzuca. Okno podaje, ile commitów opuszcza gałąź i ile plików traci niezacommitowane zmiany.</p>
+<p><b>Cofnij.</b> <b>Cofnij…</b> u góry panelu Git lub <b>Widok &gt; Git &gt; Cofnij ostatnie działanie git…</b> cofa ostatnią operację wykonaną w NotepadEX: commit, rebase, cherry-pick, revert, reset, pull lub zmianę gałęzi, nowy lub usunięty tag, nową gałąź, stash lub worktree. Najpierw informuje, co zrobi. Kliknij ponownie, aby cofnąć operację sprzed tej. Niezacommitowane zmiany są zachowywane, a zmiany odrzucone przez hard reset wracają. Odmawia, gdy repozytorium zostało od tamtej pory zmienione przez inny program. Lista zaczyna się pusta przy każdym uruchomieniu NotepadEX, a push nie można cofnąć.</p>
+<p><b>Wymuś wypchnięcie…</b> w <b>Widok &gt; Git</b> zastępuje gałąź w zdalnym repozytorium po zmianie jej historii. Git odmawia, jeśli ktoś inny wypchnął commity, których nie pobrałeś.</p>
 
 <h2>Tagi i worktree</h2>
-<p><b>Tags</b> pokazuje tagi, które można tworzyć, wysyłać i usuwać. <b>Worktrees</b> pokazuje foldery, w których repozytorium jest pobrane. <b>New Worktree…</b> otwiera gałąź w osobnym folderze, a <b>Remove…</b> usuwa folder i zachowuje gałąź.</p>
+<p><b>Tagi</b> wyświetla tagi od najnowszych. Kliknij tag, aby go zobaczyć, wypchnij go przez <b>Wypchnij</b> do zdalnego repozytorium albo usuń lokalnie przez <b>🗑</b>. <b>Nowy tag…</b> taguje wypisany commit, a <b>Nowy tag tutaj…</b> w menu commita taguje ten commit. Z opisem powstaje tag adnotowany.</p>
+<p><b>Drzewa robocze</b> wyświetla foldery, w których wypisane jest repozytorium, dzięki czemu możesz pracować na dwóch gałęziach naraz. <b>Nowe drzewo robocze…</b> wypisuje nową gałąź, istniejącą gałąź lub pojedynczy commit do folderu obok repozytorium i otwiera go w Folderze jako obszarze roboczym. <b>Usuń…</b> usuwa folder i zachowuje gałąź; najpierw ostrzega, jeśli są tam niezacommitowane pliki. <b>Zablokuj</b> chroni worktree przed usunięciem, a <b>Oczyść</b> zapomina te, których foldery zniknęły.</p>
 
 <h2>Konflikty scalania</h2>
-<p>Gdy merge, rebase, cherry-pick lub revert zatrzyma się na konfliktach, panel Git o tym informuje, wypisuje pliki w <b>Merge Conflicts</b> i oferuje <b>Continue</b> oraz <b>Abort</b>. Otwórz plik, aby go rozwiązać:</p>
+<p>Gdy merge, rebase, cherry-pick lub revert zatrzyma się z powodu konfliktów, panel Git informuje o tym, wymienia pliki pod <b>Merge Conflicts</b> i proponuje <b>Kontynuuj</b>, <b>Pomiń…</b> (pomiń ten commit) i <b>Przerwij…</b>. Otwórz plik, aby rozwiązać konflikt:</p>
 <ul>
 <li>Każdy konflikt jest pokolorowany: Twoja bieżąca zmiana na zielono, przychodząca na niebiesko, a wspólna baza (przy stylu konfliktów diff3) na szaro.</li>
-<li>Za wierszem <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> kliknij <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> lub <b>Accept Neither</b>. Cofnij przywraca konflikt.</li>
-<li><b>Widok &gt; Git</b> ma też <b>Next Conflict</b>, <b>Previous Conflict</b> i trzy polecenia Accept dla konfliktu przy kursorze, którym możesz przypisać skróty.</li>
-<li>Zapisz plik i kliknij <b>✓</b> obok niego w panelu (lub <b>Mark File as Resolved</b>), aby go dodać. Gdy nie zostanie żaden konflikt, <b>Continue</b> kończy scalanie.</li>
+<li>Za wierszem <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> kliknij <b>Zaakceptuj bieżące</b>, <b>Zaakceptuj przychodzące</b>, <b>Zaakceptuj oba</b> lub <b>Odrzuć oba</b>. Cofnij przywraca konflikt.</li>
+<li><b>Widok &gt; Git</b> ma też <b>Następny konflikt</b>, <b>Poprzedni konflikt</b> i trzy polecenia Accept dla konfliktu przy kursorze, którym możesz przypisać skróty.</li>
+<li>Aby zobaczyć wspólną bazę i obie strony, kliknij <b>Scal</b> obok pliku w panelu lub użyj <b>Otwórz w edytorze scalania</b>; patrz <a href="/docs/code/compare/#merge-three-ways">Scalanie trójstronne</a>.</li>
+<li>Zapisz plik i kliknij <b>✓</b> obok niego w panelu (lub <b>Oznacz plik jako rozwiązany</b>), aby go dodać. Gdy nie zostanie żaden konflikt, <b>Kontynuuj</b> kończy scalanie.</li>
 </ul>
 
 <h2>Historia jednego pliku</h2>
@@ -61,9 +94,10 @@ description: Git w NotepadEX: zmienione linie na marginesie, gałąź na pasku s
 <tr><td>Refresh</td><td>Ponownie odczytuje repozytorium</td></tr>
 </tbody>
 </table>
-<p>Aby zobaczyć zmiany obok siebie, użyj <b>Widok &gt; Compare &gt; Compare with Last Commit</b>; zobacz <a href="/docs/code/compare/">Compare</a>.</p>
+<p>Aby zobaczyć zmiany obok siebie, użyj <b>Widok &gt; Porównaj &gt; Porównaj z ostatnim commitem</b>; zobacz <a href="/docs/code/compare/">Compare</a>.</p>
 
 <h2>Czego potrzebujesz</h2>
+<p>W folderze, któremu nie <a href="/docs/files/workspace-and-projects/#trust">ufasz</a>, git tylko czyta: hooki i ustawienia repozytorium mogą uruchamiać programy.</p>
 <div class="os">
 <div data-os="windows">
 <p>Zainstaluj <a href="https://git-scm.com/download/win">Git for Windows</a>. Dla repozytoriów wewnątrz dystrybucji WSL NotepadEX używa gita tej dystrybucji; zobacz <a href="/docs/code/wsl/">WSL</a>.</p>

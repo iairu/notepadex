@@ -1,0 +1,56 @@
+<!--
+title: Drzewo danych dla JSON, YAML, TOML i XML
+nav: Drzewo danych
+seo: Edycja JSON, YAML, TOML i XML jako drzewa
+description: Edytuj JSON, YAML, TOML i XML jako drzewo obok tekstu: JSONPath i XPath, formatowanie, minifikacja, sortowanie, konwersja i JSON Schema.
+-->
+<p>Drzewo danych pokazuje dokument JSON, YAML, TOML lub XML jako drzewo obok tekstu. Obie strony są zgodne: kliknij wartość w drzewie, a kursor do niej przejdzie, przesuń kursor, a drzewo podąży, zmień jedno, a zmieni się drugie.</p>
+<figure><img src="/docs-img/data-tree.webp" alt="Plik JSON z drzewem danych po prawej i wynikami zapytania JSONPath pod nim"><figcaption>Plik JSON, jego drzewo i wyniki zapytania.</figcaption></figure>
+
+<h2>Otwieranie drzewa</h2>
+<ol class="steps" data-howto="Otwórz drzewo danych w NotepadEX">
+<li>Otwórz plik JSON, YAML, TOML lub XML.</li>
+<li>Wybierz <b>Widok &gt; Drzewo danych</b>.</li>
+<li>Jeśli plik ma inne rozszerzenie, wybierz jego format u góry po lewej w panelu.</li>
+</ol>
+
+<h2>Edycja w drzewie</h2>
+<table>
+<thead><tr><th>Aby</th><th>Zrób to</th></tr></thead>
+<tbody>
+<tr><td>Zmiana wartości</td><td>Kliknij dwukrotnie lub naciśnij <kbd>Enter</kbd></td></tr>
+<tr><td>Zmiana nazwy klucza</td><td>Kliknij dwukrotnie lub naciśnij <kbd>F2</kbd></td></tr>
+<tr><td>Usuwanie</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>Przenoszenie w górę lub w dół</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> lub <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>Cofanie</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>Dodawanie, powielanie, zmiana typu, sortowanie, kopiowanie ścieżki</td><td>Prawy przycisk</td></tr>
+</tbody>
+</table>
+<p>Edycja zmienia tylko swoje miejsce w tekście. Komentarze, odstępy i kolejność reszty pozostają bez zmian. Gdy edycji nie da się bezpiecznie wykonać, na przykład w pliku YAML z nietypowymi kotwicami, panel o tym informuje i nie rusza tekstu.</p>
+
+<h2>Wyszukiwanie wartości zapytaniem</h2>
+<p>Wpisz zapytanie w polu nad drzewem: JSONPath dla JSON, YAML i TOML, XPath 1.0 dla XML. Wyniki są wymienione poniżej i zaznaczone w drzewie. <kbd>Enter</kbd> przechodzi do pierwszego, a <b>Kopiuj</b> kopiuje wartości.</p>
+<table>
+<thead><tr><th>Zapytanie</th><th>Znajduje</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>Tytuł pierwszej książki</td></tr>
+<tr><td><code>$..price</code></td><td>Każdą cenę, na dowolnej głębokości</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>Tytuły książek tańszych niż 10</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>W XML tytuł książki o tym id</td></tr>
+<tr><td><code>count(//book)</code></td><td>W XML liczbę książek</td></tr>
+</tbody>
+</table>
+
+<h2>Formatowanie, minifikacja, sortowanie i konwersja</h2>
+<p>To przyciski panelu oraz polecenia w <b>Edycja &gt; Dane strukturalne</b>, które działają bez niego. Gdy w dowolnym dokumencie zaznaczono JSON lub XML, na przykład linię dziennika, polecenia z menu działają na zaznaczeniu.</p>
+<ul>
+<li><b>Format</b> układa dokument z wcięciami właściwymi dla jego języka. Komentarze zostają.</li>
+<li><b>Minifikuj</b> zmniejsza go maksymalnie i usuwa komentarze.</li>
+<li><b>Sortuj</b> porządkuje wszystkie klucze. Aby posortować listę według wartości lub jednego z jej pól, kliknij listę prawym przyciskiem.</li>
+<li><b>Konwertuj</b> otwiera dokument jako JSON, YAML, TOML lub XML w nowej karcie. Komunikat informuje, na co drugi format nie ma miejsca, jak null w TOML.</li>
+</ul>
+
+<h2>Sprawdzanie według schematu</h2>
+<p><b>Schemat</b> sprawdza JSON, YAML i TOML według JSON Schema: tego, który wskazuje dokument, z pliku lub z otwartego dokumentu. Problemy są wymienione pod drzewem, a sprawdzanie uruchamia się ponownie w trakcie edycji.</p>
+<p><a href="/docs/code/language-servers/">Serwer języka</a> działający dla dokumentu sprawdza już schemat wskazany przez dokument i oznacza problemy w tekście. Dla XML użyj serwera języka XML, który zna XSD i DTD.</p>
+<div class="callout"><p>W aplikacji webowej schemat musi być otwarty w innej karcie lub pod adresem internetowym, którego witryna na to pozwala.</p></div>

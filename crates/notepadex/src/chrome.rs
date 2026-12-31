@@ -8,6 +8,7 @@ use crate::app::{App, APP_NAME};
 use crate::mac_window;
 use crate::palette::{Action, Row};
 use crate::platform::IS_WEB;
+use crate::roles::roles;
 use egui::viewport::ResizeDirection;
 use egui::{
     pos2, vec2, Color32, CursorIcon, FontId, Id, Key, LayerId, Modifiers, Order, Rect, Sense,
@@ -24,8 +25,6 @@ const ROW_H: f32 = 24.0;
 const MAX_ROWS: usize = 12;
 /// The task modal's footer (Rerun Last Task, Spawn).
 const TASK_FOOTER_H: f32 = 28.0;
-
-const FAULT: Color32 = Color32::from_rgb(0xE8, 0x32, 0x1F);
 
 /// The NotepadEX mark (docs/brand/logo/mark.svg, a 32-unit square): a
 /// sheet with a folded corner in `colour` and the letters "EX" cut out,
@@ -144,7 +143,11 @@ impl App {
         // (In the web app the browser owns the window: nothing to drag. On
         // macOS the system does it: mac_window.rs.)
         if !IS_WEB && !mac_window::ON {
-            let drag = ui.interact(strip, Id::unique("titlebar-drag"), Sense::click_and_drag());
+            let drag = ui.interact(
+                strip,
+                Id::unique("titlebar-drag"),
+                Sense::CLICK | Sense::DRAG,
+            );
             crate::a11y::hidden(&drag);
             if drag.double_clicked() {
                 ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
@@ -263,11 +266,11 @@ impl App {
                 pos2(bar.right() - BUTTON_W * (3 - i) as f32, bar.top()),
                 vec2(BUTTON_W, bar.height()),
             );
-            let resp = ui.interact(r, Id::unique(("window-button", i)), Sense::click());
+            let resp = ui.interact(r, Id::unique(("window-button", i)), Sense::CLICK);
             crate::a11y::button(&resp, label);
             let hot = resp.hovered();
             if hot {
-                let fill = if i == 2 { FAULT } else { t.hot_bg };
+                let fill = if i == 2 { roles().danger } else { t.hot_bg };
                 let fill = if resp.is_pointer_button_down_on() {
                     fill.gamma_multiply(0.8)
                 } else {
@@ -276,7 +279,7 @@ impl App {
                 painter.rect_filled(r, 0.0, fill);
             }
             let colour = if hot && i == 2 {
-                Color32::WHITE
+                roles().on_danger
             } else if hot || focused {
                 t.text
             } else {
@@ -381,6 +384,9 @@ impl App {
         // Shift+Delete forgets a recent task. (Before plain Enter: that
         // matches Alt+Enter too.)
         let tasks_mode = self.palette.mode() == crate::palette::Mode::Tasks;
+        if tasks_mode {
+            crate::tab_order::leave(ctx);
+        }
         let task_keys = if tasks_mode {
             ctx.input_mut(|i| {
                 let ctrl_alt = i.consume_key(Modifiers::COMMAND | Modifiers::ALT, Key::Enter);
@@ -490,10 +496,11 @@ impl App {
                 let painter = ui.painter().clone();
                 let t = self.theme;
                 // shadow, body and border
+                let shadow = Color32::from_black_alpha(70);
                 painter.rect_filled(
                     frame_rect.translate(vec2(0.0, 4.0)).expand(3.0),
                     2.0,
-                    Color32::from_black_alpha(70),
+                    crate::roles::wash(shadow, 1.0, Color32::TRANSPARENT),
                 );
                 painter.rect_filled(frame_rect, 0.0, t.bg);
                 painter.rect_stroke(
@@ -649,9 +656,11 @@ impl App {
                     painter.hline(strip.x_range(), strip.top(), Stroke::new(1.0, t.edge));
                     let button = |ui: &mut Ui, right: bool, label: &str, key: &str| {
                         let font = FontId::proportional(12.0);
-                        let text = ui
-                            .painter()
-                            .layout_no_wrap(label.into(), font.clone(), t.text);
+                        let text = ui.painter().layout_no_wrap(
+                            crate::native_lang::ui(label).into_owned(),
+                            font.clone(),
+                            t.text,
+                        );
                         let key = crate::shortcuts::shown(key);
                         let keys = ui.painter().layout_no_wrap(key.clone(), font, t.dim_text);
                         let w = text.size().x + keys.size().x + 22.0;
@@ -759,6 +768,7 @@ impl App {
             .and_then(|r| Some((r.label.clone(), r.action.clone()?)))
         {
             if matches!(action, Action::Command(_)) {
+                let label = self.palette.english(&label, &action);
                 crate::palette_live::used(self, &label);
             }
             match action {
@@ -909,7 +919,8 @@ impl App {
         );
         for (i, (rect, direction, cursor)) in zones.into_iter().enumerate() {
             let resp = edges
-                .interact(rect, Id::unique(("window-edge", i)), Sense::drag())
+                // (not `Sense::drag()`: Tab would go there)
+                .interact(rect, Id::unique(("window-edge", i)), Sense::DRAG)
                 .on_hover_cursor(cursor);
             crate::a11y::hidden(&resp);
             if resp.drag_started() {
@@ -994,7 +1005,7 @@ impl App {
     /// Title shown in the title bar and given to the system (taskbar).
     pub fn window_title(&self) -> String {
         if self.is_locked() {
-            return format!("Locked - {APP_NAME}");
+            return crate::said!("Locked - {APP_NAME}");
         }
         let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
         // Preferences > MISC. > "Show only filename in title bar"

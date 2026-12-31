@@ -3,5 +3,7 @@ title: 拡張機能
 seo: 拡張機能: Zed 拡張機能と Notepad++ プラグイン
 description: Zed 拡張機能（テーマ、アイコンテーマ、言語、言語サーバー、スラッシュコマンド、デバッガー）と Windows 版の Notepad++ プラグインで NotepadEX を拡張できます。
 -->
-<p>NotepadEX は 2 つの世界から拡張機能を取り込みます。<b>Zed 拡張機能</b>は Zed と同じレジストリから入手でき、テーマ、アイコンテーマ、言語、文法、言語サーバー、スラッシュコマンド、コンテキストサーバー、デバッガーを、すべてのデスクトップ OS で追加します。<b>Notepad++ プラグイン</b>は Notepad++ 用に作られた DLL で、Windows で動作します。Notepad++ に同梱されているプラグインは、どの OS でも最初から組み込まれています。Web アプリでも Zed 拡張機能を使えます。ただし、文法、デバッガー、特定の OS 用のプログラムであるサーバーは除きます。</p>
-<figure><img src="/docs-img/extensions-manager.webp" alt="Catppuccin、Dracula、Ruby などのインストール済み拡張機能を、それぞれが追加するテーマや無効化・アンインストールのボタンとともに一覧表示した Zed Extensions Manager"><figcaption>Zed Extensions &gt; Zed Extensions Manager</figcaption></figure>
+<p>NotepadEX は 2 つの世界の拡張機能を使えます。Zed と同じレジストリの <b>Zed拡張機能</b> は、テーマ、アイコンテーマ、言語、文法、言語サーバー、スラッシュコマンド、コンテキストサーバー、デバッガーを、すべてのデスクトップシステムに追加します。Web アプリでも Zed 拡張機能を使えますが、文法、デバッガー、特定システム向けのプログラム型サーバーは除きます。Notepad++ 向けに書かれた DLL である <b>Notepad++ プラグイン</b>は Windows で動作します。Notepad++ に同梱のプラグインは、すべての環境に組み込まれています。</p>
+<p>NotepadEX には<b>独自のプラグイン</b>もあります。単一の WebAssembly ファイルで、すべてのデスクトップシステムと Web アプリのサンドボックス内で動作し、許可したことしかできません。プラグイン &gt; NotepadEX Plugins... でインストールします。<a href="https://github.com/iairu/notepadex/blob/main/docs/PLUGIN_SDK.md">プラグイン SDK ガイド</a>に書き方があります。</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Catppuccin、Dracula、Ruby などのインストール済み拡張機能を、含まれるテーマと Disable、Uninstall ボタンとともに一覧表示する Zed Extensions Manager"><figcaption>Zed Extensions &gt; Zed Extensions Manager。</figcaption></figure>
+<p>独自のツールには拡張機能を作る必要はありません。短い <a href="/docs/extensions/lua-scripts/">Lua スクリプト</a>を書き、メニューかショートカットから実行してください。</p>

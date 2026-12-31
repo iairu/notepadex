@@ -1,5 +1,5 @@
-//! The colours of a long document, made on another thread: typing never
-//! waits for them. Until those of the text as it is are there, the ones
+//! The colours of a long document, made on another thread, or in a worker
+//! in the web app: typing never waits for them. Until those of the text as it is are there, the ones
 //! from before the last keys are drawn, moved along with the text.
 //!
 //! Only a part of the document that was not shown lately (it was scrolled
@@ -9,7 +9,7 @@
 
 use crate::syntax_window::Window;
 use nex_core::{Document, TextState};
-use nex_syntax::{DocSyntax, Highlights, Missing, Registry, Span};
+use nex_syntax::{DocSyntax, Highlights, Registry, Span};
 use std::ops::Range;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
@@ -113,7 +113,7 @@ impl Painted {
         keep: &dyn Fn() -> Vec<bool>,
     ) -> Vec<Span> {
         syntax.poll();
-        self.receive(syntax, registry, doc, window, keep);
+        self.receive(syntax, registry, doc);
         self.follow(doc);
         let of = (syntax.trees(), look);
         let covers = |p: &Part| p.range.start <= range.start && range.end <= p.range.end;
@@ -140,7 +140,7 @@ impl Painted {
             }
         }
         // without a tree there is nothing better to come
-        let can = self.making.is_none() && syntax.tree().is_some();
+        let can = self.making.is_none() && syntax.has_tree();
         if !index.is_some_and(|i| ready(&self.parts[i])) && can {
             let around = range.len().max(AROUND);
             let (first, end) = window.map_or((0, doc.len_bytes()), |w| (w.start, w.end));
@@ -151,7 +151,7 @@ impl Painted {
                 at: doc.text_state(),
                 of,
                 window: window.cloned(),
-                done: syntax.highlights_behind(inside(window, &range), keep()),
+                done: syntax.highlights_behind(registry, inside(window, &range), keep()),
                 came: None,
             });
         }
@@ -184,40 +184,26 @@ impl Painted {
     }
 
     /// Takes what was made in the background.
-    fn receive(
-        &mut self,
-        syntax: &mut DocSyntax,
-        registry: &mut Registry,
-        doc: &Document,
-        window: Option<&Window>,
-        keep: &dyn Fn() -> Vec<bool>,
-    ) {
+    fn receive(&mut self, syntax: &mut DocSyntax, registry: &mut Registry, doc: &Document) {
         self.arrived();
         let Some(mut m) = self.making.take_if(|m| m.came.is_some()) else {
             return;
         };
         let mut made = m.came.take().expect("just seen");
         let current = doc.is_state(&m.at);
-        syntax.took(&mut made, current);
+        syntax.took(registry, &mut made, current);
         // the same tree can be quick in one place and slow in the next
         if made.quick && self.slow != Some(syntax.trees()) {
             self.slow = None;
         }
         // a language injected for the first time is loaded here
-        let missing = syntax.load_missing(registry, &made);
-        if missing != Missing::Nothing && !current {
+        let again = syntax.load_missing(registry, &made);
+        if again && !current {
             // the colours before are nearer to it
             return;
         }
-        let spans = match missing {
-            Missing::Here if self.slow.is_none() => {
-                let spans = now(syntax, registry, window, m.range.clone(), keep);
-                self.slow = spans.is_none().then(|| syntax.trees());
-                spans.unwrap_or_else(|| outside(m.window.as_ref(), made.spans))
-            }
-            // (the window may have moved along with the text since)
-            _ => outside(m.window.as_ref(), made.spans),
-        };
+        // (the window may have moved along with the text since)
+        let spans = outside(m.window.as_ref(), made.spans);
         if std::mem::take(&mut self.lacking) {
             self.late += 1;
         }
@@ -226,7 +212,7 @@ impl Painted {
             spans,
             at: m.at,
             of: m.of,
-            around: missing != Missing::Again,
+            around: !again,
         });
     }
 

@@ -1,0 +1,26 @@
+<!--
+title: 설정 동기화
+seo: 기기 간 설정과 단축키 동기화
+description: 환경설정, 키보드 단축키, 매크로, 테마, 사용자 정의 언어를 Dropbox, Google Drive, OneDrive를 통해 모든 기기에서 똑같이 유지하세요.
+-->
+<p>Cloud Sync는 열어 둔 문서를 모든 기기에 유지합니다. <b>설정 동기화</b> 기능은 NotepadEX의 설정에 대해 같은 일을 합니다. 환경설정, 단축키, 테마, 사용자 정의 언어가 같은 Dropbox, Google Drive, OneDrive 계정을 거쳐 전달되고, 한 기기의 변경이 다시 시작 없이 몇 초 안에 다른 기기에 적용됩니다.</p>
+<figure><img src="/docs-img/settings-sync.webp" alt="연결된 기기의 Cloud Sync 창: 다른 기기로 전달할 항목의 확인란이 Settings Sync 아래에 있음"><figcaption>Cloud Sync 창 아래쪽의 설정 동기화.</figcaption></figure>
+
+<h2 id="turn-on">설정 동기화 켜기</h2>
+<ol class="steps" data-howto="기기 간 NotepadEX 설정 동기화">
+<li><a href="/docs/sync/dropbox-sync/">Dropbox 동기화</a> 또는 <a href="/docs/sync/google-drive-onedrive/">Google Drive와 OneDrive</a>의 설명대로 <b>설정 &gt; 클라우드 동기화...</b> 창에서 서비스를 연결합니다.</li>
+<li>같은 창의 <b>설정 동기화</b> 아래에서 모든 기기에 똑같이 유지할 항목을 선택합니다.</li>
+<li>같은 계정에 연결된 다른 기기에서도 똑같이 합니다.</li>
+</ol>
+<p>어떤 항목을 처음 켜면 클라우드에 이미 있는 사본이 이 기기의 것을 대체합니다. 따라서 유지하려는 설정이 있는 기기에서 먼저 켜세요. 그 기기가 업로드하고, 나중에 켜는 모든 기기가 가져옵니다. 그 뒤에는 가장 최근 변경이 우선합니다.</p>
+
+<h2 id="what">동기화할 수 있는 것</h2>
+<ul>
+<li><b>환경설정 및 보기 설정</b>: <code>config.xml</code>, 즉 환경설정 창과 보기 메뉴가 기억하는 모든 것입니다. <b>환경설정 &gt; 클라우드 &amp; 연결</b>에서 고른 설정 폴더는 기기마다 다르므로 제외됩니다.</li>
+<li><b>키보드 단축키, 매크로, 실행 명령, 코드 조각</b>: 단축키 설정이 쓰는 <code>shortcuts.xml</code>와 <code>snippets.json</code>.</li>
+<li><b>테마 및 스타일 설정 변경 내용</b>: <code>stylers.xml</code>와 <code>themes</code> 폴더의 파일.</li>
+<li><b>사용자 정의 언어</b>: <code>userDefineLang.xml</code>와 <code>userDefineLangs</code> 폴더.</li>
+<li><b>프로필</b>: <b>설정 &gt; 프로필</b> 메뉴에서 만든 설정 프로필이며 각각 자체 설정이 있습니다. 위의 확인란은 기본 프로필에 관한 것입니다. 기기가 어느 프로필을 쓰는지, 프로필에 묶인 폴더는 기기에 남습니다.</li>
+<li><b>열린 문서 및 세션</b>: Cloud Sync가 늘 그랬듯 기본으로 켜져 있습니다. 해제하면 이 기기에서는 설정만 동기화합니다. 이 기기의 문서는 여기에만 남고 다른 기기의 문서는 여기서 열리지 않습니다.</li>
+</ul>
+<p>설정은 계정에서 NotepadEX에 속한 폴더 안, 문서 옆의 <code>settings</code> 폴더에 있습니다. 항목을 끄면 이 기기가 보내거나 받지 않을 뿐이며 클라우드의 사본은 다른 기기를 위해 남습니다. 마찬가지로 한 기기에서 삭제한 테마나 언어는 다른 기기에 남으며, 다른 기기가 바꿔야만 처음 기기로 돌아옵니다.</p>

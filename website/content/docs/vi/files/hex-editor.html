@@ -1,0 +1,30 @@
+<!--
+title: Trình sửa hex
+seo: Sửa tệp dưới dạng byte hex
+description: Xem, đổi byte của tệp dạng hex hoặc nhị phân trong NotepadEX, tìm byte, so sánh hai tệp từng byte và điền theo mẫu.
+-->
+<p>NotepadEX tích hợp sẵn plugin HEX-Editor của Notepad++. <b>Trình cắm &gt; HEX-Editor &gt; Xem ở dạng HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) hiển thị byte của tài liệu thay cho văn bản, và cùng lệnh đó quay lại.</p>
+<figure><img src="/docs-img/hex-editor.webp" alt="Một tệp PNG trong trình sửa hex: địa chỉ bên trái, byte ở giữa và ký tự bên phải"><figcaption>Các byte của một tệp PNG.</figcaption></figure>
+<p>Mỗi hàng có địa chỉ, các byte dạng hex, và các byte dạng ký tự.</p>
+
+<h2>Sửa byte</h2>
+<ul>
+<li>Gõ chữ số hex ở khung hex hoặc ký tự ở khung văn bản. <kbd>Tab</kbd> chuyển giữa hai khung.</li>
+<li>Gõ sẽ ghi đè. <kbd>Insert</kbd> chuyển sang chèn.</li>
+<li>Cắt, sao chép, dán, xóa, chọn tất cả, hoàn tác và làm lại hoạt động như trong trình soạn thảo, và mỗi thay đổi là thay đổi của tài liệu.</li>
+</ul>
+<p>Các byte là những gì tài liệu được lưu thành, theo biên mã của nó. Nếu thay đổi để lại byte mà biên mã đó không chứa được, tài liệu chuyển thành ANSI, chứa được mọi byte.</p>
+
+<h2>Tìm và đi đến</h2>
+<p><kbd>Ctrl+F</kbd> tìm byte, như <code>4D 5A</code>, hoặc văn bản. <kbd>F3</kbd> và <kbd>Shift+F3</kbd> tìm tiếp. <b>Đi đến độ lệch...</b> nhận số như <code>26</code>, <code>0x1A</code> hoặc <code>1Ah</code>.</p>
+
+<h2>Lệnh khác</h2>
+<table>
+<thead><tr><th>Lệnh</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td><b>So sánh HEX</b></td><td>Đánh dấu các byte khác với tệp ở khung nhìn kia</td></tr>
+<tr><td><b>Chèn cột...</b></td><td>Chèn một mẫu byte tại con trỏ, lặp lại</td></tr>
+<tr><td><b>Thay thế theo mẫu</b></td><td>Điền các byte được chọn bằng mẫu lặp</td></tr>
+<tr><td><b>Tùy chọn</b></td><td>Số cột, nhóm 8 đến 64 bit, nhị phân, little hay big endian, chữ hoa, và các loại tệp mở dạng hex</td></tr>
+</tbody>
+</table>

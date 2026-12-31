@@ -3,62 +3,78 @@ title: Language Server
 seo: Language Server (LSP): Vervollständigung
 description: NotepadEX installiert und startet Language Server für Vervollständigung, Hover, Definitionen, Referenzen, Umbenennen, Code-Aktionen und Diagnosen.
 -->
-<p>Ein Language Server ist ein Programm, das eine Sprache genau versteht: Er weiß, wo eine Funktion definiert ist, welchen Typ eine Variable hat und welche Zeilen Fehler enthalten. NotepadEX startet den passenden Language Server für die Datei im aktiven Tab, so wie Zed und VS Code, und installiert ihn beim ersten Mal für Sie. Es kennt rund 70 Server, von rust-analyzer und clangd bis zu Pyright, gopls und dem TypeScript-Server.</p>
+<p>Ein Language Server ist ein Programm, das eine Sprache gründlich versteht: Er weiß, wo eine Funktion definiert ist, welchen Typ eine Variable hat und welche Zeilen Fehler enthalten. NotepadEX startet für die Datei im aktiven Tab den passenden Language Server, wie Zed und VS Code, und bietet beim ersten Mal an, ihn zu installieren. Es kennt rund 70 Server, von rust-analyzer und clangd bis Pyright, gopls und dem TypeScript-Server.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Eine Go-Datei mit einem unterstrichenen Fehler und seiner Meldung in einem Tooltip sowie der geöffneten Vervollständigungsliste von gopls"><figcaption>gopls in einer Go-Datei: eine Diagnose, ihr Tooltip und Vervollständigungen.</figcaption></figure>
 
 <h2>Was Sie ohne eigenes Zutun bekommen</h2>
 <ul>
 <li><b>Diagnosen:</b> Fehler und Warnungen sind mit einer Wellenlinie unterstrichen; halten Sie die Maus darüber, um sie zu lesen. Die Statusleiste zählt sie.</li>
 <li><b>Hover:</b> Halten Sie die Maus über einen Namen, um seinen Typ und seine Dokumentation zu sehen.</li>
-<li><b>Vervollständigung</b> beim Tippen oder mit <kbd>Ctrl+Space</kbd> und <b>Parameterhinweise</b> nach <code>(</code> und <code>,</code>.</li>
+<li><b>Vervollständigung</b> beim Tippen oder mit <kbd>Ctrl+Space</kbd> und <b>Parameterhinweise</b> nach <code>(</code> und <code>,</code>. Die Dokumentation des gewählten Eintrags steht neben der Liste, und ein Eintrag aus einer anderen Datei oder einem anderen Modul fügt auch seinen Import hinzu.</li>
+<li><b>Verknüpfte Tags:</b> Ändern Sie den Namen eines HTML- oder JSX-Tags, folgt sein schließendes Tag.</li>
+<li><b>Farben</b> im Text sind mit sich selbst unterstrichen, unbenutzter Code ist abgeblendet und veraltete Namen sind durchgestrichen.</li>
+<li><b>Importe folgen Dateien:</b> Benennen Sie eine Datei im Explorer um oder verschieben Sie sie, werden die Dateien, die sie importieren, angepasst. Sie bleiben ungespeichert, damit Sie die Änderung prüfen können.</li>
 <li><b>Gehe zu Definition:</b> <kbd>Ctrl</kbd>+Klick auf einen Namen.</li>
 <li>Die anderen Vorkommen des Symbols unter dem Cursor werden hervorgehoben.</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">Funktionsliste, Breadcrumbs</a> und Faltung verwenden die Sicht des Servers auf die Datei.</li>
 </ul>
+<p>Für 38 Sprachen gibt es keinen installierbaren Server, darunter Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI- und Registry-Dateien. Für diese hat NotepadEX eine eigene Engine, in der Statusleiste als <b>eingebaut</b> angezeigt. Sie vervollständigt und erklärt die Namen der Sprache, findet Definitionen und Verwendungen, benennt um und markiert Blöcke ohne Ende, offene Zeichenketten und Sprünge zu nicht vorhandenen Marken. Außerdem prüft sie die Prüfsummen von HEX-Dateien, die Zeilenzahlen von Patches und die Zeiten von Cron-Tabellen. Typen kennt sie nicht. Zum Abschalten setzen Sie <code>"built-in": { "enabled": false }</code> unter <code>servers</code> in <code>lsp.json</code>.</p>
 
 <h2>Befehle</h2>
-<p>Alles Weitere finden Sie unter <b>Plugins &gt; Language Server</b>, wo Notepad++ die Ergänzungen von Plugins ablegt, und in der Befehlspalette als <b>Language Server: …</b>.</p>
+<p>Der Rest steht unter <b>Plugins &gt; Language Server</b>, wo Notepad++ ablegt, was Plugins hinzufügen, und in der Befehlspalette als <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Befehl</th><th>Was er tut</th></tr></thead>
 <tbody>
 <tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Springt dorthin; mehrere Stellen werden im Fenster mit den Suchergebnissen aufgelistet</td></tr>
-<tr><td>Find All References</td><td>Listet jede Verwendung im Fenster mit den Suchergebnissen auf, nach Datei gruppiert</td></tr>
+<tr><td>Find All References</td><td>Öffnet jede Verwendung als bearbeitbare Ausschnitte im Suchergebnisfenster, nach Dateien gruppiert</td></tr>
 <tr><td>Go to Symbol in Document / in Project</td><td>Die Palette mit <code>@</code> (Gliederung dieser Datei) oder <code>#</code> (Symbole des ganzen Projekts)</td></tr>
-<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Die Aufruf- und Typhierarchie</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Die Aufruf- und Typhierarchie als Baum im Fenster Hierarchy. Öffnen Sie einen Zweig, um den Aufrufen weiter zu folgen, und drücken Sie <kbd>Enter</kbd> oder doppelklicken Sie, um dorthin zu gehen</td></tr>
+<tr><td>Farbe an der Cursorposition bearbeiten</td><td>Ein Farbwähler mit den Schreibweisen, die der Server für die Farbe kennt</td></tr>
 <tr><td>Rename Symbol</td><td>Benennt im ganzen Projekt um; nicht geöffnete Dateien werden ungespeichert geöffnet, sodass Sie die Änderung prüfen und rückgängig machen können</td></tr>
 <tr><td>Code Actions</td><td>Schnellkorrekturen, Refactorings und die Code Lenses der Zeile</td></tr>
-<tr><td>Organize Imports, Format Document, Format Selection</td><td>Als ein einziger Rückgängig-Schritt angewendet</td></tr>
+<tr><td>Importe sortieren</td><td>Als ein einziger Rückgängig-Schritt angewendet</td></tr>
+<tr><td>Dokument formatieren, Auswahl formatieren, beim Speichern formatieren</td><td>Dasselbe wie unter <b>Bearbeiten &gt; Format</b>: siehe <a href="/docs/code/formatting/">Formatieren</a></td></tr>
 <tr><td>Show Parameter Info</td><td>Die Signatur, mit dem aktuellen Parameter in Fettschrift</td></tr>
 <tr><td>Expand Selection, Shrink Selection</td><td>Erweitert die Auswahl auf den umgebenden Ausdruck, die Anweisung, den Block …</td></tr>
 <tr><td>Open Link at Caret</td><td>Öffnet einen Link, den der Server im Dokument gefunden hat</td></tr>
-<tr><td>Show Problems</td><td>Alle Fehler und Warnungen des Projekts im Fenster mit den Suchergebnissen</td></tr>
-<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Schalter; Hinweise und Lenses werden hinter dem Ende ihrer Zeile angezeigt</td></tr>
+<tr><td>Show Problems</td><td>Alle Fehler und Warnungen des Projekts als bearbeitbare Ausschnitte im Suchergebnisfenster, jede Meldung unter ihren Zeilen</td></tr>
+<tr><td>Inlay Hints, semantische Hervorhebung, Code Lenses, verknüpftes Bearbeiten, Dokumentfarben</td><td>Schalter; Hinweise und Lenses werden hinter dem Ende ihrer Zeile angezeigt</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Inlay-Hinweise hinter Rust-Funktionsaufrufen mit den Parametertypen und die Palette mit den Symbolen der Datei nach Eingabe von @"><figcaption>Inlay-Hinweise und <code>@</code> in der Palette für die Symbole der Datei.</figcaption></figure>
 
 <h2>Wie Server installiert werden</h2>
-<p>Wenn Sie eine Datei öffnen, deren Server nicht auf Ihrem Computer ist, installiert NotepadEX ihn einmalig im Hintergrund und startet ihn, sobald er bereit ist. Die Statusleiste zeigt den Fortschritt.</p>
+<p>Wenn Sie eine Datei öffnen, deren Server nicht auf Ihrem Computer ist, fragt NotepadEX, bevor es ihn installiert. Die Statusleiste zeigt zum Beispiel <b>Install taplo?</b> Klicken Sie darauf, um Server, Version und Herkunft zu sehen, und wählen Sie:</p>
+<ul>
+<li><b>Installieren</b> installiert ihn im Hintergrund und startet ihn, sobald er bereit ist. Die Statusleiste zeigt den Fortschritt.</li>
+<li><b>Nicht jetzt</b> fragt nach dem Neustart von NotepadEX erneut.</li>
+<li><b>Nicht mehr fragen</b> lässt diesen Server aus, bis Sie in der Palette <b>Language Server: Für diese Sprache installieren</b> wählen.</li>
+</ul>
 <table>
 <thead><tr><th>Art</th><th>Wie</th><th>Beispiele</th></tr></thead>
 <tbody>
-<tr><td>Heruntergeladen</td><td>Das neueste Release für Ihr System aus den GitHub-Releases des Servers</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>Heruntergeladen</td><td>Eine Version für Ihr System aus den GitHub-Releases des Servers</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
 <tr><td>npm</td><td>Mit npm installiert. Ist Node.js nicht auf dem Computer, lädt NotepadEX zuerst eine eigene Kopie von Node.js LTS herunter</td><td>Pyright, die Server für TypeScript, HTML, CSS und JSON, bash-language-server, ESLint, Tailwind CSS</td></tr>
 <tr><td>go, cargo, pip, gem, dotnet</td><td>Die jeweilige Toolchain installiert ihn, sofern sie auf Ihrem Computer ist</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
 <tr><td>Von Hand</td><td>Die Statusleiste sagt, was zu installieren ist</td><td>Haskell (ghcup), OCaml (opam), Swift (kommt mit der Toolchain)</td></tr>
 </tbody>
 </table>
-<p>Server werden in <code>lsp-servers</code> im Einstellungsordner abgelegt. Ein Server, der bereits auf Ihrem <code>PATH</code> liegt, hat immer Vorrang vor einem heruntergeladenen, sodass eine selbst installierte Version verwendet wird. Um nur auf Anforderung zu installieren, setzen Sie <code>"auto_install": false</code> (siehe unten) und verwenden Sie <b>Language Server: Install for This Language</b> in der Palette.</p>
+<p>In einem Projektordner fragt NotepadEX zuerst, ob Sie <a href="/docs/files/workspace-and-projects/#trust">dem Ordner vertrauen</a>, da ein Server ausführt, was die Projektdateien ihm sagen. Unter Linux und macOS öffnet ein Server <a href="/docs/files/workspace-and-projects/#program-access">das Projekt und seine eigenen Dateien</a>, nicht den Rest Ihres persönlichen Ordners.</p>
+<p>Die Server liegen in <code>lsp-servers</code> im Einstellungsordner. Ein Server, der schon in Ihrem <code>PATH</code> ist, hat immer Vorrang vor einem heruntergeladenen, sodass eine selbst installierte Version verwendet wird. Um Server ohne Nachfrage zu installieren, setzen Sie <code>"auto_install": true</code> in <code>lsp.json</code> (unten). Mit <code>false</code> werden Sie nie gefragt, und <b>Language Server: Für diese Sprache installieren</b> in der Palette installiert einen.</p>
+<p>Jede NotepadEX-Version installiert feste Versionen der Server, nicht das Neueste des Tages. Bei Downloads, npm- und Python-Paketen, Node.js und Java prüft sie außerdem, dass die Dateien genau die erwarteten sind, und führt keine veränderte Datei aus. Neuere Server-Versionen kommen mit neueren NotepadEX-Versionen. Zwei Werkzeuge sind nicht festgelegt: der Language Server von GitHub Copilot, der laut GitHub aktuell sein muss, und das, was Zed-Extensions herunterladen.</p>
 <p>Manche Server laufen neben dem Hauptserver: ESLint, Tailwind CSS und Biome neben dem TypeScript-Server, Ruff neben Pyright. ESLint, Tailwind CSS und Biome starten nur in Projekten, die ihre Konfigurationsdatei enthalten.</p>
 
 <h2>Einstellungen: lsp.json</h2>
-<p><b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b> oder <b>Language Server: Settings</b> in der Palette öffnet <code>lsp.json</code> im Einstellungsordner. Dort schalten Sie Server ab, ändern ihre Befehlszeile, übergeben Einstellungen und fügen Server für weitere Sprachen hinzu:</p>
+<p><b>Plugins &gt; Language Server &gt; Einstellungen (lsp.json)</b> oder <b>Language Server: Einstellungen</b> in der Palette öffnet <code>lsp.json</code> im Einstellungsordner. Dort schalten Sie Server ab, ändern ihre Befehlszeile, übergeben Einstellungen und fügen Server für weitere Sprachen hinzu:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
-  "auto_install": true,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
+  "auto_install": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -74,6 +90,36 @@ description: NotepadEX installiert und startet Language Server für Vervollstän
 </ul>
 <p>Auch Zed-Extensions können Language Server mitbringen; siehe <a href="/docs/extensions/zed-extensions/">Zed-Extensions</a>.</p>
 
+<h2 id="python">Die Python-Umgebung wählen</h2>
+<p>Bei einer Python-Datei zeigt die Statusleiste die Umgebung, die ihr Projekt verwendet, zum Beispiel <b>Python 3.12 (.venv)</b>. Klicken Sie darauf, um eine andere zu wählen. Die Liste enthält die für das Projekt gefundenen virtuellen Umgebungen von venv, uv und Poetry, die Conda-Umgebungen und <b>Python des Systems (PATH)</b>. Die Wahl wird je Projekt gespeichert.</p>
+<p>Bis Sie eine wählen, gilt <b>Automatisch</b>: Eine virtuelle Umgebung im Projekt hat Vorrang, <code>.venv</code> und <code>venv</code> vor anderen. Sie wird im Ordner der Datei oder einem darüber bis zum geöffneten Ordner oder Repository gefunden (oder bis zu drei Ordner über einer Datei, die in keinem von beiden liegt), auch wenn Sie sie bei geöffnetem Projekt erstellen.</p>
+<p>Für eine Umgebung an anderem Ort wählen Sie <b>Umgebungsordner verknüpfen...</b> oder <b>Interpreter verknüpfen...</b> für ein Python-Programm. Sie steht dann in der Liste jedes Projekts, bis Sie auf <b>Verknüpfung aufheben</b> klicken. <b>Neue Umgebung oder Pakete...</b> erstellt eine <a href="/docs/code/notebooks-and-repl/#packages">aus einer Vorlage</a>.</p>
+<p>Language Server, Tasks, Tests, Debugger, neue Terminals und <a href="/docs/code/notebooks-and-repl/#python-environment">Notebooks</a> verwenden die Umgebung.</p>
+<p>Pyright, basedpyright, pylsp und Ruff starten mit dieser Umgebung, und <a href="/docs/code/tasks/">Tasks</a> sowie neue <a href="/docs/code/terminal/">Terminals</a> laufen mit ihr aktiviert. Das gibt es nur in der Desktop-App.</p>
+
+<h2 id="toolchains">Die Version von Node.js, Rust, Go oder Java wählen</h2>
+<p>Bei einer JavaScript-, TypeScript-, Rust-, Go-, Java-, Kotlin-, Groovy- oder Scala-Datei zeigt die Statusleiste die Version, die ihr Projekt verwendet, zum Beispiel <b>Node.js 22.13</b>. Klicken Sie darauf, um eine andere auf Ihrem Computer installierte Version zu wählen. Die Wahl wird je Projekt gespeichert; die Pakete eines Workspaces teilen sie.</p>
+<table>
+<thead><tr><th>Sprache</th><th>Gefundene Versionen</th><th>Dateien, die eine Version verlangen</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm, fnm, Volta, nodenv, n, asdf, mise, Homebrew und die im <code>PATH</code></td><td><code>.nvmrc</code>, <code>.node-version</code>, der Eintrag von Volta in <code>package.json</code></td></tr>
+<tr><td>Rust</td><td>Die Toolchains von rustup</td><td><code>rust-toolchain.toml</code>, die rustup selbst liest</td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>, die vom go-Befehl heruntergeladenen, goenv, gvm, asdf, mise, Homebrew und die des Systems</td><td><code>.go-version</code> sowie <code>go.mod</code>, die der go-Befehl selbst liest</td></tr>
+<tr><td>Java</td><td>JDKs von SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, die Systemordner und <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p>Mit <b>Automatisch</b> bekommt ein Projekt die Version, die eine solche Datei verlangt, auch aus <code>.tool-versions</code> oder <code>mise.toml</code>, sonst die des Systems. Ist diese Version nicht installiert, sagt es die Liste; NotepadEX installiert keine. Nachdem Sie eine Version installiert oder eine solche Datei geändert haben, wählen Sie in der Liste <b>Versionen aktualisieren</b>.</p>
+<p><a href="/docs/code/tasks/">Tasks</a>, <a href="/docs/code/test-explorer/">Tests</a>, der <a href="/docs/code/debugger/">Debugger</a>, Formatierer und neue <a href="/docs/code/terminal/">Terminals</a> des Projekts verwenden die Version. Ebenso rust-analyzer und gopls, und Eclipse JDT LS prüft Ihren Code gegen dieses JDK. Die JavaScript- und TypeScript-Server laufen weiter mit einem eigenen Node.js. Ein bereits geöffnetes Terminal behält seine Version, und die Startdateien Ihrer Shell können sie noch ändern.</p>
+<p>Das gilt für Dateien auf diesem Computer, in der Desktop-App. In WSL, über SSH und in Dev-Containern wird die dort installierte Version verwendet.</p>
+
+<h2 id="resting">Nicht genutzte Server ruhen</h2>
+<p>Ein Language Server, den Sie 30 Minuten lang nicht benutzt haben, wird beendet, damit er keinen Speicher belegt. Das ist der Fall, wenn keine seiner Dateien auf dem Bildschirm war oder Sie in NotepadEX nichts getan haben. Die Statusleiste zeigt ihn dann als <b>resting</b>, und die gefundenen Fehler bleiben stehen.</p>
+<p>Er startet von selbst wieder, wenn Sie zu einer seiner Dateien zurückkehren, und liest Ihr Projekt erneut ein, wie beim ersten Öffnen der Datei. Um die Zeit zu ändern, setzen Sie <code>"rest_after"</code> in <code>lsp.json</code> auf eine andere Minutenzahl, oder auf <code>0</code>, damit die Server weiterlaufen.</p>
+
+<h2 id="memory">Wenn ein Server zu viel Speicher belegt</h2>
+<p>NotepadEX stoppt einen Server, der mehr als die Hälfte des Speichers Ihres Computers belegt, bevor er alles andere ausbremst, und sagt es Ihnen. Der Server startet einmal von selbst neu. Passiert dasselbe innerhalb einer Stunde wieder, bleibt er gestoppt, bis Sie <b>Language Server: Neu starten</b> wählen.</p>
+<p><b>Datei &gt; Hilfsprogramme</b> zeigt, wie viel Speicher und Prozessorzeit jeder Language Server, Agent und MCP-Server nutzt. Dort können Sie sie stoppen oder neu starten und eine andere Grenze oder keine wählen. Agenten dürfen wegen der Builds, die sie ausführen, mehr als die Grenze nutzen, aber wenn der Computer fast keinen Speicher mehr hat und <a href="/docs/files/windows-and-tabs/#sleeping-tabs">das, was NotepadEX selbst freigibt</a>, nicht reicht, wird das größte Programm gestoppt, auch Agenten. Server auf einem anderen Computer, in einem Container oder in WSL werden nicht gemessen.</p>
+
 <h2>Hinweise zu den Plattformen</h2>
 <div class="os">
 <div data-os="windows">
@@ -83,14 +129,15 @@ description: NotepadEX installiert und startet Language Server für Vervollstän
 <p>Ein Server auf Ihrem <code>PATH</code> wird zuerst verwendet. Programme, die aus dem Dock oder dem Anwendungsmenü gestartet werden, bekommen unter Umständen einen kürzeren <code>PATH</code> als Ihr Terminal; wird ein Server nicht gefunden, den Sie in <code>~/.cargo/bin</code>, <code>~/go/bin</code> oder mit nvm installiert haben, geben Sie seinen vollständigen Pfad als <code>command</code> in <code>lsp.json</code> an oder starten Sie NotepadEX aus einem Terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Die Web-App hat Language Server für <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> und <b>TypeScript</b>, <b>TOML</b> und <b>YAML</b>. Sie gehören zur App und laufen im Browser, es ist also nichts zu installieren und Ihr Text wird nirgendwohin gesendet. Ein Server wird geladen, wenn Sie zum ersten Mal eine Datei seiner Sprache öffnen, und funktioniert danach auch offline. Für Dateien wie <code>package.json</code> und <code>Cargo.toml</code> lädt der Server außerdem das Schema der Datei von <code>schemastore.org</code>.</p>
-<p>Wenn Sie den Projektordner als Arbeitsbereich öffnen, suchen die Server auch in seinen anderen Dateien: Definitionen, Referenzen und Umbenennen funktionieren über Dateien hinweg, und TypeScript liest die Typen der Pakete in <code>node_modules</code>. Eine einzeln geöffnete Datei steht für sich allein. Auch Python, Shell-Skripte, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfiles, Prisma und Elm haben Server. C, C++, C#, Java, Go, Rust und etwa 50 weitere Sprachen werden nach Namen gelesen, ohne Typen: Ihre eigenen Server benötigen das Desktop-Programm, weil ein Browser keine Programme starten kann.</p>
+<p>Die Web-App hat Language Server für <b>JSON</b>, <b>CSS</b> (mit SCSS und Less), <b>HTML</b>, <b>JavaScript</b> und <b>TypeScript</b>, <b>TOML</b> und <b>YAML</b>, <b>Python</b> (basedpyright und Ruff), <b>Shell-Skripte</b>, <b>Vue</b>, <b>Svelte</b> und <b>Astro</b>, <b>Markdown</b>, <b>XML</b>, <b>GraphQL</b>, <b>Dockerfile</b>, <b>Prisma</b> und <b>Elm</b>. Die eingebaute Engine für Batch, AutoIt und die anderen Sprachen ohne Server funktioniert dort auch. Sie alle sind Teil der App und laufen im Browser, es gibt also nichts zu installieren, und Ihr Text wird nirgendwohin gesendet. Ein Server wird beim ersten Öffnen einer Datei seiner Sprache geholt und funktioniert danach offline. Bei Dateien wie <code>package.json</code> und <code>Cargo.toml</code> lädt der Server außerdem das Schema der Datei von <code>schemastore.org</code> herunter, damit er Schlüssel vervollständigen und Werte prüfen kann. Für Elm lädt er die Pakete, die <code>elm.json</code> nennt, von GitHub herunter.</p>
+<p>Öffnen Sie das Projekt mit <b>Datei &gt; Verzeichnis als Arbeitsbereich öffnen</b>, dann sehen die Server auch in seine anderen Dateien: Definitionen, Verweise und Umbenennen gehen von Datei zu Datei, Klassen in HTML führen zu ihren Stylesheets, und TypeScript liest die Typen der Pakete in <code>node_modules</code>. Eine einzeln geöffnete Datei steht für sich. <code>lsp.json</code> funktioniert auch und wird im Browser gespeichert.</p>
+<p><b>C</b>, <b>C++</b>, <b>C#</b>, <b>Java</b>, <b>Gehe zu</b>, <b>Rust</b>, <b>PHP</b>, <b>Ruby</b>, <b>Kotlin</b>, <b>Swift</b> und rund 50 weitere Sprachen teilen sich einen Server, der liest, was wo definiert ist. Er bietet Gliederung, Projektsymbole, Definitionen, Verweise, Hover, Parameterhinweise und Vervollständigung. Er richtet sich nach Namen und kennt keine Typen, sodass Sie bei zwei gleichnamigen Dingen beide sehen und nur Namen innerhalb einer Funktion umbenannt werden können. PHP, Ruby, Lua und Go zeigen auch die ersten Syntaxfehler, und Go-Code lässt sich formatieren. Eine <a href="/docs/extensions/zed-extensions/">Zed-Extension</a> kann den für eine Sprache gemachten Server mitbringen, wie die PHP-Extension, wenn er nur Node.js braucht; er ersetzt dann den gemeinsamen. Server, die Programme sind, etwa clangd oder rust-analyzer, brauchen das Desktop-Programm, weil ein Browser keine Programme starten kann.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 
 <h2>Wenn etwas nicht funktioniert</h2>
 <ul>
-<li>Die Statusleiste zeigt Name und Zustand des Servers. Meldet sie, dass ein Server nicht installiert ist, folgen Sie ihrem Hinweis oder führen Sie <b>Language Server: Install for This Language</b> aus.</li>
+<li>Die Statusleiste zeigt Name und Zustand des Servers. Meldet sie, dass ein Server nicht installiert ist, folgen Sie ihrem Hinweis oder führen Sie <b>Language Server: Für diese Sprache installieren</b> aus.</li>
 <li>Viele Server brauchen das Stammverzeichnis des Projekts, um gut zu arbeiten: Öffnen Sie den Projektordner mit <b>Datei &gt; Verzeichnis als Arbeitsbereich öffnen</b> oder lassen Sie die Datei in ihrem Git-Repository.</li>
-<li><b>Language Server: Restart</b> in der Palette startet die Server der Datei neu.</li>
+<li><b>Language Server: Neu starten</b> in der Palette startet die Server der Datei neu.</li>
 </ul>

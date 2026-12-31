@@ -7,7 +7,7 @@ description: Use a paleta de comandos (Ctrl+Shift+P) para executar comandos, abr
 <figure><img src="/docs-img/title-bar.webp" alt="A barra de título do NotepadEX com o logotipo à esquerda, uma caixa de pesquisa mostrando o nome do arquivo no meio e os botões da janela à direita"><figcaption>A barra de título do NotepadEX.</figcaption></figure>
 
 <h2 id="palette">A paleta de comandos</h2>
-<p>Pressione <kbd>Ctrl+Shift+P</kbd> (<kbd>Cmd+Shift+P</kbd> no Mac), ou clique na caixa de pesquisa da barra de título. O primeiro caractere que você digita escolhe o que a paleta faz:</p>
+<p>Pressione <kbd data-fixed="">Ctrl+Shift+P</kbd> (<kbd>Cmd+Shift+P</kbd> no Mac) ou clique na caixa de pesquisa na barra de título. O primeiro caractere que você digita escolhe o que a paleta faz:</p>
 <table>
 <thead><tr><th>Digite</th><th>Para</th></tr></thead>
 <tbody>
@@ -21,7 +21,8 @@ description: Use a paleta de comandos (Ctrl+Shift+P) para executar comandos, abr
 <tr><td><code>?</code></td><td>Listar estes modos</td></tr>
 </tbody>
 </table>
-<p><kbd>Ctrl+Shift+P</kbd> a abre com <code>&gt;</code> já digitado. Os comandos aparecem com o caminho no menu, então <code>&gt;view wrap</code> encontra <b>View: Word wrap</b>.</p>
+<p><kbd>Ctrl+Shift+P</kbd> a abre com <code>&gt;</code> já digitado. Os comandos aparecem com o caminho no menu, então <code>&gt;view wrap</code> encontra <b>Visualizar: Quebrar linhas automaticamente</b>.</p>
+<p>Todas as listas da paleta são ordenadas do mesmo jeito: o quanto um resultado corresponde ao que você digitou pesa mais, depois o que você usou antes, o mais recente e frequente primeiro, e então a importância. Comandos comuns como <b>Arquivo: Salvar</b> vêm antes dos raros, e configurações e entradas do menu de contexto vêm por último. Antes de você digitar qualquer coisa, <code>&gt;</code> lista os comandos usados recentemente e depois os comuns. O NotepadEX os lembra entre inicializações, mas no aplicativo web só até a página ser fechada.</p>
 <figure><img src="/docs-img/system-title-bar.webp" alt="A paleta de comandos com syn digitado, listando Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling e outros comandos correspondentes"><figcaption>Comandos que correspondem a <code>syn</code>.</figcaption></figure>
 <figure><img src="/docs-img/help-about-palette.webp" alt="A paleta de comandos com help: about digitado, listando About NotepadEX, About Notepad++ e About Zed"><figcaption>Todas as entradas de menu estão lá, até as caixas Sobre.</figcaption></figure>
 <p>As configurações aparecem como <b>Preferências: Página: configuração</b>; escolher uma abre as Preferências naquele controle. Veja <a href="/docs/customize/preferences/#find">Encontrar uma configuração</a>.</p>
@@ -29,7 +30,8 @@ description: Use a paleta de comandos (Ctrl+Shift+P) para executar comandos, abr
 <h2 id="title-bar-page">Preferências &gt; Title Bar</h2>
 <figure><img src="/docs-img/prefs-title-bar.webp" alt="A página Title Bar das Preferências com Use the system's title bar e, em Command Palette, Disable"><figcaption>Preferências &gt; Title Bar.</figcaption></figure>
 <ul>
-<li><b>Use the system's title bar</b>: o Windows, o macOS ou o seu ambiente de desktop Linux desenha o título, a moldura e os botões no lugar do NotepadEX. A paleta continua em <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Usar a barra de título do sistema</b>: o Windows, o macOS ou o seu ambiente de desktop Linux desenha o título, a moldura e os botões no lugar do NotepadEX. A paleta continua em <kbd>Ctrl+Shift+P</kbd>.</li>
 <li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> e a caixa de pesquisa da barra de título deixam de abrir a paleta, e <kbd>Ctrl+Shift+P</kbd> volta a ser o <b>Macro &gt; Reproduzir</b> do Notepad++. Ir para símbolo e os comandos de barra mantêm suas listas, e todos os comandos continuam nos menus.</li>
+<li><b>Command Palette: Move to an icon in the title bar</b>: uma lupa à esquerda dos botões da janela abre a paleta no lugar da caixa de pesquisa, e o meio da barra de título mostra apenas o título.</li>
 </ul>
-<p>Arraste a barra de título do NotepadEX para mover a janela e clique duas vezes nela para maximizar; as bordas e os cantos da janela a redimensionam. No aplicativo web, a aba e a barra de endereços do navegador ocupam o lugar da barra de título, e a paleta funciona igual.</p>
+<p>Arraste a barra de título do NotepadEX para mover a janela e dê um clique duplo para maximizar; as bordas e os cantos da janela a redimensionam. No Mac, a barra de título tem os botões de janela do próprio sistema à esquerda e o logotipo ao lado da caixa de pesquisa, e o clique duplo faz o que os Ajustes do Sistema definem. No aplicativo web, a aba e a barra de endereço do navegador substituem a barra de título, e a paleta funciona do mesmo jeito.</p>

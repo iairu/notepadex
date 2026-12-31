@@ -1,0 +1,49 @@
+<!--
+title: 效能分析器
+seo: 用火焰圖找出緩慢的程式碼
+description: 在 NotepadEX 中記錄程式或測試的執行，在編輯器和火焰圖中查看緩慢的行，支援 Python、JavaScript、Ruby、Java、Go、Rust、C 和 C++。
+-->
+<p><b>執行 &gt; 效能分析工具 &gt; 分析插入點處的程式</b> 執行使用中檔案的程式，並記錄時間花在哪裡。結束後，編輯器中每個緩慢的行會顯示它佔用多少時間，效能分析器面板則顯示火焰圖。程式碼不需要任何修改。</p>
+<figure><img src="/docs-img/profiler.webp" alt="一個 Python 程式，緩慢的行以橘色標示並顯示其時間佔比，下方是含火焰圖的 Profiler 面板"><figcaption>程式碼旁的緩慢行標示，以及火焰圖。</figcaption></figure>
+<table>
+<thead><tr><th>程式語言</th><th>記錄方式</th><th>需要</th></tr></thead>
+<tbody>
+<tr><td>Python 3</td><td>由自身記錄，約每 2 毫秒一次</td><td>不需要</td></tr>
+<tr><td>JavaScript 和 TypeScript（Node.js）</td><td>由自身（V8）記錄，每 1 毫秒一次</td><td>不需要</td></tr>
+<tr><td>Ruby</td><td>由自身記錄，每 10 毫秒一次（Ruby 3.4 之前為每 100 毫秒）</td><td>不需要</td></tr>
+<tr><td>Java 及其他 JVM 語言</td><td>由自身（Flight Recorder）記錄，每 10 毫秒一次</td><td>JDK 11 或更新版本</td></tr>
+<tr><td>Go 的測試</td><td><code>go test -cpuprofile</code></td><td>不需要</td></tr>
+<tr><td>Rust、C、C++、Go 及其他編譯型程式</td><td>Linux：<code>perf</code>。Windows：由 NotepadEX 本身。macOS：<code>sample</code></td><td>Linux：<code>perf</code>，以及使用它的權限</td></tr>
+</tbody>
+</table>
+<p>Linux 上缺少某項時，面板會告訴你，並提供在終端機執行該命令的按鈕。</p>
+
+<h2>記錄什麼</h2>
+<ul>
+<li><b>分析插入點處的程式</b> 執行游標處 ▶ 會執行的內容，或整個檔案。</li>
+<li><b>分析工作…</b> 記錄清單中的任一工作，包含 <a href="/docs/code/tasks/"><code>tasks.json</code></a> 中的工作。它依賴的工作會先執行，且不記錄。</li>
+<li><b>再次分析上一個程式</b> 用於修改之後。最近十次記錄保留在面板中供比較。</li>
+<li><b>執行 &gt; 測試 &gt; 分析插入點處的測試</b>，或<a href="/docs/code/test-explorer/">測試總管</a>內容功能表中的 Profile Test，可記錄測試。</li>
+<li><b>開啟效能分析檔…</b> 讀取其他工具寫出的內容：Node.js 或 Chrome 的 <code>.cpuprofile</code>、<code>pprof</code> 檔案、<code>perf script</code> 的文字輸出，或摺疊堆疊格式。</li>
+</ul>
+<p><b>停止</b> 像 Ctrl+C 一樣結束持續執行的程式（例如伺服器），並顯示到那時為止的記錄。按第二下會立即結束；此時 Python 和 Ruby 可能什麼都沒寫出。</p>
+
+<h2>閱讀結果</h2>
+<ul>
+<li><b>在編輯器中：</b><code>38% · 1.2 s</code> 是花在該行的時間佔比，含它呼叫的函式庫。<code>100% · 3.1 s in calls</code> 表示該行主要在等待專案中的其他函式。顏色越深，該行本身越慢。標記會跟著你的編輯移動，你修改的行會失去標記，<b>在編輯器中顯示緩慢的行</b> 可隱藏它們。</li>
+<li><b>火焰圖：</b> 每個長條是一個函式，位於呼叫它的函式下方，寬度代表其時間。橘色長條是你的程式碼，函式自身花費時間越多顏色越深；灰色是函式庫。按一下長條讓它佔滿整個寬度，按兩下前往原始碼，搜尋可框出相符項目。<b>我的程式碼</b> 會省略執行環境或測試執行器在到達你的程式碼之前所做的事。</li>
+<li><b>緩慢的行</b> 和 <b>緩慢的函式</b> 列出相同的時間。按一下欄位標題排序，按一下列前往該處。</li>
+</ul>
+<p>這些時間是依多次取樣估算的，因此只執行幾毫秒的部分可能漏掉。Python 和 Ruby 的時間包含等待磁碟、網路或 <code>sleep</code>；其他語言只計算運算時間。面板會說明是哪一種。</p>
+<p>Rust、C 和 C++ 未最佳化時慢得多，緩慢的行也可能不同：要了解使用者實際感受，請記錄 <code>cargo run --release</code>。NotepadEX 會讓 Cargo 在發行版建置中保留行號。自行建置的 C 和 C++ 請加上 <code>-g</code>。</p>
+
+<h2>限制</h2>
+<ul>
+<li>無法記錄 .NET 和 PHP 的程式。</li>
+<li>伺服器、容器和 WSL 中的程式和測試目前還無法記錄。</li>
+<li>Python 只允許分析器在特定時點查看，因此迴圈的時間可能只顯示在其中一行，而非每一行。函式的時間是正確的。</li>
+<li>以 <b>受限模式</b> 執行的內容（如未信任資料夾的程式碼）無法記錄。若你信任該專案，請在 <b>執行 &gt; 受限模式</b> 中允許。</li>
+<li>JavaScript 的行只有其自身時間，因為 V8 不告知呼叫是在哪一行發出的。</li>
+<li>記錄時 Gradle 不使用常駐程序執行，啟動較久。</li>
+<li>網頁版沒有效能分析器，因為它無法啟動程式。</li>
+</ul>

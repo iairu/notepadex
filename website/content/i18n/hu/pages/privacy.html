@@ -1,0 +1,45 @@
+title: Adatvédelmi irányelvek
+summary: Mit küld a NotepadEX és a notepadex.com az interneten, mikor és kinek. Nincs fiók, nincs telemetria és nincs reklám.
+seotitle: NotepadEX adatvédelmi irányelvek
+updated: 2026-12-30
+---
+<h1 class="title">Adatvédelmi irányelvek</h1>
+<p>A NotepadEX nem gyűjt adatokat Önről. Nincs fiók, telemetria és reklám, és a projekt nem üzemeltet olyan szervert, amely megkapná a dokumentumait. A fájljai, beállításai és összeomlási jelentései a számítógépén maradnak, hacsak nem használ olyan funkciót, amely elküldi őket valahová.</p>
+
+<h2 class="heading" id="by-itself">Amit a program magától tesz</h2>
+<p><b>Frissítéseket keres.</b> Az asztali program induláskor, majd nyitva tartása alatt hatóránként megkérdezi a GitHubtól a legújabb kiadást, és letölti az újabbat (a winget által telepített példány csak szól róla). A kérés közli, hogy a NotepadEX frissítőjétől jön. Az új kiadás egyes számítógépekhez korábban jut el, mint másokhoz; ezt minden gép maga dönti el egy véletlenszám alapján, amelyet nem küld el. Mint minden kiszolgáló, amelyhez csatlakozik, a GitHub is látja az IP-címét. A kikapcsoláshoz állítsa a <b>Gépház &gt; Egyéb &gt; Automatikus frissítés</b> beállítást erre: <b>Kikapcsolás</b>.</p>
+
+<h2 class="heading" id="on-request">Amit akkor küld, ha Ön használ egy funkciót</h2>
+<p>Ezek a funkciók azért mennek online, mert Ön elindítja, beállítja vagy engedélyezi őket. A szolgáltatás, amelyhez csatlakozik, megkapja, ami a funkcióhoz kell, és a saját adatvédelmi irányelvei érvényesek rá.</p>
+<ul>
+  <li><b>MI.</b> Az ügynök, a soron belüli szerkesztés, a kiegészítés és a jelentés szerinti keresés a kéréseit és a szükséges szöveget, amely a fájljai részleteit is tartalmazhatja, az Ön által választott modellnek küldi. A saját számítógépén futó Ollamánál ez a szöveg ott marad. Távolban futtatott modellnél, például az <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, az <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> vagy az <a href="https://openrouter.ai/privacy">OpenRouter</a> modelljeinél, ahhoz a szolgáltatóhoz kerül. Semmi nem küldődik el, amíg be nem állít egy modellt.</li>
+  <li><b>Felhőszinkronizálás.</b> Amit szinkronizálásra választ, a saját <a href="https://www.dropbox.com/privacy">Dropboxába</a>, <a href="https://policies.google.com/privacy">Google Drive-jába</a> vagy <a href="https://privacy.microsoft.com/privacystatement">OneDrive-jába</a> kerül.</li>
+  <li><b>Együttműködés.</b> A megosztott dokumentumok, hang, képernyők és terminálok a meghívottakhoz kerülnek, végpontok közti titkosítással. Ha átjátszót használ, az továbbadja az adatokat, de nem tudja elolvasni.</li>
+  <li>A(z) <b>Keresés az interneten</b> megnyitja a böngészőjét a kijelölt szöveggel, az Ön által választott keresőmotorban.</li>
+  <li><b>A Git, GitHub, GitLab, adatbázisok, SSH, a HTTP-kliens és a webhookok</b> az Ön által megnevezett szerverekhez csatlakoznak.</li>
+  <li><b>Letöltések.</b> A nyelvi szerverek, kiterjesztések, bővítmények, helyesírási szótárak, valamint a diktáláshoz, a képekben lévő szöveg olvasásához és a beépített MI-hez való modellek a közzétevőiktől érkeznek, például a GitHubról, npm-ről, a Zedtől, a jsDelivrről vagy a Hugging Face-ről.</li>
+  <li><b>A jegyzeteiben lévő webes képek</b> csak az engedélye után töltődnek be.</li>
+</ul>
+<p>A nyelvi szerverek, kiterjesztések, bővítmények és MI-ügynökök mások programjai. Ha telepít egyet, magától is kapcsolódhat az internethez. Például a JSON nyelvi szerver a schemastore.org oldalról kéri le a gyakori fájlformátumok leírásait. Ezekre a saját irányelveik érvényesek.</p>
+
+<h2 class="heading" id="crashes">Összeomlási jelentések</h2>
+<p>Ha a NotepadEX valamelyik része meghibásodik, vagy az ablaka lefagy, jelentést ír a számítógépén lévő beállításmappába. Ez magától soha nem küldődik el. Megnézheti, és saját maga csatolhatja egy GitHub-hibajegyhez.</p>
+<p>A Crash Reports ablakban van egy <b>Összeomlás beszámítása</b> gomb is. Minden lenyomás egy sort küld a notepadex.com oldalra, amelyet az ablak előtte megmutat: a NotepadEX verzióját, a rendszert (például „windows x86_64”) és a hibázó függvényt. A webhely ezt a sort és beérkezése idejét a <a href="https://vercel.com/legal/privacy-policy">Vercel</a> szolgáltatásnál tárolja, az IP-címét vagy bármi mást Önről viszont nem. Amíg meg nem nyomja, semmi sem küldődik el.</p>
+
+<h2 class="heading" id="community">Ha részt vesz a projektben</h2>
+<p>A NotepadEX fejlesztése nyilvánosan, a GitHubon zajlik. A program használatához nem kell fiók, de hibabejelentéshez vagy módosítás küldéséhez ott szükséges. A <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub adatvédelmi nyilatkozata</a> érvényes.</p>
+<ul>
+  <li><b>A hibajegyek, megbeszélések és pull requestek</b> nyilvánosak, a GitHub-nevével és minden csatolmánnyal együtt. Előbb nézze át az összeomlási jelentéseket, hibakeresési adatokat, képernyőképeket és mintafájlokat: tartalmazhatnak mappaneveket, az Ön felhasználónevét vagy magánjellegű szöveget.</li>
+  <li><b>A commitok</b> a Gitben beállított nevet és e-mail-címet viselik. A módosítás beolvasztása után megmaradnak a nyilvános előzményekben és annak minden másolatában, és valójában nem vonhatók vissza. Ha nem szeretné nyilvánosságra hozni a címét, használja a GitHub által adott <a href="https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address">no-reply címet</a>.</li>
+  <li><b>A biztonsági bejelentések</b>, amelyeket a <a href="{{repo}}/security/policy">biztonsági szabályzat</a> szerint küld, Ön és a karbantartó között bizalmasak. A közzétett közlemény név szerint mond köszönetet, hacsak nem kéri, hogy ne nevezzük meg.</li>
+</ul>
+<p>A projekt ezt csak a NotepadEX fejlesztésére használja, nem adja el, és nem készít belőle profilokat. A saját megjegyzéseit a GitHubon szerkesztheti vagy törölheti, vagy kérheti egy hibajegy eltávolítását. A <a href="/terms/#contribute">felhasználási feltételek</a> leírják, milyen licencet kap a hozzájárulása.</p>
+
+<h2 class="heading" id="website">Ez a weboldal és a webalkalmazás</h2>
+<p>A notepadex.com nem használ látogatáselemzést és reklámot. Nem helyez el sütiket. A választott nappali vagy éjszakai témát, a dokumentációban pedig a rendszerét csak az Ön böngészőjében jegyzi meg. A webhelyet a <a href="https://vercel.com/legal/privacy-policy">Vercel</a> üzemelteti, amely a kiszolgáláshoz technikai adatokat, például IP-címeket dolgoz fel. A webalkalmazás a böngészőjében fut, és a dokumentumait és beállításait a böngésző tárhelyén tartja.</p>
+
+<h2 class="heading" id="remove">Adatai eltávolítása</h2>
+<p>Távolítsa el a NotepadEX-et, majd törölje a beállításmappáját. A <a href="/docs/getting-started/install/">NotepadEX telepítése</a> leírja, hogyan, és hol van a mappa az egyes rendszereken. A csatlakoztatott szolgáltatásokban lévő adatokhoz használja az adott szolgáltatást.</p>
+
+<h2 class="heading" id="contact">Kérdések és változások</h2>
+<p>A NotepadEX karbantartója <a href="https://github.com/iairu">iairu</a>. A személyes adataival kapcsolatos ügyekben írjon ide: <a href="mailto:hello@iairu.com">hello@iairu.com</a>. Az egyéb kérdések a <a href="{{repo}}/issues">hibakövetőbe</a> kerülhetnek, ahol mindenki elolvashatja őket. Az oldal módosításait a <a href="{{repo}}/commits/develop/website/content/pages/privacy.html">fájlja előzményei</a> rögzítik.</p>

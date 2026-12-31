@@ -1,0 +1,64 @@
+<!--
+title: नोट के गुण और क्वेरी
+seo: नोट के गुण, Dataview क्वेरी, Bases
+description: NotepadEX में Markdown नोट का front matter फ़ील्ड की तरह संपादित करें, और Dataview क्वेरी या Obsidian Bases से नोट की लाइव टेबल, सूचियाँ और card दिखाएँ।
+-->
+<p>नोट में <b>गुण (properties)</b> हो सकते हैं: स्थिति, नियत तारीख, टैग, रेटिंग। NotepadEX उन्हें फ़ील्ड की तरह संपादित करता है, और नोट की <b>क्वेरी</b> उन नोट की लाइव टेबल, सूची या card दिखाती है जिनके गुण, टैग, लिंक या फ़ोल्डर मेल खाते हैं। फ़ाइलें सादा Markdown रहती हैं, और Obsidian के Dataview और Bases के लिए लिखी क्वेरी ज़्यादातर वैसी ही काम करती हैं।</p>
+<figure><img src="/docs-img/note-queries.webp" alt="एडिटर में पढ़ने की सूची वाला नोट, और उसका preview जिसमें स्थिति के हिसाब से समूहबद्ध किताबों की टेबल"><figcaption>नोट की एक क्वेरी, और Markdown preview में वह जो टेबल दिखाती है।</figcaption></figure>
+
+<h2 id="properties">गुण फ़ील्ड की तरह संपादित करें</h2>
+<p><b>व्यू &gt; प्रॉपर्टी</b> चुनें। पैनल मौजूदा नोट का front matter दिखाता है, यानी उसके ऊपर दो <code>---</code> पंक्तियों के बीच का ब्लॉक:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li><b>प्रॉपर्टी जोड़ें</b> के नीचे नाम टाइप करें, या दूसरे नोट में इस्तेमाल कोई चुनें। बिना front matter वाले नोट को एक मिल जाता है।</li>
+<li>गुण के आगे का बटन उसका प्रकार (टेक्स्ट, सूची, संख्या, चेकबॉक्स, तारीख, तारीख और समय) बदलता है, उसे हिलाता या हटाता है।</li>
+<li>फ़ील्ड के पास का तीर दूसरे नोट के मान, या तारीख के लिए कैलेंडर देता है।</li>
+<li>हर बदलाव एक undo किया जा सकने वाला स्टेप है, और सिर्फ़ उस गुण की पंक्तियाँ बदलती हैं। nested YAML दिखाया जाता है पर सिर्फ़ टेक्स्ट में संपादित होता है।</li>
+</ul>
+
+<h2 id="queries">क्वेरी से नोट दिखाएँ</h2>
+<p>Markdown नोट में <code>dataview</code> ब्लॉक रखें, या <a href="/docs/customize/title-bar-and-palette/">कमांड पैलेट</a> से <b>नोट: क्वेरी डालें</b> चलाएँ, और <b>व्यू &gt; Markdown पूर्वावलोकन</b> खोलें:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li><code>TABLE</code>, <code>LIST</code> या <code>CARDS</code> पहले आता है, दिखाने के गुणों के साथ। <code>WITHOUT ID</code> नोट वाला कॉलम छोड़ देता है।</li>
+<li><code>FROM</code> एक <code>#tag</code>, एक <code>"folder"</code>, या उससे लिंक करने वाले नोट के लिए <code>[[note]]</code> लेता है, <code>AND</code> और <code>OR</code> से जोड़े हुए; आगे <code>-</code> नोट को छोड़ देता है।</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> और <code>LIMIT</code> Dataview की तरह काम करते हैं। किसी सूची, जैसे <code>file.tags</code>, से समूहबद्ध करने पर नोट हर item के नीचे दिखता है।</li>
+<li>हर नोट में <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> और <code>file.inlinks</code> भी होते हैं।</li>
+</ul>
+<p><code>query</code> ब्लॉक Tags पैनल जैसी खोज भी लेता है, जैसे <code>#book status:reading</code>, और सूची दिखाता है।</p>
+<p>नोट <a href="/docs/files/workspace-and-projects/">Explorer</a> में खुले फ़ोल्डरों के और खुले दस्तावेज़ों के होते हैं। नतीजा आपके टाइप के साथ चलता है, और डिस्क के बदलाव लगभग दस सेकंड में पकड़ता है। वेब ऐप भी अपने खुले फ़ोल्डर पढ़ता है।</p>
+
+<h2 id="edit">नतीजे में काम करें</h2>
+<ul>
+<li>नोट खोलने के लिए उस पर, और टैग खोजने के लिए उस पर क्लिक करें।</li>
+<li>कॉलम से सॉर्ट करने के लिए उसके नाम पर क्लिक करें; क्रम पलटने के लिए फिर, और क्वेरी के अपने क्रम के लिए एक बार और।</li>
+<li>गुण संपादित करने के लिए उस पर डबल-क्लिक करें, या उसके बॉक्स पर टिक करें। नोट खुला हो तो अपने टैब में बदलता है; वरना <b>उसकी फ़ाइल तुरंत सेव होती है</b>।</li>
+<li><b>…</b> बटन नतीजे को Markdown टेबल या CSV के रूप में कॉपी करता है।</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p><code>.base</code> फ़ाइल, या नोट का <code>base</code> ब्लॉक, Markdown preview में अपने view दिखाता है: टेबल, सूचियाँ और तस्वीरों वाले card, उनके फ़िल्टर, सूत्र, क्रम और group के साथ।</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">जो अभी नहीं है</h2>
+<p>Dataview की <code>TASK</code> और <code>CALENDAR</code> क्वेरी, inline <code>key:: value</code> फ़ील्ड, JavaScript क्वेरी, और function लेने वाले function, जैसे <code>filter</code> और <code>map</code>, समर्थित नहीं हैं। Bases के summary छोड़े जाते हैं, और उसके map view टेबल के रूप में दिखते हैं।</p>

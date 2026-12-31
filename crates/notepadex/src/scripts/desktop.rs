@@ -138,7 +138,7 @@ impl Scripts {
             .map(|(_, n)| n.as_str())
     }
 
-    fn busy(&self) -> bool {
+    pub fn busy(&self) -> bool {
         self.depth > 0 || self.queued > 0
     }
 
@@ -263,7 +263,7 @@ fn open_script(app: &mut App, path: &Path, text: &str) {
         if let Err(e) = made {
             app.dialogs.message(
                 "Lua Scripts",
-                format!("Cannot write \"{}\".\n{e}", path.display()),
+                crate::said!("Cannot write \"{}\".\n{e}", path.display()),
             );
             return;
         }
@@ -323,7 +323,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             if let Err(e) = opened {
                 app.dialogs.message(
                     "Lua Scripts",
-                    format!("Cannot open \"{}\".\n{e}", dir.display()),
+                    crate::said!("Cannot open \"{}\".\n{e}", dir.display()),
                 );
             }
         }
@@ -419,7 +419,7 @@ fn start_script(app: &mut App, ctx: &egui::Context, id: i32) {
         Err(e) => {
             app.dialogs.message(
                 "Lua Scripts",
-                format!("Cannot read \"{}\".\n{e}", path.display()),
+                crate::said!("Cannot read \"{}\".\n{e}", path.display()),
             );
             return;
         }
@@ -748,7 +748,7 @@ fn answer_later(app: &mut App, ctx: &egui::Context) {
     let (enter, escape) = ctx.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Escape)));
     let id = egui::Id::unique("script_question");
     let modal = |title: &str, add: &mut dyn FnMut(&mut Ui)| {
-        egui::Modal::new(id).show(ctx, |ui| {
+        crate::a11y::modal(ctx, id, |ui| {
             ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
             ui.set_max_width(crate::narrow::width(ui.ctx(), 560.0));
             ui.heading(title);
@@ -870,7 +870,7 @@ fn new_script_ui(app: &mut App, ctx: &egui::Context) {
     let focus = std::mem::take(&mut app.scripts.focus_modal);
     let (enter, escape) = ctx.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Escape)));
     let (mut ok, mut cancel) = (!focus && enter, escape);
-    egui::Modal::new(egui::Id::unique("new_script")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("new_script"), |ui| {
         ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
         ui.heading("New Script");
         ui.add_space(8.0);
@@ -1066,12 +1066,12 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                     names.sort_unstable();
                     let mut text = String::new();
                     if !names.is_empty() {
-                        text = format!("Handles {}", names.join(", "));
+                        text = crate::said!("Handles {}", names.join(", "));
                     }
                     if s.timers > 0 {
                         let sep = if text.is_empty() { "" } else { " · " };
                         let many = if s.timers == 1 { "" } else { "s" };
-                        text += &format!("{sep}{} timer{many}", s.timers);
+                        text += &crate::said!("{sep}{} timer{many}", s.timers);
                     }
                     ui.label(RichText::new(text).weak());
                     if ui

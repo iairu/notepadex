@@ -1,0 +1,46 @@
+<!--
+title: Publicera anteckningar som webbplats
+nav: Publicera som webbplats
+seo: Gör en anteckningsmapp till en webbplats
+description: Gör en webbplats av dina Markdown-anteckningar i NotepadEX, med länkar, sökning, graf och diagram, som vanliga filer för vilket webbhotell som helst.
+-->
+<p>NotepadEX gör en mapp med anteckningar till en webbplats: varje anteckning blir en sida, med länkar, bilder, formler, kod och diagram. Webbplatsen har sökning, ett träd över anteckningarna och en graf. Det är en mapp med vanliga filer, så vilket webbhotell som helst kan ha den, och den fungerar även från din disk.</p>
+<figure><img src="/docs-img/published-notes.webp" alt="En webbplats gjord av anteckningar: anteckningsträdet till vänster, anteckningen Garden och sökresultat för compost"><figcaption>En publicerad anteckning, med en sökning på ”compost”.</figcaption></figure>
+
+<h2>Skapa webbplatsen</h2>
+<ol>
+<li>Välj <b>Arkiv &gt; Publicera anteckningar som webbplats...</b></li>
+<li>Kontrollera anteckningsmappen och mappen för webbplatsen. Utan ändring hamnar webbplatsen för <code>Field notes</code> i <code>Field notes website</code> bredvid den.</li>
+<li>Klicka på <b>Publicera</b> och sedan <b>Öppna webbplatsen</b> för att titta på den.</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="Fönstret Publish Notes as Website med anteckningsmappen, webbplatsmappen, titeln, förstasidan och knappen Publish"><figcaption>Arkiv &gt; Publish Notes as Website.</figcaption></figure>
+<p>Ingenting skickas någonstans. För att lägga ut webbplatsen laddar du upp mappen till ett webbhotell, till exempel GitHub Pages, Netlify eller din egen server.</p>
+<p>När du har ändrat anteckningar publicerar du igen till samma mapp. NotepadEX uppdaterar sidorna och tar bort dem vars anteckningar är borta. Det ändrar eller tar aldrig bort filer som det inte har skapat.</p>
+<p>I webbappen sparar <b>Ladda ned</b> webbplatsen som ett zip-arkiv.</p>
+
+<h2 id="choose">Välj vad som publiceras</h2>
+<p>Alla anteckningar i mappen publiceras, utom de med denna <a href="/docs/files/note-properties-and-queries/">egenskap</a>:</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>För att publicera bara vissa anteckningar slår du på <b>Bara anteckningar med egenskapen publish: true</b> och lägger till den egenskapen i dem.</p>
+<p>Det här stannar hos dig:</p>
+<ul>
+<li>bilder och andra filer, om inte en publicerad anteckning länkar till dem</li>
+<li>text mellan <code>%%</code> och <code>%%</code></li>
+<li>anteckningarnas egenskaper, utom titel, datum, beskrivning, författare och taggar</li>
+<li>dolda filer och mappar.</li>
+</ul>
+<p>En länk till en anteckning som inte publiceras blir vanlig text, så dess namn eller länkens ord kan fortfarande läsas.</p>
+
+<h2 id="contents">Vad webbplatsen har</h2>
+<ul>
+<li><b>Länkar</b>: <code>[[wiki links]]</code>, länkar till rubriker och inbäddade anteckningar fungerar, och varje sida listar anteckningarna som länkar till den.</li>
+<li><b>Sök</b> i texten i alla anteckningar, medan du skriver.</li>
+<li><b>Graf</b>: alla anteckningar och deras länkar. Klicka på en anteckning för att öppna den.</li>
+<li><b>Taggar</b>, och en lista över alla anteckningar.</li>
+<li><b>Diagram</b>: Mermaid i anteckningar och filer från <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a> och <a href="/docs/files/umlet-diagrams/">UMLet</a>. <a href="/docs/notes/canvas/">Canvas-tavlor</a> blir sidor vars länkar fungerar.</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="Webbplatsens sida Graph: färgade punkter för anteckningarna, förbundna med linjer för deras länkar"><figcaption>Webbplatsens graf.</figcaption></figure>
+<p>Sidorna är ljusa eller mörka som läsarens system och passar telefoner. Webbplatsen läser inte in något från andra ställen, förutom webbilder som dina anteckningar själva visar.</p>
+<p>Förstasidan är anteckningen du väljer under <b>Startsida</b>. <b>Automatiskt</b> tar en anteckning som heter <code>index</code>, <code>Home</code> eller <code>README</code>, eller visar annars listan över alla anteckningar.</p>

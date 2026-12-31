@@ -1,0 +1,26 @@
+<!--
+title: Settings Sync
+seo: Beállítások és billentyűk szinkronizálása
+description: Tartsa egyformán minden eszközén a beállításait, billentyűparancsait, makróit, témáit és felhasználói nyelveit Dropboxon, Google Drive-on vagy OneDrive-on át.
+-->
+<p>A felhőszinkronizálás a nyitott dokumentumokat tartja meg minden eszközön. A(z) <b>Beállítások szinkronizálása</b> ugyanezt teszi a NotepadEX beállításaival: a Gépház beállításai, a billentyűparancsok, a témák és a felhasználó által meghatározott nyelvek ugyanazon a Dropbox-, Google Drive- vagy OneDrive-fiókon át utaznak, és az egyik eszközön végzett módosítás másodperceken belül eléri a többit, újraindítás nélkül.</p>
+<figure><img src="/docs-img/settings-sync.webp" alt="Egy összekapcsolt eszköz Cloud Sync ablaka, a Settings Sync alatt jelölőnégyzetekkel arról, mi kerül át a többi eszközre"><figcaption>Settings Sync a Cloud Sync ablak alján.</figcaption></figure>
+
+<h2 id="turn-on">A beállítás-szinkronizálás bekapcsolása</h2>
+<ol class="steps" data-howto="NotepadEX-beállítások szinkronizálása eszközök között">
+<li>Kapcsoljon össze egy szolgáltatást a(z) <b>Beállítások &gt; Felhőszinkronizálás...</b> ablakban, a <a href="/docs/sync/dropbox-sync/">Dropbox-szinkronizálás</a> vagy a <a href="/docs/sync/google-drive-onedrive/">Google Drive és OneDrive</a> oldalon leírtak szerint.</li>
+<li>Ugyanabban az ablakban, a(z) <b>Beállítások szinkronizálása</b> alatt jelölje be, mit tartson egyformán minden eszközön.</li>
+<li>Végezze el ugyanezt a többi, ugyanahhoz a fiókhoz kapcsolt eszközén.</li>
+</ol>
+<p>Amikor valamit először bekapcsol, a felhőben már lévő másolat lecseréli az ezen az eszközön lévőt. Ezért először azon az eszközön kapcsolja be, amelynek a beállításait meg szeretné tartani: az feltölti őket, és minden később bekapcsoló eszköz átveszi. Onnantól a legutolsó módosítás nyer.</p>
+
+<h2 id="what">Mit lehet szinkronizálni</h2>
+<ul>
+<li><b>Gépház és nézetbeállítások</b>: <code>config.xml</code>, vagyis minden, amit a Gépház és a Nézet menü megjegyez. A(z) <b>Gépház &gt; Felhő és hivatkozások</b> alatt választott beállításmappa minden eszközé saját, és kimarad.</li>
+<li><b>Billentyűparancsok, makrók, futtatási parancsok és kódrészletek</b>: <code>shortcuts.xml</code>, ahogyan a Shortcut Mapper írja, és <code>snippets.json</code>.</li>
+<li><b>Témák és a Stílusbeállítások módosításai</b>: <code>stylers.xml</code> és a(z) <code>themes</code> mappa fájljai.</li>
+<li><b>Felhasználói nyelvek</b>: <code>userDefineLang.xml</code> és a(z) <code>userDefineLangs</code> mappa.</li>
+<li><b>Profilok</b>: a(z) <b>Beállítások &gt; Profilok</b> alatt készített beállításprofilok, mindegyik a saját beállításaival. A fenti jelölőnégyzetek a Default profilra vonatkoznak. Az, hogy egy eszköz melyik profilt használja, és a profilhoz kötött mappák az eszközön maradnak.</li>
+<li><b>Megnyitott dokumentumok és munkamenetek</b>: alapból be van kapcsolva, ahogy a felhőszinkronizálás mindig is tette. Vegye ki a jelölést, ha ezen az eszközön csak a beállításokat szeretné szinkronizálni: a dokumentumai nála maradnak, a többi eszköz dokumentumai pedig itt nem nyílnak meg.</li>
+</ul>
+<p>A beállítások egy <code>settings</code> mappában vannak a dokumentumok mellett, a fiókjában a NotepadEX-hez tartozó mappában. Ha valamit kikapcsol, ez az eszköz nem küldi és nem veszi át; a felhőbeli másolat megmarad a többi eszköznek. Ugyanígy az egyik eszközön törölt téma vagy nyelv a többin megmarad, és csak akkor tér vissza az elsőre, ha egy másik eszköz módosítja.</p>

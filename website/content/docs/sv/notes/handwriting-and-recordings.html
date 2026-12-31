@@ -1,0 +1,40 @@
+<!--
+title: Handskrift och inspelningar i anteckningar
+nav: Handskrift och inspelningar
+seo: Handskrift och ljudinspelning i anteckningar
+description: Skriv för hand i en anteckning, spela in en föreläsning medan du antecknar och klicka på en rad i utskriften för att höra den igen. Allt i filer.
+-->
+<p>En Markdown-anteckning kan innehålla det du skriver för hand och det du spelar in. Båda sparas som vanliga filer bredvid anteckningen: en bild (SVG) och en ljudfil (Ogg). Andra program visar och spelar dem, och anteckningen förblir ren Markdown.</p>
+<p>Båda kommandona finns i <b>Redigera &gt; Markdown</b>, i fältet ovanför anteckningen och i <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a>. De slår på <a href="/docs/notes/live-markdown/">Markdown-redigering i realtid</a> när den är avstängd.</p>
+
+<h2 id="handwriting">Skriv för hand</h2>
+<figure><img src="/docs-img/handwriting.webp" alt="En formel skriven för hand inuti en Markdown-anteckning i NotepadEX, med pennorna ovanför anteckningen"><figcaption>Arket finns i anteckningen och pennorna ovanför det.</figcaption></figure>
+<ol class="steps" data-howto="Skriv för hand i en anteckning i NotepadEX">
+<li>Sätt markören där handskriften ska in och välj <b>Redigera &gt; Markdown &gt; Handskrift</b>.</li>
+<li>Skriv eller rita på arket med en penna, ett finger eller musen. En penna som känner av trycket ger tunnare och tjockare linjer. Arket växer när du kommer till slutet.</li>
+<li>Tryck på <kbd>Esc</kbd> eller klicka på <b>Klar</b>, eller fortsätt med ett annat kommando.</li>
+</ol>
+<ul>
+<li>Fältet har en penna, en överstrykningspenna som ligger under bläcket och ett suddgummi som tar bort hela streck, med sex färger och tre bredder.</li>
+<li><kbd>Ctrl+Z</kbd> tar tillbaka ett streck och <kbd>Ctrl+Y</kbd> för tillbaka det.</li>
+<li>Vill du fortsätta på en teckning senare dubbelklickar du på den, eller klickar på pennan som visas över den.</li>
+<li>Den första färgen är textens: mörk på en ljus sida, ljus på en mörk.</li>
+</ul>
+<p>En anteckning som inte är sparad än har ingen mapp. Dess handskrift sparas då i själva anteckningen, inuti länken. Webbappen gör detsamma när ingen mapp är öppen.</p>
+
+<h2 id="record">Spela in medan du antecknar</h2>
+<ol class="steps" data-howto="Spela in ljud i en anteckning i NotepadEX">
+<li>Spara anteckningen, så att inspelningen har en mapp att hamna i.</li>
+<li>Välj <b>Redigera &gt; Markdown &gt; Spela in ljud</b>. Inspelningen läggs in i anteckningen, och du kan fortsätta skriva under den.</li>
+<li>Klicka på <b>Stoppa</b> i fältet längst ner, eller välj kommandot igen.</li>
+</ol>
+<p>En timme tar omkring 11 MB. Ljudet skrivs till disken medan det spelas in, så om datorn stannar finns det som spelats in dittills. Du kan också släppa en ljudfil på en anteckning för att lägga in den.</p>
+
+<h2 id="play">Spela upp den</h2>
+<figure><img src="/docs-img/recording-transcript.webp" alt="En inspelning i en anteckning i NotepadEX med sin spelare och utskriften nedanför, med raden som hörs framhävd"><figcaption>Klicka på en tid för att höra vad som sades där.</figcaption></figure>
+<p>En inspelning visas som en spelare: spela och pausa, en linje att klicka på för valfritt ställe, och hastigheten, från långsammare till dubbelt så snabbt med rösten i sin egen tonhöjd. <b>Redigera &gt; Markdown &gt; Spela upp eller pausa inspelning</b> gör detsamma från tangentbordet för inspelningen vid markören. <a href="/docs/files/markdown-preview/">Markdown-förhandsvisningen</a> har också spelaren.</p>
+
+<h2 id="transcript">Gör om till text</h2>
+<p>När du slutar spela in görs utskriften av sig själv om du har en talmodell; för andra inspelningar klickar du på <b>Transkribera</b> på spelaren. Den skrivs under inspelningen, en rad för varje sak som sägs, med tiden framför. Klicka på en tid för att höra det stället. Medan inspelningen spelas framhävs raden du hör.</p>
+<p>Utskriften görs <b>på din egen dator</b>, med samma talmodell som <a href="/docs/editing/dictation/">dikteringen</a>. Har du ingen än frågar NotepadEX vilken som ska laddas ner. Raderna är vanlig text i anteckningen: rätta dem, ta bort några eller sök i dem.</p>
+<p>Inspelning och uppspelning finns i skrivbordsprogrammet. I webbappen visar en inspelning sitt namn, och utskriften går att läsa.</p>

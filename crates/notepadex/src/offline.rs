@@ -291,7 +291,9 @@ impl Offline {
         let r = match d.result.try_recv() {
             Ok(r) => r,
             Err(TryRecvError::Empty) => return None,
-            Err(TryRecvError::Disconnected) => Err("the download stopped".into()),
+            Err(TryRecvError::Disconnected) => {
+                Err(crate::native_lang::ui("the download stopped").into_owned())
+            }
         };
         self.download = None;
         changed();
@@ -398,7 +400,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         if ctx.data(|d| d.get_temp::<String>(told)).as_ref() != Some(e) {
             let e = e.clone();
             ctx.data_mut(|d| d.insert_temp(told, e.clone()));
-            app.notify(ctx, format!("Built-in AI: {e}"));
+            app.notify(ctx, crate::said!("Built-in AI: {e}"));
         }
     }
     for wait in [COMPLETER.rest(), EMBEDDER.rest()].into_iter().flatten() {

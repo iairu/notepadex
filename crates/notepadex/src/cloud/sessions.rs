@@ -91,7 +91,7 @@ pub fn device_name() -> String {
         .find(|(needle, _)| agent.contains(needle))
         .map(|(_, name)| *name)
         .unwrap_or("Browser");
-        format!("{kind}, web app")
+        crate::said!("{kind}, web app")
     }
     // (asked for again and again, and its file is on a disk)
     #[cfg(not(target_arch = "wasm32"))]
@@ -137,10 +137,10 @@ pub fn ago(ms: u64) -> String {
     let s = now_ms().saturating_sub(ms) / 1000;
     match s {
         0..=59 => "just now".into(),
-        60..=3599 => format!("{} min ago", s / 60),
-        3600..=86_399 => format!("{} h ago", s / 3600),
+        60..=3599 => crate::said!("{} min ago", s / 60),
+        3600..=86_399 => crate::said!("{} h ago", s / 3600),
         86_400..=172_799 => "1 day ago".into(),
-        _ => format!("{} days ago", s / 86_400),
+        _ => crate::native_lang::ago((s / 86_400) as i64, "day"),
     }
 }
 
@@ -484,7 +484,7 @@ pub(super) fn show_manager_window(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let mut intents = Vec::new();
-    egui::Modal::new(egui::Id::unique("session_manager_pick")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("session_manager_pick"), |ui| {
         ui.set_width(560.0_f32.min(ctx.content_rect().width() - 40.0));
         ui.heading("Pick a session");
         let height = (ctx.content_rect().height() * 0.55).max(160.0);
@@ -584,9 +584,16 @@ fn body(
             ),
         );
     }
+    if cloud.pause.on {
+        ui.add_space(4.0);
+        let warn = ui.visuals().warn_fg_color;
+        let text = "Cloud sync is paused: this list is of before, and what you do here happens \
+                    in the cloud once you resume it.";
+        super::icons::line(ui, super::Icon::Pause, warn, text);
+    }
     ui.add_space(6.0);
     ui.horizontal_wrapped(|ui| {
-        ui.label(format!(
+        ui.label(crate::said!(
             "{} session(s), {} document(s)",
             sessions.len(),
             total_docs
@@ -678,7 +685,7 @@ fn body(
                             }
                         }
                         ui.strong(&session.device);
-                        ui.weak(format!(
+                        ui.weak(crate::said!(
                             "· {} · {} tab(s) · {}",
                             ago(session.updated_ms),
                             session.docs.len(),
@@ -846,7 +853,7 @@ fn body(
         .collect();
     ui.horizontal_wrapped(|ui| {
         let n = picked.len();
-        ui.label(format!("{n} selected:"));
+        ui.label(crate::said!("{n} selected:"));
         if desktop
             && ui
                 .add_enabled(n > 0, egui::Button::new("Open"))
@@ -903,6 +910,7 @@ fn apply(app: &mut App, ctx: &egui::Context, intent: Intent) {
                 .unwrap_or_default();
             let missing: Vec<DocId> = docs
                 .into_iter()
+                .filter(|_| !cloud.pause.on)
                 .filter(|d| {
                     !manager.previews.contains_key(d) && manager.requested.insert(d.clone())
                 })
@@ -977,7 +985,7 @@ fn apply(app: &mut App, ctx: &egui::Context, intent: Intent) {
             }
             forget(&mut cloud, &list);
             cloud.manager.confirm_delete = None;
-            cloud.manager.notice = Some(format!("Deleted {} session(s).", list.len()));
+            cloud.manager.notice = Some(crate::said!("Deleted {} session(s).", list.len()));
             cloud.next_sync = 0.0;
             if picking && cloud.sessions.is_empty() {
                 choose(app, &mut cloud, None);

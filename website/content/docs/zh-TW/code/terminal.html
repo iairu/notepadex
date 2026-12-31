@@ -1,19 +1,26 @@
 <!--
 title: 終端機
 seo: NotepadEX 的內建終端機
-description: 在 NotepadEX 的編輯器下方開啟殼層：在真正的終端機中使用 PowerShell、bash、zsh 或 WSL 發行版，支援色彩、全螢幕程式和頁籤。
+description: NotepadEX 編輯器下方的真正終端機：支援 PowerShell、bash、zsh 或 WSL，可分割窗格、搜尋、點按路徑，並標示每個命令的執行結果。
 -->
-<p><b>檢視 &gt; Terminal &gt; Show Terminal</b> 會在編輯器下方的面板中開啟你的殼層，就像 Zed 和 VS Code 一樣。它是真正的終端機（Windows 上使用 ConPTY，macOS 和 Linux 上使用虛擬終端機），所以色彩、提示字元、<code>vim</code>、<code>htop</code> 和其他全螢幕程式都能正常運作，也能往回捲動。</p>
+<p><b>檢視 &gt; 終端機 &gt; 顯示終端機</b> 會在編輯器下方的面板中開啟你的殼層，就像 Zed 和 VS Code 一樣。它是真正的終端機（Windows 上使用 ConPTY，macOS 和 Linux 上使用虛擬終端機），所以色彩、提示字元、<code>vim</code>、<code>htop</code> 和其他全螢幕程式都能正常運作，也能往回捲動。</p>
 <figure><img src="/docs-img/terminal.webp" alt="編輯器下方的終端機面板，在專案資料夾中執行 ls 並顯示彩色輸出，編輯器旁有 Git 面板和 Markdown 預覽"><figcaption>停駐在底部的終端機面板。</figcaption></figure>
 
 <h2>開啟終端機</h2>
 <table>
 <thead><tr><th>命令（檢視 &gt; Terminal）</th><th>開啟的內容</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>顯示或隱藏面板，並在工作區資料夾中開啟殼層</td></tr>
+<tr><td>Show Terminal</td><td>顯示面板，並在工作區資料夾中開啟殼層。面板已顯示時則隱藏；其中的殼層繼續執行</td></tr>
 <tr><td>New Terminal</td><td>在面板的新頁籤中開啟另一個殼層</td></tr>
+<tr><td>New Terminal、Choose Shell...</td><td>另一個終端機，使用你在清單中挑選的殼層</td></tr>
+<tr><td>Choose Default Shell...</td><td>設定新終端機的殼層</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>在目前檔案所在的資料夾中開啟殼層</td></tr>
 <tr><td>New WSL Terminal</td><td>預設 WSL 發行版的殼層（Windows）；命令選擇區會為每個已安裝的發行版各列出一項</td></tr>
+<tr><td>Split Terminal Right、Split Terminal Down</td><td>同一個殼層再開一次，位於同一資料夾，在此旁邊或下方</td></tr>
+<tr><td>Close Terminal</td><td>關閉你正在輸入的終端機及其中的殼層</td></tr>
+<tr><td>Find in Terminal</td><td>搜尋畫面上的文字及其上方最後 5,000 行</td></tr>
+<tr><td>Previous Command、Next Command</td><td>在命令之間捲動</td></tr>
+<tr><td>Copy Last Command Output</td><td>複製上一個命令的輸出</td></tr>
 <tr><td>Run Selection in Terminal</td><td>把選取的文字或目前這一行傳送到殼層</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: 在 NotepadEX 的編輯器下方開啟殼層：在真正的終端�
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>你的預設殼層</h2>
+<p>當你開啟第一個終端機而有多個殼層時，NotepadEX 會詢問新終端機要啟動哪一個。挑一個，或選 <b>每次都詢問我</b> 每次都選擇。</p>
+<p>之後要變更，請用 <b>檢視 &gt; 終端機 &gt; 選擇預設殼層...</b> 或 <b>設定 &gt; 偏好設定 &gt; 其他 &gt; 終端機</b>。若只有某個終端機要用其他殼層，請按 <b>新增檔案</b> 旁的 ▾。WSL 和伺服器上的資料夾會開啟該處的殼層。</p>
+
+<h2>殼層結束時</h2>
+<p>輸入 <code>exit</code>，終端機會隨其殼層關閉。最後一個終端機關閉時面板也關閉。啟動失敗的殼層保持開啟，讓你看到原因，執行完的<a href="/docs/code/tasks/">工作</a>也一樣。</p>
+
 <h2>使用方式</h2>
 <ul>
-<li>面板的標題列有 <b>Copy</b> 和 <b>New</b>；用滑鼠選取文字即可複製。</li>
-<li>終端機取得焦點時，按鍵會傳送到殼層，所以 <kbd>Ctrl+C</kbd> 會停止其中的程式。按一下編輯器即可再次在文件中輸入。</li>
+<li>面板標題列有 <b>新增檔案</b>、<b>分割</b>、<b>尋找</b> 和 <b>複製</b>，有多個時每個頁籤也有按鈕。其餘功能在終端機上按右鍵取得。</li>
+<li>用滑鼠選取文字（按兩下選字詞或路徑，按三下選整行），用 <kbd>Ctrl+C</kbd> 或 <kbd>Ctrl+Shift+C</kbd> 複製。</li>
+<li>終端機取得焦點時，按鍵會傳給殼層，因此沒有選取文字時 <kbd data-fixed="">Ctrl+C</kbd> 會在那裡停止程式（在 Mac 上無論是否選取文字都是如此：<kbd>Cmd+C</kbd> 用於複製）。按一下編輯器即可回到文件中輸入。</li>
 <li>和其他面板一樣，此面板可以停駐在任何一側或浮動顯示：拖曳它的標題，或使用它的 ▾ 選單。</li>
 <li><a href="/docs/code/tasks/">工作</a>會在各自的終端機中執行，與你的殼層並列。</li>
+<li>終端機上方的 <b>受限</b> 表示它以<a href="/docs/files/workspace-and-projects/#restricted-mode">受限模式</a>執行，因為你未信任該資料夾或開啟了該模式。它只能開啟專案，無法開啟你的其他檔案，且在你允許之前不連線任何網站。按一下可變更。</li>
 </ul>
 
 <h2>終端機中的按鍵</h2>
-<p><kbd>Ctrl+Shift+D</kbd> 和 <kbd>Ctrl+Shift+E</kbd> 分別向右和向下分割終端機，<kbd>Alt+Arrow</kbd> 切換到相鄰的終端機，<kbd>Ctrl+Shift+W</kbd> 關閉終端機。<kbd>Ctrl+Shift+F</kbd> 用於尋找，<kbd>Ctrl+Shift+Up</kbd> 和 <kbd>Ctrl+Shift+Down</kbd> 移到上一個和下一個命令，<kbd>Shift+Page Up</kbd> 和 <kbd>Shift+Page Down</kbd> 用於捲動。</p>
+<table>
+<thead><tr><th>按鍵</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>向右分割、向下分割</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>有分割窗格時，在此終端機旁邊的那個中輸入</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>關閉終端機</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>尋找；<kbd>Enter</kbd> 跳到前一個相符項目，<kbd>Shift+Enter</kbd> 跳到後一個</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>、<kbd>Ctrl+Shift+Down</kbd></td><td>上一個命令、下一個命令</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>捲動</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>、<kbd>Ctrl+-</kbd>，或 <kbd>Ctrl</kbd> 加滑鼠滾輪</td><td>放大或縮小終端機文字；<kbd>Ctrl+0</kbd> 或 <kbd>Ctrl+/</kbd> 恢復一般大小。編輯器文字大小不變</td></tr>
+</tbody>
+</table>
+
+<h2 id="paste">安全貼上</h2>
+<p>在以下兩種情況，NotepadEX 會顯示文字並詢問後才貼上：</p>
+<ul>
+<li><b>命令會立即執行。</b>某些程式（如 PowerShell 和命令提示字元）無法分辨貼上和輸入的文字，因此每個換行都相當於 <kbd>Enter</kbd>。若只有結尾有換行，<b>貼上但不執行</b> 會將命令留在提示字元處讓你檢查。</li>
+<li><b>文字含有隱藏字元</b>，網頁可能用它偽裝命令。它們在文字中標示出來，貼上時會略去。</li>
+</ul>
+<p>bash、zsh 和 fish 通常在貼上後等待 <kbd>Enter</kbd>，因此在那裡貼上多行不會詢問。若想永不詢問，請在 <code>settings.json</code> 中設定 <code>"terminal": { "warn_before_paste": false }</code>。</p>
 
 <h2>命令及其結果</h2>
-<p>每個命令的提示字元旁都有一個標記：成功為綠點，失敗為紅叉。將指標移到標記上可查看結束代碼、耗時和資料夾，按一下可複製命令或其輸出。此功能適用於 bash、zsh、fish 和 PowerShell；在命令提示字元中標記為灰色。若要關閉，請在 <code>settings.json</code> 中設定 <code>"terminal": { "shell_integration": false }</code>。</p>
+<p>每個命令的提示字元旁都有標記：成功為綠點，失敗為紅色叉號。將游標指向標記可看到結束代碼、耗時和資料夾。按一下可複製命令或輸出，或再次輸入該命令。</p>
+<p>這適用於 bash、zsh、fish、PowerShell 和命令提示字元（後者不回報命令是否失敗，因此標記是灰色）。NotepadEX 以一段小指令碼啟動這些殼層；你自己的啟動檔照常讀取。WSL 和伺服器上的殼層只有在自行送出標記時才顯示，例如 fish 4。若要關閉指令碼，請在 <code>settings.json</code> 中設定 <code>"terminal": { "shell_integration": false }</code>。</p>
 
 <h2>開啟檔案和連結</h2>
-<p>按住 <kbd>Ctrl</kbd>（macOS 上為 <kbd>Cmd</kbd>）並按一下輸出中的網址或檔名。像 <code>src/main.rs:10:5</code> 這樣的位置會在對應的行和欄開啟。</p>
+<p>按住 <kbd data-fixed="">Ctrl</kbd>（macOS 上為 <kbd>Cmd</kbd>）並按一下輸出中的網址或檔名。像 <code>src/main.rs:10:5</code> 或 <code>app.ts(12,7)</code> 這樣的位置會在該行欄開啟。檔案會先在殼層的資料夾中尋找，再到工作區資料夾中找。</p>
 
 <h2>圖片</h2>
-<p>程式可以透過 iTerm2 和 kitty 的協定或 Sixel 顯示圖片，例如 <code>chafa picture.png</code>。在 Windows 上，某些版本的 ConPTY 會遺漏圖片。</p>
+<p>程式可以用 iTerm2 的行內圖片、kitty 的圖形通訊協定或 Sixel 顯示圖片，例如 <code>chafa picture.png</code>。在 Windows 上，ConPTY 位於程式和終端機之間，某些版本會丟失圖片或讓文字覆蓋其上。</p>
 
-<h2>重新啟動之後</h2>
-<p>終端機會隨工作階段恢復：分頁和分割窗格，各自帶有自己的殼層、資料夾和最後 500 行。執行中的程式不會重新啟動。文字只儲存在這台電腦上。若要關閉，請設定 <code>"terminal": { "restore": false }</code>。</p>
+<h2>命令及其結果</h2>
+<p>終端機會隨工作階段恢復：頁籤和分割窗格，各自的殼層、資料夾和最後 500 行。期間已結束的程式（例如電腦重新啟動）不會重新啟動。文字只保存在本機，位於設定資料夾的 <code>terminal/sessions</code> 資料夾中。若要關閉，請設定 <code>"terminal": { "restore": false }</code>。</p>
+
+<h2>持續執行的程式</h2>
+<p>NotepadEX 更新、重新啟動或當機期間，殼層及其中的程式持續執行。NotepadEX 回來後，終端機顯示它們這段期間寫出的內容，你可以繼續輸入。</p>
+<ul>
+<li>當機後以及安裝更新期間，它們最多等待 24 小時。</li>
+<li>你結束 NotepadEX 後，除非重新開啟，否則它們一分鐘後結束。</li>
+<li>關閉終端機會立即結束其程式。</li>
+<li>工作和開發容器的殼層隨 NotepadEX 結束，任何東西都撐不過電腦重新啟動。</li>
+<li>受限模式中的終端機限制與之前相同。</li>
+</ul>
+<p>每個殼層都有自己的小程序負責此事，你會在程序清單中看到 <code>notepadex --terminal-host</code>，在 Windows 上是 <code>notepadex-terminal</code>。若要讓殼層隨 NotepadEX 結束，請設定 <code>"terminal": { "keep_running": false }</code>。</p>

@@ -2,10 +2,254 @@
 title: NotepadEX'te yenilikler
 nav: Yenilikler
 seo: NotepadEX'te yenilikler
-description: NotepadEX'teki son değişiklikler: v0.2.9 belgeler, Integrations ve Submit Feedback; v0.2.8 görevler, biçimlendiriciler, yerel geçmiş, PDF.
+description: NotepadEX'in sürüm sürüm son değişiklikleri: adlandırılmış çalışma alanları, PDF düzenleme, keskin metin, otomatik yedek, geri alma ve daha fazlası.
 -->
 <p>NotepadEX hızla ilerliyor: neredeyse her gün yeni bir sürüm çıkıyor. Her sürümün ayrıntılı notları GitHub'daki <a href="{{repo}}/releases">Sürümler sayfasında</a>, büyük adımlar ise <a href="/news/">Haberler sayfasındadır</a>.</p>
 <p>Yeni bir sürüm çıktığında NotepadEX bunu durum çubuğunda bildirir; bkz. <a href="/docs/getting-started/updating/">Güncelleme</a>.</p>
+
+<h2 id="v0-6-19">Sürüm 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">Adlandırılmış çalışma alanları</a>: <b>Dosya &gt; Çalışma Alanları</b> açık dosyaları, görünümleri, panelleri ve klasörleri kaydeder ve geri getirir. Klasör gerekmez.</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">Commit edilen ya da kaydedilen metni kısmi saydamlıkla gösterin</a>; böylece değiştirdikleriniz öne çıkar.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">Durum çubuğundaki küçük bulut</a> bulut eşitlemenin nasıl gittiğini söyler.</li>
+<li><a href="/docs/files/markdown-preview/">Markdown Önizleme</a> ve yazdırma, açıklama kutularını, vurguları, etiketleri ve not bağlantılarını Canlı Markdown Düzenleme gibi gösterir; tablolarda çizgiler vardır.</li>
+<li><a href="/docs/code/git/">Git paneli</a>, öndeki dosya bir depoda olmasa bile açık klasörün deposunu gösterir ve bir depo oluşturmayı önerir.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#images">Resim görüntüleyicide</a> <kbd>Ctrl+C</kbd> resmi kopyalar.</li>
+<li>macOS: başlık çubuğunda sistemin pencere düğmeleri vardır. Linux: <b>Tercihler &gt; Çeşitli</b>, <code>notepadex</code> ve <code>nex</code> komutlarını kurar.</li>
+</ul>
+
+<h2 id="v0-6-18">Sürüm 0.6.18</h2>
+<ul>
+<li>Windows: metin ve simgeler her ölçekte keskindir; <a href="/docs/customize/fonts/">Smooth font</a> harflerin nasıl yumuşatılacağını seçer.</li>
+<li>Sekme çubuğu: tek satıra sığmadıklarında bir ok tüm sekmeleri listeler.</li>
+<li>Terminal: <kbd>Ctrl</kbd> ve tekerlek metnin boyutunu değiştirir.</li>
+<li>Linux: <a href="/docs/getting-started/install/">Settings &gt; Add to Applications Menu</a> AppImage'ı ya da açılmış programı ekler.</li>
+<li>Cloud Sync oturum açarken ilerleme çubuğu gösterir ve ilk eşitlemeden önce artık durmaz.</li>
+<li>İndirirken kesilen güncelleme sonraki açılışta sürer.</li>
+</ul>
+
+<h2 id="v0-6-17">Sürüm 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">PDF düzenleme</a>: metni, resimleri ve sayfaları değiştirin ve çizin.</li>
+<li>Bul ve Değiştir siz yazdıkça tüm eşleşmeleri vurgular ve <a href="/docs/search/find-and-replace/#inline">metnin üstünde küçük bir çubuk</a> olabilir.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">Inline Assist</a>, siz kabul etmeden önce değişikliğini belgede gösterir ve harici bir ajan kullanabilir.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">Center Wrapped Text</a> sözcük kaydırmalı bir belgeyi pencerenin ortasına koyar.</li>
+<li><a href="/docs/notes/live-markdown/#font">Her Markdown belgesi için bir yazı tipi</a> ve <a href="/docs/customize/preferences/#frame-rate">kare hızı seçimi</a>.</li>
+</ul>
+
+<h2 id="v0-6-16">Sürüm 0.6.16</h2>
+<ul>
+<li>Bir nottaki resimler, el yazısı, kayıtlar ve diğer dosyalar <a href="/docs/sync/dropbox-sync/">notla birlikte eşitlenir</a>, her biri en fazla 50 MB.</li>
+<li>macOS: kısayollar <a href="/docs/customize/keyboard-shortcuts/#mac">Cmd kullanır</a>.</li>
+<li>Menü çubuğu kendiliğinden gizlenebilir ve <a href="/docs/customize/preferences/#menu-bar">Alt klavyeyi ona taşıyabilir</a>.</li>
+<li>Pencere olduğu yerde ve büyüklükte açılır.</li>
+</ul>
+
+<h2 id="v0-6-15">Sürüm 0.6.14 ve 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">Arayüz Yakınlaştırma</a> menüleri, sekmeleri, panelleri ve iletişim kutularını %50 ile %300 arasında büyütür ya da küçültür.</li>
+<li>Markdown'daki MP4 ve WebM videolar oynatılır.</li>
+<li>Power Mode Effects: yazarken kıvılcım, havai fişek ve daha fazlası; varsayılan olarak kapalı.</li>
+<li>Sözcük kaydırma, bulut eşitleme, yavaş diskler ve Notepad++ eklentileri artık pencereyi durdurmaz; büyük JSON, HTML, PHP ve XML dosyaları çok daha az bellek alır.</li>
+</ul>
+
+<h2 id="v0-6-13">Sürüm 0.6.13</h2>
+<ul>
+<li>Her tür dosyayı PDF olarak da kaydeden <a href="/docs/files/printing/">önizlemeli Print penceresi</a>.</li>
+<li>Her gün ya da hafta <a href="/docs/files/sessions-and-backup/#automatic-backups">otomatik şifreli yedekler</a>.</li>
+<li>Ekranda <a href="/docs/files/password-protected-files/#hide">parola ve anahtarları gizleme</a> ve koddaki görünmez, ters sıralı ve benzer görünen karakterlere işaret.</li>
+<li><a href="/docs/sync/collaboration/#screen">Ekran paylaşımı</a> ile web uygulamasında sesli aramalar ve paylaşılan proje klasörleri.</li>
+<li><a href="/docs/customize/preferences/#graphics">Ekran kartını</a> ve pencerenin nasıl çizileceğini seçme.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">Bir koşulda çalışan kısayollar</a>, örneğin yalnızca tek bir dilde.</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">Eksik Python paketleri</a> tek tıkla yüklenir.</li>
+<li>Animasyonlar ve yumuşak kaydırma varsayılan olarak kapalıdır.</li>
+</ul>
+
+<h2 id="v0-6-12">Sürüm 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Geri alma yeniden başlatmadan sonra sürer</a>. Adımlar şifreli saklanır.</li>
+<li><a href="/docs/customize/preferences/#styles">İlk açılışta kurulum</a>: bildiğiniz düzenleyicinin tuşları ve Tercihler'i.</li>
+<li>Düzenleyicinin <a href="/docs/customize/preferences/#background-image">metninin arkasında resim</a>.</li>
+<li>Sert bir çökmeden sonra NotepadEX dosyalarınızla kendiliğinden yeniden başlar ve parola korumalı dosyalardaki kaydedilmemiş değişiklikler korunur.</li>
+<li>Güncellemeler yalnızca değişeni indirir: Windows yükleyicisi için 82 MB yerine yaklaşık 19 MB.</li>
+</ul>
+
+<h2 id="v0-6-11">Sürüm 0.6.11</h2>
+<ul>
+<li>NotepadEX güncellenirken, yeniden başlatılırken ya da çöktüğünde <a href="/docs/code/terminal/#programs-that-keep-running">terminaldeki programlar çalışmaya devam eder</a>.</li>
+<li><a href="/docs/files/sessions-and-backup/#lock">NotepadEX'i kilitleyin</a>: <kbd>Ctrl+Shift+F12</kbd> ile ya da siz uzaktayken kendiliğinden.</li>
+<li>Material Icon Theme yerleşiktir.</li>
+<li>Çok uzun satırlı dosyalarda yazma yaklaşık üç kat hızlıdır; web uygulaması 24 MB yerine 5 MB sonrasında başlar.</li>
+</ul>
+
+<h2 id="v0-6-10">Sürüm 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">Kendi parçalarınız</a>: kısa bir sözcük yazıp doldurulacak yerleri olan bir metin bloğu eklemek için <kbd>Tab</kbd> tuşuna basın. VS Code ve Zed parçaları içe aktarılabilir, Zed uzantılarınınkiler de çalışır.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">Otomatik kaydetme</a>: dosyalar bir aradan sonra ve ayrıldığınızda, tüm klasörlerde ya da yalnızca seçtiklerinizde kendiliğinden kaydedilir. Açana kadar kapalıdır ve başka bir programın değişikliğinin üzerine yazmadan önce sorar.</li>
+<li><a href="/docs/files/live-preview/">Web sayfaları için canlı önizleme</a>: tarayıcınızdaki HTML sayfası CSS ve JavaScript'iyle yazdıkça güncellenir ve izin verirseniz telefonunuzda açılır.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Görev hatırlatıcıları</a>: bir göreve saat verin, <b>Bitti</b> ve <b>Ertele</b> içeren bildirim alın. NotepadEX başladığında bugün süresi dolanlar listelenir.</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a>: herhangi bir programda <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> küçük bir pencere açar; yazdıklarınız bugünün günlük notuna, Scratchpad'e ya da görevlerinize gider.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Zen Mode ve Typewriter Mode</a>: ekranı yalnızca metinle doldurun ve yazdığınız satırı pencerenin ortasında tutun.</li>
+<li><a href="/docs/customize/fonts/">Yazı tiplerini görünüşlerine göre seçin</a>: her yazı tipi kendi harfleriyle listelenir; arama, süzgeç ve önizleme ile. Düzenleyici yazı tipi artık <b>Tercihler &gt; Yazı Tipleri</b> içindedir.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/">Şemalar temanızın renklerini taşır</a>: draw.io, Excalidraw ve <a href="/docs/files/umlet-diagrams/">UMLet</a> dosyalarında. Dosyalar kendi renklerini korur.</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Zed simge temaları</a> her simgeyi renklendirir: araç çubuğu, sekmeler, Explorer ve Fonksiyon Listesi. Birçok dosya türü için boş sayfa gösteren temalar artık simgelerini gösteriyor.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View dosyanın kendi sekmesinde açılır</a>, metnin yerine, her zaman görünen kaydırma çubuklarıyla. Excel çalışma kitapları da aynı şekilde açılır.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">PDF görüntüleyicide sayfa küçük resimleri</a>: soldaki panelde Contents ve Comments yanında.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Kısıtlı Mod</a> terminalleri ve not defterlerini de kapsar; projenin kodu siz izin verene kadar hiçbir siteye bağlanmaz.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">Bir Notepad++ eklentisinin açabileceklerini</a> ve bağlandığı siteleri sınırlayın.</li>
+<li>Bir Zed uzantısı güncellemesinin <a href="/docs/extensions/zed-extensions/#updates">neyi değiştirdiğini yüklenmeden görün</a> ve önceki sürüme dönün.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Word, EPUB, HTML ve Excel dosyaları</a>, resim ve PDF'leri zaten okuyan kilitli süreçte okunur.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Dosyalarda Bul</a>, çoğu dosyada geçen sözcükler için yaklaşık beş kat hızlıdır ve milyonlarca eşleşmelik listeler akıcı kayar.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Çok sayıda açık sekme daha az bellek alır</a>: tüm sekmeler tek sınırı paylaşır ve en uzun süre önce baktıklarınız önce yer açar.</li>
+<li>Büyük belgelerde kaydetme, karşılaştırma, geri alma ve sekme değiştirme artık pencereyi bir an durdurmaz.</li>
+<li><a href="/docs/code/language-servers/">Dil sunucuları ve Prettier</a> belgenizin üstünde bir pencerede değil, durum çubuğunda önerilir.</li>
+<li>Uzun bir belge hâlâ okunurken bile pencere hemen açılır ve kapattığınızda hemen gider. Son bulut eşitleme gibi kalan işler arka planda sürer ve bu arada NotepadEX'i yeniden açabilirsiniz.</li>
+<li><a href="/docs/help/troubleshooting/#freeze">Donma raporları</a> NotepadEX'in nerede takıldığını söyler. Bilgisayarınızda kalırlar.</li>
+<li>Kaydettikten hemen sonraki ya da Dosyalarda Değiştir sırasındaki elektrik kesintisi artık metin kaybettirmez.</li>
+<li>Düzeltildi: Stil Yapılandırıcı'da bir Zed temasında yapılan değişiklikler kaydediliyor, alt menüler ait oldukları menüyü artık örtmüyor ve Canlı Markdown Düzenleme'de imleç gelince satır yerinde kalıyor.</li>
+</ul>
+
+<h2 id="v0-6-9">Sürüm 0.6.9</h2>
+<ul>
+<li>Ollama olmadan <a href="/docs/ai/inline-assist-and-completions/#built-in">AI tamamlama</a> ve <a href="/docs/search/search-by-meaning/">Search by Meaning</a>: küçük bir model NotepadEX'in içinde çalışır ve çevrimdışı işler. Yalnızca siz isterseniz indirilir.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Büyük projelerde daha hızlı arama</a>: Find in Files yalnızca eşleşme içerebilecek dosyaları açar ve Go to File 500.000 dosyaya kadar listeler.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Kısıtlı Mod</a>: güvenmediğiniz klasörde görevler, testler ve hata ayıklama diğer dosyalarınıza erişmeden çalışır. <b>Çalıştır &gt; Kısıtlı Mod</b> herhangi bir proje için açar.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">Programlar projeyle sınırlıdır</a>: AI ajanları, MCP sunucuları ve dil sunucuları artık dosyalarınızın geri kalanını açmaz. File &gt; Program Access daha fazlasına izin verir. Windows'ta önce oradan kurun.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Zararlı resim ve PDF'ler hapsedilir</a>: masaüstü uygulaması onları dosyalarınızı açamayan ve interneti kullanamayan ayrı bir süreçte okur.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">AI ajanlarının nereye bağlanacağını seçin</a>: ajanı, MCP sunucusunu ya da dil sunucusunu listelediğiniz sitelerle sınırlayın ve bağlantılarını <b>Dosya &gt; Program Bağlantıları</b> içinde görün.</li>
+<li><a href="/docs/code/language-servers/#memory">Dil sunucusu artık belleğinizi tüketemez</a>: sınırı aşan durdurulur ve <b>Dosya &gt; Yardımcı Programlar</b> her birinin ne kadar kullandığını gösterir.</li>
+<li>Sıradan dosyaların içindeki parola ve anahtarlar sizde kalır: AI modelleri <a href="/docs/ai/agent-panel/#hidden-secrets">yer tutucu alır</a> ve NotepadEX biri <a href="/docs/integrations/gist-and-webhooks/">gist'e, sohbete</a> ya da <a href="/docs/sync/collaboration/#secrets">paylaşılan oturuma</a> gitmeden önce sorar.</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">Kayıt karakter kaybettirecekse NotepadEX önce sorar</a>: ANSI gibi eski bir kodlamanın tutamayacağı metin artık tek söz etmeden <code>?</code> olarak kaydedilmez; tek tıkla dosya UTF-8 olarak kaydedilir.</li>
+<li><a href="/docs/code/terminal/#paste">Terminale daha güvenli yapıştırma</a>: metin hemen çalışacaksa ya da gizli karakterler içeriyorsa NotepadEX metni gösterip önce sorar.</li>
+<li><a href="/docs/code/databases/#dangerous">NotepadEX tehlikeli SQL'den önce sorar</a>: <code>DROP</code>, <code>TRUNCATE</code> ve <code>WHERE</code> olmadan <code>DELETE</code> ya da <code>UPDATE</code>. Üretim olarak işaretlediğiniz bağlantıda her değişiklikten önce sorar.</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX bir klasöre güvenmeden önce sorar</a>: siz evet diyene kadar indirdiğiniz proje biçimlendirici, dil sunucusu ya da git ayarlarındaki programları başlatamaz.</li>
+<li><a href="/docs/help/troubleshooting/#window">İyi grafik olmadan çalışır</a>: Windows uzak masaüstlerinde, sanal makinelerde ve OpenGL'siz eski sürücülerde NotepadEX iletisiz kapanmak yerine DirectX ile çizer.</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Zed uzantıları önce sorar</a>: biri bir şey indirmeden, veri göndermeden ya da program başlatmadan önce NotepadEX ne olduğunu gösterir ve yanıtınızı bekler.</li>
+<li><a href="/docs/code/profiler/">Profil oluşturucu</a>: bir program ya da test çalıştırıp yavaş satırları düzenleyicide, zamanın nereye gittiğini alev grafiğiyle görün.</li>
+<li>Daha güvenli web uygulaması: AI anahtarları ve Cloud Sync oturumu <a href="/docs/ai/">tarayıcıda şifrelenir</a>, bozulan ayarlar kopyadan geri gelir ve sayfa kendi betikleri dışında betik çalıştırmaz.</li>
+<li>Daha güvenli notlar: <a href="/docs/files/markdown-preview/#web-pictures">web'den ve ağ sunucularından</a> resimler yalnızca siz isteyince yüklenir. Eskiden belgedeki bir resim, siteye onu açtığınızı söyleyebilir ya da Windows'un bir sunucuya oturum bilgilerinizi göndermesine yol açabilirdi.</li>
+<li><a href="/docs/notes/publish-as-website/">Notları web sitesi olarak yayımlayın</a>: not klasörü; çalışan bağlantılar, arama, grafik ve şemalarla, her web barındırıcısına uygun düz dosyalar halinde web sitesi olur.</li>
+<li>Biri <a href="/docs/sync/collaboration/#let-in">oturumunuza</a> ya da <a href="/docs/sync/collaboration/#channels">kanalınıza</a> katılmadan önce size sorulur ve davetlerin süresi dolar.</li>
+<li>Cloud Sync'in sakladığı her şeyin, yalnızca sizin bildiğiniz parolayla <a href="/docs/sync/encryption/">uçtan uca şifrelenmesi</a>. Siz açana kadar kapalıdır. Bulut eski dosya döndürürse ya da bazılarını atlarsa NotepadEX <a href="/docs/sync/encryption/#old-files">sizi uyarır</a>.</li>
+<li>AI asistanlarının NotepadEX'in MCP sunucusuna bağlanmak için <a href="/docs/integrations/claude-mcp/#key">bir anahtara</a> ihtiyacı vardır; böylece diğer programlar belgelerinizi onun üzerinden okuyamaz. Zaten bağlı bir asistan varsa kurulumunu yeniden kopyalayın.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Sunucularda daha hızlı çalışma</a>: uzak klasörde git ve dosya komutları, kendiliğinden geri gelen tek bağlantıyı paylaşır ve orada diğer programların değiştirdiği dosyalar kendiliğinden görünür.</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Kaydetmeden kapatılan belgeler</a> 7 gün boyunca <kbd>Ctrl+Shift+T</kbd> ile ya da Dosya menüsünden geri getirilebilir.</li>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Geri alma, yeniden başlatma</a> ya da çökme sonrasında kaydedilmemiş belgelerde ve kayıtlı dosyalarda sürer.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">Kaydedilmemiş metin diskte şifrelenir</a>, <a href="/docs/sync/collaboration/#channels">kanallarınızın</a> anahtarları da.</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">Ana parola</a>: anahtarlığı olmayan bilgisayarlarda ve taşınabilir ayar klasörlerinde de kaydedilmemiş metni ve kayıtlı parolaları şifreler.</li>
+<li><a href="/docs/search/structural-search/">Yapısal Değiştirme</a>, açık olmayanlar dahil tüm dosyalarında bir kerede geri alınabilir.</li>
+<li><a href="/docs/search/find-in-files/#undo">Dosyalarda Değiştir, yeniden başlatma</a> ya da çökme sonrasında 30 gün boyunca geri alınabilir.</li>
+<li><a href="/docs/files/sessions-and-backup/#move">Her şeyi yedekleyin</a>: ayarları, oturumları, kaydedilmemiş metni, eklentileri, uzantıları ve parolaları parolalı tek dosyaya koyup başka bilgisayarda geri yükleyin.</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">Başarısız açılıştan sonra güvenli başlayın</a> ya da önceki sürüme dönün.</li>
+</ul>
+
+<h2 id="v0-6-8">Sürüm 0.6.8</h2>
+<ul>
+<li>Local History kaldırıldı: dosyaların eski sürümleri git'in işidir. Dosya menüsündeki <a href="/docs/files/local-history/">Initialize Git Repository</a> bir klasörü hazırlar ve nedenini söyler.</li>
+<li>Düzenleyiciden ayrılmadan <a href="/docs/code/github/">pull request birleştirin, kapatın ve etiketleyin</a>; aynı panelde GitLab merge request ve issue'larıyla çalışın.</li>
+<li>Her projenin <a href="/docs/code/language-servers/#toolchains">Node.js, Rust, Go ya da Java sürümünü</a> durum çubuğundan seçin.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Not defterleri</a> tablo gösterir, <a href="/docs/code/notebooks-and-repl/#widgets">etkileşimli widget</a> çalıştırır, kodun <a href="/docs/code/notebooks-and-repl/#input">girdi istemesine</a> izin verir ve <a href="/docs/code/notebooks-and-repl/#servers">sunucularda, kapsayıcılarda ve Jupyter sunucusunda</a> çalışır.</li>
+<li><a href="/docs/code/debugger/#elsewhere">Sunucularda, geliştirme kapsayıcılarında ve WSL'de hata ayıklayın</a>, tek testler dahil. <a href="/docs/code/test-explorer/">Test Explorer</a> WSL'de de çalışır.</li>
+<li>Alt düzey hata ayıklama: <a href="/docs/code/debugger/#value-changes">bir değer değiştiğinde durun</a> ve <a href="/docs/code/debugger/#memory">belleği</a> ile <a href="/docs/code/debugger/#disassembly">makine kodunu</a> görüp değiştirin.</li>
+<li><a href="/docs/code/dev-containers/#ssh">SSH sunucularında geliştirme kapsayıcıları</a>: sunucudaki bir klasörü, orada derlenip çalışan kapsayıcısında açın.</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">Notlarda el yazısı ve kayıtlar</a>: Markdown notunun içine kalemle yazın, yazarken kayıt alın ve bir yeri yeniden dinlemek için döküme tıklayın.</li>
+<li><a href="/docs/code/http-client/">HTTP istemcisi</a> <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a> ve <a href="/docs/code/http-client/#grpc">gRPC</a> konuşur; <a href="/docs/code/http-client/#scripts">betikler yanıtları denetler</a>.</li>
+<li><a href="/docs/code/databases/">Veritabanı paneli</a> SQL belgelerinde <a href="/docs/code/databases/#names">tablo ve sütun adlarını</a> tamamlar, <a href="/docs/code/databases/#plans">sorgu planlarını</a> gösterir ve <a href="/docs/code/databases/#ssh">SSH üzerinden</a> bağlanır.</li>
+<li>SQL olmadan <a href="/docs/code/databases/#design">veritabanı tasarlayın</a>: pencerede tablo oluşturup değiştirin, <a href="/docs/code/databases/#diagram">nasıl bağlandıklarının şemasını</a> görün ve <a href="/docs/code/databases/#sql-server">SQL Server</a>'a bağlanın.</li>
+<li><a href="/docs/sync/collaboration/#project-folder">Proje klasörü paylaşın</a>: birlikte çalıştığınız kişiler dosyalarını gezer, açar, arar ve kaydeder; oluşturur, yeniden adlandırır ve siler.</li>
+<li><a href="/docs/sync/collaboration/#terminal">Terminal paylaşın</a>: diğerleri izler ya da izin verirseniz içine yazar.</li>
+<li>Kendi rölenizden <a href="/docs/sync/collaboration/#web">web uygulamasından belge paylaşın</a>.</li>
+<li>Paylaştığınız kişilerle <a href="/docs/sync/voice-calls/">sesli aramalar</a> ve <a href="/docs/sync/collaboration/#channels">kanallar</a>: aynı kişilerin sunucu olmadan konuşmak ve not yazmak için yeniden buluştuğu yerler.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Sıradaki düzenlemeniz tahmin edilir</a>: bir değişiklikten sonra model dosyanın başka yerinde neler gerektiğini önerir ve <kbd>Tab</kbd> oraya gidip yapar. Tamamlamalar diğer dosyaların ilgili bölümlerini de okur.</li>
+<li><a href="/docs/sync/synced-folders/">Eşitlenen klasörler</a>: tüm klasörleri, açık olsun olmasın, birleştirme ve eski sürümlerle her bilgisayarda aynı tutun.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View</a> bir elektronik tablodur: hücre blokları seçip yapıştırın, satır ve sütun ekleyip silin, klavyeyle gezinin, toplam ve formül kullanın. <a href="/docs/files/csv-tables/#filters">Her sütun için süzgeçler</a>, <a href="/docs/files/csv-tables/#charts">grafikler</a> ve <a href="/docs/files/csv-tables/#pivot-tables">özet tablolar</a> vardır.</li>
+<li><a href="/docs/files/csv-tables/#excel">Excel dosyaları tablo olarak açılır</a>: her sayfanın hücrelerini değiştirip kaydedin; çalışma kitabı biçimlendirmesini, grafiklerini ve makrolarını korur.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">Bağlantılar yeniden adlandırılan ya da taşınan notu izler</a>: tüm notlarda hangi bağlantıların değişeceğini görün ve yeniden adlandırmayla birlikte geri alın.</li>
+<li><a href="/docs/customize/accessibility/#reading">Ekran okuyucular tüm belgeyi alır</a>, web uygulamasında da; <kbd>Alt+Page Down</kbd> ve <kbd>Alt+Page Up</kbd> başlıktan başlığa, fonksiyondan fonksiyona gider.</li>
+<li>Web tarayıcılarındaki gibi <a href="/docs/customize/preferences/#scrolling">orta tuşla kaydırma</a>, kapatma ayarıyla.</li>
+<li>Yazım denetleyicisinin yanında İngilizce metinler için <a href="/docs/editing/spell-check/#grammar">dil bilgisi ve üslup denetimi</a>. Çevrimdışı çalışır ve yazdıklarınızın hiçbiri hiçbir yere gönderilmez.</li>
+<li><a href="/docs/customize/settings-json/#all"><code>settings.json</code> içinde her ayar</a>: Tercihler, Görünüm menüsü ve Spell Check gibi pencereler, hepsinin listesiyle.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#place">Tek bir yer için kısayollar</a>, örneğin yalnızca terminalde çalışan bir tuş.</li>
+<li>Tercihler'de <a href="/docs/customize/preferences/#scrolling">yumuşak kaydırmayı kapatın</a>; <b>Tüm animasyonları devre dışı bırak</b> seçeneğinden ayrıdır.</li>
+<li><code>notepadex</code> ve <code>nex</code> komutları <a href="/docs/getting-started/command-line/">isteğe bağlıdır</a>: Windows yükleyicisinde bir işaret ya da Tercihler'de bir ayar. Onlara sahipseniz güncellemeler korur.</li>
+<li>PDF görüntüleyici <a href="/docs/files/image-and-pdf-viewers/#pdf-review">inceleme için uygundur</a>: içindekiler tablosu, bağlantılar, vurgular, yorumlar ve formlar, PDF'nin kendisine kaydedilir.</li>
+<li>Yazdıklarınız daha çabuk görünür: NotepadEX pencerenin yalnızca değişen bölümünü çizer. Ekran kartı olmayan bilgisayarda bir harfin görünmesi yarıdan az sürer.</li>
+<li>Plugins Admin, <a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">NotepadEX'in yerini tuttuğu Notepad++ eklentilerini</a> <b>Yerleşik</b> olarak işaretler ve yüklemek yerine özelliği açar.</li>
+<li><a href="/docs/code/test-explorer/">Test Explorer</a> Java, C#, C++, PHP ve Ruby testlerini de çalıştırır ve <a href="/docs/code/test-explorer/#on-save">etkilenen testleri her kaydetmede çalıştırabilir</a>.</li>
+<li>Not defterleri ve <code># %%</code> hücreleri <a href="/docs/code/notebooks-and-repl/#python-environment">projenin Python ortamında</a> çalışır: varsayılan olarak <code>venv</code> klasörü ya da bağladığınız herhangi bir ortam veya yorumlayıcı.</li>
+<li>Jupyter çekirdekleri NotepadEX ile sona erer, <strong>Çekirdeği Kes</strong> Windows'ta çalışır ve sonsuz yazdıran hücre artık belleği doldurmaz.</li>
+<li>Otomatik tamamlama, <a href="/docs/customize/preferences/">Tercihler</a>'de sayfasına baktıktan sonra artık susmuyor. Kapatılan belgeler tüm belleğini geri veriyor.</li>
+</ul>
+
+<h2 id="v0-6-7">Sürüm 0.6.7</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Excalidraw çizimleri ve draw.io şemaları</a>: <code>.excalidraw</code> ve <code>.drawio</code> dosyalarını sekmede oluşturup açın, düzenleyin; SVG, PNG ya da PDF olarak dışa aktarın. draw.io şemalarının sayfaları, <a href="/docs/files/excalidraw-and-drawio/#layers">katmanları</a> ve <a href="/docs/files/excalidraw-and-drawio/#line-jumps">çizgi atlamaları</a> vardır.</li>
+<li><a href="/docs/files/umlet-diagrams/">UMLet şemaları</a>: paletlerden ve düz metinden UML çizin, <code>.uxf</code> dosyalarını açıp kaydedin, SVG, PDF ya da PNG olarak dışa aktarın.</li>
+<li>Her birinin üstündeki düğmeyle Excalidraw çizimleri, draw.io şemaları, UMLet şemaları ve canvas'lar arasında <a href="/docs/files/excalidraw-and-drawio/#convert">dönüştürün</a>.</li>
+<li><a href="/docs/help/help-book/">Yardım Kitabı</a>: bu belgeler NotepadEX içinde (<kbd>Shift+F1</kbd>), pencerede, panelde ya da sekmede.</li>
+<li><a href="/docs/notes/live-markdown/">Canlı Markdown düzenleme</a> tabloları, formülleri ve şemaları yerinde gösterir ve bir biçimlendirme çubuğu vardır.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/">Bağlantılı notların grafiğinde</a> gruplar, etiketler, oklar, hızlandırılmış gösterim ve SVG dışa aktarma vardır.</li>
+<li>Şifreli bir röle üzerinden <a href="/docs/sync/collaboration/">her yerden birlikte çalışın</a> ve web uygulamasından katılın.</li>
+<li><a href="/docs/code/syntax-highlighting/">Hatalı söz dizimi</a> olan dosyaların altı siz yazarken çizilir.</li>
+<li><a href="/docs/search/find-in-files/">Find in Files</a> her işlemci çekirdeğinde arar, sonuçları geldikçe gösterir ve durdurulabilir. Replace in Files'ta önizleme ve geri alma vardır; uzak klasörlerde de çalışır.</li>
+<li><a href="/docs/code/debugger/">Hata ayıklayıcı</a> istisnalarda durur, değerleri değiştirir ve iş parçacıklarını listeler.</li>
+<li><a href="/docs/code/databases/">Veritabanı paneli</a> ızgarada satırları değiştirir ve commit etmeden önce SQL'i gösterir.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Not defterleri</a> grafikleri hücrelerinin altında gösterir.</li>
+<li><a href="/docs/code/compare/">Karşılaştırma</a>: iki tarafa da yazın; taşınan bloklar taşınmış olarak gösterilir.</li>
+<li>Notepad++ listelerinden parametre ipuçlarıyla 34 dil için <a href="/docs/editing/auto-completion/">fonksiyon tamamlama</a>.</li>
+<li><a href="/docs/editing/macros/">Makrolar</a> Bul ve Değiştir'i kaydeder.</li>
+<li><a href="/docs/sync/dropbox-sync/">Bulut eşitleme</a> iki cihazın düzenlemelerini birleştirir ve değişiklikleri hemen fark eder.</li>
+<li><code>nex</code> ve <code>notepadex</code> komut satırından <a href="/docs/getting-started/command-line/">klasörü proje olarak açar</a>.</li>
+<li>Folder as Workspace, herhangi bir <a href="/docs/files/workspace-and-projects/#new-window">alt klasörü yeni pencerede</a> açar ve geri almayla birlikte <a href="/docs/files/workspace-and-projects/#parent-folder">üst klasöre genişler</a> ya da <a href="/docs/files/workspace-and-projects/#narrow">tek klasöre daralır</a>. <a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> tüm klasörleri çıkarır ve açık dosyalarınızı açık tutar.</li>
+<li>Büyük dosyalar hızlı düzenlenir ve kod özelliklerini korur.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Kullanılmayan sekmeler uykuya geçer</a> ve belleğinin çoğunu boşaltır.</li>
+<li>Yavaş ya da ağ sürücüsündeki dosyalar artık pencereyi dondurmaz: arka planda açılır, kaydedilir ve karşılaştırılır.</li>
+<li>Tümünü Değiştir ve Bul büyük dosyalarda daha hızlıdır.</li>
+<li>Windows: Notepad++ eklentileri <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">kendi süreçlerinde çalışır</a>; bu yüzden birinin çökmesi NotepadEX'i kapatmaz. İçeride çalışması gereken birkaçı çökmeden sonraki açılışta dışarıda bırakılır.</li>
+<li>Geri alma artık giderek daha fazla bellek almaz ve sınırı <a href="/docs/customize/preferences/">Tercihler'dedir</a>.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: herhangi bir menü komutunu araç çubuğuna koyun, herhangi bir düğmeyi kaldırın ve her eklentinin düğmelerini gösterin ya da gizleyin.</li>
+<li>Tercihler'de <a href="/docs/customize/preferences/#animations">Tüm animasyonları kapatma</a>.</li>
+</ul>
+
+<h2 id="v0-6-6">Sürüm 0.6.6</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">Birlikte çalışma</a>: belge paylaşın ve birlikte düzenleyin.</li>
+<li>Yeni paneller: <a href="/docs/code/test-explorer/">Test Explorer</a>, <a href="/docs/code/github/">GitHub</a>, <a href="/docs/code/databases/">veritabanları</a>, JSON, YAML, TOML ve XML için <a href="/docs/files/data-tree/">Data Tree</a> ve <a href="/docs/files/tasks-and-kanban/">yapılacaklar listeleri ile Kanban panoları</a>.</li>
+<li><a href="/docs/search/structural-search/">Yapısal arama</a> kodu söz dizimine göre, <a href="/docs/search/search-by-meaning/">Search by Meaning</a> ise bir sorudan bulur.</li>
+<li><a href="/docs/code/http-client/">HTTP istemcisi</a> <code>.http</code> dosyalarının isteklerini gönderir.</li>
+<li>Gigabaytlarca <a href="/docs/files/huge-files/">dev dosyalar</a> hemen açılır ve <a href="/docs/files/log-viewer/">günlük görüntüleyici</a> günlükleri renklendirir, süzer ve birleştirir.</li>
+<li><a href="/docs/code/git/">Git</a>: etkileşimli rebase, reset, etiketler, worktree'ler ve son işlemi geri alma.</li>
+<li><a href="/docs/code/compare/">Klasörleri karşılaştırın</a> ve bir dosyanın üç sürümünü birleştirin.</li>
+<li><a href="/docs/code/terminal/">Terminalde</a> bölünmüş paneller, arama ve tıklanabilir yollar vardır.</li>
+<li>Docker ve Podman <a href="/docs/code/dev-containers/">geliştirme kapsayıcıları</a>.</li>
+<li>İnternetsiz <a href="/docs/editing/dictation/">dikte</a> ve ses dosyalarından metin.</li>
+<li><a href="/docs/files/word-epub-and-html/">Word, EPUB ve HTML</a>: Markdown'ı bunlara aktarın ve bunlardan alın.</li>
+<li>Alan olarak <a href="/docs/files/note-properties-and-queries/">not özellikleri</a> ve notların canlı tabloları.</li>
+<li>Her platformda korumalı alanda <a href="/docs/extensions/notepadex-plugins/">NotepadEX eklentileri</a> ve düzenleyiciyle çalışan <a href="/docs/extensions/lua-scripts/">Lua betikleri</a>.</li>
+<li>VS Code ve Notepad++'tan içe aktarmalı <a href="/docs/customize/settings-profiles/">ayar profilleri</a> ve bitişik harf ile yedeklerle <a href="/docs/customize/fonts/">yazı tipleri</a>.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Yapışkan kaydırma ve mini harita</a>.</li>
+<li><a href="/docs/getting-started/web-app/">Web uygulaması</a> klasör açar, dosyaları yerine kaydeder ve dil sunucusu çalıştırır.</li>
+<li>Dosyalar ve kaydedilmemiş metin çökme, elektrik kesintisi ya da dolu diskten sonra güvendedir.</li>
+<li>Güncellemeler arka planda indirilir ve çıktıktan sonra yüklenir; Linux'ta AppImage vardır.</li>
+</ul>
+
+<h2 id="v0-6-1">Sürüm 0.6.1 - 0.6.5</h2>
+<ul>
+<li>SSH üzerinden <a href="/docs/files/sftp/">uzak klasörler</a>; terminal, git ve dil sunucuları sunucuda.</li>
+<li>Jupyter çekirdeklerinde çalışan <a href="/docs/code/notebooks-and-repl/">not defterleri ve REPL</a> ile <a href="/docs/code/language-servers/#python">Python ortamı</a> seçimi.</li>
+<li><a href="/docs/ai/agent-panel/">Agent Panel</a> Claude, OpenAI ve OpenRouter modelleriyle ve Claude Code, Gemini CLI, Codex gibi ajanlarla çalışır.</li>
+<li><a href="/docs/notes/canvas/">Canvas</a> panoları, not grafiği ve Tags paneli.</li>
+<li>Chrome ve Firefox için <a href="/docs/integrations/web-clipper/">Web Clipper</a>.</li>
+<li><a href="/docs/editing/vim-and-helix/">Helix kipi</a> ile JetBrains IDE'leri ve Emacs kısayolları.</li>
+<li>Her belge için <a href="/docs/files/hex-editor/">hex düzenleyici</a>.</li>
+<li><a href="/docs/sync/google-drive-onedrive/">Google Drive ve OneDrive</a> ile eşitleme ve <a href="/docs/sync/settings-sync/">Ayar Eşitleme</a>.</li>
+<li><a href="/docs/search/search-results/">Arama sonuçları</a> yerinde düzenlenebilir.</li>
+<li>Yapıştırılan ekran görüntüleri dahil <a href="/docs/files/image-and-pdf-viewers/">resimlerden metin</a>.</li>
+<li><a href="/docs/code/debugger/">Hata ayıklayıcıda</a> koşullar, günlük noktaları, Watch listesi ve birkaç oturum vardır.</li>
+<li><a href="/docs/customize/preferences/">Tercihler</a>'de arama vardır ve <a href="/docs/customize/settings-json/">settings.json</a> her ayarı dile göre belirler.</li>
+<li>Catppuccin koyu ve açık varsayılan <a href="/docs/customize/dark-mode-and-styles/">temadır</a>.</li>
+<li><a href="/docs/customize/accessibility/">Ekran okuyucular</a>: NVDA, Narrator ve VoiceOver.</li>
+</ul>
 
 <h2 id="v0-6-0">Sürüm 0.6.0</h2>
 <ul>
@@ -19,12 +263,12 @@ description: NotepadEX'teki son değişiklikler: v0.2.9 belgeler, Integrations v
 <li><a href="/docs/files/sftp/">Bir sunucudaki dosyaları açma ve kaydetme</a>, SFTP/SSH üzerinden.</li>
 <li>Notepad++'taki gibi <b>Eklentiler &gt; DSpellCheck</b> altında yerleşik yazım denetimi.</li>
 <li>Vim modu ile <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a> içinde VS Code ve Sublime Text tuş eşlemeleri.</li>
-<li>Notlar: dosyalar arasında <code>[[wiki links]]</code> ve Backlinks paneli, günlük notlar, karalama defteri ve <b>File &gt; New from Template</b>.</li>
-<li><b>View &gt; Live Markdown Editing</b> Markdown'ı yazarken yerinde işler, <a href="/docs/files/markdown-preview/">Markdown önizlemesi</a> resimleri, formülleri ve Mermaid diyagramlarını gösterir.</li>
-<li><b>View &gt; CSV Table View</b> ve Edit menüsünde Markdown tablo araçları.</li>
+<li>Notlar: dosyalar arasında <code>[[wiki links]]</code> ve Backlinks paneli, günlük notlar, karalama defteri ve <b>Dosya &gt; Şablondan Yeni</b>.</li>
+<li><b>Görünüm &gt; Canlı Markdown Düzenleme</b> siz yazarken <a href="/docs/notes/live-markdown/">Markdown'ı yerinde gösterir</a>, biçimlendirme çubuğuyla; <a href="/docs/files/markdown-preview/">Markdown Önizleme</a> resimleri, matematik ve Mermaid şemalarını gösterir.</li>
+<li><b>Görünüm &gt; CSV Tablo Görünümü</b> ve Edit menüsünde Markdown tablo araçları.</li>
 <li>Sistemin yazdırma penceresiyle <a href="/docs/files/printing/">yazdırma</a>, Print Now ve Export to PDF.</li>
 <li><code>age</code> ile şifrelenen parola korumalı dosyalar.</li>
-<li><b>View &gt; Word Wrap Column</b> 72, 80, 100, 120 veya herhangi bir sütunda, orada bir cetvelle kaydırır ve <code>.editorconfig</code> içindeki <code>max_line_length</code> değerine uyar.</li>
+<li><b>Görünüm &gt; Sözcük Kaydırma Sütunu</b> 72, 80, 100, 120 veya herhangi bir sütunda, orada bir cetvelle kaydırır ve <code>.editorconfig</code> içindeki <code>max_line_length</code> değerine uyar.</li>
 <li>Gökkuşağı parantezler ve her dilin kendi otomatik eşleri.</li>
 <li>Arapça, İbranice ve Hint yazıları doğru biçimlendirilir ve okuma sırasıyla gösterilir.</li>
 <li>Eski karakter kümeleri dosya açılırken algılanır ve denetim karakterleri kendi genişliğini alır.</li>
@@ -35,7 +279,7 @@ description: NotepadEX'teki son değişiklikler: v0.2.9 belgeler, Integrations v
 <li>Her biçimde <a href="/docs/editing/tabs-and-views/">bölünmüş görünümler</a>: bir sekmeyi herhangi bir görünümün kenarına sürükleyip orada, yan yana ya da üst üste bölün.</li>
 <li>Her iletişim kutusu Notepad++’taki gibi kipli ya da kipsiz olarak kendi penceresinde açılır.</li>
 <li>Oturumlar yer imlerini, katlamaları, dili, seçimleri, kaydırma konumunu, görünümleri ve klonları saklar; Load Session / Save Session Notepad++’ın <code>session.xml</code> dosyasını okuyup yazar.</li>
-<li>Çalışma alanındaki dosyalar üzerinde Go to File (<b>Ctrl+P</b>) ve son klasörler.</li>
+<li>Çalışma alanının dosyaları üzerinde Dosyaya Git (<b>Ctrl+P</b>) ve <b>Dosya &gt; Son Kullanılan Klasörler</b>.</li>
 <li><a href="/docs/code/git/">Git</a>: satır içi blame, dal seçici, tek tek hunk hazırlama ve birleştirme çakışması çözücü.</li>
 <li>Çalışma alanı klasörü başka programların yaptığı değişiklikleri izler; dosyalar sürükle bırak ile taşınır ya da kopyalanır.</li>
 <li><code>.editorconfig</code> dosyaları kapsadıkları dosyalara uygulanır.</li>
@@ -49,7 +293,7 @@ description: NotepadEX'teki son değişiklikler: v0.2.9 belgeler, Integrations v
 <h2 id="v0-2-9">Sürüm 0.2.9</h2>
 <ul>
 <li>Arama, platform seçici ve tüm ekran görüntüleriyle bu belgeler; ardından gelecek 22 dile çevirileri.</li>
-<li><a href="/docs/integrations/">Integrations</a>: MCP üzerinden Claude ve diğer yapay zekâ asistanları (Cursor, GitHub Copilot ile VS Code, Windsurf, Zed, Codex CLI, Gemini CLI) için bir Tercihler sayfası, <a href="/docs/integrations/gist-and-webhooks/">Share as GitHub Gist ve Send to Chat Webhook</a> ve Dropbox; <b>Araçlar &gt; Integrations</b> ile birlikte.</li>
+<li><a href="/docs/integrations/">Integrations</a>: MCP üzerinden Claude ve diğer yapay zekâ asistanları (Cursor, GitHub Copilot ile VS Code, Windsurf, Zed, Codex CLI, Gemini CLI) için bir Tercihler sayfası, <a href="/docs/integrations/gist-and-webhooks/">Share as GitHub Gist ve Send to Chat Webhook</a> ve Dropbox; <b>Araçlar &gt; Tümleştirmeler</b> ile birlikte.</li>
 <li><a href="/docs/help/get-help/">? &gt; Submit Feedback...</a> yeni bir GitHub sorun kaydı açar; GitHub sorun kayıtları ana destek kanalıdır.</li>
 <li>Arama alanı olan modern bir Tercihler penceresi ve her iletişim kutusu için modern bir görünüm.</li>
 </ul>
@@ -60,7 +304,6 @@ description: NotepadEX'teki son değişiklikler: v0.2.9 belgeler, Integrations v
 <li><a href="/docs/sync/synced-sessions/">Synced Sessions</a>: yerleştirilebilir bir panel olarak da kullanılabilen bir oturum yöneticisi ve eşitlenen dosya başına bir boyut sınırı.</li>
 <li><a href="/docs/code/formatting/">Biçimlendiriciler</a>: Prettier, kendi biçimlendirici komutlarınız ve kaydederken biçimlendirme.</li>
 <li>Tüm Notepad++ <a href="/docs/getting-started/command-line/">komut satırı seçenekleri</a> ve Boost'un değiştirme biçimleri.</li>
-<li>Her kaydın <a href="/docs/files/local-history/">yerel geçmişi</a>.</li>
 <li>Eşitleme için <a href="/docs/sync/own-dropbox-app/">kendi Dropbox uygulamanız</a>.</li>
 <li><a href="/docs/files/image-and-pdf-viewers/#pdf">PDF görüntüleyici</a>.</li>
 </ul>

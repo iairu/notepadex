@@ -127,7 +127,7 @@ impl Side {
             "split": self.split,
             "palette": self.chosen,
         });
-        let _ = write_config(STATE_FILE, &format!("{v:#}\n"));
+        crate::app::store_config(STATE_FILE, &format!("{v:#}\n"));
     }
 
     pub fn toggle_hidden(&mut self) {
@@ -175,7 +175,7 @@ impl Side {
             let ids = own.diagram.grouped(i);
             edit::remove(&mut own.diagram, &ids);
             own.drawing = Drawing::default();
-            let _ = write_config(OWN_FILE, &own.diagram.to_xml());
+            crate::app::store_config(OWN_FILE, &own.diagram.to_xml());
         }
         self.picked = None;
     }
@@ -233,7 +233,7 @@ pub fn show(ui: &mut Ui, side: &mut Side, view: &mut View, rect: Rect, look: &Lo
         (bar, egui::CursorIcon::ResizeVertical, "split"),
     ] {
         let resp = ui
-            .interact(r, ui.scope_id().with(("umlet_grip", name)), Sense::drag())
+            .interact(r, ui.scope_id().with(("umlet_grip", name)), Sense::DRAG)
             .on_hover_cursor(icon);
         if let Some(p) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
             if name == "width" {
@@ -263,11 +263,15 @@ fn palette(ui: &mut Ui, side: &mut Side, view: &mut View, look: &Look<'_>) -> bo
     let before = side.chosen.clone();
     egui::ComboBox::from_id_salt("umlet_palette")
         .width(ui.available_width())
-        .selected_text(&side.chosen)
+        .selected_text(crate::native_lang::ui(&side.chosen))
         .height(420.0)
         .show_ui(ui, |ui| {
             for p in &side.palettes {
-                ui.selectable_value(&mut side.chosen, p.name.clone(), &p.name);
+                ui.selectable_value(
+                    &mut side.chosen,
+                    p.name.clone(),
+                    crate::native_lang::ui(&p.name),
+                );
             }
         })
         .response
@@ -456,7 +460,7 @@ fn properties(ui: &mut Ui, view: &mut View, look: &Look<'_>) -> Change {
     let name = match (one, ids.len()) {
         (Some(e), _) => title(e),
         (None, 0) => "Notes of the diagram".to_string(),
-        (None, n) => format!("{n} elements"),
+        (None, n) => crate::said!("{n} elements"),
     };
     let first = ids.first().and_then(|i| d.elements.get(*i));
     let mut chosen: Option<(String, Option<String>)> = None;

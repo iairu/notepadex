@@ -3,62 +3,78 @@ title: Jazykové servery
 seo: Jazykové servery (LSP): dokončovanie a viac
 description: NotepadEX spúšťa a inštaluje jazykové servery na dokončovanie, popisy, definície, odkazy, premenovanie, akcie kódu, vložené pomôcky a diagnostiku.
 -->
-<p>Jazykový server je program, ktorý do hĺbky rozumie jednému jazyku: vie, kde je funkcia definovaná, aký typ má premenná a ktoré riadky obsahujú chyby. NotepadEX spustí správny jazykový server pre súbor v aktívnej karte, ako to robia Zed a VS Code, a pri prvom použití ho za vás nainštaluje. Pozná asi 70 serverov, od rust-analyzer a clangd po Pyright, gopls a server pre TypeScript.</p>
+<p>Jazykový server je program, ktorý do hĺbky rozumie jednému jazyku: vie, kde je funkcia definovaná, akého typu je premenná a ktoré riadky majú chyby. NotepadEX spustí správny jazykový server pre súbor v aktívnej karte, ako Zed a VS Code, a prvýkrát ponúkne jeho inštaláciu. Pozná približne 70 serverov, od rust-analyzer a clangd po Pyright, gopls a server TypeScriptu.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Súbor v jazyku Go s podčiarknutou chybou a jej hlásením v bublinovom popise a s otvoreným zoznamom dokončovania z gopls"><figcaption>gopls v súbore Go: diagnostika, jej popis a dokončovanie.</figcaption></figure>
 
 <h2>Čo dostanete bez akejkoľvek námahy</h2>
 <ul>
 <li><b>Diagnostika:</b> chyby a varovania podčiarknuté vlnovkou; ak na ne ukážete myšou, prečítate si ich. Stavový riadok ich počíta.</li>
 <li><b>Popis pri ukázaní:</b> ukážte myšou na názov a uvidíte jeho typ a dokumentáciu.</li>
-<li><b>Dokončovanie</b> počas písania alebo cez <kbd>Ctrl+Space</kbd> a <b>pomôcky k parametrom</b> po <code>(</code> a <code>,</code>.</li>
+<li><b>Dokončovanie</b> počas písania alebo klávesmi <kbd>Ctrl+Space</kbd> a <b>pomôcky k parametrom</b> po <code>(</code> a <code>,</code>. Dokumentácia vybranej položky sa zobrazuje vedľa zoznamu a položka z iného súboru alebo modulu pridá aj jeho import.</li>
+<li><b>Prepojené značky:</b> zmeňte názov značky HTML alebo JSX a jej koncová značka sa zmení tiež.</li>
+<li><b>Farby</b> v texte sú podčiarknuté samy sebou, nepoužitý kód je vyblednutý a zastarané názvy preškrtnuté.</li>
+<li><b>Importy sledujú súbory:</b> premenujte alebo presuňte súbor v paneli Explorer a súbory, ktoré ho importujú, sa aktualizujú. Zostanú neuložené, aby ste zmenu mohli skontrolovať.</li>
 <li><b>Prechod na definíciu:</b> <kbd>Ctrl</kbd>+kliknutie na názov.</li>
 <li>Ostatné výskyty symbolu pod kurzorom sa zvýraznia.</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">Zoznam funkcií, navigačná cesta</a> a zbaľovanie používajú pohľad servera na súbor.</li>
 </ul>
+<p>38 jazykov nemá server, ktorý by sa dal nainštalovať, medzi nimi Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI a súbory registra. NotepadEX má pre ne vlastný engine, v stavovom riadku označený ako <b>vstavané</b>. Dokončuje a vysvetľuje názvy jazyka, nachádza definície a použitia, premenúva a označuje bloky bez konca, neukončené reťazce a skoky na neexistujúce štítky. Kontroluje aj kontrolné súčty súborov HEX, počty riadkov v záplatách a časy v tabuľkách cron. Typy nepozná. Vypnete ho nastavením <code>"built-in": { "enabled": false }</code> pod <code>servers</code> v <code>lsp.json</code>.</p>
 
 <h2>Príkazy</h2>
-<p>Zvyšok nájdete v <b>Doplnky &gt; Language Server</b>, kde Notepad++ uchováva to, čo pridávajú doplnky, a v palete príkazov ako <b>Language Server: …</b>.</p>
+<p>Ostatné je v <b>Doplnky &gt; Jazykový server</b>, kde Notepad++ drží to, čo pridávajú pluginy, a v palete príkazov ako <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Príkaz</th><th>Čo robí</th></tr></thead>
 <tbody>
 <tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Skočí na dané miesto; viacero miest sa vypíše v paneli Výsledky hľadania</td></tr>
-<tr><td>Find All References</td><td>Vypíše každé použitie v paneli Výsledky hľadania, zoskupené podľa súborov</td></tr>
+<tr><td>Find All References</td><td>Otvorí všetky použitia ako upraviteľné úryvky v paneli Search results zoskupené podľa súboru</td></tr>
 <tr><td>Go to Symbol in Document / in Project</td><td>Paleta s <code>@</code> (osnova tohto súboru) alebo <code>#</code> (symboly celého projektu)</td></tr>
-<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Hierarchia volaní a typov</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Hierarchia volaní a typov ako strom v paneli Hierarchy. Otvorením vetvy sledujete volania ďalej a klávesom <kbd>Enter</kbd> alebo dvojitým kliknutím tam prejdete</td></tr>
+<tr><td>Edit Color at Caret</td><td>Výber farby so spôsobmi, akými server vie farbu zapísať</td></tr>
 <tr><td>Rename Symbol</td><td>Premenuje v celom projekte; súbory, ktoré neboli otvorené, sa otvoria neuložené, takže zmenu môžete skontrolovať a vrátiť</td></tr>
 <tr><td>Code Actions</td><td>Rýchle opravy, refaktorovania a code lens daného riadka</td></tr>
-<tr><td>Organize Imports, Format Document, Format Selection</td><td>Použijú sa ako jeden krok späť</td></tr>
+<tr><td>Organize Imports</td><td>Použijú sa ako jeden krok späť</td></tr>
+<tr><td>Format Document, Format Selection, Format on Save</td><td>To isté ako v <b>Úpravy &gt; Formát</b>: pozrite <a href="/docs/code/formatting/">Formátovanie</a></td></tr>
 <tr><td>Show Parameter Info</td><td>Signatúra s aktuálnym parametrom tučným písmom</td></tr>
 <tr><td>Expand Selection, Shrink Selection</td><td>Rozšíri výber na okolitý výraz, príkaz, blok…</td></tr>
 <tr><td>Open Link at Caret</td><td>Otvorí odkaz, ktorý server našiel v dokumente</td></tr>
-<tr><td>Show Problems</td><td>Každá chyba a varovanie projektu v paneli Výsledky hľadania</td></tr>
-<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Prepínače; pomôcky a lens sa kreslia za koniec ich riadka</td></tr>
+<tr><td>Show Problems</td><td>Všetky chyby a varovania projektu ako upraviteľné úryvky v paneli Search results, každá správa pod svojimi riadkami</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Linked Editing, Document Colors</td><td>Prepínače; pomôcky a lens sa kreslia za koniec ich riadka</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Vložené pomôcky za volaniami funkcií v Ruste s typmi parametrov a paleta so symbolmi súboru po napísaní @"><figcaption>Vložené pomôcky a <code>@</code> v palete pre symboly súboru.</figcaption></figure>
 
 <h2>Ako sa servery inštalujú</h2>
-<p>Keď otvoríte súbor, ktorého server vo vašom počítači nie je, NotepadEX ho raz nainštaluje na pozadí a spustí ho, keď je pripravený. Stavový riadok ukazuje priebeh.</p>
+<p>Keď otvoríte súbor, ktorého server nemáte na počítači, NotepadEX sa pred jeho inštaláciou opýta. Stavový riadok ukáže napríklad <b>Install taplo?</b> Kliknutím zobrazíte server, jeho verziu a odkiaľ pochádza, a vyberiete:</p>
+<ul>
+<li><b>Inštalovať</b> ho nainštaluje na pozadí a spustí, keď bude pripravený. Stavový riadok ukazuje priebeh.</li>
+<li><b>Teraz nie</b> sa opýta znova po reštarte NotepadEX.</li>
+<li><b>Už sa nepýtať</b> tento server vynecháva, kým v palete nezvolíte <b>Jazykový server: Nainštalovať pre tento jazyk</b>.</li>
+</ul>
 <table>
 <thead><tr><th>Druh</th><th>Ako</th><th>Príklady</th></tr></thead>
 <tbody>
-<tr><td>Stiahnuté</td><td>Najnovšie vydanie pre váš systém z vydaní servera na GitHube</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>Stiahnuté</td><td>Vydanie pre váš systém z vydaní servera na GitHube</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
 <tr><td>npm</td><td>Inštalované cez npm. Ak v počítači nie je Node.js, NotepadEX si najprv stiahne vlastnú kópiu Node.js LTS</td><td>Pyright, servery pre TypeScript, HTML, CSS a JSON, bash-language-server, ESLint, Tailwind CSS</td></tr>
 <tr><td>go, cargo, pip, gem, dotnet</td><td>Nainštaluje ho daný nástroj, ak ho máte v počítači</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
 <tr><td>Ručne</td><td>Stavový riadok povie, čo treba nainštalovať</td><td>Haskell (ghcup), OCaml (opam), Swift (je súčasťou nástrojov)</td></tr>
 </tbody>
 </table>
-<p>Servery sa uchovávajú v <code>lsp-servers</code> v priečinku nastavení. Server, ktorý už je vo vašej <code>PATH</code>, má vždy prednosť pred stiahnutým, takže sa použije verzia, ktorú ste si nainštalovali sami. Ak chcete inštalovať iba na požiadanie, nastavte <code>"auto_install": false</code> (pozri nižšie) a v palete použite <b>Language Server: Install for This Language</b>.</p>
+<p>V priečinku projektu sa NotepadEX najprv opýta, či <a href="/docs/files/workspace-and-projects/#trust">priečinku dôverujete</a>, pretože server spúšťa to, čo mu súbory projektu prikážu. Na Linuxe a macOS otvorí server <a href="/docs/files/workspace-and-projects/#program-access">projekt a vlastné súbory</a>, nie zvyšok vášho domovského priečinka.</p>
+<p>Servery sa uchovávajú v <code>lsp-servers</code> v priečinku nastavení. Server, ktorý už máte v <code>PATH</code>, má vždy prednosť pred stiahnutým, takže sa použije verzia, ktorú ste si nainštalovali sami. Ak chcete servery inštalovať bez pýtania, nastavte <code>"auto_install": true</code> v <code>lsp.json</code> (nižšie). Pri <code>false</code> sa vás nikdy nepýta a server nainštaluje príkaz <b>Jazykový server: Nainštalovať pre tento jazyk</b> v palete.</p>
+<p>Každá verzia NotepadEX inštaluje pevne dané verzie serverov, nie to, čo je v ten deň najnovšie. Pri stiahnutých súboroch, balíkoch npm a Python, Node.js a Java overuje, že súbory sú presne tie očakávané, a zmenený súbor nespustí. Novšie verzie serverov prichádzajú s novšími verziami NotepadEX. Dva nástroje pevne dané nie sú: jazykový server GitHub Copilot, ktorý GitHub vyžaduje aktuálny, a to, čo sťahujú rozšírenia Zed.</p>
 <p>Niektoré servery bežia popri hlavnom: ESLint, Tailwind CSS a Biome popri serveri pre TypeScript, Ruff popri Pyright. ESLint, Tailwind CSS a Biome sa spustia iba v projektoch, ktoré majú ich konfiguračný súbor.</p>
 
 <h2>Nastavenia: lsp.json</h2>
-<p><b>Doplnky &gt; Language Server &gt; Settings (lsp.json)</b>, alebo <b>Language Server: Settings</b> v palete, otvorí <code>lsp.json</code> v priečinku nastavení. Ten vypína servery, mení ich príkazový riadok, odovzdáva im nastavenia a pridáva servery pre ďalšie jazyky:</p>
+<p><b>Doplnky &gt; Jazykový server &gt; Nastavenia (lsp.json)</b>, alebo <b>Jazykový server: Nastavenia</b> v palete, otvorí <code>lsp.json</code> v priečinku nastavení. Ten vypína servery, mení ich príkazový riadok, odovzdáva im nastavenia a pridáva servery pre ďalšie jazyky:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
-  "auto_install": true,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
+  "auto_install": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -74,6 +90,36 @@ description: NotepadEX spúšťa a inštaluje jazykové servery na dokončovanie
 </ul>
 <p>Jazykové servery môžu priniesť aj rozšírenia pre Zed; pozrite si <a href="/docs/extensions/zed-extensions/">Rozšírenia pre Zed</a>.</p>
 
+<h2 id="python">Výber prostredia Pythonu</h2>
+<p>Pri súbore Pythonu stavový riadok ukazuje prostredie, ktoré používa jeho projekt, napríklad <b>Python 3.12 (.venv)</b>. Kliknutím vyberiete iné. Zoznam obsahuje virtuálne prostredia venv, uv a Poetry a prostredia conda nájdené pre projekt a <b>Systémový Python (PATH)</b>. Voľba sa uchováva pre každý projekt.</p>
+<p>Kým si nevyberiete, platí <b>Automaticky</b>: prednosť má virtuálne prostredie v projekte, <code>.venv</code> a <code>venv</code> pred ostatnými. Hľadá sa v priečinku súboru alebo v priečinku nad ním, až po otvorený priečinok alebo repozitár (alebo do troch priečinkov nad súborom, ktorý nie je ani v jednom), aj keď ho vytvoríte, kým je projekt otvorený.</p>
+<p>Pre prostredie inde zvoľte <b>Prepojiť priečinok prostredia...</b>, alebo <b>Prepojiť interpret...</b> pre program Pythonu. Potom je v zozname všetkých projektov, kým nestlačíte <b>Zrušiť prepojenie</b>. <b>Nové prostredie alebo balíky...</b> ho vytvorí <a href="/docs/code/notebooks-and-repl/#packages">zo šablóny</a>.</p>
+<p>Prostredie používajú jazykové servery, úlohy, testy, debugger, nové terminály a <a href="/docs/code/notebooks-and-repl/#python-environment">notebooky</a>.</p>
+<p>Pyright, basedpyright, pylsp a Ruff sa spúšťajú s týmto prostredím a <a href="/docs/code/tasks/">úlohy</a> a nové <a href="/docs/code/terminal/">terminály</a> bežia s ním aktivovaným. Je to len v desktopovej aplikácii.</p>
+
+<h2 id="toolchains">Výber verzie Node.js, Rust, Go alebo Java</h2>
+<p>Pri súbore JavaScript, TypeScript, Rust, Go, Java, Kotlin, Groovy alebo Scala stavový riadok ukazuje verziu, ktorú používa jeho projekt, napríklad <b>Node.js 22.13</b>. Kliknutím vyberiete inú z verzií nainštalovaných na vašom počítači. Voľba sa uchováva pre každý projekt; balíky jedného pracovného priestoru ju zdieľajú.</p>
+<table>
+<thead><tr><th>Jazyk</th><th>Verzie, ktoré nájde</th><th>Súbory, ktoré žiadajú verziu</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm, fnm, Volta, nodenv, n, asdf, mise, Homebrew a tá v <code>PATH</code></td><td><code>.nvmrc</code>, <code>.node-version</code>, nastavenie Volta v <code>package.json</code></td></tr>
+<tr><td>Rust</td><td>Toolchainy rustup</td><td><code>rust-toolchain.toml</code>, ktorý rustup číta sám</td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>, tie, ktoré stiahol príkaz go, goenv, gvm, asdf, mise, Homebrew a systémová</td><td><code>.go-version</code> a <code>go.mod</code>, ktorý príkaz go číta sám</td></tr>
+<tr><td>Java</td><td>JDK zo SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, systémových priečinkov a <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p>Pri <b>Automaticky</b> dostane projekt verziu, ktorú žiada taký súbor, aj zo súboru <code>.tool-versions</code> alebo <code>mise.toml</code>, inak systémovú. Keď táto verzia nie je nainštalovaná, zoznam to povie; NotepadEX žiadnu neinštaluje. Po inštalácii verzie alebo zmene takého súboru zvoľte v zozname <b>Obnoviť verzie</b>.</p>
+<p>Verziu používajú <a href="/docs/code/tasks/">úlohy</a>, <a href="/docs/code/test-explorer/">testy</a>, <a href="/docs/code/debugger/">debugger</a>, formátovače a nové <a href="/docs/code/terminal/">terminály</a> projektu. Tiež rust-analyzer a gopls a Eclipse JDT LS kontroluje váš kód voči tomuto JDK. Servery JavaScriptu a TypeScriptu bežia naďalej na vlastnom Node.js. Už otvorený terminál si svoju verziu ponechá a štartovacie súbory vášho shellu ju môžu aj tak zmeniť.</p>
+<p>Platí to pre súbory na tomto počítači v desktopovej aplikácii. Vo WSL, cez SSH a vo vývojových kontajneroch sa použije verzia nainštalovaná tam.</p>
+
+<h2 id="resting">Nepoužívané servery odpočívajú</h2>
+<p>Jazykový server, ktorý ste 30 minút nepoužili, sa zastaví, aby nezaberal pamäť. To platí, keď žiadny jeho súbor nebol na obrazovke alebo ste v NotepadEX nič nerobili. Stavový riadok ho potom ukazuje ako <b>resting</b> a chyby, ktoré našiel, zostávajú na svojich miestach.</p>
+<p>Keď sa vrátite k niektorému jeho súboru, spustí sa znova sám a opäť načíta váš projekt ako pri prvom otvorení súboru. Ak chcete zmeniť čas, nastavte <code>"rest_after"</code> v <code>lsp.json</code> na iný počet minút alebo na <code>0</code>, aby servery bežali stále.</p>
+
+<h2 id="memory">Keď server spotrebuje priveľa pamäte</h2>
+<p>NotepadEX zastaví server, ktorý využíva viac než polovicu pamäte počítača, skôr než spomalí všetko ostatné, a povie vám to. Server sa raz sám spustí znova. Ak sa to isté stane do hodiny, ostane zastavený, kým nezvolíte <b>Jazykový server: Reštartovať</b>.</p>
+<p><b>Súbor &gt; Pomocné programy</b> ukazuje, koľko pamäte a procesorového času používa každý jazykový server, agent a server MCP. Môžete ich tam zastaviť alebo reštartovať a zvoliť iný limit alebo žiadny. Agenti môžu limit prekročiť pre zostavenia, ktoré spúšťajú, ale keď počítaču takmer dochádza pamäť a <a href="/docs/files/windows-and-tabs/#sleeping-tabs">to, čo NotepadEX uvoľní sám</a>, nestačí, zastaví sa najväčší program, aj agent. Servery na inom počítači, v kontajneri alebo vo WSL sa nemerajú.</p>
+
 <h2>Poznámky k platformám</h2>
 <div class="os">
 <div data-os="windows">
@@ -83,14 +129,15 @@ description: NotepadEX spúšťa a inštaluje jazykové servery na dokončovanie
 <p>Najprv sa použije server vo vašej <code>PATH</code>. Aplikácie spustené z Docku alebo z ponuky aplikácií môžu dostať kratšiu <code>PATH</code> ako váš terminál; ak sa server nainštalovaný v <code>~/.cargo/bin</code>, <code>~/go/bin</code> alebo cez nvm nenájde, zadajte jeho úplnú cestu ako <code>command</code> v <code>lsp.json</code>, alebo spustite NotepadEX z terminálu.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Webová aplikácia má jazykové servery pre <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> a <b>TypeScript</b>, <b>TOML</b> a <b>YAML</b>. Sú súčasťou aplikácie a bežia v prehliadači, takže netreba nič inštalovať a váš text sa nikam neposiela. Server sa stiahne, keď prvýkrát otvoríte súbor v jeho jazyku, a potom funguje aj offline. Pre súbory ako <code>package.json</code> a <code>Cargo.toml</code> server sťahuje aj schému súboru zo <code>schemastore.org</code>.</p>
-<p>Keď otvoríte priečinok projektu ako pracovný priestor, servery hľadajú aj v jeho ďalších súboroch: definície, odkazy a premenovanie fungujú naprieč súbormi a TypeScript číta typy balíkov v <code>node_modules</code>. Samostatne otvorený súbor stojí sám za seba. Servery majú aj Python, skripty shellu, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma a Elm. C, C++, C#, Java, Go, Rust a asi 50 ďalších jazykov sa číta podľa názvov, bez typov: ich vlastné servery vyžadujú desktopový program, pretože prehliadač nemôže spúšťať programy.</p>
+<p>Webová aplikácia má jazykové servery pre <b>JSON</b>, <b>CSS</b> (so SCSS a Less), <b>HTML</b>, <b>JavaScript</b> a <b>TypeScript</b>, <b>TOML</b> a <b>YAML</b>, <b>Python</b> (basedpyright a Ruff), <b>shellové skripty</b>, <b>Vue</b>, <b>Svelte</b> a <b>Astro</b>, <b>Markdown</b>, <b>XML</b>, <b>GraphQL</b>, <b>Dockerfile</b>, <b>Prisma</b> a <b>Elm</b>. Vstavaný engine pre Batch, AutoIt a ďalšie jazyky bez servera tam funguje tiež. Všetky sú súčasťou aplikácie a bežia v prehliadači, takže netreba nič inštalovať a váš text sa nikam neposiela. Server sa stiahne pri prvom otvorení súboru jeho jazyka a potom funguje offline. Pre súbory ako <code>package.json</code> a <code>Cargo.toml</code> si server stiahne aj schému súboru zo <code>schemastore.org</code>, aby mohol dokončovať kľúče a kontrolovať hodnoty. Pre Elm sťahuje z GitHubu balíky, ktoré menuje <code>elm.json</code>.</p>
+<p>Otvorte projekt cez <b>Súbor &gt; Otvoriť priečinok ako pracovný priestor</b> a servery sa pozrú aj do ostatných súborov: definície, referencie a premenovanie prechádzajú medzi súbormi, triedy v HTML vedú na svoje štýly a TypeScript číta typy balíkov v <code>node_modules</code>. Súbor otvorený samostatne je sám. <code>lsp.json</code> funguje tiež a uchováva sa v prehliadači.</p>
+<p><b>C</b>, <b>C++</b>, <b>C#</b>, <b>Java</b>, <b>Prejsť</b>, <b>Rust</b>, <b>PHP</b>, <b>Ruby</b>, <b>Kotlin</b>, <b>Swift</b> a približne 50 ďalších jazykov zdieľa jeden server, ktorý číta, čo je kde definované. Má osnovu, symboly projektu, definície, referencie, hover, pomôcky k parametrom a dokončovanie. Riadi sa názvami a typy nepozná, takže keď majú dve veci rovnaký názov, uvidíte obe a premenovať sa dajú len názvy v rámci jednej funkcie. PHP, Ruby, Lua a Go ukazujú aj prvé chyby syntaxe a kód v Go sa dá formátovať. <a href="/docs/extensions/zed-extensions/">Rozšírenie Zed</a> vie priniesť server určený pre daný jazyk, ako to robí rozšírenie PHP, ak potrebuje iba Node.js; potom nahradí zdieľaný. Servery, ktoré sú programami, napríklad clangd alebo rust-analyzer, potrebujú desktopový program, pretože prehliadač programy spúšťať nevie.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 
 <h2>Keď niečo nefunguje</h2>
 <ul>
-<li>Stavový riadok ukazuje názov a stav servera. Ak hlási, že server nie je nainštalovaný, riaďte sa jeho radou alebo spustite <b>Language Server: Install for This Language</b>.</li>
+<li>Stavový riadok ukazuje názov a stav servera. Ak hlási, že server nie je nainštalovaný, riaďte sa jeho radou alebo spustite <b>Jazykový server: Nainštalovať pre tento jazyk</b>.</li>
 <li>Mnohé servery potrebujú na dobrú prácu koreň projektu: otvorte priečinok projektu cez <b>Súbor &gt; Otvoriť priečinok ako pracovný priestor</b>, alebo majte súbor v jeho repozitári gitu.</li>
-<li><b>Language Server: Restart</b> v palete reštartuje servery súboru.</li>
+<li><b>Jazykový server: Reštartovať</b> v palete reštartuje servery súboru.</li>
 </ul>

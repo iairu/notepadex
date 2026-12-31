@@ -1,8 +1,8 @@
 title: NotepadEX
 url: /
-summary: NotepadEX is Notepad rebuilt in Rust: familiar menus and shortcuts, with syntax highlighting, word wrap, a command palette and Zed themes. Free, GPL-3.0.
+summary: NotepadEX is Notepad rebuilt in Rust: familiar menus and shortcuts, with tools for code, notes and teams, on Windows, macOS, Linux and the web. Free, GPL-3.0.
 seotitle: NotepadEX: Notepad rebuilt in Rust, free and open source
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <section class="hero">
   <p class="label">Notepad, rebuilt in Rust</p>
@@ -20,57 +20,58 @@ updated: 2026-12-10
 </figure>
 
 <h2 class="heading">What is NotepadEX</h2>
-<p>NotepadEX is a free source code editor and Notepad replacement: written in Rust, with every classic editor feature. It is released under the GNU General Public License, version 3. It runs on Windows, macOS, Linux and in the browser.</p>
-<p>The first goal is a complete classic editor. Find in Files, Document Map, Function List, Macro, Session, Preferences: each one keeps its name, its place and its behaviour. EX is for extended and extensible. Once that is complete, new features and new platforms are built on top of it.</p>
+<p>NotepadEX is a free source code editor and Notepad replacement, written in Rust, with every classic editor feature. It is released under the GNU General Public License, version 3 or later. It runs on Windows, macOS, Linux and in the browser.</p>
+<p>It began as a complete port of Notepad++: Find in Files, Document Map, Function List, Macro, Session and Preferences keep their names, their places and their behaviour. EX is for extended and extensible, and the tools for code, notes and teams are built on top of it.</p>
 
 <div class="notice">
-  <p class="label">Status: early development</p>
-  <p>The first public build, <a href="{{latest}}">v{{version}}</a>, is out for Windows, macOS and Linux. You can also run NotepadEX in the <a href="/app/">web app</a>, or <a href="/downloads/#build-from-source">build it from source</a>. The port is being written now, and this site lists each part as it lands. A feature that is not ported yet is called "not ported yet".</p>
+  <p class="label">Status: development</p>
+  <p>The beta build, <a href="{{latest}}">v{{version}}</a>, is out for Windows, macOS and Linux. You can also run NotepadEX in the <a href="/app/">web app</a>, or <a href="/downloads/#build-from-source">build it from source</a>. The port is being written now, and this site lists each part as it lands. A feature that is not ported yet is called "not ported yet".</p>
 </div>
 
-<h2 class="heading" id="features">What works today</h2>
+<h2 class="heading" id="features">What it does</h2>
 <div class="features">
   <section>
     <h3 class="heading sub">The classic layout</h3>
-    <p>The complete menu bar, toolbar, tabs and status bar, with every caption and shortcut in place. All 70 dialogs, and Preferences with each control in its place.</p>
+    <p>The menus, toolbar, tabs, dialogs and shortcuts of Notepad++, each in its place. On the first start you can choose the keys of VS Code, Zed, Sublime Text, JetBrains, Emacs or Vim instead.</p>
   </section>
   <section>
     <h3 class="heading sub">Command palette</h3>
-    <p>The middle of the title bar is a palette in the style of VS Code. <kbd>Ctrl+Shift+P</kbd> searches every menu command, context menu entry and Preferences setting, switches between documents, and <code>:</code> goes to a line.</p>
+    <p><kbd>Ctrl+Shift+P</kbd> searches every menu command, context menu entry and Preferences setting. The palette also switches between documents and goes to a line or a symbol.</p>
   </section>
   <section>
-    <h3 class="heading sub">Syntax highlighting</h3>
-    <p>tree-sitter grammars for 54 languages, with languages inside languages: the scripts and styles of HTML, the code blocks of Markdown. Colours come from the Style Configurator and its 22 themes, or from an extension theme.</p>
+    <h3 class="heading sub">Code tools</h3>
+    <p><a href="/docs/code/language-servers/">Language servers</a> with completion, errors and renaming, a <a href="/docs/code/debugger/">debugger</a>, a <a href="/docs/code/terminal/">terminal</a>, <a href="/docs/code/git/">git</a>, tests, notebooks and databases. Highlighting covers more than 120 languages.</p>
   </section>
   <section>
-    <h3 class="heading sub">Word wrap</h3>
-    <p>View &gt; Word wrap breaks long lines at the window edge after a space. Up, Down and Page keys move by visual row, and line numbers stay on a line's first row.</p>
+    <h3 class="heading sub">Notes</h3>
+    <p><a href="/docs/notes/live-markdown/">Live Markdown editing</a>, <code>[[links]]</code> between notes with a graph, daily notes, canvases, handwriting, and tasks on a Kanban board.</p>
   </section>
   <section>
-    <h3 class="heading sub">Zed themes and extensions</h3>
-    <p>The Zed Extensions menu installs themes, languages and snippets from the Zed extension registry, such as Catppuccin. A theme colours the whole window, title bar included. Plugins are separate and not ported yet.</p>
+    <h3 class="heading sub">Tables, PDFs and diagrams</h3>
+    <p><a href="/docs/files/csv-tables/">CSV and Excel files</a> as a spreadsheet with formulas and charts, a PDF viewer that can edit, and draw.io, Excalidraw and UMLet files in editors of their own.</p>
   </section>
   <section>
-    <h3 class="heading sub">Multi-cursor and column editing</h3>
-    <p><kbd>Ctrl</kbd>+click adds carets, <kbd>Alt</kbd>+drag selects a column, and Multi-select Next selects the next match. The Column Editor inserts text and number sequences.</p>
+    <h3 class="heading sub">AI, if you want it</h3>
+    <p>An <a href="/docs/ai/agent-panel/">agent</a>, inline edits and completions, on local Ollama models or with your own key for a hosted one. Nothing is sent before you set a model up.</p>
   </section>
   <section>
-    <h3 class="heading sub">Language servers</h3>
-    <p>Errors underlined as you type, hover help, completion and Ctrl+click to go to a definition, from the language server of each language. NotepadEX offers to install a missing server.</p>
+    <h3 class="heading sub">Plugins and themes</h3>
+    <p><a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ plugins</a> on Windows, <a href="/docs/extensions/zed-extensions/">Zed extensions</a>, sandboxed plugins and Lua scripts. Themes colour the whole window.</p>
   </section>
   <section>
-    <h3 class="heading sub">Panels</h3>
-    <p>Folder as Workspace, Document List, Document Map and Function List, docked at the sides of the window.</p>
+    <h3 class="heading sub">Nothing gets lost</h3>
+    <p>Every window reopens with its documents, unsaved text included, and Undo goes on after a restart. <a href="/docs/files/sessions-and-backup/">Automatic backups</a> can be made every day.</p>
   </section>
   <section>
-    <h3 class="heading sub">Sessions and Dropbox sync</h3>
-    <p>Every window reopens with its documents, unsaved text included. Link Dropbox and the files you have open follow you to your other computers and the web app. Close a file and it leaves the cloud.</p>
+    <h3 class="heading sub">Sync and collaboration</h3>
+    <p>Open documents and whole folders sync through your own <a href="/docs/sync/">Dropbox, Google Drive or OneDrive</a>, encrypted if you like. Several people can edit together, with voice calls and screen sharing.</p>
   </section>
   <section>
-    <h3 class="heading sub">Tabs, windows and macros</h3>
-    <p>Drag a tab to another window or out into a new one. Record, save and replay macros, and run one many times. Monitoring follows a log file as it grows.</p>
+    <h3 class="heading sub">Large files</h3>
+    <p>Files of up to 512 MB open for normal editing, and logs of many gigabytes open at once, read from the disk as you go.</p>
   </section>
 </div>
+<p>The <a href="/docs/">documentation</a> explains each of these.</p>
 
 <figure class="shot">
   <picture>
@@ -83,31 +84,31 @@ updated: 2026-12-10
 <h2 class="heading">Goals</h2>
 <ol>
   <li><strong>A complete classic editor.</strong> Every feature, every dialog and every menu entry, down to where each control sits in the Preferences window.</li>
-  <li><strong>Extended.</strong> After that, new features on top. Plugins, themes and ports are first-class.</li>
-  <li><strong>Everywhere.</strong> Windows first. Other platforms follow.</li>
+  <li><strong>Extended.</strong> New features on top that need no plugin, and plugins, themes and scripts for the rest.</li>
+  <li><strong>Everywhere.</strong> The same editor on Windows, macOS, Linux and in the browser.</li>
 </ol>
 
 <h2 class="heading" id="faq">Questions and answers</h2>
 
 <h3 class="heading sub faq-q">Is NotepadEX free?</h3>
-<p>Yes. NotepadEX is free software under the GNU General Public License, version 3. You may use it at home and at work, including for commercial use, and you may read and change its source code.</p>
+<p>Yes. NotepadEX is free software under the GNU General Public License, version 3 or later. You may use it at home and at work, including for commercial use, and you may read and change its source code.</p>
 
 <h3 class="heading sub faq-q">Can I download NotepadEX today?</h3>
-<p>Yes. Version {{version}} has an installer (.msi) and a portable zip for 64-bit Windows 10 or later, a macOS app for Apple silicon and Intel, and a .deb package and a portable archive for 64-bit Linux, on the <a href="/downloads/">downloads page</a>. It is an early build and is not code-signed yet.</p>
+<p>Yes. Version {{version}} has an installer (.msi) and a portable zip for 64-bit Windows 10 or later, a macOS app for Apple silicon and Intel, and a .deb package, an AppImage and a portable archive for 64-bit Linux, on the <a href="/downloads/">downloads page</a>. The packages are not code-signed yet, so Windows and macOS ask once before they open them.</p>
 
 <h3 class="heading sub faq-q">Does NotepadEX run in a browser?</h3>
-<p>Yes. The <a href="/app/">web app</a> is the same program compiled to WebAssembly. It has the 30 most used grammars instead of 54, and it can be added to the home screen of a phone or tablet. Language servers for web languages run inside the browser; those for other languages need the desktop program.</p>
+<p>Yes. The <a href="/app/">web app</a> is the same program compiled to WebAssembly, and it can be added to the home screen of a phone or tablet. It has no terminal, debugger or git, because a browser cannot start programs. The <a href="/docs/getting-started/web-app/">documentation</a> lists what differs.</p>
 
 <h3 class="heading sub faq-q">Will my plugins, themes and settings work?</h3>
-<p>Themes do: 22 Style Configurator themes are built in, and a theme file in the settings folder is picked up. Plugins, User Defined Languages and translations are not ported yet. The <a href="/resources/">resources page</a> shows the state of each one.</p>
+<p>Mostly. Notepad++ plugins run on Windows, though not every one, and themes, User Defined Languages, macros, sessions and shortcuts of Notepad++ are read as they are. <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Coming from Notepad++</a> says how to bring them along.</p>
 
 <h3 class="heading sub faq-q">Does NotepadEX run on macOS or Linux?</h3>
-<p>Yes. Windows is the first platform, and version {{version}} also comes as a macOS app and as Linux packages. The web app runs in any current browser.</p>
+<p>Yes. Version {{version}} comes as a macOS app and as Linux packages too, and the web app runs in any current browser. Only Notepad++ plugins need Windows.</p>
 
 <h3 class="heading sub faq-q">What does EX mean?</h3>
-<p>EX is for extended and extensible. NotepadEX first completes the classic editor, feature for feature, then adds new features and platforms.</p>
+<p>EX is for extended and extensible: a complete classic editor first, and new features and platforms on top of it.</p>
 
 <h3 class="heading sub faq-q">Why Rust?</h3>
-<p>Classic editors are often written in C++ against the Win32 API, which ties them to Windows. One native Rust codebase keeps the same interface and still reaches other platforms and grows new features.</p>
+<p>Classic editors are often written in C++ against the Win32 API, which ties them to Windows. Many modern editors use Electron instead. It reaches every platform, but ships a whole browser with each app, which costs memory and disk space. One native Rust codebase keeps the classic interface and reaches other platforms without a browser inside.</p>
 
 <p>Follow the work in the <a href="/news/">news</a>, read the <a href="{{repo}}">source code</a>, or see the logo and colours in the <a href="/brand/">brand book</a>.</p>

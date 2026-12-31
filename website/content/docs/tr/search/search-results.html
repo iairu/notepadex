@@ -27,14 +27,22 @@ description: Arama sonuçları paneli: F4 ile eşleşmeler arasında gezinin, so
 <tr><td>Seçilmiş Yol Ad(lar)ını Aç</td><td>Seçili sonuçların dosyalarını açar</td></tr>
 <tr><td>Uzun Satırlarda Metin Kaydır</td><td>Uzun sonuç satırlarını kaydırır</td></tr>
 <tr><td>Her Arama İçin Temizle</td><td>Eski sonuçlara eklemek yerine her yeni aramada onları değiştirir</td></tr>
+<tr><td>Arama sonuçlarını düzenleme (<kbd>Ctrl+E</kbd>)</td><td>Aramayı dosyalarının düzenlenebilir alıntılarına dönüştürür; aşağıya bakın</td></tr>
 </tbody>
 </table>
 
 <h2>Sonuçları yerinde düzenleme</h2>
-<p><b>Edit search results</b> (panelde <kbd>Ctrl+E</kbd>) seçili satırın aramasını dosyalarından alıntılar olarak gösterir: her eşleşme üstünde ve altında iki satırla. Herhangi bir alıntıya yazın, sonra <b>Save all</b> veya <kbd>Ctrl+S</kbd> tuşuna basın: açık dosyalar değişiklikleri tek bir geri alma adımı olarak alır ve kaydedilir; açık olmayanlar kodlamaları ve satır sonları korunarak diskte değiştirilir. <b>Discard edits</b> alıntıları geri getirir, <b>Back to results</b> listeye döner.</p>
+<p><b>Arama sonuçlarını düzenle</b> (panelde <kbd>Ctrl+E</kbd>), seçili satırın aramasını dosyalarının alıntıları olarak gösterir: her isabet altında ve üstünde iki satırla, dosyasının yolu altında. İstediğiniz kadar dosyada satırları değiştirmek için herhangi bir alıntıya yazın, sonra <b>Tümünü kaydet</b> ya da <kbd>Ctrl+S</kbd> tuşlarına basın:</p>
+<ul>
+<li>Sekmede açık dosyalar düzenlemeleri tek geri alma adımı olarak alır ve kaydedilir.</li>
+<li>Açık olmayan dosyalar kodlamalarını ve satır sonlarını koruyarak diskte değiştirilir.</li>
+<li>Aramadan beri bir alıntının üstüne satır eklenmiş ya da silinmişse düzenleme yine doğru satırlara gider. Alıntının kendi satırları değiştiyse o dosya olduğu gibi bırakılır ve düzenlemeleri panelde kalır.</li>
+</ul>
+<p>Dosyayı ilk isabetinde açmak için yoluna tıklayın. <b>Düzenlemeleri at</b> alıntıları eski hâline döndürür, <b>Sonuçlara dön</b> listeye döner.</p>
 
 <h2>Dil sunucuları da kullanır</h2>
-<p><a href="/docs/code/language-servers/">Dil sunucularının</a> <b>Find All References</b>, <b>Go to Implementation</b> ve <b>Show Problems</b> gibi komutları sonuçlarını aynı panelde listeler; bu yüzden aynı tuşlar ve menü onlar için de çalışır.</p>
+<p><a href="/docs/code/language-servers/">Dil sunucularının</a> <b>Tüm Başvuruları Bul</b>, <b>Uygulamaya Git</b> ve <b>Sorunları Göster</b> gibi komutları sonuçlarını aynı panelde listeler; aynı tuşlar ve menü onlarda da çalışır.</p>
+<p><b>Tüm Başvuruları Bul</b> ve <b>Sorunları Göster</b>, Zed'in gösterdiği gibi doğrudan düzenlenebilir alıntılar olarak açılır: her yer çevresinde iki satırla, yukarıdaki gibi düzenlenip kaydedilmeye hazır. Her sorunun satır numarası rengini alır, aralığı altı çizilir ve iletisi alıntının altında gösterilir; oraya gitmek için iletiye tıklayın. <b>Sonuçlara dön</b> düz listeyi gösterir. Kaydedilmemiş değişiklikleri olan başka sonuçlar düzenleniyorsa onlar önde kalır ve yeni liste yalnızca panele eklenir.</p>
 
 <h2>Ayarlar ve yerleştirme</h2>
 <p><b>Tercihler &gt; Arama</b>, bir satırda birkaç eşleşme olsa bile satır başına tek bir girdi gösterebilir. Diğer paneller gibi Arama sonuçları paneli de pencerenin başka bir kenarına sürüklenebilir ya da yüzdürülebilir; bkz. <a href="/docs/files/workspace-and-projects/">Çalışma alanı ve projeler</a>.</p>

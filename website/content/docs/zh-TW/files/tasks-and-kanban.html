@@ -1,0 +1,55 @@
+<!--
+title: 工作與看板
+seo: Markdown 中的待辦清單與看板
+description: 在 NotepadEX 中以純 Markdown 格式保存你的工作事項：可以拖曳卡片的看板，以及一個待辦面板，支援到期日、到期提醒、優先順序、重複工作，還能用月曆檢視。
+-->
+<p>NotepadEX 中的工作是純 Markdown 的行。<b>看板</b>把 Markdown 檔案顯示為卡片欄位，<b>待辦事項</b> 面板則把所有筆記中的工作和專案中的 <code>TODO</code> 註解收集到一個清單或月曆。檔案在任何其他編輯器中仍可閱讀，並使用與 Obsidian 的 Kanban 和 Tasks 外掛程式相同的標記。</p>
+<figure><img src="/docs-img/kanban-board.webp" alt="NotepadEX 中的看板，含 Backlog、In progress、Review 和 Done 欄"><figcaption>以看板顯示的 Markdown 檔案。</figcaption></figure>
+
+<h2 id="kanban">建立看板</h2>
+<ol class="steps" data-howto="在 NotepadEX 中建立看板">
+<li>選擇 <b>檔案 &gt; 新增看板</b>。</li>
+<li>在欄位下按一下 <b>Add a card</b> 並輸入。<kbd>Enter</kbd> 加入卡片並開始下一張。</li>
+<li>在欄之間拖曳卡片，拖曳欄標題可移動整欄。</li>
+<li>將看板儲存為 <code>.md</code> 檔案。此後它以看板形式開啟。</li>
+</ol>
+<p>欄的 <b>⋮</b> 選單可重新命名、設定卡片上限、排序卡片，以及將該欄標為完成欄，使放入的卡片打勾。在卡片上按右鍵可變更優先順序、到期日或狀態，或將其封存。<b>封存已完成</b> 把所有已完成卡片移到檔案結尾的封存區。</p>
+<p>每次變更都是文件的編輯，因此可以復原。<b>以文字開啟</b> 顯示看板背後的 Markdown：每欄是一個 <code>##</code> 標題，每張卡片是一行 <code>- [ ]</code>。</p>
+
+<h2 id="to-do">查看所有工作</h2>
+<p><b>檢視 &gt; 待辦事項</b> 開啟面板，列出筆記資料夾、開啟中工作區和開啟中檔案的工作。也會找出原始碼中的 <code>TODO</code> 和 <code>FIXME</code> 等註解。在面板中勾選工作，其檔案即變更，無論是否開啟。按一下工作即前往該行。</p>
+<figure><img src="/docs-img/todo-calendar.webp" alt="NotepadEX 的待辦面板在月曆上顯示工作"><figcaption>待辦面板的月曆。</figcaption></figure>
+<p><b>行事曆</b> 依到期日顯示工作。把工作拖到某一天即可移到該日。空心圓是重複工作的未來日期。</p>
+<p>在頂端方塊輸入即可新增工作。NotepadEX 從字句中讀出日期、優先順序和重複：<code>Send invoices friday !high every month #money</code> 或 <code>Call Mia tomorrow 15:00</code>。新工作存到 <code>Documents/NotepadEX/Tasks.md</code>，除非你在面板設定（<b>☰</b> 選單）中選擇其他檔案。</p>
+
+<h2 id="reminders">接收提醒</h2>
+<p>同時有日期和時間的工作到期時，系統會發出通知。通知上的 <b>完成</b> 勾選工作，<b>延後</b> 讓它 10 分鐘後再提醒，按一下通知即前往該工作。若你錯過通知，或系統不顯示通知，提醒會在 NotepadEX 內的小視窗中等你。</p>
+<p>NotepadEX 啟動時以及新的一天開始時，會列出今天到期的工作，逾期的則收合顯示。可在那裡勾選、按一下前往，或稍後提醒。<b>隱藏到明天</b> 讓清單當天不再出現。<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>中的 <b>今天到期</b> 隨時可顯示它。</p>
+<p>NotepadEX 必須在執行中才能提醒你。若要在關閉視窗後繼續執行，請選 <b>設定 &gt; 偏好設定 &gt; 其他 &gt; 系統匣</b>。NotepadEX 關閉期間到期的提醒會在下次啟動時出現。待辦面板的 <b>☰</b> 選單中 <b>設定</b> 底下可關閉清單和通知，並變更稍後提醒的間隔。</p>
+
+<h2 id="marks">日期、優先順序與重複</h2>
+<p>在工作上按右鍵，或將游標放在其上，從<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>執行 <b>Edit Task at Caret</b>，即可在視窗中設定。<kbd>Ctrl+Alt+X</kbd> 勾選游標處的工作，或把該行變成工作。</p>
+<table>
+<thead><tr><th>標記</th><th>說明</th></tr></thead>
+<tbody>
+<tr><td><code>📅 2026-12-24</code></td><td>到期日。也能讀取 <code>due:2026-12-24</code>、<code>[due:: 2026-12-24]</code> 和 <code>@{2026-12-24}</code>。</td></tr>
+<tr><td><code>⏰ 15:00</code></td><td>到期日當天提醒你的時間。也能讀取 <code>time:15:00</code>、<code>[time:: 15:00]</code>、<code>@@{15:00}</code>，以及緊接在到期日後的時間。<code>⏰ 2026-12-23 15:00</code> 在到期日以外的日子提醒你。</td></tr>
+<tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>預定日期與開始日期。</td></tr>
+<tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>優先順序，由高到低。</td></tr>
+<tr><td><code>🔁 every week on Friday</code></td><td>重複。勾選工作會以新日期加入下一個。</td></tr>
+<tr><td><code>✅ 2026-12-24</code></td><td>完成日期，勾選時自動加入。</td></tr>
+</tbody>
+</table>
+
+<h2 id="filter">篩選清單</h2>
+<p>篩選接受字詞和下列條件。在條件前加 <code>-</code> 可排除其結果，條件之間用 <code>OR</code> 可找出其中任一。</p>
+<table>
+<thead><tr><th>條件</th><th>找到的內容</th></tr></thead>
+<tbody>
+<tr><td><code>#home</code></td><td>具有該標籤或其子標籤的工作。</td></tr>
+<tr><td><code>due:today</code>, <code>due:week</code>, <code>due:month</code>, <code>due:overdue</code>, <code>due:none</code></td><td>依到期日篩選工作。</td></tr>
+<tr><td><code>p:high</code></td><td>某優先順序的工作。</td></tr>
+<tr><td><code>is:task</code>, <code>is:repeating</code>, <code>is:todo</code>, <code>is:fixme</code></td><td>某類型的工作或註解。</td></tr>
+<tr><td><code>path:src</code>, <code>in:heading</code></td><td>某檔案中或某標題下的工作。</td></tr>
+</tbody>
+</table>

@@ -1,0 +1,55 @@
+<!--
+title: Feladatok és Kanban-táblák
+seo: Teendőlista és Kanban-táblák Markdownban
+description: Tartsa feladatait sima Markdownban: húzható Kanban-kártyák, és To-Do panel határidőkkel, emlékeztetőkkel, prioritásokkal, ismétléssel és naptárral.
+-->
+<p>A NotepadEX feladatai sima Markdown-sorok. A <b>Kanban-tábla</b> egy Markdown-fájlt kártyaoszlopokként mutat, a(z) <b>Teendők</b> panel pedig az összes jegyzet feladatait és a projekt <code>TODO</code> megjegyzéseit gyűjti egy listába vagy naptárba. A fájlok bármely más szerkesztőben olvashatók maradnak, és ugyanazokat a jelöléseket használják, mint az Obsidian Kanban és Tasks bővítménye.</p>
+<figure><img src="/docs-img/kanban-board.webp" alt="Kanban-tábla a NotepadEX-ben Backlog, In progress, Review és Done oszlopokkal"><figcaption>Kanban-táblaként megjelenített Markdown-fájl.</figcaption></figure>
+
+<h2 id="kanban">Kanban-tábla készítése</h2>
+<ol class="steps" data-howto="Kanban-tábla készítése a NotepadEX-ben">
+<li>Válassza a(z) <b>Fájl &gt; Új Kanban-tábla</b> parancsot.</li>
+<li>Kattintson egy oszlop alatt az <b>Add a card</b> feliratra, és gépeljen. Az <kbd>Enter</kbd> hozzáadja a kártyát, és megkezdi a következőt.</li>
+<li>Húzza a kártyákat az oszlopok között, és az oszlopot a címénél fogva mozgassa.</li>
+<li>Mentse a táblát <code>.md</code> fájlként. Ettől kezdve táblaként nyílik meg.</li>
+</ol>
+<p>Az oszlop <b>⋮</b> menüje átnevezi, kártyakorlátot állít be, rendezi a kártyáit, és az oszlopot késznek jelöli, így az oda ejtett kártya kipipálódik. Kattintson jobb gombbal egy kártyára a prioritás, határidő vagy állapot módosításához, vagy az archiválásához. A(z) <b>Készek archiválása</b> minden kész kártyát a fájl végén lévő archívumba helyez.</p>
+<p>Minden módosítás a dokumentum szerkesztése, így visszavonható. A(z) <b>Megnyitás szövegként</b> a tábla mögötti Markdownt mutatja: minden oszlop egy <code>##</code> címsor, minden kártya egy <code>- [ ]</code> sor.</p>
+
+<h2 id="to-do">Az összes feladat megtekintése</h2>
+<p>A(z) <b>Nézet &gt; Teendők</b> egy panelt nyit a jegyzetmappája, a megnyitott munkaterület és a megnyitott fájlok feladataival. A forráskódban az olyan megjegyzéseket is megtalálja, mint a(z) <code>TODO</code> és a(z) <code>FIXME</code>. Pipáljon ki egy feladatot a panelen, és a fájlja módosul, akár nyitva van, akár nem. Kattintson egy feladatra, hogy a sorára ugorjon.</p>
+<figure><img src="/docs-img/todo-calendar.webp" alt="A NotepadEX To-Do panelje feladatokkal egy havi naptárban"><figcaption>A To-Do panel naptára.</figcaption></figure>
+<p>A(z) <b>Naptár</b> a feladatokat határidő szerint mutatja. Húzzon egy feladatot egy napra az áthelyezéséhez. Az üres körök az ismétlődő feladatok jövőbeli dátumai.</p>
+<p>Feladat hozzáadásához gépeljen a felső mezőbe. A NotepadEX a szavakból kiolvassa a dátumot, a prioritást és az ismétlést: <code>Send invoices friday !high every month #money</code> vagy <code>Call Mia tomorrow 15:00</code>. Az új feladatok a(z) <code>Documents/NotepadEX/Tasks.md</code> fájlba kerülnek, hacsak a panel beállításaiban (a <b>☰</b> menü) mást nem választ.</p>
+
+<h2 id="reminders">Emlékeztető kérése</h2>
+<p>A dátum mellett időponttal is rendelkező feladat értesítést kap a rendszertől, amikor esedékes. Az értesítés <b>Kész</b> gombja kipipálja a feladatot, a(z) <b>Szundi</b> 10 perccel később újra hozza, az értesítésre kattintás pedig a feladathoz visz. Ha lemarad az értesítésről, vagy a rendszer nem mutat ilyet, az emlékeztető egy kis ablakban vár a NotepadEX-en belül.</p>
+<p>A NotepadEX indításakor és új nap kezdetekor felsorolja a mai esedékeseket, és összecsukva a lejártakat. Pipáljon ki ott egy feladatot, kattintson rá az odaugráshoz, vagy halassza el. A(z) <b>Elrejtés holnapig</b> a nap hátralévő részére elrejti a listát. A <a href="/docs/customize/title-bar-and-palette/">parancspaletta</a> <b>Ma esedékes</b> parancsa bármikor megmutatja.</p>
+<p>A NotepadEX-nek futnia kell, hogy emlékeztessen. Hogy az ablak bezárásakor is fusson, válassza: <b>Beállítások &gt; Gépház &gt; Egyéb &gt; az értesítési területre</b>. A NotepadEX bezárt állapotában esedékes emlékeztető a következő indításkor jön. A To-Do panel <b>☰</b> menüjében a(z) <b>Beállítások</b> alatt kikapcsolhatja a listát és az értesítéseket, és módosíthatja, mennyit vár a Snooze.</p>
+
+<h2 id="marks">Dátumok, prioritások és ismétlés</h2>
+<p>Kattintson jobb gombbal egy feladatra, vagy tegye rá a kurzort, és futtassa a <a href="/docs/customize/title-bar-and-palette/">parancspalettáról</a> az <b>Edit Task at Caret</b> parancsot, hogy ezeket ablakban állítsa be. A(z) <kbd>Ctrl+Alt+X</kbd> kipipálja a kurzornál lévő feladatot, vagy feladattá teszi a sort.</p>
+<table>
+<thead><tr><th>Jelölés</th><th>Jelentés</th></tr></thead>
+<tbody>
+<tr><td><code>📅 2026-12-24</code></td><td>Határidő. A(z) <code>due:2026-12-24</code>, <code>[due:: 2026-12-24]</code> és <code>@{2026-12-24}</code> is beolvasásra kerül.</td></tr>
+<tr><td><code>⏰ 15:00</code></td><td>A határidő napján lévő időpont, amikor emlékeztet. A(z) <code>time:15:00</code>, <code>[time:: 15:00]</code>, <code>@@{15:00}</code> és a közvetlenül a határidő utáni idő is beolvasásra kerül. A(z) <code>⏰ 2026-12-23 15:00</code> a határidőtől eltérő napon emlékeztet.</td></tr>
+<tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>Ütemezett dátum és kezdő dátum.</td></tr>
+<tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>Prioritás, a legmagasabbtól a legalacsonyabbig.</td></tr>
+<tr><td><code>🔁 every week on Friday</code></td><td>Ismétlés. A feladat kipipálása hozzáadja a következőt az új dátumával.</td></tr>
+<tr><td><code>✅ 2026-12-24</code></td><td>A befejezés napja, amelyet kipipáláskor ad hozzá.</td></tr>
+</tbody>
+</table>
+
+<h2 id="filter">A lista szűrése</h2>
+<p>A szűrő szavakat és az alábbi kifejezéseket fogadja. A kifejezés elé tett <code>-</code> kihagyja, amit talál, a kifejezések közötti <code>OR</code> pedig bármelyiket megtalálja.</p>
+<table>
+<thead><tr><th>Kifejezés</th><th>Mit talál meg</th></tr></thead>
+<tbody>
+<tr><td><code>#home</code></td><td>A címkét vagy alcímkéjét viselő feladatok.</td></tr>
+<tr><td><code>due:today</code>, <code>due:week</code>, <code>due:month</code>, <code>due:overdue</code>, <code>due:none</code></td><td>Feladatok határidő szerint.</td></tr>
+<tr><td><code>p:high</code></td><td>Egy prioritású feladatok.</td></tr>
+<tr><td><code>is:task</code>, <code>is:repeating</code>, <code>is:todo</code>, <code>is:fixme</code></td><td>Egy fajtájú feladatok vagy megjegyzések.</td></tr>
+<tr><td><code>path:src</code>, <code>in:heading</code></td><td>Egy fájlban vagy címsor alatt lévő feladatok.</td></tr>
+</tbody>
+</table>

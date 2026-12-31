@@ -39,9 +39,11 @@
 
 use crate::app::App;
 use crate::editor::ViewState;
+use crate::roles::roles;
 use crate::wrap_bar::Bar;
 use egui::{pos2, vec2, Color32, FontId, Rect, Sense, Stroke, Ui, Vec2};
 use nex_core::{Change, Document, FrozenText, TextState};
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 use std::path::PathBuf;
@@ -149,13 +151,13 @@ pub fn available(id: i32) -> bool {
 // ---- the diff --------------------------------------------------------------
 
 /// What counts as a change.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Options {
     pub ignore_whitespace: bool,
     pub ignore_case: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Kind {
     Same,
     /// Only on the left.
@@ -167,7 +169,7 @@ pub enum Kind {
 }
 
 /// A row of the view: a line of each side, or a gap.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Row {
     pub left: Option<usize>,
     pub right: Option<usize>,
@@ -184,7 +186,7 @@ pub struct Row {
 }
 
 /// A run of changed rows.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hunk {
     pub rows: Range<usize>,
     /// The lines of each side it spans (empty where that side has none;
@@ -193,7 +195,7 @@ pub struct Hunk {
     pub right: Range<usize>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Diff {
     pub rows: Vec<Row>,
     pub hunks: Vec<Hunk>,
@@ -743,9 +745,9 @@ pub fn step(hunks: &[Hunk], current: Option<usize>, forward: bool) -> Option<usi
 fn summary(d: &Diff, current: Option<usize>, o: Options) -> String {
     if d.hunks.is_empty() {
         return if o.ignore_whitespace || o.ignore_case {
-            "No differences (with what is ignored)".to_string()
+            crate::native_lang::ui("No differences (with what is ignored)").into_owned()
         } else {
-            "No differences".to_string()
+            crate::native_lang::ui("No differences").into_owned()
         };
     }
     let n = d.hunks.len();
@@ -755,13 +757,10 @@ fn summary(d: &Diff, current: Option<usize>, o: Options) -> String {
     let s = |n: usize| if n == 1 { "" } else { "s" };
     let mut out = format!("{at}{n} change{}  +{} −{}", s(n), d.added, d.removed);
     if d.moved > 0 {
-        out += &format!("  {} line{} moved", d.moved, s(d.moved));
+        out += &crate::said!("  {} line{} moved", d.moved, s(d.moved));
     }
     out
 }
-
-/// The colour of moved blocks in the ruler.
-const MOVED: Color32 = Color32::from_rgb(0x8A, 0x63, 0xD2);
 
 // ---- a comparison ---------------------------------------------------------
 
@@ -831,13 +830,38 @@ struct Shown {
     exact: bool,
 }
 
-/// Two texts being compared on another thread.
+/// Two texts being compared on another thread, or in a worker in the web app.
 struct Job {
     of: Of,
     done: std::sync::mpsc::Receiver<Decorated>,
+    #[cfg(target_arch = "wasm32")]
+    _ticket: crate::platform::web_work::Ticket,
 }
 
 impl Job {
+    #[cfg(target_arch = "wasm32")]
+    fn start(of: Of, docs: [&Document; 2], style: Style, wake: egui::Context) -> Job {
+        use crate::platform::web_work::{behind, COMPARE};
+        let lens = docs.map(Document::len_lines);
+        let options = of.options;
+        let texts = docs.map(Document::frozen_text);
+        let [left, right] = texts.clone().map(FrozenText::into_text);
+        let (ticket, done) = behind(
+            COMPARE,
+            &(left, right, options),
+            None,
+            move || diff_of(texts, options).as_ref().clone(),
+            move |d| decorated(Arc::new(d), lens, style),
+            move || wake.request_repaint(),
+        );
+        Job {
+            of,
+            done,
+            _ticket: ticket,
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     fn start(of: Of, docs: [&Document; 2], style: Style, wake: egui::Context) -> Job {
         let (send, done) = std::sync::mpsc::channel();
         let texts = docs.map(Document::frozen_text);
@@ -858,6 +882,15 @@ impl Job {
 fn diff_of(texts: [FrozenText; 2], o: Options) -> Arc<Diff> {
     let [left, right] = texts.map(FrozenText::into_text);
     Arc::new(diff(&left, &right, o))
+}
+
+/// In a worker of the web app: compares two texts for the page.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub fn serve(head: &[u8]) -> Vec<u8> {
+    let Ok((left, right, options)) = postcard::from_bytes::<(String, String, Options)>(head) else {
+        return Vec::new();
+    };
+    postcard::to_stdvec(&diff(&left, &right, options)).unwrap_or_default()
 }
 
 /// What the decoration of the sides depends on, besides the diff.
@@ -1015,8 +1048,8 @@ pub fn of(app: &App, index: usize) -> Option<&Compare> {
 }
 
 /// The diff of tab `index`'s comparison. When a text or the options changed
-/// it is made again: at once for short texts, on another thread for long
-/// ones. That one starts with `wake`, to draw the window again after it;
+/// it is made again: at once for short texts, on another thread (in a worker
+/// in the web app) for long ones. That one starts with `wake`, to draw the window again after it;
 /// meanwhile this is the last one, for the lines there are now.
 fn current_diff(app: &mut App, index: usize, wake: Option<&egui::Context>) -> Option<Arc<Diff>> {
     let _doing = crate::freeze::doing("comparing");
@@ -1081,7 +1114,7 @@ fn current_diff(app: &mut App, index: usize, wake: Option<&egui::Context>) -> Op
                 options,
             };
             let size: usize = docs.iter().map(|d| d.len_bytes()).sum();
-            if size <= AT_ONCE || cfg!(target_arch = "wasm32") {
+            if size <= AT_ONCE || !crate::quick_find::can_wait() {
                 shown = Some(Shown {
                     of,
                     diff: diff_of(docs.map(Document::frozen_text), options),
@@ -1217,7 +1250,13 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             }
         }
         CMD_COMPARE_CLIPBOARD => match clipboard(app) {
-            Some(text) => start(app, index, Source::Clipboard, "Clipboard".into(), text),
+            Some(text) => start(
+                app,
+                index,
+                Source::Clipboard,
+                crate::native_lang::ui("Clipboard").into_owned(),
+                text,
+            ),
             None => app.notify(ctx, "The clipboard holds no text"),
         },
         CMD_COMPARE_SELECTION_CLIPBOARD => {
@@ -1231,7 +1270,13 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 return;
             };
             // as Zed: the clipboard on the left, the selection on the right
-            start(app, index, Source::Selection, "Clipboard".into(), text);
+            start(
+                app,
+                index,
+                Source::Selection,
+                crate::native_lang::ui("Clipboard").into_owned(),
+                text,
+            );
             if let Some(c) = app.compares.get_mut(&tab_id) {
                 c.frozen = Some(Pane::of(&selection));
                 c.frozen_right = Some((format!("{name} (selection)"), selection));
@@ -1580,6 +1625,15 @@ pub enum Tint {
 impl Tint {
     /// The full colour, of a bar in the Modern Look.
     fn bar(self, dark: bool) -> Color32 {
+        let r = roles();
+        if crate::roles::high() {
+            return match self {
+                Tint::Removed => r.bad,
+                Tint::Added => r.good,
+                Tint::Moved => r.special,
+                Tint::Changed => r.warn,
+            };
+        }
         let c = Color32::from_rgb;
         match (self, dark) {
             (Tint::Removed, true) => c(0xF8, 0x51, 0x49),
@@ -1829,7 +1883,7 @@ impl Decor {
     /// The colours of a line and of its changed words.
     pub fn colours(&self, tint: Tint) -> (Color32, Color32) {
         let c = Color32::from_rgba_unmultiplied;
-        if self.modern {
+        if self.modern && !crate::roles::high() {
             let bar = tint.bar(self.dark);
             let of = |alpha| c(bar.r(), bar.g(), bar.b(), alpha);
             return match self.dark {
@@ -1837,15 +1891,12 @@ impl Decor {
                 false => (of(0x1C), of(0x48)),
             };
         }
-        match (tint, self.dark) {
-            (Tint::Removed, true) => (c(0xE0, 0x50, 0x50, 0x38), c(0xF0, 0x60, 0x60, 0x80)),
-            (Tint::Removed, false) => (c(0xE0, 0x30, 0x30, 0x26), c(0xE0, 0x30, 0x30, 0x60)),
-            (Tint::Added, true) => (c(0x40, 0xC0, 0x60, 0x30), c(0x50, 0xD0, 0x70, 0x70)),
-            (Tint::Added, false) => (c(0x20, 0xA0, 0x40, 0x22), c(0x20, 0xA0, 0x40, 0x55)),
-            (Tint::Moved, true) => (c(0x9A, 0x7C, 0xF0, 0x38), c(0x9A, 0x7C, 0xF0, 0x80)),
-            (Tint::Moved, false) => (c(0x7A, 0x50, 0xD8, 0x24), c(0x7A, 0x50, 0xD8, 0x60)),
-            (Tint::Changed, true) => (c(0xD2, 0x99, 0x22, 0x38), c(0xD2, 0x99, 0x22, 0x80)),
-            (Tint::Changed, false) => (c(0xB0, 0x78, 0x00, 0x26), c(0xB0, 0x78, 0x00, 0x60)),
+        let r = crate::roles::roles_on(self.dark);
+        match tint {
+            Tint::Removed => (r.removed, r.removed_word),
+            Tint::Added => (r.added, r.added_word),
+            Tint::Moved => (r.moved, r.moved_word),
+            Tint::Changed => (r.edited, r.edited_word),
         }
     }
 
@@ -2658,7 +2709,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         }
         let col = if is_right { doc_col } else { other_col };
         let from = if is_right { "from" } else { "to" };
-        let text = format!("Moved {from} line {}", there + 1);
+        let text = crate::said!("Moved {from} line {}", there + 1);
         let clip = painter.with_clip_rect(col);
         let galley = clip.layout_no_wrap(text.clone(), small.clone(), t.text);
         let size = galley.size() + vec2(10.0, 0.0);
@@ -2673,7 +2724,11 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         let id = ui.scope_id().with(("compare_moved", tab_id, ri));
         let resp = ui.interact(r.intersect(col), id, Sense::click());
         crate::a11y::button(&resp, &text);
-        let edge = if resp.hovered() { t.accent } else { MOVED };
+        let edge = if resp.hovered() {
+            t.accent
+        } else {
+            roles().special
+        };
         clip.rect(
             r,
             3.0,
@@ -2698,7 +2753,11 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
             .iter()
             .filter(|h| plan.hunks[**h].start >= visible.start)
         {
-            let galley = clip.layout_no_wrap("Revert".into(), small.clone(), t.text);
+            let galley = clip.layout_no_wrap(
+                crate::native_lang::ui("Revert").into_owned(),
+                small.clone(),
+                t.text,
+            );
             let size = galley.size() + vec2(12.0, 0.0);
             let y = row_y(plan.hunks[hi].start) + (row_h - size.y) / 2.0;
             let r = Rect::from_min_size(pos2(doc_col.right() - size.x - 16.0, y), size);
@@ -2817,7 +2876,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         painter.with_clip_rect(content).text(
             pos2(content.center().x, y + row_h / 2.0),
             egui::Align2::CENTER_CENTER,
-            format!("⋯  {} unchanged lines  ⋯", rows.len()),
+            crate::said!("⋯  {} unchanged lines  ⋯", rows.len()),
             small.clone(),
             ink,
         );
@@ -2847,13 +2906,13 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         let rows = &d.rows[h.rows.clone()];
         let moved = rows.iter().filter(|r| r.moved.is_some()).count();
         let colour = if moved * 2 > rows.len() {
-            MOVED
+            roles().special
         } else if rows.iter().all(|r| r.kind == Kind::Removed) {
-            Color32::from_rgb(0xD0, 0x40, 0x40)
+            roles().bad
         } else if rows.iter().all(|r| r.kind == Kind::Added) {
-            Color32::from_rgb(0x2E, 0xA0, 0x43)
+            roles().good
         } else {
-            Color32::from_rgb(0x3B, 0x82, 0xD6)
+            roles().changed
         };
         painter.rect_filled(
             Rect::from_min_max(pos2(ruler.left() + 2.0, a), pos2(ruler.right() - 2.0, b)),
@@ -3388,6 +3447,20 @@ mod tests {
         assert_eq!(lines("a\r\nb"), ["a", "b"]);
         assert_eq!(lines(""), [""]);
         assert_eq!(lines("\n"), [""]);
+    }
+
+    /// A worker of the web app gives the diff the page would make.
+    #[test]
+    fn a_worker_compares_the_same() {
+        let (a, b) = ("a\nb é\nc\nd\n", "A\nb e\nc\nx\nd\na\n");
+        for ignore_case in [false, true] {
+            let o = Options {
+                ignore_case,
+                ..Default::default()
+            };
+            let head = postcard::to_stdvec(&(a, b, o)).unwrap();
+            assert_eq!(postcard::from_bytes(&serve(&head)), Ok(diff(a, b, o)));
+        }
     }
 
     #[test]

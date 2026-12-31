@@ -2,7 +2,7 @@
 title: Încadrarea cuvintelor, restrângerea și afișarea
 nav: Încadrare, restrângere și simboluri
 seo: Încadrarea cuvintelor, restrângere și simboluri
-description: Încadrează liniile lungi, restrânge blocuri de cod, afișează spațiile, tabulatoarele și sfârșiturile de linie, mărește textul și schimbă modul ferestrei.
+description: Încadrează linii lungi în NotepadEX, pliază blocuri de cod, afișează spații și sfârșituri de linie, fă zoom și folosește modurile zen și Post-It.
 -->
 <p>Aceste setări schimbă felul în care este afișat un document, nu textul lui: încadrarea liniilor lungi, ascunderea blocurilor prin restrângere, afișarea caracterelor invizibile și potrivirea ferestrei cu lucrul pe care îl faci.</p>
 
@@ -11,7 +11,8 @@ description: Încadrează liniile lungi, restrânge blocuri de cod, afișează s
 <ul>
 <li><b>Preferințe &gt; Editare 1 &gt; Limitează linia</b> stabilește unde încep rândurile încadrate: la marginea din stânga (<b>Implicit</b>), sub începutul textului (<b>Aliniat</b>) sau cu o indentare în plus (<b>Indentare</b>).</li>
 <li><b>Afișare &gt; Arată simbolurile &gt; Afișează semnul de întrerupere de linie</b> marchează rândurile care continuă o linie.</li>
-<li><b>Preferințe &gt; Editare 1 &gt; Enable word wrap by default for each document</b> o activează pentru fiecare filă nouă.</li>
+<li><b>Preferințe &gt; Editare 1 &gt; Activează implicit încadrarea cuvintelor pentru fiecare document</b> o activează pentru fiecare filă nouă.</li>
+<li><b>Afișare &gt; Coloana de încadrare a cuvintelor</b> rupe liniile la o coloană aleasă de tine în loc de marginea ferestrei. <b>Centrează textul încadrat</b> de acolo pune textul în mijlocul ferestrei: liniile își păstrează lungimea, iar numerele de linie rămân în stânga.</li>
 </ul>
 <p>Ca să rupi liniile chiar în fișier, selectează-le și folosește <b>Editare &gt; Operații pentru linii &gt; Întrerupe liniile</b> (<kbd>Ctrl+I</kbd>).</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Un document al cărui paragraf lung și apel lung de funcție sunt încadrate la marginea ferestrei, cu rândurile încadrate indentate"><figcaption>Încadrarea cuvintelor cu setarea Indentare.</figcaption></figure>
@@ -39,22 +40,29 @@ description: Încadrează liniile lungi, restrânge blocuri de cod, afișează s
 <tr><td>Extinde nivelul 1 până la 8</td><td><kbd>Alt+Shift+1</kbd> până la <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>Zonele de restrângere provin din acolade în limbajele de tip C, din etichete în HTML și XML, din cuvintele de restrângere ale unui <a href="/docs/code/user-defined-languages/">limbaj definit de utilizator</a>, din indentare în Python și YAML și de la serverul de limbaj, când rulează unul. <b>Preferințe &gt; Margini/Chenar/Vârf &gt; Stilul marginilor pliate</b> alege aspectul casetelor: simplu, săgeată, arbore cu cercuri sau arbore cu casete.</p>
+<p>Fiecare limbaj pliază după propriile blocuri: acolade în limbajele de tip C și JSON; <code>begin</code>/<code>end</code> și rudele lor în Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, scripturi shell și CMake; <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> și altele în Visual Basic, AutoIt și celelalte BASIC și în Fortran; etichete în HTML și XML (cu acoladele scripturilor și stilurilor lor); secțiuni în fișiere INI, TOML și registry și în diff-uri; indentare în Python, YAML și Nim; și cuvintele de pliere ale unui <a href="/docs/code/user-defined-languages/">limbaj definit de utilizator</a>. Intervalele de pliere ale unui server de limbaj le înlocuiesc cât rulează unul.</p>
+<p>În orice limbaj se pliază comentariile pe mai multe linii, la fel și grupurile de două sau mai multe linii de comentarii, blocurile de preprocesor (<code>#if</code> ... <code>#endif</code>) și regiunile marcate în comentarii: <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> sau <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
+<p><b>Preferințe &gt; Margini/Chenar/Muchie &gt; Stilul marginilor pliate</b> alege aspectul marginii: simplu, săgeată, arbore cu cercuri sau cu pătrate. Stilurile de arbore trag o linie de-a lungul fiecărui bloc deschis, cu un colț unde se termină. Marcajele blocului în care e cursorul iau culoarea <b>Restrângere activă</b> din Configuratorul de stiluri, celelalte culorile <b>Restrânge</b>.</p>
 
 <h2>Mărirea</h2>
-<p><kbd>Ctrl</kbd> cu rotița mouse-ului, <kbd>Ctrl+Plus</kbd> și <kbd>Ctrl+Minus</kbd> măresc și micșorează textul; <kbd>Ctrl+0</kbd> (<b>Afișare &gt; Dimensiune &gt; Restabilește scalarea implicită</b>) revine la normal. <b>Synchronize Across Views</b> mărește ambele vizualizări împreună. Mărimea de bază a textului este mărimea fontului din <b>Stil implicit</b>, în <a href="/docs/customize/dark-mode-and-styles/">Configuratorul de stiluri</a>.</p>
+<p><kbd>Ctrl</kbd> cu rotița mouse-ului, <kbd>Ctrl+Plus</kbd> și <kbd>Ctrl+Minus</kbd> măresc și micșorează textul; <kbd>Ctrl+0</kbd> (<b>Afișare &gt; Dimensiune &gt; Restabilește scalarea implicită</b>) revine. Pe macOS se folosește <kbd>Cmd</kbd> cu fiecare. <b>Sincronizează între panouri</b> face zoom în ambele vederi împreună. Mărimea de bază a textului este mărimea fontului din <b>Stil implicit</b> în <a href="/docs/customize/dark-mode-and-styles/">Configuratorul de stiluri</a>.</p>
+<p><b>Afișare &gt; Zoom interfață</b> mărește sau micșorează tot restul: meniuri, bara de unelte, file, panouri, dialoguri și bara de stare, de la 50% la 300%. Textul își păstrează mărimea. Tastele sunt <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> și, pentru revenire la 100%, <kbd>Ctrl+Alt+Home</kbd>. Ambele zoomuri sunt ținute minte.</p>
 
-<h2>Modurile ferestrei</h2>
+<h2 id="window-modes">Modurile ferestrei</h2>
 <table>
 <thead><tr><th>Mod</th><th>Taste</th><th>Ce face</th></tr></thead>
 <tbody>
 <tr><td>Comută la modul ecran complet</td><td><kbd>F11</kbd></td><td>Umple ecranul și ascunde bara de titlu</td></tr>
 <tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Ascunde bara de titlu, meniul, bara de unelte, bara de file și bara de stare: rămâne doar textul, ca pe o notiță adezivă</td></tr>
 <tr><td>Modul fără distracție</td><td></td><td>Ecran complet, cu textul într-o coloană la mijloc; lățimea se setează în <b>Preferințe &gt; Margini/Chenar/Vârf &gt; Umplutură</b></td></tr>
+<tr><td>Zen Mode</td><td><kbd>Shift+F11</kbd></td><td>Ecran complet doar cu textul, în aceeași coloană: fără bare, panouri, numere de linie, alte margini sau bară de derulare</td></tr>
+<tr><td>Typewriter Mode</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>Ține linia în care scrii în mijlocul ferestrei și mută textul în locul ei</td></tr>
 <tr><td>Întotdeauna deasupra</td><td></td><td>Ține NotepadEX deasupra celorlalte ferestre</td></tr>
 </tbody>
 </table>
-<p>Apasă aceeași tastă sau <kbd>Esc</kbd> în modul fără distracție ca să revii.</p>
+<p>Apasă aceeași tastă ca să revii. <kbd>Esc</kbd> apăsat de două ori părăsește și el Zen Mode, cu excepția tastelor Vim sau Helix, care îl folosesc ele.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="O povestire scurtă într-o coloană în mijlocul unei ferestre altfel goale, fără bare, numere de linie sau panouri"><figcaption>Zen Mode și Typewriter Mode împreună.</figcaption></figure>
+<p>Zen Mode și Typewriter Mode funcționează separat sau împreună. Panourile deschise revin când părăsești Zen Mode, iar <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> (<kbd>Ctrl+Shift+P</kbd>) rulează orice comandă cât meniurile sunt ascunse. În Typewriter Mode, linia pe care dai clic merge imediat în mijloc. Rotița derulează departe de ea, iar următoarea tastă sau clic o readuce.</p>
 
 <h2>Harta documentului și Rezumatul</h2>
 <p><b>Afișare &gt; Harta documentului</b> afișează întregul document în miniatură lângă text, cu partea vizibilă încadrată; dă clic sau trage în ea ca să derulezi. <b>Afișare &gt; Rezumat</b> numără caracterele, cuvintele, liniile și octeții documentului și ai selecției.</p>

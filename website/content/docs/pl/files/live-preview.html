@@ -1,0 +1,45 @@
+<!--
+title: Podgląd na żywo stron internetowych
+nav: Podgląd na żywo stron internetowych
+seo: Podgląd na żywo HTML w przeglądarce
+description: Oglądaj w przeglądarce, jak strona HTML aktualizuje się w trakcie pisania w NotepadEX, z CSS i JavaScript, przed zapisem. Także na telefonie.
+-->
+<p><b>Widok &gt; Podgląd na żywo w przeglądarce</b> otwiera edytowaną stronę HTML w przeglądarce i aktualizuje ją w trakcie pisania, przed zapisem. Widać też zmiany w arkuszach stylów, skryptach i obrazach, również wprowadzone przez inny program.</p>
+
+<h2 id="start">Pokazywanie strony</h2>
+<ol class="steps" data-howto="Podgląd strony HTML na żywo w przeglądarce">
+<li>Otwórz zapisany plik HTML (<code>.html</code> lub <code>.htm</code>).</li>
+<li>Wybierz <b>Widok &gt; Podgląd na żywo w przeglądarce</b> albo uruchom to z <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a> (<kbd>Ctrl+Shift+P</kbd>). Strona otwiera się w domyślnej przeglądarce.</li>
+<li>Edytuj stronę albo używany przez nią arkusz stylów lub skrypt i obserwuj przeglądarkę.</li>
+</ol>
+<p>Małe okno ma adres, odnośnik do skopiowania do innej przeglądarki i <b>Zatrzymaj podgląd</b>. Podgląd działa dalej po zamknięciu tego okna, dopóki go nie zatrzymasz lub nie zamkniesz NotepadEX.</p>
+<p>Sposób aktualizacji zależy od tego, co zmieniasz:</p>
+<ul>
+<li><b>Arkusze stylów</b> są podmieniane od razu. Strona zachowuje położenie i to, co w niej wpisano.</li>
+<li><b>Strony bez skryptów</b> też zmieniają się w miejscu.</li>
+<li><b>Skrypty, obrazy i strony ze skryptami</b> wczytują stronę ponownie po krótkiej przerwie w pisaniu.</li>
+</ul>
+<p><b>Widok &gt; Wyświetl bieżący plik w</b> działa jak w Notepad++: otwiera sam zapisany plik, bez aktualizacji. Jeśli NotepadEX nie znajdzie twojego Chrome, wskaż program w <b>Ustawienia &gt; Ustawienia &gt; Integracje</b>.</p>
+
+<h2 id="folder">Pliki w folderze wyżej</h2>
+<p>Przeglądarka dostaje pliki z folderu strony i jego podfolderów. Gdy strona używa czegoś z folderu wyżej, na przykład <code>../style.css</code>, okno wymienia to pod <b>Not in this folder</b>. Kliknij <b>...</b> obok <b>Folder</b> i wybierz folder, który ma wszystko.</p>
+
+<h2 id="phone">Otwieranie na telefonie</h2>
+<ol>
+<li>Podłącz telefon do tej samej sieci co komputer.</li>
+<li>W oknie podglądu włącz <b>Pozwól otwierać ją telefonom i innym urządzeniom w mojej sieci</b>.</li>
+<li>Zeskanuj kod aparatem telefonu. Jeśli Windows zapyta o zaporę, zezwól NotepadEX w sieciach prywatnych.</li>
+</ol>
+<p>Jeśli telefon nic nie znajduje, a okno proponuje kilka adresów, wybierz inny. Niektóre sieci dla gości rozdzielają urządzenia; tam to nie działa.</p>
+<p>Na początku jest wyłączone i znów wyłączone przy każdym nowym podglądzie. Gdy jest włączone, każdy, kto ma odnośnik, może otwierać pliki w folderze. Połączenie nie jest szyfrowane, więc używaj go w zaufanych sieciach.</p>
+
+<h2 id="safety">Co mogą osiągnąć inni</h2>
+<ul>
+<li>Łączyć się mogą tylko przeglądarki na tym komputerze, chyba że wpuścisz inne urządzenia.</li>
+<li>Strona otwiera się tylko z odnośnikiem od NotepadEX. Inne programy, inni użytkownicy komputera i inne witryny są odrzucane.</li>
+<li>Ukryte pliki, takie jak <code>.env</code> i <code>.git</code>, nigdy nie są wysyłane, podobnie jak pliki spoza folderu i listy plików.</li>
+<li>Skrypty samej strony mogą czytać inne pliki w folderze, jeśli znają ich nazwy. Podglądaj tylko strony, którym ufasz, i nie z folderu pełnego prywatnych plików, takiego jak Pobrane.</li>
+</ul>
+
+<h2 id="limits">Czego nie robi</h2>
+<p>Podgląd pokazuje pliki. Nie uruchamia PHP ani innych programów serwerowych, a formularze coś wysyłające nie dostają odpowiedzi. Stron z serwera otwartego przez SFTP i plików chronionych hasłem nie można podglądać. Aplikacja webowa nie ma podglądu na żywo, bo strona w przeglądarce nie może być serwerem.</p>

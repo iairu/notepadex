@@ -9,16 +9,21 @@ description: Jalankan NotepadEX dari terminal: buka berkas di baris tertentu, ba
 <h2>Perintah notepadex</h2>
 <div class="os">
 <div data-os="windows">
-<p>Perintah <code>notepadex</code> dan <code>nex</code> bersifat opsional: centang <b>Install the notepadex and nex commands</b> di halaman terakhir penginstal, atau aktifkan dan nonaktifkan nanti di Preferensi pada halaman <b>MISC.</b> Ini menambahkan <code>C:\Program Files\NotepadEX\bin</code> ke <code>PATH</code> Anda, sehingga <code>notepadex</code> bisa dipakai di Command Prompt, PowerShell, dan Windows Terminal (buka terminal baru setelah instalasi). Perintah ini juga berfungsi di dalam shell WSL, dan jalur Linux otomatis diubah menjadi jalur Windows; lihat <a href="/docs/code/wsl/">WSL</a>.</p>
-<p>Dengan .zip portabel, tambahkan sendiri folder <code>bin</code>-nya ke <code>PATH</code>, atau jalankan <code>notepadex.exe</code> dengan jalur lengkapnya.</p>
+<p>Perintah <code>notepadex</code> dan <code>nex</code> bersifat opsional: centang <b>Pasang perintah notepadex dan nex</b> di halaman terakhir penginstal, atau nyalakan dan matikan nanti di Preferensi pada halaman <b>Lain-lain</b>. Ini menambahkan <code>C:\Program Files\NotepadEX\bin</code> ke <code>PATH</code> Anda, sehingga <code>notepadex</code>, dan <code>nex</code> sebagai singkatan, berfungsi di Command Prompt, PowerShell, dan Windows Terminal (buka terminal baru setelah memasang). Perintah ini juga berfungsi di dalam shell WSL, tempat jalur Linux diubah menjadi jalur Windows untuk Anda; lihat <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Dengan .zip portabel, nyalakan perintahnya di Preferensi pada halaman <b>Lain-lain</b>, atau jalankan <code>notepadex.exe</code> dengan jalur lengkapnya.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>Program di dalam bundel aplikasi itulah yang menerima switch. Tambahkan nama pendek untuknya di profil shell Anda:</p>
-<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Pindahkan NotepadEX ke folder Applications, lalu nyalakan <b>Pasang perintah notepadex dan nex</b> di Preferensi pada halaman <b>Lain-lain</b>. Ini menaruh <code>notepadex</code>, dan <code>nex</code> sebagai singkatan, di <code>/usr/local/bin</code>, tempat Terminal menemukannya; macOS mungkin meminta kata sandi administrator. Pengaturan yang sama menghapusnya lagi.</p>
+<p>Di 0.6.14 dan sebelumnya, pengaturan ini abu-abu di Mac. Di sana, tambahkan nama pendek ke profil shell Anda:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
+alias nex=notepadex</code></pre>
 <p>Atau buka berkas dengan aplikasinya seperti biasa: <code>open -a NotepadEX file.txt</code>.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>Paket .deb memasang <code>/usr/bin/notepadex</code>. Dengan .tar.gz, jalankan <code>./notepadex</code> dari foldernya, atau buat tautan ke folder yang ada di <code>PATH</code> Anda, misalnya <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p>.deb memasang <code>/usr/bin/notepadex</code>, dan <code>nex</code> sebagai singkatan kecuali program lain (nvi punya satu) memakai nama itu.</p>
+<p>Dengan AppImage atau .tar.gz, nyalakan <b>Pasang perintah notepadex dan nex</b> di Preferensi pada halaman <b>Lain-lain</b>. Ini menaruh kedua perintah di <code>~/.local/bin</code> bila <code>PATH</code> Anda memuat folder itu, jika tidak di <code>/usr/local/bin</code>, yang meminta kata sandi administrator. Pengaturan yang sama menghapusnya lagi. Setelah Anda memindahkan atau mengganti nama berkas, nyalakan lagi pengaturannya.</p>
+<p>Di versi yang pengaturannya abu-abu, tautkan berkas ke folder di <code>PATH</code> Anda, misalnya <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p><kbd data-fixed="">Ctrl+C</kbd> di terminal menutup NotepadEX yang dijalankan di sana. Anda bisa langsung memakai terminal lagi: NotepadEX menyimpan sesinya di latar belakang, dan jendelanya menanyakan dokumen belum disimpan bila tidak disimpan dalam sesi. Ia tertutup dengan cara yang sama saat Anda menutup terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>Aplikasi web tidak punya baris perintah. Setelah dipasang, Anda bisa membuka berkas dengannya dari menu <b>Buka dengan</b> di komputer Anda; lihat <a href="/docs/getting-started/web-app/">Aplikasi web</a>.</p>
@@ -31,7 +36,7 @@ description: Jalankan NotepadEX dari terminal: buka berkas di baris tertentu, ba
 <tbody>
 <tr><td><code>notepadex notes.txt todo.md</code></td><td>Membuka berkas-berkas itu, di NotepadEX yang sedang berjalan jika ada</td></tr>
 <tr><td><code>nex .</code></td><td>Membuka folder saat ini sebagai proyek. <code>nex</code> adalah singkatan dari <code>notepadex</code></td></tr>
-<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Membuka folder di panel Folder sebagai Ruang Kerja</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Menambahkan folder ke yang ada di panel Folder sebagai Ruang Kerja</td></tr>
 <tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Membuka <code>main.rs</code> di baris 120, kolom 5</td></tr>
 <tr><td><code>notepadex --diff old.json new.json</code></td><td>Membandingkan kedua berkas berdampingan (juga <code>-compare</code>)</td></tr>
 <tr><td><code>notepadex -lpython script</code></td><td>Membuka berkas dengan penyorotan Python</td></tr>
@@ -56,6 +61,7 @@ description: Jalankan NotepadEX dari terminal: buka berkas di baris tertentu, ba
 <tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Menempatkan jendela di layar</td></tr>
 <tr><td><code>-monitor</code></td><td>Membuka berkas dengan pemantauan (tail -f) aktif</td></tr>
 <tr><td><code>-nosession</code></td><td>Tidak membaca maupun menulis sesi</td></tr>
+<tr><td><code>-safeStart</code></td><td>Menjalankan <a href="/docs/help/troubleshooting/#safe-start">tanpa plugin, ekstensi, dan sesi</a></td></tr>
 <tr><td><code>-notabbar</code></td><td>Menyembunyikan bilah tab</td></tr>
 <tr><td><code>-ro</code></td><td>Membuka berkas sebagai hanya-baca</td></tr>
 <tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Membuka semua berkas sebagai hanya-baca; yang kedua juga melarang penyimpanan</td></tr>
@@ -67,14 +73,18 @@ description: Jalankan NotepadEX dari terminal: buka berkas di baris tertentu, ba
 <tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Ketikan hantu: mengetikkan easter egg, sebuah teks, atau isi berkas</td></tr>
 <tr><td><code>-quickPrint</code></td><td>Mencetak berkas lalu keluar</td></tr>
 <tr><td><code>-settingsDir="folder"</code></td><td>Menyimpan semua berkas pengaturan dari sesi jalan ini di folder tersebut</td></tr>
-<tr><td><code>-openFoldersAsWorkspace</code></td><td>Membuka folder di panel Folder sebagai Ruang Kerja</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Menambahkan folder ke panel Folder sebagai Ruang Kerja; tanpanya, folder menggantikan yang ada di sana</td></tr>
 <tr><td><code>-titleAdd="text"</code></td><td>Menambahkan teks ke bilah judul</td></tr>
 <tr><td><code>-pluginMessage="text"</code></td><td>Meneruskan teks ke plugin</td></tr>
 <tr><td><code>-z</code></td><td>Mengabaikan argumen berikutnya (untuk menggantikan Notepad Windows)</td></tr>
 <tr><td><code>-notepadStyleCmdline</code></td><td>Membaca sisa baris sebagai satu nama berkas, seperti yang dilakukan Notepad</td></tr>
-<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Membuka <code>new</code> yang dibandingkan dengan <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Membuka <code>new</code> dibandingkan dengan <code>old</code>, dua berkas atau dua folder (NotepadEX)</td></tr>
+<tr><td><code>--merge current incoming base result</code></td><td>Membuka editor merge tiga arah; <code>base</code> dan <code>result</code> boleh tidak disertakan (NotepadEX)</td></tr>
+<tr><td><code>--wait</code></td><td>Berjalan di jendela sendiri sampai ditutup, untuk program yang menunggunya, seperti git (NotepadEX)</td></tr>
 <tr><td><code>--session id</code></td><td>Membuka sesi tersimpan dengan id ini (NotepadEX)</td></tr>
 <tr><td><code>--new-window</code></td><td>Membuka jendela kosong dengan sesinya sendiri (NotepadEX)</td></tr>
+<tr><td><code>-graphics=opengl|directx|software</code></td><td>Menggambar jendela dengan OpenGL, dengan DirectX, atau tanpa kartu grafis, dan mencoba berikutnya bila gagal; <code>directx</code> dan <code>software</code> untuk Windows (NotepadEX)</td></tr>
+<tr><td><code>-action=convert -format=pdf -filename=file.uxf</code></td><td>Mengonversi <a href="/docs/files/umlet-diagrams/">diagram UMLet</a> ke SVG, PDF, PNG, JPG, GIF, BMP, atau EPS tanpa membuka jendela; <code>-output=</code> menamai hasilnya, <code>-action=convertoverwrite</code> menggantikannya (NotepadEX)</td></tr>
 <tr><td><code>--mcp-stdio</code></td><td>Berjalan sebagai jembatan MCP untuk asisten AI (NotepadEX)</td></tr>
 </tbody>
 </table>

@@ -287,7 +287,10 @@ impl Chart {
             let scatter = self.kind == Kind::Scatter;
             ui.label(if scatter { "Across:" } else { "Groups:" });
             egui::ComboBox::from_id_salt("csv_chart_x")
-                .selected_text(self.x.map_or("Row numbers".to_string(), name))
+                .selected_text(
+                    self.x
+                        .map_or(crate::native_lang::ui("Row numbers").into_owned(), name),
+                )
                 .show_ui(ui, |ui| {
                     ui.selectable_value(&mut self.x, None, "Row numbers");
                     for c in 0..names.len() {
@@ -296,9 +299,9 @@ impl Chart {
                 });
             ui.label("Values:");
             let chosen = match self.series.as_slice() {
-                [] => "None".to_string(),
+                [] => crate::native_lang::ui("None").into_owned(),
                 [one] => name(*one),
-                many => format!("{} columns", many.len()),
+                many => crate::said!("{} columns", many.len()),
             };
             // stays open for several ticks
             egui::ComboBox::from_id_salt("csv_chart_series")
@@ -351,6 +354,8 @@ pub struct Look {
     pub dim: Color32,
     pub line: Color32,
     pub dark: bool,
+    /// In high contrast, as the window. Paper is not.
+    pub high: bool,
     /// Decimals are written `2,5`.
     pub comma: bool,
 }
@@ -365,6 +370,7 @@ impl Look {
             dim: t.dim_text,
             line: t.line,
             dark: light < 384,
+            high: t.high_contrast,
             comma,
         }
     }
@@ -377,11 +383,16 @@ impl Look {
             dim: Color32::from_gray(102),
             line: Color32::from_gray(224),
             dark: false,
+            high: false,
             comma,
         }
     }
 
     fn colour(&self, i: usize) -> Color32 {
+        if self.high {
+            let lanes = &crate::roles::roles_on(self.dark).lanes;
+            return lanes[i % lanes.len()];
+        }
         let v = if self.dark { DARK } else { LIGHT }[i % LIGHT.len()];
         Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
     }
@@ -1114,7 +1125,7 @@ impl Artist<'_> {
         if parts.len() > SLICES {
             let rest = parts.split_off(SLICES - 1);
             let n = rest.len();
-            parts.push((format!("{n} others"), rest.iter().map(|p| p.1).sum()));
+            parts.push((crate::said!("{n} others"), rest.iter().map(|p| p.1).sum()));
         }
         let share = |v: f64| {
             let p = v / total * 100.0;

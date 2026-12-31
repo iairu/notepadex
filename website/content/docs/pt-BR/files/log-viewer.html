@@ -1,0 +1,50 @@
+<!--
+title: Visualizador de logs
+nav: Visualizador de logs
+seo: Visualizador de logs: níveis e filtros
+description: Acompanhe logs no NotepadEX: linhas coloridas por nível, filtros, regras de destaque, ir a um horário, vários logs juntos e arquivos rotacionados.
+-->
+<p>O visualizador de logs mostra um arquivo de log com os níveis em cores e o acompanha enquanto é escrito. Ele oculta as linhas que você não precisa, vai a um horário e junta vários logs na ordem dos carimbos de data e hora.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="Dois logs mesclados no visualizador de logs, com erros em vermelho, avisos em amarelo e uma linha do tempo acima das linhas"><figcaption>Dois logs mesclados por horário.</figcaption></figure>
+
+<h2>Abrir um log</h2>
+<ol class="steps" data-howto="Abrir um log no visualizador de logs do NotepadEX">
+<li>Abra o arquivo de log.</li>
+<li>Escolha <b>Visualizar &gt; Visualizador de logs</b>.</li>
+<li>Linhas novas aparecem conforme são escritas. Role para cima e a visão fica onde você está; <kbd>Ctrl</kbd>+<kbd>End</kbd> volta ao fim.</li>
+<li>Escolha <b>Abrir como texto</b> para voltar ao editor, na linha que você selecionou.</li>
+</ol>
+<p>O visualizador usa o <a href="/docs/files/monitoring/">Monitoramento (tail -f)</a>: a caixa <b>Seguir</b> o desliga e liga. Para abrir assim todo arquivo <code>.log</code>, marque <b>Abrir arquivos .log no visualizador de logs</b> em <b>Destacar...</b>.</p>
+
+<h2>Mostrar só o que importa</h2>
+<ul>
+<li><b>Níveis.</b> Os botões no topo contam as entradas fatal, error, warning, info, debug e trace. Clique em um para ocultar o nível, ou <kbd>Ctrl</kbd>+clique para vê-lo sozinho.</li>
+<li><b>Texto.</b> Digite em <b>Filtrar linhas</b> para ver só as linhas que correspondem, como texto ou expressão regular. <b>Manter</b> adiciona o filtro à linha abaixo, e <b>Ocultar</b> deixa de fora as linhas que correspondem. Com vários filtros mantidos, uma linha é mostrada quando corresponde a qualquer um deles.</li>
+<li><b>Hora.</b> Arraste sobre a linha do tempo para ver só aquele trecho, ou clique com o botão direito em uma linha e escolha <b>Ocultar linhas antes deste horário</b> ou <b>Ocultar linhas depois deste horário</b>.</li>
+</ul>
+<p>Um stack trace pertence à entrada acima dele: tem a mesma cor, e os filtros os mostram ou ocultam juntos. Clique com o botão direito em uma palavra para filtrar por ela, destacá-la ou localizá-la. <b>Mostrar esta linha sem filtros</b> mostra o que aconteceu ao redor de uma linha.</p>
+
+<h2>Regras de destaque</h2>
+<p><b>Destacar...</b> abre as regras que colorem texto, ou linhas inteiras, em todos os logs. Cada uma tem sua cor e pode ser uma expressão regular. Quando duas regras correspondem ao mesmo texto, a primeira vence.</p>
+
+<h2>Ir a um horário</h2>
+<p>Pressione <kbd>Ctrl</kbd>+<kbd>G</kbd> e digite:</p>
+<table>
+<thead><tr><th>Digite</th><th>Para ir a</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>Esse horário no dia que você está vendo</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>Uma data e hora</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>Depois ou antes da linha selecionada</td></tr>
+<tr><td><code>120</code></td><td>Um número de linha</td></tr>
+</tbody>
+</table>
+<p>Um clique na linha do tempo vai para aquele momento. Os botões <b>Erro</b> vão de um erro ao seguinte.</p>
+
+<h2>Vários logs juntos</h2>
+<p><b>Adicionar log</b> adiciona arquivos ou documentos abertos. As linhas deles são mescladas pelo carimbo de data e hora, cada uma com o nome do seu log na margem. Clique no nome de um log para ocultá-lo, tirá-lo ou deslocar os horários quando o relógio dele está errado.</p>
+<p>São reconhecidas as formas comuns de carimbos de data e hora, entre elas ISO 8601, syslog, Apache, nginx, JSON lines e tempo Unix. Um carimbo sem fuso horário é considerado hora local.</p>
+
+<h2>Logs rotacionados</h2>
+<p>Quando um log é renomeado ou esvaziado e recomeçado, o visualizador lê o arquivo antigo até o fim e continua com o novo; uma linha marca o lugar. Para ver o que há em arquivos mais antigos, como <code>app.log.1</code> ou <code>app.log.2.gz</code>, clique no nome do log e escolha <b>Load Older Files</b>.</p>
+<p>De um log muito grande, são mostrados os últimos 256 MB.</p>
+<div class="callout"><p>O aplicativo web mostra a cópia de um log que você abriu. Ele não consegue acompanhar o arquivo no disco nem carregar os arquivos mais antigos.</p></div>

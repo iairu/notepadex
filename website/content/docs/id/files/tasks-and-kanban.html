@@ -1,0 +1,55 @@
+<!--
+title: Tugas dan board Kanban
+seo: Daftar tugas dan board Kanban di Markdown
+description: Simpan tugas sebagai Markdown biasa di NotepadEX: board Kanban dengan kartu yang diseret, dan panel To-Do dengan tenggat, pengingat, dan kalender.
+-->
+<p>Tugas di NotepadEX adalah baris Markdown biasa. <b>Board Kanban</b> menampilkan berkas Markdown sebagai kolom kartu, dan panel <b>Daftar Tugas</b> mengumpulkan tugas dari semua catatan Anda dan komentar <code>TODO</code> di proyek ke dalam satu daftar atau kalender. Berkasnya tetap terbaca di editor lain, dan memakai tanda yang sama dengan plugin Kanban dan Tasks milik Obsidian.</p>
+<figure><img src="/docs-img/kanban-board.webp" alt="Board Kanban di NotepadEX dengan kolom Backlog, In progress, Review, dan Done"><figcaption>Berkas Markdown ditampilkan sebagai board Kanban.</figcaption></figure>
+
+<h2 id="kanban">Membuat board Kanban</h2>
+<ol class="steps" data-howto="Membuat board Kanban di NotepadEX">
+<li>Pilih <b>Berkas &gt; Papan Kanban Baru</b>.</li>
+<li>Klik <b>Add a card</b> di bawah kolom lalu ketik. <kbd>Enter</kbd> menambah kartu dan memulai yang berikutnya.</li>
+<li>Seret kartu antar kolom, dan seret kolom lewat judulnya untuk memindahkannya.</li>
+<li>Simpan board sebagai berkas <code>.md</code>. Sejak itu ia terbuka sebagai board.</li>
+</ol>
+<p>Menu <b>⋮</b> sebuah kolom mengganti namanya, menetapkan batas kartu, mengurutkan kartunya, dan menandai kolom sebagai selesai, sehingga kartu yang dijatuhkan di sana dicentang. Klik kanan kartu untuk mengubah prioritas, tenggat, atau statusnya, atau mengarsipkannya. <b>Arsipkan yang Selesai</b> memindahkan semua kartu selesai ke arsip di akhir berkas.</p>
+<p>Setiap perubahan adalah suntingan dokumen, jadi bisa Anda urungkan. <b>Buka sebagai Teks</b> menampilkan Markdown di balik board: tiap kolom adalah judul <code>##</code>, dan tiap kartu baris <code>- [ ]</code>.</p>
+
+<h2 id="to-do">Melihat semua tugas Anda</h2>
+<p><b>Tampilan &gt; Daftar Tugas</b> membuka panel berisi tugas dari folder catatan Anda, ruang kerja yang terbuka, dan berkas yang terbuka. Ia juga menemukan komentar seperti <code>TODO</code> dan <code>FIXME</code> di kode sumber. Centang tugas di panel dan berkasnya berubah, terbuka atau tidak. Klik tugas untuk menuju barisnya.</p>
+<figure><img src="/docs-img/todo-calendar.webp" alt="Panel To-Do NotepadEX menampilkan tugas pada kalender bulanan"><figcaption>Kalender panel To-Do.</figcaption></figure>
+<p><b>Kalender</b> menampilkan tugas menurut tenggat. Seret tugas ke suatu hari untuk memindahkannya ke sana. Lingkaran kosong adalah tanggal mendatang dari tugas berulang.</p>
+<p>Ketik di kotak di atas untuk menambah tugas. NotepadEX membaca tanggal, prioritas, dan pengulangan dari kata-katanya: <code>Send invoices friday !high every month #money</code>, atau <code>Call Mia tomorrow 15:00</code>. Tugas baru masuk ke <code>Documents/NotepadEX/Tasks.md</code>, kecuali Anda memilih berkas lain di pengaturan panel (menu <b>☰</b>).</p>
+
+<h2 id="reminders">Diingatkan</h2>
+<p>Tugas dengan waktu selain tanggal mendapat notifikasi dari sistem Anda saat jatuh tempo. <b>Selesai</b> di notifikasi mencentang tugas, <b>Tunda</b> mengingatkannya lagi 10 menit kemudian, dan klik pada notifikasi menuju tugas. Bila Anda melewatkan notifikasi, atau sistem Anda tidak menampilkannya, pengingat menunggu di jendela kecil di dalam NotepadEX.</p>
+<p>Saat NotepadEX dimulai, dan saat hari baru tiba, ia mendaftar yang jatuh tempo hari ini dan, terlipat, yang terlambat. Centang tugas di sana, klik untuk menuju, atau tunda. <b>Sembunyikan hingga Besok</b> menyingkirkan daftar sepanjang sisa hari. <b>Jatuh Tempo Hari Ini</b> di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> menampilkannya kapan saja.</p>
+<p>NotepadEX harus berjalan untuk mengingatkan Anda. Agar tetap berjalan saat Anda menutup jendelanya, pilih <b>Pengaturan &gt; Preferensi &gt; Lain-lain &gt; baki sistem</b>. Pengingat yang jatuh tempo saat NotepadEX tertutup datang pada peluncuran berikutnya. Menu <b>☰</b> panel To-Do, di bawah <b>Pengaturan</b>, mematikan daftar dan notifikasi serta mengubah lama Snooze menunggu.</p>
+
+<h2 id="marks">Tanggal, prioritas, dan pengulangan</h2>
+<p>Klik kanan tugas, atau taruh karet padanya lalu jalankan <b>Edit Task at Caret</b> dari <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>, untuk mengatur ini di jendela. <kbd>Ctrl+Alt+X</kbd> mencentang tugas di karet, atau menjadikan baris itu tugas.</p>
+<table>
+<thead><tr><th>Tanda</th><th>Arti</th></tr></thead>
+<tbody>
+<tr><td><code>📅 2026-12-24</code></td><td>Tenggat. <code>due:2026-12-24</code>, <code>[due:: 2026-12-24]</code>, dan <code>@{2026-12-24}</code> juga dibaca.</td></tr>
+<tr><td><code>⏰ 15:00</code></td><td>Waktu pada tanggal tenggat, saat Anda diingatkan. <code>time:15:00</code>, <code>[time:: 15:00]</code>, <code>@@{15:00}</code>, dan waktu tepat setelah tenggat juga dibaca. <code>⏰ 2026-12-23 15:00</code> mengingatkan pada hari lain selain tenggat.</td></tr>
+<tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>Tanggal terjadwal dan tanggal mulai.</td></tr>
+<tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>Prioritas, dari tertinggi ke terendah.</td></tr>
+<tr><td><code>🔁 every week on Friday</code></td><td>Pengulangan. Mencentang tugas menambah yang berikutnya dengan tanggal barunya.</td></tr>
+<tr><td><code>✅ 2026-12-24</code></td><td>Hari penyelesaiannya, ditambahkan saat Anda mencentangnya.</td></tr>
+</tbody>
+</table>
+
+<h2 id="filter">Menyaring daftar</h2>
+<p>Saringan menerima kata dan istilah berikut. Taruh <code>-</code> sebelum istilah untuk mengecualikan yang ditemukannya, dan <code>OR</code> di antara istilah untuk menemukan salah satunya.</p>
+<table>
+<thead><tr><th>Istilah</th><th>Menemukan</th></tr></thead>
+<tbody>
+<tr><td><code>#home</code></td><td>Tugas dengan tag tersebut, atau tag yang bersarang di dalamnya.</td></tr>
+<tr><td><code>due:today</code>, <code>due:week</code>, <code>due:month</code>, <code>due:overdue</code>, <code>due:none</code></td><td>Tugas menurut tenggat.</td></tr>
+<tr><td><code>p:high</code></td><td>Tugas dengan suatu prioritas.</td></tr>
+<tr><td><code>is:task</code>, <code>is:repeating</code>, <code>is:todo</code>, <code>is:fixme</code></td><td>Tugas atau komentar dari suatu jenis.</td></tr>
+<tr><td><code>path:src</code>, <code>in:heading</code></td><td>Tugas di berkas, atau di bawah judul.</td></tr>
+</tbody>
+</table>

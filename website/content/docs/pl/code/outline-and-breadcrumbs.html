@@ -11,22 +11,30 @@ description: Poruszaj się po kodzie za pomocą panelu Lista funkcji, ścieżki 
 <figure><img src="/docs-img/function-list-lsp.webp" alt="Panel Lista funkcji po prawej stronie pliku Rust z listą struktury Point, jej pól oraz funkcji add i main"><figcaption>Lista funkcji pliku Rust.</figcaption></figure>
 
 <h2>Breadcrumbs</h2>
-<p>Pasek nad każdym widokiem pokazuje, gdzie jest kursor: ścieżkę pliku, liczoną od folderu obszaru roboczego, jeśli plik w nim jest, a po niej elementy otaczające kursor, na przykład <code>impl Display for Point › fn fmt</code>. Kliknij element, aby do niego przejść, lub kliknij ścieżkę, aby otworzyć konspekt pliku w palecie poleceń. <b>Widok &gt; Breadcrumbs</b> pokazuje lub ukrywa ten pasek.</p>
+<p>Pasek nad każdym widokiem pokazuje, gdzie jest kursor: ścieżkę pliku, liczoną od folderu obszaru roboczego, jeśli plik w nim jest, a po niej elementy otaczające kursor, na przykład <code>impl Display for Point › fn fmt</code>. Kliknij element, aby do niego przejść, lub kliknij ścieżkę, aby otworzyć konspekt pliku w palecie poleceń. <b>Widok &gt; Ścieżka nawigacji</b> pokazuje lub ukrywa ten pasek.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Pasek breadcrumbs nad plikiem Rust pokazujący ścieżkę pliku, impl fmt::Display for Point i metodę fmt, z dymkiem nad jednym z elementów"><figcaption>Breadcrumbs nad edytorem.</figcaption></figure>
 
-<h2>Przypięte wiersze</h2>
-<p>Podczas przewijania długiej funkcji wiersze otwierające otaczające bloki pozostają u góry edytora, najwyżej pięć. Kliknij wiersz, aby do niego przejść. Włącza się to w menu Widok poleceniem <b>Sticky Scroll</b>.</p>
+<h2>Przyklejane przewijanie</h2>
+<p>Gdy przewijasz długą funkcję, linie otwierające bloki, w których jesteś, takie jak <code>impl</code>, funkcja i pętla, pozostają przypięte u góry edytora, maksymalnie pięć. Kliknij przypiętą linię, aby do niej przejść. Działa w każdym języku ze zwijaniem. Początkowo jest wyłączone: <b>Widok &gt; Przyklejone przewijanie</b> włącza je lub wyłącza, a <b>Ustawienia &gt; Edycja 1 &gt; Domyślnie włączaj przyklejone przewijanie w każdym dokumencie</b> włącza je dla każdej nowej karty.</p>
 
 <h2>Minimapa i znaczniki na pasku przewijania</h2>
-<p>Minimapa po prawej pokazuje pomniejszony dokument; kliknij ją lub przeciągnij, aby przewinąć. Znaczniki na pasku pokazują po lewej zmiany od ostatniego commita, pośrodku wyniki wyszukiwania, a po prawej błędy i ostrzeżenia. Włącza się je w menu Widok poleceniami <b>Minimap</b> i <b>Scroll Bar Marks</b>.</p>
+<p>Minimapa po prawej stronie edytora pokazuje dokument w miniaturze, w kolorach tekstu. Kliknij w niej, aby tam przejść, lub przeciągnij zacieniony fragment, aby przewijać. Chowa się w wąskim edytorze i gdy otwarta jest Mapa dokumentu.</p>
+<p>Znaczniki wzdłuż paska przewijania i na minimapie pokazują położenie elementów w całym dokumencie:</p>
+<ul>
+<li><b>Lewa:</b> linie dodane, zmienione lub usunięte od ostatniego commita git.</li>
+<li><b>Środek:</b> trafienia wyszukiwania: dopasowania okna wyszukiwania, gdy jest otwarte lub jedno z nich jest zaznaczone, inne wystąpienia zaznaczonego słowa i oznaczony tekst.</li>
+<li><b>Prawa:</b> błędy, ostrzeżenia i uwagi <a href="/docs/code/language-servers/">serwera języka</a>.</li>
+</ul>
+<p><b>Widok &gt; Minimapa</b> i <b>Widok &gt; Znaczniki na pasku przewijania</b> włączają je lub wyłączają, podobnie jak kliknięcie prawym przyciskiem na minimapie.</p>
 
 <h2>Konspekt w palecie</h2>
 <p>Naciśnij <kbd>Ctrl+Shift+P</kbd> i wpisz <code>@</code>, aby wyświetlić symbole dokumentu; pisz dalej, aby filtrować, i naciśnij <kbd>Enter</kbd>, aby przejść do symbolu. Zamiast tego wpisz <code>#</code>, aby przeszukać symbole całego projektu, co wymaga <a href="/docs/code/language-servers/">serwera języka</a>.</p>
+<p><kbd>Alt+Page Down</kbd> przechodzi do następnego nagłówka lub funkcji w dokumencie, a <kbd>Alt+Page Up</kbd> do poprzedniego.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Paleta poleceń po wpisaniu @ z listą pub struct Point, jej pól, impl Display for Point, fn fmt, mod geometry i fn main wraz z numerami linii"><figcaption><code>@</code> wyświetla konspekt z numerami linii.</figcaption></figure>
 
 <h2>Lista dokumentów i Mapa dokumentu</h2>
 <ul>
 <li><b>Widok &gt; Lista dokumentów</b> wyświetla otwarte dokumenty w panelu, wraz z rozszerzeniami; kliknij jeden, aby się na niego przełączyć.</li>
-<li><b>Widok &gt; Mapa dokumentu</b> pokazuje miniaturę całego dokumentu; kliknij lub przeciągnij w niej, aby przewinąć.</li>
+<li><b>Widok &gt; Mapa dokumentu</b> pokazuje miniaturę dokumentu w panelu, z tymi samymi znacznikami co minimapa; kliknij lub przeciągnij w niej, aby przewijać.</li>
 </ul>
 <figure><img src="/docs-img/panel-document-list.webp" alt="Panel Lista dokumentów po lewej z trzema otwartymi plikami i Mapa dokumentu po prawej z miniaturą kodu"><figcaption>Lista dokumentów po lewej, Mapa dokumentu po prawej.</figcaption></figure>

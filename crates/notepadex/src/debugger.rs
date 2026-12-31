@@ -9,6 +9,7 @@
 //! and the Memory and Disassembly panels.
 
 use crate::app::App;
+use crate::roles::{black_or_white, roles};
 use crate::scroll_menu::UiExt as _;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -40,10 +41,10 @@ impl Breakpoint {
     pub fn describe(&self) -> String {
         let mut parts = Vec::new();
         if !self.condition.trim().is_empty() {
-            parts.push(format!("when {}", self.condition.trim()));
+            parts.push(crate::said!("when {}", self.condition.trim()));
         }
         if !self.hit_condition.trim().is_empty() {
-            parts.push(format!("hit {}", self.hit_condition.trim()));
+            parts.push(crate::said!("hit {}", self.hit_condition.trim()));
         }
         if self.is_logpoint() {
             parts.push(format!("log \"{}\"", self.log_message.trim()));
@@ -129,15 +130,15 @@ pub const COMMANDS: &[(i32, &str)] = &[
     (CMD_STOP_ALL, "Stop All Sessions"),
 ];
 
-const BREAKPOINT: egui::Color32 = egui::Color32::from_rgb(0xE5, 0x14, 0x00);
-const DISABLED: egui::Color32 = egui::Color32::from_rgb(0x9E, 0x9E, 0x9E);
-const STOPPED_BG: egui::Color32 = egui::Color32::from_rgba_premultiplied(0x60, 0x58, 0x00, 0x60);
-
 /// The margin symbol of a breakpoint: a circle, with a bar when it has a
 /// condition, a box for a logpoint; grey when disabled, hollow when the
 /// adapter could not set it.
 fn symbol(bp: &Breakpoint, verified: Option<bool>) -> crate::editor::MarginSymbol {
-    let colour = if bp.disabled { DISABLED } else { BREAKPOINT };
+    let colour = if bp.disabled {
+        roles().neutral
+    } else {
+        roles().breakpoint
+    };
     let shape = if bp.is_logpoint() {
         1 // SC_MARK_ROUNDRECT
     } else if bp.is_conditional() {
@@ -150,7 +151,7 @@ fn symbol(bp: &Breakpoint, verified: Option<bool>) -> crate::editor::MarginSymbo
         _ => colour,
     };
     let fore = if shape == 20 && back != egui::Color32::TRANSPARENT {
-        egui::Color32::WHITE
+        black_or_white(back)
     } else {
         colour
     };
@@ -178,11 +179,11 @@ pub fn decorate(app: &App, index: usize, decor: &mut crate::editor::PluginDecor)
     if let Some((p, l)) = &dbg.current {
         if p == path {
             let look = decor.lines.entry(*l).or_default();
-            look.background = Some(STOPPED_BG);
+            look.background = Some(roles().stopped);
             look.symbol = Some(MarginSymbol {
                 shape: 4, // SC_MARK_SHORTARROW
-                fore: egui::Color32::from_rgb(0x20, 0x20, 0x00),
-                back: egui::Color32::from_rgb(0xFF, 0xD7, 0x00),
+                fore: black_or_white(roles().here),
+                back: roles().here,
             });
         }
     }
@@ -404,11 +405,8 @@ fn save(app: &App) {
         return;
     }
     let file = settings_file();
-    if let Some(d) = file.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
     if let Ok(text) = serde_json::to_string_pretty(&to_json(&app.debugger)) {
-        let _ = nex_core::safe_write::write(file, text);
+        crate::later::write(&file, text);
     }
 }
 
@@ -659,6 +657,6 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(symbol(&log, None).shape, 1);
-        assert_eq!(symbol(&log, None).back, DISABLED);
+        assert_eq!(symbol(&log, None).back, roles().neutral);
     }
 }

@@ -8,11 +8,22 @@ description: Zed-bővítmények böngészése és telepítése a Zed Extensions 
 
 <h2 id="install">Bővítmény telepítése</h2>
 <ol class="steps" data-howto="Zed-bővítmény telepítése a NotepadEX-ben">
-<li>Válassza az <b>Zed Extensions &gt; Zed Extensions Manager...</b> parancsot.</li>
-<li>Nyissa meg a <b>Browse</b> fület, írjon be egy nevet a <b>Search Zed extensions</b> mezőbe, és nyomja meg az <kbd>Enter</kbd> billentyűt. A mellette lévő legördülő lista (<b>Everything</b>) arra szűkíti a listát, amit egy bővítmény nyújt, például témákra vagy nyelvi szerverekre.</li>
+<li>Válassza az <b>Zed-kiterjesztések &gt; Zed-kiterjesztéskezelő...</b> parancsot.</li>
+<li>Nyissa meg a <b>Tallózás</b> fület, írjon be egy nevet a <b>Zed-kiterjesztések keresése</b> mezőbe, és nyomja meg az <kbd>Enter</kbd> billentyűt. A mellette lévő legördülő lista (<b>Minden</b>) arra szűkíti a listát, amit egy bővítmény nyújt, például témákra vagy nyelvi szerverekre.</li>
 <li>Kattintson az <b>Install</b> gombra. Az állapotsor jelzi, amikor telepítve van.</li>
 </ol>
-<p>Az <b>Installed</b> fül a bővítményeit sorolja fel, mindegyiknél azzal, amit hoz. Az <b>Update</b> akkor jelenik meg, ha újabb verzió érhető el, a <b>Disable</b>, az <b>Enable</b> és az <b>Uninstall</b> pedig azt teszi, amit a neve mond. A Bővítmények menü Bővítménykezelője ugyanezeket a bővítményeket kezeli a Notepad++ párbeszédablakában.</p>
+<p>A(z) <b>Telepítettek</b> lap a bővítményeit sorolja fel, azzal együtt, amit hoznak. A(z) <b>Frissítés</b> a Browse alatt jelenik meg, ha újabb verzió van, a(z) <b>Kikapcsolás</b>, <b>Engedélyezés</b> és <b>Eltávolítás</b> pedig azt teszi, amit a neve mond. A Plugins menü Plugins Admin ablaka ugyanezeket a bővítményeket kezeli a Notepad++ párbeszédablakában, a(z) <b>Típus</b> oszlopában <b>Zed-kiterjesztés</b> jelöléssel.</p>
+
+<h2 id="updates">Frissítés megnézése és visszaállás</h2>
+<p>A(z) <b>Frissítés</b> letölti az új verziót, és előbb megmutatja, mit változtat. Semmi nem cserélődik le, amíg abban az ablakban újra a(z) <b>Frissítés</b> gombra nem kattint. Ezeket sorolja fel:</p>
+<ul>
+<li>ami második pillantást érdemel: másik szerző vagy tároló, programkód, ahol korábban nem volt, több futtatni kívánt program, és azóta módosított telepített fájlok;</li>
+<li>megjelenő vagy eltűnő nyelvi szerverek, parancsok, nyelvek és témák;</li>
+<li>minden megváltozó fájl. Kattintson egy szövegfájlra a sorai megtekintéséhez.</li>
+</ul>
+<p>A meglévő verzió megmarad. A(z) <b>Telepítettek</b> lapon a(z) <b>Visszatérés...</b> visszaáll rá, miután megmutatta, mi változik, és ekkor az újabbat tartja meg helyette. Bővítményenként egy korábbi verzió marad meg, amíg el nem távolítja.</p>
+<p>A(z) <b>Részletek</b> megmondja, mikor és honnan lett telepítve egy bővítmény, megadja a letöltés SHA-256 ellenőrzőösszegét, és ellenőrzi, hogy a fájljai még ugyanazok-e, mint amelyeket telepítettek.</p>
+<p>A Zed tárolója nem tesz közzé ellenőrzőösszegeket, ezért a gépén új verziót nem lehet összevetni eggyel. A NotepadEX megjegyzi minden telepített verzió ellenőrzőösszegét. Ha a tároló később ugyanazon verziószámmal másik fájlt küld, telepítés előtt figyelmezteti.</p>
 
 <h2 id="provides">Mit hozhat egy bővítmény</h2>
 <table>
@@ -26,22 +37,36 @@ description: Zed-bővítmények böngészése és telepítése a Zed Extensions 
 <tr><td>Perjeles parancsok</td><td>A parancspalettáról futtathatók; lásd: <a href="/docs/extensions/slash-commands/">Perjeles parancsok</a></td></tr>
 <tr><td>Kontextusszerverek</td><td>MCP-szerverek, amelyeket az <a href="/docs/integrations/context-servers/">Zed Extensions &gt; Context Servers</a> menüből indíthat</td></tr>
 <tr><td>Debug adapterek</td><td>A <a href="/docs/code/debugger/">hibakereső</a> használja őket</td></tr>
-<tr><td>Kódrészletek</td><td>Beolvasva és felsorolva a Zed Extensions Managerben, de még nincsenek használatban</td></tr>
+<tr><td>Kódrészletek</td><td>Egy rövid szóval és a(z) <kbd>Tab</kbd> billentyűvel illeszthető be; lásd: <a href="/docs/editing/snippets/">kódrészletek</a></td></tr>
 </tbody>
 </table>
 
 <h2 id="menu">A Zed Extensions menü</h2>
 <ul>
-<li><b>Zed Extensions Manager...</b>: bővítmények böngészése, telepítése és kezelése.</li>
-<li><b>Install Dev Extension...</b>: bővítmény telepítése egy <code>extension.toml</code> fájlt tartalmazó mappából, hogy kipróbálhassa az éppen írtat.</li>
-<li><b>Open Extensions Folder</b> és <b>Reload Extensions</b>.</li>
-<li><b>Extension Settings</b>: megnyitja az <code>extension-settings.json</code> fájlt, ahol a bővítmények nyelvi szerverei és kontextusszerverei a beállításaikat kapják, a Zed formájában.</li>
-<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> és a <b>Debug</b> almenü.</li>
+<li><b>Zed-kiterjesztéskezelő...</b>: bővítmények böngészése, telepítése és kezelése.</li>
+<li><b>Fejlesztői kiterjesztés telepítése...</b>: bővítmény telepítése egy <code>extension.toml</code> fájlt tartalmazó mappából, hogy kipróbálhassa az éppen írtat.</li>
+<li><b>Kiterjesztések mappájának megnyitása</b> és <b>Kiterjesztések újratöltése</b>.</li>
+<li><b>Kiterjesztésbeállítások</b>: megnyitja az <code>extension-settings.json</code> fájlt, ahol a bővítmények nyelvi szerverei és kontextusszerverei a beállításaikat kapják, a Zed formájában.</li>
+<li><b>Kiterjesztések engedélyei...</b> mit <a href="#permissions">tölthetnek le, küldhetnek és futtathatnak</a> a bővítmények.</li>
+<li><b>Perjeles parancsok...</b>, <b>Kontextuskiszolgálók...</b>, <b>Téma</b>, <b>Ikontéma</b> és a <b>Hibakeresés</b> almenü.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>A bővítmények a <code>%APPDATA%\NotepadEX\extensions</code> mappába települnek.</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>A bővítmények a <code>~/Library/Application Support/NotepadEX/extensions</code> mappába települnek.</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>A bővítmények a <code>~/.config/notepadex/extensions</code> mappába települnek.</p></div><!-- /panel -->
-<div data-os="web" data-label="Webalkalmazás"><p>A bővítmények témái, ikontémái és nyelvei működnek a böngészőben, amely a következő látogatásra is megőrzi őket. A perjeles parancsok is működnek, ahogy azok a nyelvi és kontextusszerverek is, amelyeknek csak Node.js kell. Ezt nem kell telepíteni: a szerverek a böngészőben futnak. A többi szerverhez és a hibakeresőkhöz az asztali program kell.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás"><p>A bővítmények témái, ikontémái és nyelvei működnek a böngészőben, amely megőrzi őket a következő látogatásra. A perjeles parancsok is működnek, és a csak Node.js-t igénylő nyelvi és kontextusszerverek is, amelyet nem kell telepítenie: a böngészőben futnak. A többi szerverhez, a hibakeresőkhöz és a bővítmény nyelveit színező nyelvtanokhoz az asztali program kell.</p></div><!-- /panel -->
 </div><!-- /os -->
+
+<h2 id="permissions">Mit tehet egy bővítmény</h2>
+<p>A NotepadEX, a webalkalmazást is beleértve, az ablak sarkában megkérdezi: <b>Engedélyezi ezt a Zed-kiterjesztésnek?</b>, mielőtt egy bővítmény:</p>
+<ul>
+<li><b>letölt</b> valamit. A kérdés megnevezi a webhelyet, a GitHubon, GitLaben vagy Codebergen lévő tárolót, vagy az npm-csomagot;</li>
+<li><b>adatot küld</b> egy webhelynek;</li>
+<li><b>programot futtat</b>, a nyelvi szervereket, kontextusszervereket és hibakeresőket is beleértve. A kérdés a teljes parancssort mutatja.</li>
+</ul>
+<p>Az <b>Engedélyezés</b> és a(z) <b>Tiltás</b> válaszokat megjegyzi arra, amit a kérdés megnevez: az adott webhelyre, csomagra vagy programra. Shellnél a válasz csak arra a parancsra vonatkozik. A(z) <b>Minden engedélyezése</b> leállítja a kérdéseket az adott bővítménynél. Ha bezárja a kérdést, a válasz a NotepadEX újraindításáig nem.</p>
+<p>A(z) <b>Zed-kiterjesztések &gt; Kiterjesztések engedélyei...</b> felsorolja a válaszait, és módosítja őket. Ezen a gépen maradnak, a webalkalmazásban ebben a böngészőben, nem szinkronizálódnak, és a bővítmény eltávolításakor törlődnek.</p>
+<p>A NotepadEX kérdés nélkül keres kiadás- és verziószámokat a GitHubon és az npm-en egy bővítmény számára. Az Ön által a(z) <code>extension-settings.json</code> fájlhoz adott kontextusszerverek kérdés nélkül indulnak.</p>
+<p>Az a bővítmény, amely egyszerre 10 másodpercnél tovább számol, vagy 512 MB-nál több memóriát igényel, leáll. Három alkalom után kikapcsolva marad, amíg ki nem választja a(z) <b>Zed-kiterjesztések &gt; Kiterjesztések újratöltése</b> parancsot. Az általa indított programokra nincsenek ilyen korlátok. A webalkalmazásban a 30 másodpercig nem válaszoló bővítmény leáll, és a következő szükségletkor újraindul.</p>
 <div class="callout warn"><p>Egy bővítmény kódja WebAssembly-homokozóban fut, de az általa indított nyelvi szerverek, kontextusszerverek és hibakeresők közönséges programok a számítógépén. Csak megbízható szerzőktől telepítsen bővítményeket, ahogy a Zedben is tenné.</p></div>
+<p>A webalkalmazásban mindkettő a böngésző homokozójában fut. Nincs hozzáférésük az alkalmazás többi részéhez, a böngésző által tárolt adatokhoz vagy a hálózathoz, csak ezeken a kérdéseken keresztül. A megnyitott mappa szövegfájljait olvashatják, de nem módosíthatják.</p>

@@ -23,6 +23,7 @@ pub mod model;
 mod setup;
 
 use crate::app::App;
+use crate::roles::roles;
 use crate::wrap_bar::Bar;
 use diff3::Who;
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Stroke, StrokeKind, Ui};
@@ -191,7 +192,7 @@ pub fn open_files(app: &mut App, files: &Files) -> Result<(), String> {
     };
     let mut names = [
         name(&files.ours, "Current"),
-        "Base".to_string(),
+        crate::native_lang::ui("Base").into_owned(),
         name(&files.theirs, "Incoming"),
     ];
     let index = app.active;
@@ -397,7 +398,7 @@ fn complete(app: &mut App, ctx: &egui::Context, index: usize) {
 }
 
 fn conflicts_text(n: usize) -> String {
-    format!("{n} conflict{}", if n == 1 { "" } else { "s" })
+    crate::said!("{n} conflict{}", if n == 1 { "" } else { "s" })
 }
 
 /// Goes back to the plain editor; the result stays as it is.
@@ -607,11 +608,6 @@ const TITLE_H: f32 = 22.0;
 const RULER_W: f32 = 12.0;
 const SPLIT_H: f32 = 5.0;
 
-const GREEN: Color32 = Color32::from_rgb(0x2E, 0xA0, 0x43);
-const BLUE: Color32 = Color32::from_rgb(0x3B, 0x82, 0xD6);
-const GREY: Color32 = Color32::from_rgb(0x80, 0x80, 0x80);
-const ORANGE: Color32 = Color32::from_rgb(0xE0, 0x80, 0x20);
-
 /// Draws the header and the columns of tab `index`'s merge; returns the
 /// room below, for the editor with the result.
 pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
@@ -645,14 +641,23 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
     let name = app.tabs[index].name();
     let read_only = app.tabs[index].view.read_only;
     bar.left(ui, |ui| {
-        ui.label(egui::RichText::new(format!("Merge: {name}")).strong());
+        ui.label(egui::RichText::new(crate::said!("Merge: {name}")).strong());
         ui.add_space(8.0);
         let (text, colour) = if left > 0 {
-            (format!("{} left of {total}", conflicts_text(left)), ORANGE)
+            (
+                crate::said!("{} left of {total}", conflicts_text(left)),
+                roles().unsaved,
+            )
         } else if total > 0 {
-            ("All conflicts are resolved".to_string(), GREEN)
+            (
+                crate::native_lang::ui("All conflicts are resolved").into_owned(),
+                roles().good,
+            )
         } else {
-            ("Merged without conflicts".to_string(), GREEN)
+            (
+                crate::native_lang::ui("Merged without conflicts").into_owned(),
+                roles().good,
+            )
         };
         ui.add(egui::Label::new(egui::RichText::new(text).color(colour)).truncate());
     });
@@ -732,7 +737,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
     let resp = ui.interact(
         split,
         ui.scope_id().with(("merge_split", tab_id)),
-        Sense::drag(),
+        Sense::DRAG,
     );
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
@@ -761,7 +766,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
             pos2(content.left() + width * (n + 1) as f32, content.bottom()),
         )
     };
-    let side_colour = |side: usize| [GREEN, GREY, BLUE][side];
+    let side_colour = |side: usize| [roles().good, roles().neutral, roles().changed][side];
     painter.rect_filled(
         Rect::from_min_size(top.min, vec2(top.width(), TITLE_H)),
         0.0,
@@ -930,7 +935,11 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
                         if let Some(part) = part {
                             let id = ui.scope_id().with(("merge_line", side, line));
                             let resp = ui.interact(r, id, Sense::click());
-                            crate::a11y::item(&resp, &format!("Line {}: {text}", line + 1), false);
+                            crate::a11y::item(
+                                &resp,
+                                &crate::said!("Line {}: {text}", line + 1),
+                                false,
+                            );
                             if resp.clicked() {
                                 ask = Some(Ask::Go(*part));
                             }
@@ -971,10 +980,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
     spans.extend(start_of.map(|(p, a)| (p, a, m.model.rows.len())));
     for (p, a, b) in spans {
         let colour = match (choices[p], m.model.parts[p].chunk.who) {
-            (Choice::Open, _) => ORANGE,
-            (_, Who::Ours) => GREEN,
-            (_, Who::Theirs) => BLUE,
-            _ => GREY,
+            (Choice::Open, _) => roles().unsaved,
+            (_, Who::Ours) => roles().good,
+            (_, Who::Theirs) => roles().changed,
+            _ => roles().neutral,
         };
         let (a, b) = (ry(a as f32), ry(b as f32));
         painter.rect_filled(
@@ -1102,7 +1111,7 @@ fn head_ui(
 ) {
     let who = model.parts[p].chunk.who;
     let bg = if choice == Choice::Open {
-        ORANGE.gamma_multiply(0.28)
+        roles().unsaved.gamma_multiply(0.28)
     } else {
         t.soft_bg
     };
@@ -1188,7 +1197,7 @@ fn head_ui(
             Choice::TheirsOurs => [" (2nd)", "", " (1st)"][side],
             _ => "",
         };
-        let says = format!("Take {what}, change {}", p + 1);
+        let says = crate::said!("Take {what}, change {}", p + 1);
         if item(ui, 0, &format!("{what}{order}"), &says, Some(on)) {
             *ask = Some(Ask::Choose(p, model.toggled(p, side)));
         }

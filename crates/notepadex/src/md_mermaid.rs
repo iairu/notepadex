@@ -69,23 +69,36 @@ use crate::mermaid_apart::draw as laid_out;
 fn laid_out(source: &str, dark: bool, filled: bool) -> Result<String, String> {
     /// More arrows than this can stop the page for many seconds.
     const MOST: usize = 100;
-    use mermaid_rs_renderer::DiagramKind;
-    let parsed = nex_core::panics::quietly(|| mermaid_rs_renderer::parse_mermaid(source));
-    if let Some(Ok(parsed)) = parsed {
-        // (messages are laid out in no time)
-        let graph = &parsed.graph;
-        if graph.kind != DiagramKind::Sequence && graph.edges.len() > MOST {
-            return Err(format!(
-                "the web app draws diagrams of up to {MOST} arrows, this one has {}",
-                graph.edges.len()
-            ));
-        }
+    let arrows = arrows(source);
+    if arrows > MOST {
+        return Err(format!(
+            "the web app draws diagrams of up to {MOST} arrows, this one has {arrows}"
+        ));
     }
     draw(source, dark, filled)
 }
 
+/// How many arrows of `source` have to find a way around the others, which
+/// is what takes long. Messages are laid out in no time: they count as none.
+#[cfg(any(target_arch = "wasm32", test))]
+pub fn arrows(source: &str) -> usize {
+    use mermaid_rs_renderer::{parse_mermaid, DiagramKind};
+    match nex_core::panics::quietly(|| parse_mermaid(source)) {
+        Some(Ok(parsed)) if parsed.graph.kind != DiagramKind::Sequence => parsed.graph.edges.len(),
+        _ => 0,
+    }
+}
+
 /// Lays the diagram out here and now, however long it takes.
 pub fn draw(source: &str, dark: bool, filled: bool) -> Result<String, String> {
+    // A label of 16,000 characters takes a quarter of a minute, twice as many
+    // four times that.
+    const LONGEST: usize = 5000;
+    if source.lines().any(|l| l.len() > LONGEST) {
+        return Err(crate::said!(
+            "the diagram has a line of more than {LONGEST} characters"
+        ));
+    }
     let mut options = mermaid_rs_renderer::RenderOptions::default();
     if dark {
         options.theme = mermaid_rs_renderer::Theme::dark();
@@ -316,7 +329,7 @@ pub fn show(ui: &mut Ui, source: &str) {
         }
         Some(Err(error)) => {
             let colour = ui.visuals().error_fg_color;
-            as_text(ui, &format!("Mermaid: {error}"), colour, source);
+            as_text(ui, &crate::said!("Mermaid: {error}"), colour, source);
         }
         None => {
             let colour = ui.visuals().weak_text_color();
@@ -364,5 +377,11 @@ mod tests {
     #[test]
     fn reports_errors() {
         assert!(to_svg("this is not a diagram", false).is_err());
+    }
+
+    #[test]
+    fn an_endless_label_is_refused() {
+        let source = format!("flowchart LR\n  A[{}] --> B", "<a>".repeat(20_000));
+        assert!(draw(&source, false, true).is_err());
     }
 }

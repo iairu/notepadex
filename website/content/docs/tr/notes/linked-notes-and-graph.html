@@ -1,0 +1,54 @@
+<!--
+title: Bağlantılar, etiketler ve grafik
+seo: Wiki bağlantıları, etiketler, grafik görünümü
+description: Markdown notlarını [[wiki bağlantıları]] ile bağlayın, notlara neyin bağlandığını görün, etiketle bulun ve grup ve süzgeçli grafikte keşfedin.
+-->
+<p>Notlar Obsidian'daki gibi birbirine bağlanabilir. NotepadEX bir nota gelen ve ondan giden bağlantıları listeler, tüm notları ve bağlantılarını <b>grafik</b> olarak çizer. Dosyalar düz Markdown kalır.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="Büyütülmüş Graph View: notlar nokta, bağlantıları ok, iki renk grubu ve sağda açık seçenekler"><figcaption>İki grup ve oklarla büyütülmüş Graph View.</figcaption></figure>
+
+<h2 id="links">Notları bağlama</h2>
+<ul>
+<li><code>[[Name]]</code>, <a href="/docs/files/workspace-and-projects/">Explorer</a>'da açık klasörlerin neresinde olursa olsun <code>Name.md</code> notuna bağlanır. <code>[[folder/Name]]</code> birkaçından birini seçer, <code>[[Name#Heading]]</code> bir başlığa gider, <code>[[Name|text]]</code> başka bir metin gösterir.</li>
+<li><code>[text](folder/Name.md)</code> gibi dosyalara Markdown bağlantıları da notlar arası bağlantı sayılır. Kod içindeki bağlantılar sayılmaz.</li>
+<li>Notunu açmak için bir <code>[[link]]</code> üzerine çift tıklayın. Henüz olmayan not oluşturulur. Komut paletindeki <b>Notlar: İmleç Konumundaki Bağlantıyı İzle</b> aynısını klavyeden yapar.</li>
+<li><code>[[diagram.png]]</code> not olmayan bir dosyaya bağlanır.</li>
+<li><b>Görünüm &gt; Geri Bağlantılar</b> geçerli nota bağlantı veren notları her bağlantının satırıyla ve ondan giden bağlantıları listeler.</li>
+</ul>
+
+<h2 id="rename">Notu yeniden adlandırma ya da taşıma</h2>
+<p>Explorer'da ya da <b>Dosya &gt; Yeniden adlandır</b> ile bir dosya veya klasörü yeniden adlandırdığınızda ya da taşıdığınızda NotepadEX açık klasörlerin notlarında artık ona götürmeyecek bağlantıları arar. Varsa <b>Bağlantıları Güncelle</b> her birini önceki ve sonraki satırla listeler. Henüz hiçbir şey değişmez.</p>
+<ul>
+<li>Olduğu gibi kalmasını istediğiniz bağlantının kutusunu temizleyip <b>Güncelle</b> düğmesine tıklayın. <b>Bağlantıları Bırak</b> hiçbirini değiştirmez.</li>
+<li><code>[[links]]</code>, Markdown bağlantıları, resimler ve <a href="/docs/notes/canvas/">canvas</a>'taki notlar güncellenir; taşıdığınız bir notun göreli bağlantıları da. Başlıklar ve gösterilen metin kalır.</li>
+<li>Sekmede açık notlar orada değiştirilir ve kaydedilmez. Diğer notlar hemen kaydedilir.</li>
+<li><b>Geri Al</b> bağlantıları ve yeniden adlandırmayı birlikte geri alır. Sonradan <b>Ara &gt; Yeniden Adlandırmayı ve Bağlantılarını Geri Al</b> seçin.</li>
+</ul>
+<p>Uzak klasörlerdeki bağlantılar güncellenmez.</p>
+
+<h2 id="tags">Notları etiketleme</h2>
+<p>Notun metnine <code>#tag</code> ya da front matter'ına <code>tags: [a, b]</code> yazın. <code>#work/ideas</code> gibi eğik çizgili etiketler iç içedir. <b>Görünüm &gt; Etiketler</b> tüm etiketleri, özellikleri ve her birine sahip not sayısını listeler. Notlarını görmek için birine tıklayın ya da <code>#work status:open</code> gibi bir arama yazın.</p>
+
+<h2 id="graph">Grafiği açma</h2>
+<p><b>Görünüm &gt; Grafik Görünümü</b> seçin ya da <a href="/docs/customize/title-bar-and-palette/">komut paletinden</a> <b>Görünüm: Grafik Görünümü</b> çalıştırın. Her not, bağlantısı arttıkça büyüyen bir noktadır ve geçerli notun halkası vardır. İki oklu düğme ya da <b>Görünüm &gt; Grafik Seçenekleri &gt; Büyük Grafik</b> paneli pencerenin üstüne büyütür ve geri koyar.</p>
+<table>
+<tr><th>Amaç</th><th>Şunu yapın</th></tr>
+<tr><td>Not açma</td><td>Noktasına tıklayın. İçi boş nokta henüz olmayan bir nottur: tıklamak onu oluşturur.</td></tr>
+<tr><td>Notun neye bağlı olduğunu görme</td><td>Noktasının üzerine gelin.</td></tr>
+<tr><td>Gezinme</td><td>Arka planı sürükleyin ve tekerleği çevirin. Arka plana tıkladıktan sonra ok tuşları grafiği taşır, <kbd>+</kbd> ve <kbd>-</kbd> yakınlaştırır.</td></tr>
+<tr><td>Nokta taşıma</td><td>Sürükleyin.</td></tr>
+<tr><td>Bağlantı kopyalama, klasör açma ve dahası</td><td>Bir noktaya ya da arka plana sağ tıklayın.</td></tr>
+</table>
+<p><b>Görünüm &gt; Yerel Grafik</b> yalnızca geçerli nota yakın notları gösterir ve nottan nota sizi izler. <b>Seçenekler</b> altında kaç bağlantı uzağa gideceğini ve gelen, giden ya da her iki bağlantıyı izleyeceğini ayarlayın.</p>
+
+<h2 id="options">Süzme, renklendirme ve düzenleme</h2>
+<p>Üstteki alan Tags panelindeki aramaların aynısını alır, örneğin <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> ya da <code>-#done</code>. <b>Seçenekler</b> gerisini açar:</p>
+<ul>
+<li><b>Filtreler</b> kendi noktaları olarak etiketleri, ekleri, henüz oluşturulmamış notları ve bağlantısız notları gösterir ya da gizler.</li>
+<li><b>Gruplar</b> bir aramanın bulduğu notlara renk verir. İlk eşleşen grup kazanır; diğerleri ilk etiketine göre renklendirilir.</li>
+<li><b>Göster</b> okları, adların ne zaman görüneceğini, nokta ve bağlantı boyutlarını ve notları oluşturulma sırasıyla gösteren <b>Zaman atlamalı oynat</b> seçeneğini içerir.</li>
+<li><b>Kuvvetler</b> notların ortaya ne kadar güçlü çekileceğini, birbirinden itileceğini ve bağlantılarıyla bir arada tutulacağını ayarlar.</li>
+</ul>
+<p>Seçenekler sonraki sefer için saklanır. En çok kullanılanlar <b>Görünüm &gt; Grafik Seçenekleri</b> altında ve komut paletinde <b>Grafiği SVG Olarak Kaydet</b> ile birlikte <b>Graph: ...</b> olarak da bulunur.</p>
+
+<h2 id="limits">Bilmekte yarar var</h2>
+<p>Grafik açık klasörleri ve açık belgeleri kapsar, diskteki değişiklikleri yaklaşık on saniye içinde alır. En fazla 3.000 not çizer ve ötesinde en az bağlantılı olanları dışarıda bırakır. <b>Tercihler &gt; Çeşitli</b> içinde animasyonlar kapalıyken hızlandırılmış gösterim oynamaz. Web uygulamasında notları bağlamak için klasör açın; yoksa bağlantılar açık belgeler arasında çalışır.</p>

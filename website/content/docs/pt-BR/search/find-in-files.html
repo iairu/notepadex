@@ -15,11 +15,40 @@ description: Pesquise e substitua em uma pasta e suas subpastas com Localizar em
 <li>Marque <b>Incluir subpastas</b> para pesquisar abaixo dela, e <b>Incluir pastas ocultas</b> para incluir pastas como <code>.git</code>.</li>
 <li>Clique em <b>Localizar todos</b>.</li>
 </ol>
+<p>As ocorrências aparecem no painel conforme são encontradas, enquanto a pesquisa continua. Uma linha acima delas conta os arquivos pesquisados. Para encerrar antes, clique em <b>Parar</b> ali ou na caixa de diálogo, onde ele toma o lugar de <b>Localizar todos</b>: as ocorrências já encontradas ficam.</p>
 <p>Diferenciar maiúsculas, palavra inteira e o modo de pesquisa, inclusive <a href="/docs/search/regular-expressions/">expressões regulares</a>, funcionam como em um único documento.</p>
 
 <h2>Substituir em arquivos</h2>
-<p>Preencha <b>Substituir por</b> e clique em <b>Substituir nos arquivos</b>. O NotepadEX pede confirmação e depois altera e salva todos os arquivos com ocorrências, inclusive os que não estão abertos.</p>
-<div class="callout warn"><p><b>Substituir nos arquivos não pode ser desfeito</b> nos arquivos que não estavam abertos, porque eles são salvos na hora. Use <b>Localizar todos</b> antes para conferir as ocorrências, e trabalhe em uma pasta sob o git, onde o <a href="/docs/code/git/">Git</a> mostra e reverte as alterações.</p></div>
+<p>Preencha <b>Substituir por</b> e clique em <b>Substituir nos arquivos</b>. O NotepadEX pesquisa em segundo plano e lista antes todas as alterações, com a linha antes e depois. Nada é alterado ainda.</p>
+<ol class="steps">
+<li>Desmarque as alterações que não quiser, ou um arquivo inteiro. Clique em uma linha para vê-la no editor.</li>
+<li>Clique em <b>Replace … matches in … files</b>. <b>Parar</b> encerra antes, e o que foi alterado até ali pode ser desfeito.</li>
+<li>Para desfazer, clique em <b>Desfazer</b> ou escolha <b>Localizar &gt; Desfazer Substituir nos arquivos</b> depois. Ele restaura todos os arquivos de uma vez. Escolha de novo para a substituição anterior a essa.</li>
+</ol>
+<p>Documentos abertos são alterados no editor e não são salvos. Outros arquivos são salvos na hora.</p>
+<p>Um arquivo é deixado de fora, e a janela diz o motivo, quando foi alterado depois da pesquisa, quando é protegido contra gravação ou quando a codificação dele não comporta o texto novo.</p>
+
+<p>Em uma <a href="/docs/files/sftp/">pasta remota</a>, os arquivos são alterados no servidor, pelas mesmas regras. Todo o texto novo é enviado antes de o primeiro arquivo ser alterado, então uma conexão perdida não deixa nenhum arquivo gravado pela metade.</p>
+
+<h2 id="undo">Desfazer uma substituição depois de reiniciar</h2>
+<p>Você pode desfazer uma substituição por 30 dias, também depois de fechar o NotepadEX ou de uma falha. Para uma de antes de reiniciar, o NotepadEX diz antes o que foi substituído, em quantos arquivos e quando, e desfaz quando você clica em <b>Desfazer</b>. Se o NotepadEX foi fechado no meio de uma substituição, ele avisa na próxima inicialização.</p>
+<ul>
+<li>São mantidas as últimas 20 substituições. Arquivos que você alterou depois da substituição são deixados de fora.</li>
+<li>O necessário para desfazer inclui o texto substituído. Ele é <a href="/docs/files/sessions-and-backup/#encryption">criptografado como o texto não salvo</a>.</li>
+<li>Alterações em <a href="/docs/files/password-protected-files/">documentos protegidos por senha</a> abertos só podem ser desfeitas até você fechar o NotepadEX.</li>
+<li>No aplicativo web, desfazer funciona até você fechar a página.</li>
+</ul>
+
+<h2 id="big-projects">Projetos grandes</h2>
+<p>O NotepadEX mantém um índice das pastas do <a href="/docs/files/workspace-and-projects/">Explorador</a>, para que uma pesquisa abra só os arquivos que podem ter uma ocorrência. Não há nada a configurar: o índice é criado em segundo plano quando você abre uma pasta, e qualquer outra pasta ganha um quando você a pesquisa duas vezes na mesma sessão.</p>
+<ul>
+<li>Os resultados são os mesmos que sem o índice. Cada pesquisa verifica o tamanho e as datas de todos os arquivos e lê os que mudaram.</li>
+<li>Palavras raras ganham mais. Pesquisas por um ou dois caracteres, ou por algo que a maioria dos arquivos contém, ainda leem os arquivos.</li>
+<li>Uma pesquisa que encontra milhões de ocorrências lista todas, e o painel continua rolando suavemente, também com <b>Quebra de linha em linhas longas</b>. De uma linha muito longa, como em um arquivo minificado, o painel mostra os primeiros 2.048 caracteres, como o Notepad++. Copiar dá a linha inteira.</li>
+<li>O índice fica em <code>search-index</code> na pasta de configurações deste computador e não é sincronizado. Ele guarda os nomes dos arquivos e quais grupos de três caracteres ocorrem neles, não o texto. Você pode excluí-lo a qualquer momento.</li>
+<li>Arquivos que o OneDrive ou o iCloud Drive mantêm só online não são baixados para o índice.</li>
+<li>Pastas remotas são pesquisadas no servidor delas, sem índice. O aplicativo web também não tem.</li>
+</ul>
 
 <h2>Procurar nos projetos</h2>
 <p>A aba <b>Procurar nos projetos</b> pesquisa os arquivos dos <a href="/docs/files/workspace-and-projects/">Painéis de Projeto</a> em vez de uma pasta. Marque o Painel de Projeto 1, 2 ou 3 e depois <b>Localizar todos</b> ou <b>Substituir nos projetos</b>.</p>

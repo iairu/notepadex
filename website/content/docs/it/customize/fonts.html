@@ -1,0 +1,27 @@
+<!--
+title: Tipi di carattere
+seo: Caratteri, legature e caratteri di riserva
+description: Scegli il carattere dell'editor in NotepadEX, attiva legature e funzioni OpenType, imposta caratteri di riserva e mostra le emoji a colori.
+-->
+<p><b>Configurazione &gt; Preferenze &gt; Caratteri</b> imposta il carattere dell'editor, con un'anteprima in chiaro e in scuro accanto. Nell'app web è il browser a scegliere i caratteri.</p>
+<figure><img src="/docs-img/prefs-fonts.webp" alt="La pagina Fonts delle Preferenze: il carattere dell'editor, legature e funzioni OpenType, caratteri di riserva e come viene disegnato il testo"><figcaption>Settings &gt; Preferences &gt; Fonts.</figcaption></figure>
+
+<h2>Carattere dell'editor</h2>
+<p>Un tema ha un carattere proprio, impostato in <b>Configurazione &gt; Configura gli stili</b> come in Notepad++; vedi <a href="/docs/customize/dark-mode-and-styles/">Modalità scura e stili</a>. La pagina mostra quel carattere finché non modifichi qui carattere, dimensione, grassetto, corsivo o sottolineato: ciò spunta <b>Usa questo carattere con ogni tema</b>. Togli la spunta per tornare al carattere del tema. Lo spessore, l'altezza della riga e la spaziatura delle lettere valgono sempre.</p>
+
+<h2>Scegliere un carattere</h2>
+<p>L'elenco mostra ogni carattere installato nelle proprie lettere. Digita per cercarlo per nome, o fai clic su <b>Sans Serif</b>, <b>Serif</b>, <b>Spaziatura fissa</b> o un altro tipo per vedere solo quelli. Il carattere sotto il puntatore o i tasti freccia è mostrato in anteprima sotto l'elenco, in un testo che puoi modificare; Invio o un clic lo sceglie. I caratteri installati mentre NotepadEX è aperto compaiono alla successiva apertura dell'elenco. Gli altri elenchi di caratteri, come <b>Generale &gt; Dialog Font</b> e quelli del Configuratore di stili, funzionano allo stesso modo.</p>
+
+<h2>Legature e funzioni OpenType</h2>
+<ul>
+<li><b>Draw ligatures</b> unisce caratteri come <code>=&gt;</code> e <code>!=</code> quando il carattere li ha, come Fira Code e Cascadia Code. <b>Mostra i singoli caratteri quando il cursore è su una legatura</b> ne separa uno mentre lo modifichi.</li>
+<li><b>Funzionalità</b> accetta i nomi di funzioni OpenType, come <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> o <code>-calt</code>. È il carattere a decidere quali esistono.</li>
+</ul>
+
+<h2>Caratteri di riserva</h2>
+<p>I caratteri che mancano nel carattere dell'editor vengono presi dal primo carattere di questo elenco che li ha. Separa i nomi con virgole, per esempio <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installati</b> elenca i caratteri di questo computer.</p>
+
+<h2>Resa del testo</h2>
+<p>Le emoji possono essere mostrate a colori, e il testo può essere disegnato più nitido: le sue lettere e colonne stanno allora su pixel interi dello schermo.</p>
+<p><b>Preferenze &gt; Modifica 1 &gt; Smussa caratteri</b> indica come vengono disegnati i bordi delle lettere dell'editor. <b>Abilitato</b> usa sfumature tra il testo e lo sfondo (anti-aliasing). <b>Disabilitato</b> non ne usa: ogni pixel è acceso o spento. <b>Predefinito (sistema)</b> fa come è impostato Windows, ed è uguale a <b>Abilitato</b> sugli altri sistemi. In <code>settings.json</code> è <code>smooth_font</code>: <code>system</code>, <code>disabled</code> o <code>enabled</code>.</p>
+<p>Le stesse impostazioni sono <code>buffer_font_features</code> e <code>buffer_font_fallbacks</code> in <a href="/docs/customize/settings-json/">settings.json</a>.</p>

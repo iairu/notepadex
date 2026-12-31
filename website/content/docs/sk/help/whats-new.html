@@ -2,10 +2,254 @@
 title: Novinky v NotepadEX
 nav: Novinky
 seo: Novinky v NotepadEX
-description: Najnovšie zmeny v NotepadEX: v0.2.9 prináša túto dokumentáciu, Integrations a Submit Feedback; v0.2.8 úlohy, formátovače, lokálnu históriu a PDF.
+description: Posledné zmeny NotepadEX podľa verzií: pomenované priestory, úpravy PDF, ostrejší text, automatické zálohy, Späť po reštarte a oveľa viac.
 -->
 <p>NotepadEX napreduje rýchlo: nová verzia vychádza takmer každý deň. Úplné poznámky ku každej verzii sú na <a href="{{repo}}/releases">stránke Releases</a> na GitHube a väčšie kroky na <a href="/news/">stránke Novinky</a>.</p>
 <p>NotepadEX vám v stavovom riadku oznámi, keď vyjde nová verzia; pozrite si <a href="/docs/getting-started/updating/">Aktualizácia</a>.</p>
+
+<h2 id="v0-6-19">Verzia 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">Pracovné priestory s názvom</a>: <b>Súbor &gt; Pracovné priestory</b> uloží otvorené súbory, pohľady, panely a priečinky a vráti ich. Priečinok nie je potrebný.</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">Zobrazenie commitnutého alebo uloženého textu stlmene</a>, aby vyniklo, čo ste zmenili.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">Malý obláčik v stavovom riadku</a> hovorí, ako ide synchronizácia s cloudom.</li>
+<li><a href="/docs/files/markdown-preview/">Náhľad Markdownu</a> a tlač zobrazujú zvýraznené bloky, zvýraznenia, značky a odkazy na poznámky rovnako ako živá úprava Markdownu a tabuľky majú čiary.</li>
+<li><a href="/docs/code/git/">Panel Git</a> ukazuje repozitár otvoreného priečinka, aj keď súbor vpredu v žiadnom nie je, a ponúka jeho vytvorenie.</li>
+<li><kbd>Ctrl+C</kbd> v <a href="/docs/files/image-and-pdf-viewers/#images">prehliadači obrázkov</a> skopíruje obrázok.</li>
+<li>macOS: záhlavie má systémové tlačidlá okna. Linux: <b>Predvoľby &gt; Rôzne</b> inštaluje príkazy <code>notepadex</code> a <code>nex</code>.</li>
+</ul>
+
+<h2 id="v0-6-18">Verzia 0.6.18</h2>
+<ul>
+<li>Windows: text a ikony sú ostré pri každej mierke a <a href="/docs/customize/fonts/">Smooth font</a> určuje, ako sa písmená vyhladzujú.</li>
+<li>Panel kariet: šípka vypisuje všetky karty, keď sa nezmestia do jedného riadka.</li>
+<li>Terminál: <kbd>Ctrl</kbd> a koliesko menia veľkosť jeho textu.</li>
+<li>Linux: <a href="/docs/getting-started/install/">Nastavenia &gt; Add to Applications Menu</a> pridá AppImage alebo rozbalený program.</li>
+<li>Cloud Sync pri prihlásení ukazuje priebeh a už sa nezastaví pred prvou synchronizáciou.</li>
+<li>Aktualizácia prerušená pri sťahovaní pokračuje pri ďalšom štarte.</li>
+</ul>
+
+<h2 id="v0-6-17">Verzia 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Úpravy PDF</a>: meňte text, obrázky a strany a kreslite.</li>
+<li>Hľadať a nahradiť zvýrazňuje všetky zhody pri písaní a môže byť <a href="/docs/search/find-and-replace/#inline">malou lištou nad textom</a>.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">Inline Assist</a> ukazuje zmenu v dokumente skôr, než ju prijmete, a vie použiť externého agenta.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">Center Wrapped Text</a> umiestni dokument so zalamovaním slov do stredu okna.</li>
+<li><a href="/docs/notes/live-markdown/#font">Písmo pre každý dokument Markdown</a> a <a href="/docs/customize/preferences/#frame-rate">výber snímkovej frekvencie</a>.</li>
+</ul>
+
+<h2 id="v0-6-16">Verzia 0.6.16</h2>
+<ul>
+<li>Obrázky, rukopis, nahrávky a iné súbory v poznámke <a href="/docs/sync/dropbox-sync/">sa synchronizujú s ňou</a>, každý do 50 MB.</li>
+<li>macOS: skratky <a href="/docs/customize/keyboard-shortcuts/#mac">používajú Cmd</a>.</li>
+<li>Panel ponúk sa môže skrývať sám a <a href="/docs/customize/preferences/#menu-bar">Alt naň môže presunúť klávesnicu</a>.</li>
+<li>Okno sa otvorí tam, kde bolo, a tak veľké, aké bolo.</li>
+</ul>
+
+<h2 id="v0-6-15">Verzie 0.6.14 a 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">Interface Zoom</a> zväčšuje alebo zmenšuje ponuky, karty, panely a dialógy od 50 % do 300 %.</li>
+<li>Videá v Markdowne sa prehrávajú, v MP4 a WebM.</li>
+<li>Power Mode Effects: iskry, ohňostroje a ďalšie pri písaní, predvolene vypnuté.</li>
+<li>Zalamovanie slov, synchronizácia s cloudom, pomalé disky a pluginy Notepad++ už okno nezastavujú a veľké súbory JSON, HTML, PHP a XML zaberajú oveľa menej pamäte.</li>
+</ul>
+
+<h2 id="v0-6-13">Verzia 0.6.13</h2>
+<ul>
+<li><a href="/docs/files/printing/">Okno Tlač s náhľadom</a>, ktoré tiež uloží akýkoľvek druh súboru ako PDF.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-backups">Automatické šifrované zálohy</a> každý deň alebo týždeň.</li>
+<li><a href="/docs/files/password-protected-files/#hide">Skrytie hesiel a kľúčov</a> na obrazovke a značky pri neviditeľných, obrátených a podobne vyzerajúcich znakoch v kóde.</li>
+<li><a href="/docs/sync/collaboration/#screen">Zdieľanie obrazovky</a> a hlasové hovory a zdieľané priečinky projektov vo webovej aplikácii.</li>
+<li><a href="/docs/customize/preferences/#graphics">Výber grafickej karty</a> a spôsobu kreslenia okna.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">Skratky fungujúce za podmienky</a>, napríklad len v jednom jazyku.</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">Chýbajúce balíky Pythonu</a> sa nainštalujú jedným kliknutím.</li>
+<li>Animácie a plynulé posúvanie sú predvolene vypnuté.</li>
+</ul>
+
+<h2 id="v0-6-12">Verzia 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Späť pokračuje po reštarte</a>. Kroky sa ukladajú šifrované.</li>
+<li><a href="/docs/customize/preferences/#styles">Nastavenie pri prvom spustení</a>: klávesy a Predvoľby editora, ktorý poznáte.</li>
+<li><a href="/docs/customize/preferences/#background-image">Obrázok za textom</a> editora.</li>
+<li>Po tvrdom páde sa NotepadEX sám znova spustí s vašimi súbormi a neuložené zmeny súborov chránených heslom sa zachovajú.</li>
+<li>Aktualizácie sťahujú len to, čo sa zmenilo, pre inštalátor Windowsu asi 19 MB namiesto 82 MB.</li>
+</ul>
+
+<h2 id="v0-6-11">Verzia 0.6.11</h2>
+<ul>
+<li><a href="/docs/code/terminal/#programs-that-keep-running">Programy v termináli bežia ďalej</a>, kým sa NotepadEX aktualizuje, reštartuje alebo po jeho páde.</li>
+<li><a href="/docs/files/sessions-and-backup/#lock">Zamknutie NotepadEX</a> cez <kbd>Ctrl+Shift+F12</kbd>, alebo samo, keď ste preč.</li>
+<li>Material Icon Theme je vstavaný.</li>
+<li>Písanie v súboroch s veľmi dlhými riadkami je asi trikrát rýchlejšie a webová aplikácia štartuje po 5 MB namiesto 24 MB.</li>
+</ul>
+
+<h2 id="v0-6-10">Verzia 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">Vlastné snippety</a>: napíšte krátke slovo a stlačením <kbd>Tab</kbd> vložíte blok textu s miestami na vyplnenie. Snippety z VS Code a Zed možno importovať a fungujú aj snippety rozšírení Zed.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">Automatické ukladanie</a>: súbory sa uložia samy po pauze a pri prepnutí preč, vo všetkých priečinkoch alebo len v tých, ktoré vyberiete. Je vypnuté, kým ho nezapnete, a pred prepísaním zmeny iného programu sa pýta.</li>
+<li><a href="/docs/files/live-preview/">Živý náhľad webových stránok</a>: HTML stránka v prehliadači sa aktualizuje pri písaní aj s CSS a JavaScriptom a otvorí sa v telefóne, ak to povolíte.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Pripomienky úloh</a>: dajte úlohe čas a dostanete upozornenie s <b>Hotovo</b> a <b>Odložiť</b>. Čo je splatné dnes, sa vypíše pri štarte NotepadEX.</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Rýchla poznámka</a>: <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> v ktoromkoľvek programe otvorí malé okno a to, čo napíšete, ide do dnešnej dennej poznámky, Scratchpadu alebo úloh.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Zen Mode a Typewriter Mode</a>: zaplňte obrazovku len textom a držte písaný riadok v strede okna.</li>
+<li><a href="/docs/customize/fonts/">Výber písma podľa vzhľadu</a>: každé písmo je vypísané vlastnými znakmi, s hľadaním, filtrami a náhľadom. Písmo editora je teraz v <b>Predvoľby &gt; Písma</b>.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/">Diagramy majú farby vášho motívu</a> v súboroch draw.io, Excalidraw a <a href="/docs/files/umlet-diagrams/">UMLet</a>. Súbory si ponechávajú vlastné farby.</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Motívy ikon Zed</a> farbia každú ikonu: panel nástrojov, karty, Explorer a Zoznam funkcií. Motívy, ktoré pre mnohé typy súborov ukazovali prázdne stránky, teraz ukazujú svoje ikony.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View sa otvára v karte samotného súboru</a> namiesto textu s posuvníkmi stále na očiach. Zošity Excel sa otvárajú rovnako.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">Miniatúry strán v prehliadači PDF</a>: malé obrázky strán v paneli vľavo vedľa Contents a Comments.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Obmedzený režim</a> pokrýva aj terminály a notebooky a kód projektu sa nepripája na žiadnu stránku, kým to nepovolíte.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">Obmedzenie toho, čo plugin Notepad++ smie otvoriť</a> a na aké stránky sa pripája.</li>
+<li><a href="/docs/extensions/zed-extensions/#updates">Pozrite, čo aktualizácia rozšírenia Zed mení</a>, skôr než sa nainštaluje, a vráťte sa k predošlej verzii.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Súbory Word, EPUB, HTML a Excel</a> sa čítajú v uzamknutom procese, ktorý už číta obrázky a PDF.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Hľadať v súboroch</a> je asi päťkrát rýchlejšie pri slovách, ktoré sú vo väčšine súborov, a zoznamy miliónov zhôd sa posúvajú plynulo.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Veľa otvorených kariet zaberá menej pamäte</a>: všetky karty zdieľajú jeden limit a tie, na ktoré ste sa pozerali najdávnejšie, uvoľňujú miesto prvé.</li>
+<li>Ukladanie, porovnávanie a Späť vo veľkých dokumentoch a prepínanie kariet už okno ani na chvíľu nezastavia.</li>
+<li><a href="/docs/code/language-servers/">Jazykové servery a Prettier</a> sa ponúkajú v stavovom riadku, nie v okne cez dokument.</li>
+<li>Okno sa otvorí hneď, aj keď sa dlhý dokument ešte číta, a pri zatvorení hneď zmizne. Čo ešte treba urobiť, napríklad posledná synchronizácia s cloudom, pokračuje na pozadí a NotepadEX môžete medzitým znova otvoriť.</li>
+<li><a href="/docs/help/troubleshooting/#freeze">Správy o zamrznutí</a> hovoria, kde NotepadEX visel. Ostávajú na vašom počítači.</li>
+<li>Výpadok prúdu tesne po uložení alebo počas Nahradiť v súboroch už nestojí text.</li>
+<li>Opravené: zmeny motívu Zed v Nastavení štýlov sa ukladajú, podponuky už nezakrývajú ponuku, do ktorej patria, a v živej úprave Markdownu riadok zostane na mieste, keď naň príde kurzor.</li>
+</ul>
+
+<h2 id="v0-6-9">Verzia 0.6.9</h2>
+<ul>
+<li><a href="/docs/ai/inline-assist-and-completions/#built-in">AI dokončovanie</a> a <a href="/docs/search/search-by-meaning/">Search by Meaning</a> bez Ollama: malý model beží vnútri NotepadEX a funguje offline. Stiahne sa len na požiadanie.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Rýchlejšie hľadanie vo veľkých projektoch</a>: Hľadať v súboroch otvára len súbory, ktoré môžu obsahovať zhodu, a Go to File vypisuje až 500 000 súborov.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Obmedzený režim</a>: úlohy, testy a ladenie v priečinku, ktorému nedôverujete, bežia bez prístupu k ostatným súborom. <b>Spustiť &gt; Obmedzený režim</b> ho zapne pre každý projekt.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">Programy sú obmedzené na projekt</a>: AI agenti, servery MCP a jazykové servery už neotvárajú zvyšok vašich súborov. Súbor &gt; Program Access povolí viac. Na Windowse to tam najprv nastavte.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Škodlivé obrázky a PDF sú uzamknuté</a>: desktopová aplikácia ich číta v samostatnom procese, ktorý nemôže otvárať vaše súbory ani používať internet.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">Vyberte, kam sa AI agenti pripájajú</a>: obmedzte agenta, server MCP alebo jazykový server na stránky, ktoré uvediete, a pozrite jeho pripojenia v <b>Súbor &gt; Pripojenia programov</b>.</li>
+<li><a href="/docs/code/language-servers/#memory">Jazykový server už nemôže vyčerpať vašu pamäť</a>: ten, ktorý zájde priďaleko, sa zastaví a <b>Súbor &gt; Pomocné programy</b> ukazuje, koľko každý z nich používa.</li>
+<li>Heslá a kľúče v bežných súboroch ostávajú u vás: AI modely <a href="/docs/ai/agent-panel/#hidden-secrets">dostávajú zástupné texty</a> a NotepadEX sa opýta, kým niektorý pôjde do <a href="/docs/integrations/gist-and-webhooks/">gistu, chatu</a> alebo <a href="/docs/sync/collaboration/#secrets">zdieľanej relácie</a>.</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX sa opýta, kým uložením stratíte znaky</a>: text, ktorý staršie kódovanie ako ANSI neudrží, sa už bez slova neuloží ako <code>?</code> a jedným kliknutím súbor uložíte ako UTF-8.</li>
+<li><a href="/docs/code/terminal/#paste">Bezpečnejšie vkladanie do terminálu</a>: NotepadEX zobrazí text a najprv sa opýta, keď by sa spustil hneď alebo má skryté znaky.</li>
+<li><a href="/docs/code/databases/#dangerous">NotepadEX sa pýta pred nebezpečným SQL</a>: <code>DROP</code>, <code>TRUNCATE</code> a <code>DELETE</code> či <code>UPDATE</code> bez <code>WHERE</code>. Pri pripojení označenom ako produkčné sa pýta pred každou zmenou.</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX sa opýta, kým bude dôverovať priečinku</a>: kým nepoviete áno, stiahnutý projekt nemôže spustiť formátovače, jazykové servery ani programy zo svojich nastavení git.</li>
+<li><a href="/docs/help/troubleshooting/#window">Funguje aj bez dobrej grafiky</a>: na vzdialených plochách Windows, virtuálnych počítačoch a starých ovládačoch bez OpenGL NotepadEX kreslí cez DirectX namiesto toho, aby sa bez správy zatvoril.</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Rozšírenia Zed sa najprv pýtajú</a>: skôr než niečo stiahnu, pošlú údaje alebo spustia program, NotepadEX ukáže, čo to je, a čaká na vašu odpoveď.</li>
+<li><a href="/docs/code/profiler/">Profiler</a>: spustite program alebo test a pozrite pomalé riadky v editore s flame grafom toho, kde sa trávi čas.</li>
+<li>Bezpečnejšia webová aplikácia: AI kľúče a prihlásenie do Cloud Sync sú <a href="/docs/ai/">šifrované v prehliadači</a>, poškodené nastavenia sa vrátia z kópie a stránka nespúšťa iné skripty než vlastné.</li>
+<li>Bezpečnejšie poznámky: obrázky <a href="/docs/files/markdown-preview/#web-pictures">z webu a zo sieťových serverov</a> sa načítajú, len keď to poviete. Predtým mohol obrázok v dokumente stránke prezradiť, že ste ho otvorili, alebo prinútiť Windows poslať serveru vaše prihlasovacie údaje.</li>
+<li><a href="/docs/notes/publish-as-website/">Zverejnenie poznámok ako webu</a>: z priečinka poznámok vznikne web s funkčnými odkazmi, hľadaním, grafom a diagramami ako obyčajné súbory pre akýkoľvek webhosting.</li>
+<li><a href="/docs/sync/collaboration/#let-in">Pred pripojením kohokoľvek k vašej relácii sa vás opýta</a> alebo ku <a href="/docs/sync/collaboration/#channels">kanálu</a> a pozvánky expirujú.</li>
+<li><a href="/docs/sync/encryption/">End-to-end šifrovanie</a> všetkého, čo Cloud Sync ukladá, heslom, ktoré poznáte len vy. Je vypnuté, kým ho nezapnete. NotepadEX <a href="/docs/sync/encryption/#old-files">vás upozorní, keď cloud vráti staré súbory</a> alebo niektoré vynechá.</li>
+<li>AI asistenti potrebujú na pripojenie k serveru MCP v NotepadEX <a href="/docs/integrations/claude-mcp/#key">kľúč</a>, takže cez neho iné programy nemôžu čítať vaše dokumenty. Ak je asistent už pripojený, skopírujte jeho nastavenie znova.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Rýchlejšia práca na serveroch</a>: git a súborové príkazy vo vzdialenom priečinku zdieľajú jedno spojenie, ktoré sa samo obnoví, a súbory zmenené inými programami sa ukážu samy.</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Dokumenty zatvorené bez uloženia</a> sa dajú 7 dní vrátiť cez <kbd>Ctrl+Shift+T</kbd> alebo z ponuky Súbor.</li>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Späť pokračuje po reštarte</a> alebo páde, v neuložených dokumentoch aj v uložených súboroch.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">Neuložený text je zašifrovaný</a> na disku, rovnako aj kľúče vašich <a href="/docs/sync/collaboration/#channels">kanálov</a>.</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">Hlavné heslo</a>: šifruje neuložený text a uložené heslá aj na počítačoch bez úložiska kľúčov a v prenosných priečinkoch nastavení.</li>
+<li><a href="/docs/search/structural-search/">Štrukturálne nahradenie</a> možno vrátiť, vo všetkých jeho súboroch naraz aj v neotvorených.</li>
+<li><a href="/docs/search/find-in-files/#undo">Nahradiť v súboroch možno vrátiť po reštarte</a> alebo páde, 30 dní.</li>
+<li><a href="/docs/files/sessions-and-backup/#move">Zálohujte všetko</a> do jedného súboru s heslom a obnovte na inom počítači: nastavenia, relácie, neuložený text, pluginy, rozšírenia a heslá.</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">Bezpečný štart po neúspešnom štarte</a>, alebo návrat k predošlej verzii.</li>
+</ul>
+
+<h2 id="v0-6-8">Verzia 0.6.8</h2>
+<ul>
+<li>Local History je preč: staršie verzie súborov sú úlohou gitu. <a href="/docs/files/local-history/">Initialize Git Repository</a> v ponuke Súbor pripraví priečinok a vysvetlí prečo.</li>
+<li><a href="/docs/code/github/">Zlučujte, zatvárajte a označujte pull requesty</a> bez opustenia editora a pracujte s merge requestmi a issues z GitLabu v tom istom paneli.</li>
+<li><a href="/docs/code/language-servers/#toolchains">Vyberte verziu Node.js, Rust, Go alebo Java</a> pre každý projekt v stavovom riadku.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebooky</a> zobrazujú tabuľky, spúšťajú <a href="/docs/code/notebooks-and-repl/#widgets">interaktívne widgety</a>, dovoľujú kódu <a href="/docs/code/notebooks-and-repl/#input">pýtať si vstup</a> a bežia <a href="/docs/code/notebooks-and-repl/#servers">na serveroch, v kontajneroch a na serveri Jupyter</a>.</li>
+<li><a href="/docs/code/debugger/#elsewhere">Ladenie na serveroch, vo vývojových kontajneroch a WSL</a>, aj jednotlivé testy. <a href="/docs/code/test-explorer/">Test Explorer</a> funguje aj vo WSL.</li>
+<li>Nízkoúrovňové ladenie: <a href="/docs/code/debugger/#value-changes">pozastavenie pri zmene hodnoty</a> a zobrazenie a zmena <a href="/docs/code/debugger/#memory">pamäte</a> a <a href="/docs/code/debugger/#disassembly">strojového kódu</a>.</li>
+<li><a href="/docs/code/dev-containers/#ssh">Vývojové kontajnery na SSH serveroch</a>: otvorte priečinok servera v jeho kontajneri, ktorý sa tam zostaví a beží.</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">Rukopis a nahrávky v poznámkach</a>: píšte perom v poznámke Markdown, nahrávajte pri písaní a kliknutím na prepis si miesto vypočujte znova.</li>
+<li><a href="/docs/code/http-client/">HTTP klient</a> hovorí <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a> a <a href="/docs/code/http-client/#grpc">gRPC</a> a <a href="/docs/code/http-client/#scripts">skripty overujú odpovede</a>.</li>
+<li><a href="/docs/code/databases/">Panel databáz</a> dokončuje <a href="/docs/code/databases/#names">názvy tabuliek a stĺpcov</a> v SQL dokumentoch, ukazuje <a href="/docs/code/databases/#plans">plány dotazov</a> a pripája sa <a href="/docs/code/databases/#ssh">cez SSH</a>.</li>
+<li><a href="/docs/code/databases/#design">Navrhujte databázy</a> bez SQL: vytvárajte a meňte tabuľky v okne, pozrite <a href="/docs/code/databases/#diagram">diagram ich prepojenia</a> a pripojte sa k <a href="/docs/code/databases/#sql-server">SQL Serveru</a>.</li>
+<li><a href="/docs/sync/collaboration/#project-folder">Zdieľajte priečinok projektu</a>: ľudia, s ktorými pracujete, jeho súbory prechádzajú, otvárajú, prehľadávajú a ukladajú a vytvárajú, premenúvajú a mažú ich.</li>
+<li><a href="/docs/sync/collaboration/#terminal">Zdieľajte terminál</a>: ostatní ho sledujú, alebo doň píšu, kým im to dovolíte.</li>
+<li><a href="/docs/sync/collaboration/#web">Zdieľajte dokumenty z webovej aplikácie</a> cez vlastné relé.</li>
+<li><a href="/docs/sync/voice-calls/">Hlasové hovory</a> s ľuďmi, s ktorými zdieľate, a <a href="/docs/sync/collaboration/#channels">kanály</a>: miesta, kde sa tí istí ľudia stretnú znova, aby sa porozprávali a písali poznámky, bez servera.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Vaša ďalšia úprava sa predpovedá</a>: po zmene model ponúkne, čo ešte treba inde v súbore, a <kbd>Tab</kbd> tam prejde a urobí to. Dokončovanie číta aj súvisiace časti iných súborov.</li>
+<li><a href="/docs/sync/synced-folders/">Synchronizované priečinky</a>: udržujte celé priečinky rovnaké na každom počítači, otvorené či nie, so zlučovaním a staršími verziami.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View</a> je tabuľkový hárok: vyberajte a vkladajte bloky buniek, pridávajte a mažte riadky a stĺpce, pohybujte sa klávesnicou a používajte súčty a vzorce. Má <a href="/docs/files/csv-tables/#filters">filtre pre každý stĺpec</a>, <a href="/docs/files/csv-tables/#charts">grafy</a> a <a href="/docs/files/csv-tables/#pivot-tables">kontingenčné tabuľky</a>.</li>
+<li><a href="/docs/files/csv-tables/#excel">Súbory Excel sa otvárajú ako tabuľka</a>: meňte bunky každého hárka a uložte a zošit si zachová formátovanie, grafy a makrá.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">Odkazy sledujú premenovanú či presunutú poznámku</a>: pozrite, ktoré odkazy sa zmenia vo všetkých poznámkach, a vráťte ich spolu s premenovaním.</li>
+<li><a href="/docs/customize/accessibility/#reading">Čítačky obrazovky dostávajú celý dokument</a>, aj vo webovej aplikácii, a <kbd>Alt+Page Down</kbd> a <kbd>Alt+Page Up</kbd> prechádzajú od nadpisu k nadpisu a od funkcie k funkcii.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Posúvanie stredným tlačidlom</a> ako vo webových prehliadačoch, s nastavením na vypnutie.</li>
+<li><a href="/docs/editing/spell-check/#grammar">Kontrola gramatiky a štýlu</a> pre anglické texty popri korektore pravopisu. Funguje offline a nič, čo napíšete, sa nikam neposiela.</li>
+<li><a href="/docs/customize/settings-json/#all">Všetky nastavenia v <code>settings.json</code></a>: Predvoľby, ponuka Zobraziť a okná ako Kontrola pravopisu, so zoznamom všetkých.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#place">Skratky pre jedno miesto</a>, napríklad kláves, ktorý funguje len v termináli.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Disable smooth-scrolling</a> v Predvoľbách, oddelene od <b>Vypnúť všetky animácie</b>.</li>
+<li>Príkazy <code>notepadex</code> a <code>nex</code> sú <a href="/docs/getting-started/command-line/">voliteľné</a>: zaškrtnutie v inštalátore Windowsu alebo nastavenie v Predvoľbách. Ak ich máte, aktualizácie ich ponechajú.</li>
+<li>Prehliadač PDF je <a href="/docs/files/image-and-pdf-viewers/#pdf-review">dobrý na posudzovanie</a>: obsah, odkazy, zvýraznenia, komentáre a formuláre uložené priamo v PDF.</li>
+<li>Napísané sa ukáže skôr: NotepadEX prekresľuje len zmenenú časť okna. Na počítači bez grafickej karty sa písmeno objaví za menej než polovicu času.</li>
+<li>Plugins Admin označuje <a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">pluginy Notepad++, ktoré NotepadEX nahrádza</a>, ako <b>Vstavané</b> a otvorí funkciu namiesto ich inštalácie.</li>
+<li><a href="/docs/code/test-explorer/">Test Explorer</a> spúšťa aj testy v Jave, C#, C++, PHP a Ruby a vie <a href="/docs/code/test-explorer/#on-save">spúšťať dotknuté testy pri každom uložení</a>.</li>
+<li>Notebooky a bunky <code># %%</code> bežia v <a href="/docs/code/notebooks-and-repl/#python-environment">prostredí Pythonu projektu</a>: predvolene v jeho priečinku <code>venv</code>, alebo v akomkoľvek prostredí či interpretri, ktorý prepojíte.</li>
+<li>Kernely Jupyter končia s NotepadEX, <strong>Prerušiť jadro</strong> funguje na Windowse a bunka, ktorá vypisuje donekonečna, už nezaplní pamäť.</li>
+<li>Automatické dokončovanie už nemlkne po pozretí jeho stránky v <a href="/docs/customize/preferences/">Predvoľbách</a>. Zatvorené dokumenty vracajú všetku pamäť.</li>
+</ul>
+
+<h2 id="v0-6-7">Verzia 0.6.7</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Kresby Excalidraw a diagramy draw.io</a>: vytvárajte, otvárajte a upravujte súbory <code>.excalidraw</code> a <code>.drawio</code> v karte a exportujte do SVG, PNG či PDF. Diagramy draw.io majú strany, <a href="/docs/files/excalidraw-and-drawio/#layers">vrstvy</a> a <a href="/docs/files/excalidraw-and-drawio/#line-jumps">skoky čiar</a>.</li>
+<li><a href="/docs/files/umlet-diagrams/">Diagramy UMLet</a>: kreslite UML z paliet a čistého textu, otvárajte a ukladajte súbory <code>.uxf</code> a exportujte do SVG, PDF či PNG.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/#convert">Prevod</a> medzi kresbami Excalidraw, diagramami draw.io, diagramami UMLet a canvasmi, tlačidlom nad každým.</li>
+<li><a href="/docs/help/help-book/">Príručka</a>: táto dokumentácia vnútri NotepadEX (<kbd>Shift+F1</kbd>), v okne, paneli alebo karte.</li>
+<li><a href="/docs/notes/live-markdown/">Živá úprava Markdownu</a> zobrazuje tabuľky, vzorce a diagramy na mieste a má formátovaciu lištu.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/">Graf prepojených poznámok</a> má skupiny, značky, šípky, časozber a export do SVG.</li>
+<li><a href="/docs/sync/collaboration/">Spolupracujte odkiaľkoľvek</a> cez šifrované relé a pripojte sa z webovej aplikácie.</li>
+<li>Súbory s <a href="/docs/code/syntax-highlighting/">nesprávnou syntaxou</a> sa podčiarkujú pri písaní.</li>
+<li><a href="/docs/search/find-in-files/">Hľadať v súboroch</a> hľadá na každom jadre procesora, ukazuje výsledky priebežne a dá sa zastaviť. Nahradiť v súboroch má náhľad a Späť a funguje vo vzdialených priečinkoch.</li>
+<li><a href="/docs/code/debugger/">Debugger</a> sa zastavuje pri výnimkách, mení hodnoty a vypisuje vlákna.</li>
+<li><a href="/docs/code/databases/">Panel databáz</a> mení riadky v mriežke a pred commitom ukáže SQL.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebooky</a> zobrazujú grafy pod bunkami.</li>
+<li><a href="/docs/code/compare/">Porovnanie</a>: píšte na oboch stranách a presunuté bloky sa ukážu ako presunuté.</li>
+<li><a href="/docs/editing/auto-completion/">Dokončovanie funkcií</a> s pomôckami k parametrom zo zoznamov Notepad++ pre 34 jazykov.</li>
+<li><a href="/docs/editing/macros/">Makrá</a> nahrávajú Hľadať a nahradiť.</li>
+<li><a href="/docs/sync/dropbox-sync/">Synchronizácia s cloudom</a> zlučuje úpravy dvoch zariadení a hneď si všíma zmeny.</li>
+<li><code>nex</code> a <code>notepadex</code> <a href="/docs/getting-started/command-line/">otvárajú priečinok ako projekt</a> z príkazového riadka.</li>
+<li>Folder as Workspace otvorí ktorýkoľvek <a href="/docs/files/workspace-and-projects/#new-window">podpriečinok v novom okne</a>, <a href="/docs/files/workspace-and-projects/#parent-folder">rozšíri sa na nadradený priečinok</a> alebo sa <a href="/docs/files/workspace-and-projects/#narrow">zúži na jeden priečinok</a>, oboje so Späť. <a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> vyberie všetky priečinky a otvorené súbory nechá otvorené.</li>
+<li>Veľké súbory sa stále rýchlo upravujú a zachovávajú si funkcie pre kód.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Nepoužívané karty zaspia</a> a uvoľnia väčšinu pamäte.</li>
+<li>Súbory na pomalých či sieťových diskoch už nezmrazia okno: otvárajú sa, ukladajú a porovnávajú na pozadí.</li>
+<li>Nahradiť všetky a Hľadať sú vo veľkých súboroch rýchlejšie.</li>
+<li>Windows: pluginy Notepad++ <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">bežia vo vlastných procesoch</a>, takže pád jedného nezatvorí NotepadEX. Tých pár, ktoré musia bežať vnútri, sa po páde pri ďalšom štarte vynechá.</li>
+<li>Späť už nezaberá stále viac pamäte a jeho limit je <a href="/docs/customize/preferences/">v Predvoľbách</a>.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: dajte na panel nástrojov ktorýkoľvek príkaz ponuky, odoberte ktorékoľvek tlačidlo a zobrazte či skryte tlačidlá každého pluginu.</li>
+<li><a href="/docs/customize/preferences/#animations">Disable all animations</a> v Predvoľbách.</li>
+</ul>
+
+<h2 id="v0-6-6">Verzia 0.6.6</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">Spolupráca</a>: zdieľajte dokumenty a upravujte ich spolu.</li>
+<li>Nové panely: <a href="/docs/code/test-explorer/">Test Explorer</a>, <a href="/docs/code/github/">GitHub</a>, <a href="/docs/code/databases/">databázy</a>, <a href="/docs/files/data-tree/">Data Tree</a> pre JSON, YAML, TOML a XML a <a href="/docs/files/tasks-and-kanban/">zoznamy úloh a nástenky Kanban</a>.</li>
+<li><a href="/docs/search/structural-search/">Štrukturálne hľadanie</a> nájde kód podľa syntaxe a <a href="/docs/search/search-by-meaning/">Search by Meaning</a> podľa otázky.</li>
+<li><a href="/docs/code/http-client/">HTTP klient</a> posiela požiadavky zo súborov <code>.http</code>.</li>
+<li><a href="/docs/files/huge-files/">Obrovské súbory</a> s mnohými gigabajtmi sa otvárajú hneď a <a href="/docs/files/log-viewer/">prehliadač záznamov</a> farbí, filtruje a zlučuje logy.</li>
+<li><a href="/docs/code/git/">Git</a>: interaktívny rebase, reset, značky, worktrees a vrátenie poslednej akcie.</li>
+<li><a href="/docs/code/compare/">Porovnanie priečinkov</a> a zlúčenie troch verzií súboru.</li>
+<li><a href="/docs/code/terminal/">Terminál</a> má rozdelené panely, hľadanie a klikateľné cesty.</li>
+<li><a href="/docs/code/dev-containers/">Vývojové kontajnery</a> Docker a Podman.</li>
+<li><a href="/docs/editing/dictation/">Diktovanie</a> bez internetu a text zo zvukových súborov.</li>
+<li><a href="/docs/files/word-epub-and-html/">Word, EPUB a HTML</a>: export Markdownu do nich a ich import.</li>
+<li><a href="/docs/files/note-properties-and-queries/">Vlastnosti poznámok</a> ako polia a živé tabuľky poznámok.</li>
+<li><a href="/docs/extensions/notepadex-plugins/">Pluginy NotepadEX</a> v sandboxe na každej platforme a <a href="/docs/extensions/lua-scripts/">skripty Lua</a>, ktoré pracujú s editorom.</li>
+<li><a href="/docs/customize/settings-profiles/">Profily nastavení</a> s importom z VS Code a Notepad++ a <a href="/docs/customize/fonts/">písma</a> s ligatúrami a záložnými písmami.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Sticky scroll a minimapa</a>.</li>
+<li><a href="/docs/getting-started/web-app/">Webová aplikácia</a> otvára priečinky, ukladá súbory na mieste a spúšťa jazykové servery.</li>
+<li>Súbory a neuložený text ostávajú v bezpečí po páde, výpadku prúdu či plnom disku.</li>
+<li>Aktualizácie sa sťahujú na pozadí a inštalujú po ukončení a Linux má AppImage.</li>
+</ul>
+
+<h2 id="v0-6-1">Verzie 0.6.1 až 0.6.5</h2>
+<ul>
+<li><a href="/docs/files/sftp/">Vzdialené priečinky</a> cez SSH s terminálom, gitom a jazykovými servermi na serveri.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebooky a REPL</a>, ktoré bežia v kerneloch Jupyter, a výber <a href="/docs/code/language-servers/#python">prostredia Pythonu</a>.</li>
+<li><a href="/docs/ai/agent-panel/">Agent Panel</a> funguje s modelmi Claude, OpenAI a OpenRouter a s agentmi ako Claude Code, Gemini CLI a Codex.</li>
+<li>Nástenky <a href="/docs/notes/canvas/">Canvas</a>, graf poznámok a panel Tags.</li>
+<li><a href="/docs/integrations/web-clipper/">Web Clipper</a> pre Chrome a Firefox.</li>
+<li><a href="/docs/editing/vim-and-helix/">Režim Helix</a> a skratky vývojových prostredí JetBrains a Emacs.</li>
+<li><a href="/docs/files/hex-editor/">Hex editor</a> pre každý dokument.</li>
+<li>Synchronizácia s <a href="/docs/sync/google-drive-onedrive/">Diskom Google a OneDrive</a> a <a href="/docs/sync/settings-sync/">Settings Sync</a>.</li>
+<li><a href="/docs/search/search-results/">Výsledky hľadania</a> možno upravovať na mieste.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/">Text z obrázkov</a>, aj z vložených snímok obrazovky.</li>
+<li><a href="/docs/code/debugger/">Debugger</a> má podmienky, logpointy, zoznam Watch a viac relácií.</li>
+<li><a href="/docs/customize/preferences/">Predvoľby</a> majú vyhľadávanie a <a href="/docs/customize/settings-json/">settings.json</a> nastaví každé nastavenie pre jednotlivé jazyky.</li>
+<li>Catppuccin je predvolený <a href="/docs/customize/dark-mode-and-styles/">motív</a>, tmavý aj svetlý.</li>
+<li><a href="/docs/customize/accessibility/">Čítačky obrazovky</a>: NVDA, Narrator a VoiceOver.</li>
+</ul>
 
 <h2 id="v0-6-0">Verzia 0.6.0</h2>
 <ul>
@@ -19,12 +263,12 @@ description: Najnovšie zmeny v NotepadEX: v0.2.9 prináša túto dokumentáciu,
 <li><a href="/docs/files/sftp/">Otváranie a ukladanie súborov na serveri</a> cez SFTP/SSH.</li>
 <li>Vstavaná kontrola pravopisu v <b>Doplnky &gt; DSpellCheck</b> ako v Notepad++.</li>
 <li>Režim Vim a predvoľby klávesových skratiek VS Code a Sublime Text v <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapperi</a>.</li>
-<li>Poznámky: <code>[[wiki links]]</code> medzi súbormi a panel Backlinks, denné poznámky, scratchpad a <b>File &gt; New from Template</b>.</li>
-<li><b>View &gt; Live Markdown Editing</b> vykresľuje Markdown priamo počas písania a <a href="/docs/files/markdown-preview/">náhľad Markdownu</a> zobrazuje obrázky, matematiku a diagramy Mermaid.</li>
-<li><b>View &gt; CSV Table View</b> a nástroje na tabuľky Markdown v ponuke Edit.</li>
+<li>Poznámky: <code>[[wiki links]]</code> medzi súbormi a panel Backlinks, denné poznámky, scratchpad a <b>Súbor &gt; Nový zo šablóny</b>.</li>
+<li><b>Zobraziť &gt; Živé úpravy Markdownu</b> <a href="/docs/notes/live-markdown/">vykresľuje Markdown na mieste</a> počas písania s formátovacou lištou a <a href="/docs/files/markdown-preview/">náhľad Markdownu</a> zobrazuje obrázky, matematiku a diagramy Mermaid.</li>
+<li><b>Zobraziť &gt; Tabuľkové zobrazenie CSV</b> a nástroje na tabuľky Markdown v ponuke Edit.</li>
 <li><a href="/docs/files/printing/">Tlač</a> cez systémový dialóg tlače, Print Now a Export to PDF.</li>
 <li>Súbory chránené heslom, šifrované pomocou <code>age</code>.</li>
-<li><b>View &gt; Word Wrap Column</b> zalamuje na 72, 80, 100, 120 alebo ľubovoľnom stĺpci s pravítkom a riadi sa <code>max_line_length</code> v <code>.editorconfig</code>.</li>
+<li><b>Zobraziť &gt; Stĺpec zalomenia riadkov</b> zalamuje na 72, 80, 100, 120 alebo ľubovoľnom stĺpci s pravítkom a riadi sa <code>max_line_length</code> v <code>.editorconfig</code>.</li>
 <li>Dúhové zátvorky a automatické párovanie podľa jazyka.</li>
 <li>Arabský, hebrejský a indický text je správne tvarovaný a v poradí čítania.</li>
 <li>Staršie znakové sady sa pri otvorení súboru rozpoznajú a riadiace znaky majú vlastnú šírku.</li>
@@ -35,7 +279,7 @@ description: Najnovšie zmeny v NotepadEX: v0.2.9 prináša túto dokumentáciu,
 <li><a href="/docs/editing/tabs-and-views/">Rozdelené pohľady</a> v ľubovoľnom tvare: pretiahnite kartu k okraju ktoréhokoľvek pohľadu a rozdelíte ho tam, vedľa seba alebo pod sebou.</li>
 <li>Každý dialóg sa otvára vo vlastnom okne, modálny alebo nemodálny ako v Notepad++.</li>
 <li>Relácie si pamätajú záložky, zbalenia, jazyk, výbery, posun, pohľady a klony a Load Session / Save Session čítajú a zapisujú <code>session.xml</code> z Notepad++.</li>
-<li>Go to File (<b>Ctrl+P</b>) cez súbory pracovného priečinka a nedávne priečinky.</li>
+<li>Go to File (<b>Ctrl+P</b>) nad súbormi pracovného priestoru a <b>Súbor &gt; Posledné priečinky</b>.</li>
 <li><a href="/docs/code/git/">Git</a>: inline blame, výber vetvy, pridávanie jednotlivých hunkov a riešenie konfliktov zlúčenia.</li>
 <li>Pracovný priečinok sleduje zmeny iných programov a súbory sa presúvajú alebo kopírujú presunutím myšou.</li>
 <li>Súbory <code>.editorconfig</code> sa uplatňujú na súbory, ktoré pokrývajú.</li>
@@ -49,7 +293,7 @@ description: Najnovšie zmeny v NotepadEX: v0.2.9 prináša túto dokumentáciu,
 <h2 id="v0-2-9">Verzia 0.2.9</h2>
 <ul>
 <li>Táto dokumentácia s vyhľadávaním, výberom platformy a všetkými snímkami obrazovky a s prekladmi do 22 jazykov, ktoré budú nasledovať.</li>
-<li><a href="/docs/integrations/">Integrations</a>: stránka Predvolieb pre Claude a ďalších AI asistentov cez MCP (Cursor, VS Code s GitHub Copilot, Windsurf, Zed, Codex CLI, Gemini CLI), <a href="/docs/integrations/gist-and-webhooks/">Share as GitHub Gist a Send to Chat Webhook</a> a Dropbox, s ponukou <b>Nástroje &gt; Integrations</b>.</li>
+<li><a href="/docs/integrations/">Integrations</a>: stránka Predvolieb pre Claude a ďalších AI asistentov cez MCP (Cursor, VS Code s GitHub Copilot, Windsurf, Zed, Codex CLI, Gemini CLI), <a href="/docs/integrations/gist-and-webhooks/">Share as GitHub Gist a Send to Chat Webhook</a> a Dropbox, s ponukou <b>Nástroje &gt; Integrácie</b>.</li>
 <li><a href="/docs/help/get-help/">? &gt; Submit Feedback...</a> otvorí nové issue na GitHube a issues na GitHube sú hlavnou podporou.</li>
 <li>Moderné okno Predvolieb s vyhľadávacím poľom a moderný vzhľad všetkých dialógov.</li>
 </ul>
@@ -60,7 +304,6 @@ description: Najnovšie zmeny v NotepadEX: v0.2.9 prináša túto dokumentáciu,
 <li><a href="/docs/sync/synced-sessions/">Synced Sessions</a>: správca relácií, aj ako ukotviteľný panel, a limit veľkosti pre každý synchronizovaný súbor.</li>
 <li><a href="/docs/code/formatting/">Formátovače</a>: Prettier, vlastné príkazy formátovačov a formátovanie pri uložení.</li>
 <li>Každý <a href="/docs/getting-started/command-line/">prepínač príkazového riadka</a> Notepad++ a formáty nahrádzania z Boostu.</li>
-<li><a href="/docs/files/local-history/">Lokálna história</a> každého uloženia.</li>
 <li><a href="/docs/sync/own-dropbox-app/">Vlastná aplikácia Dropbox</a> na synchronizáciu.</li>
 <li><a href="/docs/files/image-and-pdf-viewers/#pdf">Prehliadač PDF</a>.</li>
 </ul>

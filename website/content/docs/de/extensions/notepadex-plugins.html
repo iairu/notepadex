@@ -1,0 +1,41 @@
+<!--
+title: NotepadEX-Plugins
+seo: NotepadEX-Plugins für jede Plattform
+description: Eigene NotepadEX-Plugins installieren, die in einer Sandbox unter Windows, macOS, Linux und im Web laufen, Rechte festlegen oder in Rust schreiben.
+-->
+<p>Ein NotepadEX-Plugin ist eine einzelne <code>.wasm</code>-Datei, die unter Windows, macOS, Linux und in der Web-App läuft. Es kann Befehle, Menüeinträge, Fenster, Markierungen im Editor und Einstellungen hinzufügen. Es läuft in einer Sandbox und kann nur tun, was Sie erlauben.</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="Das Fenster NotepadEX Plugins mit den Schaltflächen Install Plugin, Install the Sample, Reload und Write a Plugin"><figcaption>Das Fenster NotepadEX Plugins vor dem ersten Plugin.</figcaption></figure>
+
+<h2>Ein Plugin installieren</h2>
+<ol class="steps">
+<li>Wählen Sie <b>Plugins &gt; NotepadEX-Plugins...</b> und klicken Sie auf <b>Plugin installieren...</b>.</li>
+<li>Wählen Sie die <code>.wasm</code>-Datei. NotepadEX zeigt, was das Plugin verlangt.</li>
+<li>Entfernen Sie die Haken bei dem, was Sie nicht gewähren wollen, und klicken Sie auf <b>Erlauben und einschalten</b>. Vorher läuft nichts vom Plugin.</li>
+</ol>
+<p><b>Beispiel installieren</b> installiert TODO Lens, das TODO und FIXME hervorhebt und in einem Fenster auflistet.</p>
+
+<h2>Berechtigungen</h2>
+<table>
+<thead><tr><th>Berechtigung</th><th>Was das Plugin darf</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>Die geöffneten Dokumente lesen, aber nie passwortgeschützte</td></tr>
+<tr><td><code>documents:write</code></td><td>Geöffnete Dokumente ändern und neue erstellen</td></tr>
+<tr><td><code>workspace:read</code></td><td>Die Dateien in den Ordnern des Explorers auflisten und lesen</td></tr>
+<tr><td><code>workspace:write</code></td><td>Dort Dateien anlegen und überschreiben</td></tr>
+</tbody>
+</table>
+<p>Sie können diese später im selben Fenster ändern. Ein Update, das mehr verlangt, wartet erneut auf Ihre Antwort. Das Fenster hat auch die Einstellungen und das Protokoll jedes Plugins und schaltet es ab oder entfernt es.</p>
+
+<h2>Ein Plugin schreiben</h2>
+<p>Plugins werden in Rust mit der Bibliothek <code>nex-plugin</code> geschrieben. Ein Befehl, der die Auswahl lauter macht, ist so kurz:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p>Die <a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">Plugin-Anleitung</a> führt Schritt für Schritt durch das erste Plugin und listet alles auf, was ein Plugin verwenden kann.</p>
+
+<h2>Andere Arten von Erweiterungen</h2>
+<p>NotepadEX übernimmt unter Windows auch <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-Plugins</a> und auf dem Desktop <a href="/docs/extensions/zed-extensions/">Zed-Extensions</a>.</p>

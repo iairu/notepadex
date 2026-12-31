@@ -1,0 +1,30 @@
+<!--
+title: Go to File
+seo: Go to File a nedávne priečinky cez Ctrl+P
+description: Otvorte ktorýkoľvek súbor priestoru napísaním časti názvu, prepínajte dokumenty, skočte na riadok a znova otvorte nedávne priečinky.
+-->
+<p>Stlačte <kbd>Ctrl+P</kbd> alebo zvoľte <b>Súbor &gt; Prejsť na súbor...</b> a napíšte časť názvu súboru. Paleta príkazov vypisuje otvorené dokumenty a súbory priečinkov v paneli <a href="/docs/files/workspace-and-projects/">Explorer</a>, najlepšiu zhodu prvú; medzi rovnocennými sú prvé naposledy použité. Kým nič nenapíšete, hore je dokument, v ktorom ste boli predtým, takže <kbd>Ctrl+P</kbd> <kbd>Enter</kbd> sa doň vráti. <kbd>Enter</kbd> otvorí vybraný.</p>
+<figure><img src="/docs-img/go-to-file.webp" alt="Paleta príkazov s napísanými písmenami geo a nájdeným súborom geometry.rs"><figcaption>Go to File nájde súbor podľa časti názvu.</figcaption></figure>
+<ul>
+<li>Píšte písmená z ktorejkoľvek časti názvu alebo časť cesty, napríklad <code>src/main</code>.</li>
+<li>Priečinky <code>.git</code>, <code>node_modules</code> a <code>target</code> a skryté sa vynechávajú.</li>
+<li>Vypisuje sa až 500 000 súborov a vo webovej aplikácii až 50 000.</li>
+</ul>
+
+<h2>Čo robí prvý znak</h2>
+<table>
+<thead><tr><th>Napíšte</th><th>Ak chcete</th></tr></thead>
+<tbody>
+<tr><td>názov</td><td>otvorí súbor alebo prepne na otvorený dokument</td></tr>
+<tr><td><code>&gt;</code></td><td>spustí príkaz alebo nájde nastavenie, to isté ako <kbd>Ctrl+Shift+P</kbd></td></tr>
+<tr><td><code>:</code></td><td>prejde na riadok</td></tr>
+<tr><td><code>~</code></td><td>otvorí nedávny priečinok</td></tr>
+<tr><td><code>?</code></td><td>zobrazí všetky</td></tr>
+</tbody>
+</table>
+
+<h2>Nedávne priečinky</h2>
+<p>NotepadEX si pamätá posledných 15 priečinkov otvorených ako pracovný priestor. <b>Súbor &gt; Posledné priečinky</b> niektorý znova otvorí namiesto aktuálnych.</p>
+
+<h2>Tlač cez Ctrl+P</h2>
+<p>V Notepad++ <kbd>Ctrl+P</kbd> tlačí. Tu tiež, keď je paleta vypnutá v <b>Predvoľby &gt; Záhlavie okna &gt; Paleta príkazov &gt; Zakázať</b>. Tlači môžete dať aj iný kláves v <a href="/docs/customize/keyboard-shortcuts/">nastavení klávesových skratiek</a>.</p>

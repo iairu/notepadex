@@ -8,11 +8,22 @@ description: Prezerajte a inštalujte rozšírenia pre Zed v NotepadEX cez Zed E
 
 <h2 id="install">Inštalácia rozšírenia</h2>
 <ol class="steps" data-howto="Nainštalujte rozšírenie pre Zed v NotepadEX">
-<li>Zvoľte <b>Zed Extensions &gt; Zed Extensions Manager...</b>.</li>
-<li>Otvorte kartu <b>Browse</b>, napíšte názov do poľa <b>Search Zed extensions</b> a stlačte <kbd>Enter</kbd>. Rozbaľovací zoznam vedľa neho (<b>Everything</b>) zúži zoznam podľa toho, čo rozšírenie poskytuje, napríklad motívy alebo jazykové servery.</li>
+<li>Zvoľte <b>Rozšírenia Zed &gt; Správca rozšírení Zed...</b>.</li>
+<li>Otvorte kartu <b>Prehľadávať</b>, napíšte názov do poľa <b>Hľadať rozšírenia Zed</b> a stlačte <kbd>Enter</kbd>. Rozbaľovací zoznam vedľa neho (<b>Všetko</b>) zúži zoznam podľa toho, čo rozšírenie poskytuje, napríklad motívy alebo jazykové servery.</li>
 <li>Kliknite na <b>Install</b>. Stavový riadok oznámi, keď je nainštalované.</li>
 </ol>
-<p>Karta <b>Installed</b> uvádza vaše rozšírenia a čo každé prináša. <b>Update</b> sa objaví, keď vyjde novšia verzia, a <b>Disable</b>, <b>Enable</b> a <b>Uninstall</b> robia to, čo hovoria. Správa doplnkov v ponuke Doplnky spravuje tie isté rozšírenia v dialógu Notepad++.</p>
+<p>Karta <b>Nainštalované</b> vypisuje vaše rozšírenia a čo každé prináša. <b>Aktualizovať</b> sa objaví pod Browse, keď vyjde novšia verzia, a <b>Zakázať</b>, <b>Povoliť</b> a <b>Odinštalovať</b> robia to, čo hovoria. Plugins Admin z ponuky Pluginy spravuje tie isté rozšírenia v dialógu Notepad++, v stĺpci <b>Typ</b> označené <b>Rozšírenie Zed</b>.</p>
+
+<h2 id="updates">Pozrieť aktualizáciu a vrátiť sa</h2>
+<p><b>Aktualizovať</b> stiahne novú verziu a najprv ukáže, čo mení. Nič sa nenahradí, kým v tom okne znova nekliknete na <b>Aktualizovať</b>. Vypisuje:</p>
+<ul>
+<li>čo si zaslúži druhý pohľad: iný autor alebo repozitár, programový kód tam, kde žiadny nebol, viac programov, ktoré hlási, že spúšťa, a nainštalované súbory, ktoré sa medzitým zmenili;</li>
+<li>jazykové servery, príkazy, jazyky a motívy, ktoré pribudli alebo ubudli;</li>
+<li>každý súbor, ktorý sa mení. Kliknutím na textový súbor zobrazíte jeho riadky.</li>
+</ul>
+<p>Verzia, ktorú ste mali, sa uchová. <b>Vrátiť sa...</b> na karte <b>Nainštalované</b> sa k nej vráti, keď ukáže, čo sa tým zmení, a novšia sa potom uchová namiesto nej. Pre každé rozšírenie sa uchováva jedna staršia verzia, kým ho neodinštalujete.</p>
+<p><b>Podrobnosti</b> hovorí, kedy a odkiaľ bolo rozšírenie nainštalované, uvádza kontrolný súčet SHA-256 jeho stiahnutého súboru a overuje, či sú jeho súbory stále tie, ktoré boli nainštalované.</p>
+<p>Register Zed kontrolné súčty nezverejňuje, takže verziu novú pre váš počítač nemožno porovnať so žiadnym. NotepadEX si pamätá kontrolný súčet každej verzie, ktorú nainštaluje. Ak register neskôr pošle pod rovnakým číslom verzie iný súbor, pred inštaláciou vás upozorní.</p>
 
 <h2 id="provides">Čo môže rozšírenie priniesť</h2>
 <table>
@@ -26,22 +37,36 @@ description: Prezerajte a inštalujte rozšírenia pre Zed v NotepadEX cez Zed E
 <tr><td>Lomkové príkazy</td><td>Spúšťajú sa z palety príkazov; pozrite si <a href="/docs/extensions/slash-commands/">Lomkové príkazy</a></td></tr>
 <tr><td>Kontextové servery</td><td>MCP servery spúšťané z <a href="/docs/integrations/context-servers/">Zed Extensions &gt; Context Servers</a></td></tr>
 <tr><td>Ladiace adaptéry</td><td>Používa ich <a href="/docs/code/debugger/">debugger</a></td></tr>
-<tr><td>Snippety</td><td>Načítajú sa a zobrazia v Zed Extensions Manager, zatiaľ sa nepoužívajú</td></tr>
+<tr><td>Snippety</td><td>Vkladá sa krátkym slovom a <kbd>Tab</kbd>; pozrite <a href="/docs/editing/snippets/">Snippety</a></td></tr>
 </tbody>
 </table>
 
 <h2 id="menu">Ponuka Zed Extensions</h2>
 <ul>
-<li><b>Zed Extensions Manager...</b>: prezeranie, inštalácia a správa rozšírení.</li>
-<li><b>Install Dev Extension...</b>: inštalácia rozšírenia z priečinka so súborom <code>extension.toml</code>, ak si chcete vyskúšať to, ktoré píšete.</li>
-<li><b>Open Extensions Folder</b> a <b>Reload Extensions</b>.</li>
-<li><b>Extension Settings</b>: otvorí <code>extension-settings.json</code>, kde jazykové servery a kontextové servery rozšírení dostávajú nastavenia vo forme Zedu.</li>
-<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> a podponuka <b>Debug</b>.</li>
+<li><b>Správca rozšírení Zed...</b>: prezeranie, inštalácia a správa rozšírení.</li>
+<li><b>Nainštalovať vývojárske rozšírenie...</b>: inštalácia rozšírenia z priečinka so súborom <code>extension.toml</code>, ak si chcete vyskúšať to, ktoré píšete.</li>
+<li><b>Otvoriť priečinok rozšírení</b> a <b>Znova načítať rozšírenia</b>.</li>
+<li><b>Nastavenia rozšírení</b>: otvorí <code>extension-settings.json</code>, kde jazykové servery a kontextové servery rozšírení dostávajú nastavenia vo forme Zedu.</li>
+<li><b>Povolenia rozšírení...</b>: čo rozšírenia <a href="#permissions">smú sťahovať, posielať a spúšťať</a>.</li>
+<li><b>Príkazy s lomkou...</b>, <b>Kontextové servery...</b>, <b>Motív</b>, <b>Motív ikon</b> a podponuka <b>Ladenie</b>.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>Rozšírenia sa inštalujú do <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>Rozšírenia sa inštalujú do <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>Rozšírenia sa inštalujú do <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
-<div data-os="web" data-label="Webová aplikácia"><p>Motívy, motívy ikon a jazyky z rozšírení fungujú v prehliadači, ktorý si ich ponechá na ďalšiu návštevu. Fungujú aj lomkové príkazy a tiež jazykové a kontextové servery, ktorým stačí Node.js. Ten netreba inštalovať, lebo bežia priamo v prehliadači. Ostatné servery a debuggery vyžadujú desktopový program.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia"><p>Motívy, motívy ikon a jazyky rozšírení fungujú v prehliadači, ktorý ich uchová na ďalšiu návštevu. Fungujú aj príkazy s lomkou a jazykové servery a context servers, ktoré potrebujú len Node.js, ktorý nemusíte inštalovať: bežia v prehliadači. Ostatné servery, debuggery a gramatiky, ktoré farbia jazyky rozšírenia, potrebujú desktopový program.</p></div><!-- /panel -->
 </div><!-- /os -->
+
+<h2 id="permissions">Čo rozšírenie smie</h2>
+<p>NotepadEX, vrátane webovej aplikácie, sa v rohu okna opýta <b>Povoliť toto rozšírenie Zed?</b> skôr, než rozšírenie:</p>
+<ul>
+<li><b>niečo stiahne</b>. Otázka menuje stránku, repozitár na GitHube, GitLabe alebo Codebergu, alebo balík npm;</li>
+<li><b>pošle údaje</b> na stránku;</li>
+<li><b>spustí program</b>, vrátane jazykových serverov, context servers a debuggerov. Otázka zobrazuje celý príkazový riadok.</li>
+</ul>
+<p><b>Povoliť</b> a <b>Nepovoliť</b> sa pamätajú pre to, čo otázka menuje: danú stránku, balík alebo program. Pri shelli sa odpoveď týka len daného príkazu. <b>Povoliť všetko</b> zastaví otázky pre dané rozšírenie. Ak otázku zatvoríte, odpoveď je nie, kým sa NotepadEX nespustí znova.</p>
+<p><b>Rozšírenia Zed &gt; Povolenia rozšírení...</b> vypisuje vaše odpovede a mení ich. Ostávajú na tomto počítači, vo webovej aplikácii v tomto prehliadači, nesynchronizujú sa a zmiznú po odinštalovaní rozšírenia.</p>
+<p>Čísla vydaní a verzií na GitHube a npm NotepadEX pre rozšírenie zisťuje bez pýtania. Context servers, ktoré sami pridáte do <code>extension-settings.json</code>, sa spúšťajú bez otázky.</p>
+<p>Rozšírenie, ktoré počíta viac než 10 sekúnd naraz alebo potrebuje viac než 512 MB pamäte, sa zastaví. Po troch razoch ostane vypnuté, kým nezvolíte <b>Rozšírenia Zed &gt; Znova načítať rozšírenia</b>. Programy, ktoré spustí, takéto limity nemajú. Vo webovej aplikácii sa rozšírenie, ktoré 30 sekúnd neodpovedá, zastaví a spustí sa znova, keď bude potrebné.</p>
 <div class="callout warn"><p>Kód rozšírenia beží v izolovanom prostredí WebAssembly, ale jazykové servery, kontextové servery a debuggery, ktoré spúšťa, sú bežné programy vo vašom počítači. Inštalujte rozšírenia od autorov, ktorým dôverujete, rovnako ako v Zede.</p></div>
+<p>Vo webovej aplikácii oboje beží v sandboxe prehliadača. Nemajú prístup k zvyšku aplikácie, k tomu, čo uchováva prehliadač, ani k sieti inak než cez tieto otázky. Môžu čítať textové súbory priečinka, ktorý ste otvorili, ale meniť ich nemôžu.</p>

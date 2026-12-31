@@ -8,8 +8,9 @@
 //! readings without a syntax error count: `Vec<$T>` is a type.
 
 use super::{pieces, remembered, Arity, Piece};
+use crate::Parser;
 use std::ops::Range;
-use tree_sitter::{Node, Parser, Tree};
+use tree_sitter::{Node, Tree};
 
 /// A node of a pattern.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,5 +1,5 @@
 <!--
-title: Scurtături de tastatură și Lista combinațiilor de taste
+title: Scurtături de tastatură și cum le schimbi
 nav: Scurtături de tastatură
 seo: Scurtături de tastatură și cum le schimbi
 description: NotepadEX are scurtăturile Notepad++. Schimbă-le în Setări > Lista combinațiilor de taste, inclusiv macrocomenzi, comenzi Executare și taste Scintilla.
@@ -9,7 +9,7 @@ description: NotepadEX are scurtăturile Notepad++. Schimbă-le în Setări > Li
 
 <h2 id="mac">Pe macOS</h2>
 <div class="os">
-<div data-os="mac" data-label="macOS"><p>Scurtăturile folosesc tasta <kbd>Cmd</kbd> în locul lui <kbd>Ctrl</kbd>, iar meniurile le arată așa: <kbd>Cmd+S</kbd> salvează. Unde aceste pagini spun <kbd>Ctrl</kbd>, apasă <kbd>Cmd</kbd>. macOS păstrează câteva dintre aceste taste pentru sine, iar acolo scurtătura rămâne pe Control: <kbd>Ctrl+H</kbd> (Înlocuire), <kbd>Ctrl+M</kbd> (Marcare), <kbd>Ctrl+Q</kbd> (comentariu), <kbd>Ctrl+Tab</kbd> (documentul următor) și <kbd>Ctrl+Space</kbd> (completarea cuvântului). Control merge și pentru celelalte scurtături, mai puțin în terminal, unde aparține shell-ului.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Scurtăturile folosesc tasta <kbd>Cmd</kbd> în locul lui <kbd data-fixed="">Ctrl</kbd>, iar meniurile le arată așa: <kbd>Cmd+S</kbd> salvează. Unde aceste pagini spun <kbd data-fixed="">Ctrl</kbd>, apasă <kbd>Cmd</kbd>. macOS păstrează câteva dintre aceste taste pentru sine, iar acolo scurtătura rămâne pe Control: <kbd>Ctrl+H</kbd> (Înlocuire), <kbd>Ctrl+M</kbd> (Marcare), <kbd>Ctrl+Q</kbd> (comentariu), <kbd>Ctrl+Tab</kbd> (documentul următor) și <kbd>Ctrl+Space</kbd> (completarea cuvântului). Control merge și pentru celelalte scurtături, mai puțin în terminal, unde aparține shell-ului.</p></div><!-- /panel -->
 <div data-os="windows,linux,web" data-label="Windows, Linux și web"><p>Scurtăturile sunt ca în Notepad++. În aplicația web, browserul păstrează pentru sine câteva taste, cum ar fi <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> și <kbd>Ctrl+W</kbd> în unele browsere; pentru acestea folosește meniul sau paleta de comenzi.</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -34,11 +34,43 @@ description: NotepadEX are scurtăturile Notepad++. Schimbă-le în Setări > Li
 </tbody>
 </table>
 
+<p><a href="/docs/reference/shortcuts/">Referința</a> le listează pe toate.</p>
+
 <h2 id="mapper">Schimbă o scurtătură</h2>
 <ol class="steps" data-howto="Schimbă o scurtătură de tastatură în NotepadEX">
 <li>Alege <b>Setări &gt; Lista combinațiilor de taste...</b>.</li>
 <li>Alege fila: <b>Meniul principal</b>, <b>Macrocomenzi</b>, <b>Comenzi de lansare</b>, <b>Comenzi pentru module (plugin-uri)</b> sau <b>Comenzi Scintilla</b> (tastele proprii ale editorului). Scrie în <b>Filtrează</b> ca să găsești o comandă.</li>
-<li>Dă dublu clic pe ea sau selecteaz-o și dă clic pe <b>Modifică</b>. Bifează <b>Ctrl</b>, <b>Alt</b> și <b>Shift</b> după nevoie, alege tasta și dă clic pe <b>OK</b>.</li>
+<li>Dă dublu clic pe ea sau selecteaz-o și dă clic pe <b>Modifică</b>. Apasă tastele scurtăturii împreună, apoi apasă <kbd>Enter</kbd> sau dă clic pe <b>OK</b>.</li>
 </ol>
-<p>O scurtătură folosită deja de altă comandă este semnalată ca un conflict în partea de jos a ferestrei. <b>Golește</b> elimină o scurtătură, iar <b>Șterge</b> elimină o macrocomandă sau o comandă Executare.</p>
-<p>Scurtăturile sunt păstrate în <code>shortcuts.xml</code> din folderul de setări, în formatul Notepad++, așa că le poți copia pe ale tale din Notepad++. <b>Executare &gt; Validate shortcuts.xml</b> verifică fișierul după ce l-ai editat manual.</p>
+<p>O scurtătură deja folosită de altă comandă este raportată ca un conflict în partea de jos a ferestrei, cu numele acelei comenzi. <b>Golește</b> elimină o scurtătură, iar <b>Ștergere</b> elimină un macro sau o comandă Run.</p>
+
+<h2 id="press">Apasă tastele</h2>
+<p>Câmpul cu scurtătura ascultă imediat ce se deschide fereastra de la pasul 3. Ține apăsat <kbd>Ctrl</kbd>, <kbd>Alt</kbd> sau <kbd>Shift</kbd> și apasă tasta: câmpul arată ce ai apăsat, iar nimic altceva din NotepadEX nu reacționează. Apasă alte taste ca să o schimbi sau dă clic pe × din câmp ca să nu aibă scurtătură.</p>
+<p><kbd>Tab</kbd>, <kbd>Enter</kbd> și <kbd>Esc</kbd> singure acționează fereastra. Ca să folosești una dintre ele ca scurtătură sau taste pe care sistemul ori browserul le ia pentru sine, bifează casetele și alege tasta din lista de sub câmp.</p>
+
+<h2 id="place">O scurtătură pentru un singur loc</h2>
+<p>O tastă poate face un lucru în terminal și altul în rest. În fereastra de la pasul 3, alege locul în <b>Funcționează în</b>: <b>Editor</b>, <b>Terminal</b>, <b>Explorator (Explorer)</b>, <b>Rezultatele căutării</b> sau <b>Panoul agentului</b>. Tasta rulează atunci comanda doar cât tastatura e acolo și are prioritate față de ce face locul cu ea. De exemplu, dă-i lui <b>Fișier &gt; Nou</b> tasta <kbd>Ctrl+T</kbd> în terminal: shellul nu o mai primește, iar în editor <kbd>Ctrl+T</kbd> face ce făcea.</p>
+<p>O comandă poate avea o tastă peste tot și alta în fiecare loc. Aceeași tastă în două locuri nu e conflict.</p>
+
+<h2 id="condition">O scurtătură pentru un singur limbaj</h2>
+<p>O tastă poate funcționa și cu o condiție: într-un limbaj, cât e selectat text, într-un mod Vim. În aceeași fereastră, alege <b>Cu o condiție...</b> în <b>Funcționează în</b> și scrie <b>Condiție</b>, sau alege ce cere în <b>Adăugare</b>. Documentul din față e primul în acea listă.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="Fereastra Shortcut cu Ctrl+Alt+U, Works in setat la On a condition, iar condiția Editor and language is Python"><figcaption>O scurtătură pentru fișiere Python.</figcaption></figure>
+<p>Condițiile se scriu ca în <code>context</code> din <code>keymap.json</code> al Zed:</p>
+<table>
+<thead><tr><th>Condiție</th><th>Tasta funcționează</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>în documentele Python. Pune între ghilimele un nume cu spațiu: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>în fișierele care se termină în .md</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>cât e selectat text sau sunt mai multe cursoare</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>într-un document doar pentru citire, cât lista de completare e deschisă, cât completezi un fragment</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>într-un mod Vim sau Helix: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (o comandă e tastată pe jumătate) sau <code>command</code> (linia de comandă)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>cât tastatura e acolo</td></tr>
+<tr><td><code>debugger_running</code></td><td>cât se depanează un program</td></tr>
+<tr><td><code>os == windows</code></td><td>pe un singur sistem: <code>windows</code>, <code>macos</code>, <code>linux</code> sau <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Unește-le cu <code>&amp;&amp;</code> (și), <code>||</code> (sau), <code>!</code> (nu), <code>!=</code> și paranteze: <code>language == Python &amp;&amp; !selection</code>. Ce întreabă despre document e valabil doar cât tastatura e în textul lui. Când mai multe scurtături au aceeași tastă, are prioritate condiția care cere mai mult, apoi locul, apoi tasta care merge peste tot.</p>
+<p>Un profil importat din VS Code aduce aceste condiții, cum ar fi <code>editorLangId == python</code>.</p>
+
+<h2 id="file">Fișierul de scurtături</h2>
+<p>Scurtăturile sunt păstrate în <code>shortcuts.xml</code> din folderul de setări, în formatul Notepad++, așa că le poți copia pe ale tale din Notepad++. <b>Executare &gt; Validează shortcuts.xml</b> verifică fișierul după ce l-ai editat manual.</p>

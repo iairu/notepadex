@@ -1,0 +1,30 @@
+<!--
+title: AI
+seo: AI-agent, inline-hjälp och kompletteringar
+description: Använd AI i NotepadEX med modeller på din dator eller egna API-nycklar: en agent som arbetar med dina filer, ändringar på plats och kompletteringar.
+-->
+<p>NotepadEX har ingen egen AI-tjänst och skickar ingenting någonstans förrän du ställer in en. Du väljer var modellerna körs: på din dator med <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">inuti NotepadEX</a> för kompletteringar och sökning, eller hos Anthropic, OpenAI eller OpenRouter med din egen API-nyckel.</p>
+<figure><img src="/docs-img/agent-panel.webp" alt="Agentpanelen bredvid en Rust-fil: agenten har läst filen och frågar om den får redigera den, med knapparna Allow, Always Allow och Deny"><figcaption>Agentpanelen frågar innan den ändrar en fil.</figcaption></figure>
+<div class="cards">
+<a class="card" href="/docs/ai/agent-panel/"><b>Agentpanel</b><span>Fråga om ditt projekt, eller låt den skapa och redigera filer, där du godkänner varje ändring.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline-hjälp och kompletteringar</b><span>Skriv om markeringen enligt din beskrivning och se kompletteringar medan du skriver.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Sök efter betydelse</b><span>Hitta stycken utifrån vad de säger.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Anslut Claude</b><span>Låt en AI-assistent utanför NotepadEX läsa och redigera de öppna dokumenten.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Diktering</b><span>Tala i stället för att skriva, med en modell på den här datorn.</span></a>
+</div>
+
+<h2>Installera och ställ in Ollama</h2>
+<ol class="steps">
+<li>Installera Ollama från <a href="https://ollama.com/download">ollama.com/download</a> och starta det.</li>
+<li>Hämta en modell. I agenten fungerar modeller som kan använda verktyg bäst, till exempel <code>ollama pull qwen3</code>.</li>
+<li>Öppna <b>Visa &gt; Agentpanel</b>. Panelen hittar Ollama på den här datorn och listar dess modeller. Om Ollama finns på en annan dator anger du <b>API-URL</b> i panelens inställningar.</li>
+</ol>
+
+<h2>Använd en API-nyckel</h2>
+<p>Öppna agentpanelens <b>⚙ Settings</b>, klistra in nyckeln under <b>Molnbaserade modeller</b> och tryck på <b>Spara</b>. Modellväljaren listar sedan leverantörens modeller bredvid Ollamas. Leverantören debiterar dig för det du använder.</p>
+<table>
+<thead><tr><th>Leverantör</th><th>Skaffa en nyckel</th><th>Eller ange variabeln</th></tr></thead>
+<tbody>
+<tr><td>Anthropic (Claude)</td><td><a href="https://platform.claude.com/settings/keys">platform.claude.com</a></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>OpenAI</td><td><a href="https://platform.openai.com/api-keys">platform.openai.com</a></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+</tbody>
+</table>
+<p>Nycklarna sparas i systemets lagring för inloggningsuppgifter: Autentiseringshanteraren i Windows, Nyckelringen i macOS eller Secret Service i Linux. I ett Linux-system utan en sådan hamnar de i en fil i inställningsmappen som bara du kan läsa. Webbappen förvarar dem krypterade i webbläsaren. Krypteringen kräver <code>https</code>, och vissa privata fönster saknar den. Där fungerar en nyckel bara tills du stänger sidan. <b>Ta bort</b> tar bort en sparad nyckel.</p>
+<p>I webbappen måste Ollama tillåta sidan: starta det med <code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code>.</p>

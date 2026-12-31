@@ -1,0 +1,55 @@
+<!--
+title: 스니펫
+seo: 스니펫: 짧은 단어로 텍스트 블록 넣기
+description: 짧은 단어를 입력하고 Tab 키를 누르면 채울 자리가 있는 텍스트 블록이 들어갑니다. 모든 파일이나 한 언어용 스니펫을 만들거나 Zed 확장의 것을 쓰세요.
+-->
+<p>스니펫은 함수, 이메일 답장, 표처럼 짧은 단어 뒤에 있는 텍스트 블록입니다. 단어를 입력하고 <kbd>Tab</kbd> 키를 누르면 블록이 그 자리에 들어갑니다. 그다음 <kbd>Tab</kbd> 키는 채울 자리를 차례로 옮겨 갑니다.</p>
+<figure><img src="/docs-img/snippets.webp" alt="왼쪽에 스니펫 목록, 오른쪽에 하나의 짧은 단어, 이름, 언어, 본문이 있는 Snippets 창"><figcaption>설정 &gt; Snippets.</figcaption></figure>
+
+<h2>스니펫 만들기</h2>
+<ol>
+<li><b>설정 &gt; 코드 조각...</b> 메뉴를 열고 <b>새 파일</b> 버튼을 누릅니다. 문서에서 텍스트를 선택했다면 스니펫은 그 내용으로 시작합니다.</li>
+<li><b>짧은 단어</b> 항목을 입력합니다. 쉼표로 여러 개를 구분할 수 있습니다.</li>
+<li><b>언어</b> 또는 <b>모든 언어</b> 항목을 고릅니다. 새 스니펫은 문서의 언어용입니다.</li>
+<li><b>글씨</b>를 씁니다. 일부를 선택하고 <b>채울 위치 추가</b> 버튼으로 채울 자리를 만들고, 캐럿이 마지막에 놓일 곳에 <b>끝 위치 추가</b> 버튼을 누릅니다.</li>
+</ol>
+<p>변경은 하는 대로 저장됩니다. <b>가져오기...</b> 버튼은 VS Code나 Zed 스니펫 파일의 스니펫을 추가합니다. 웹 앱에는 없습니다.</p>
+
+<h2>삽입하기</h2>
+<table>
+<thead><tr><th>키</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>짧은 단어 뒤의 <kbd>Tab</kbd> 키</td><td>스니펫을 그 줄과 같은 들여쓰기로 넣습니다</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>다음 자리로, 마지막에는 끝으로 이동합니다</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>이전 자리로 돌아갑니다</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>스니펫에서 나갑니다. 캐럿을 자리 밖으로 옮겨도 마찬가지입니다</td></tr>
+</tbody>
+</table>
+<p><b>실행 취소</b> 명령 한 번으로 블록 전체가 취소됩니다. 스니펫은 <a href="/docs/editing/auto-completion/">자동 완성 목록</a>과, <b>Snippet: name</b> 형식으로 명령 팔레트에도 있으며, 팔레트에서는 선택한 텍스트를 감쌀 수 있습니다.</p>
+<p>다른 곳에서는 <kbd>Tab</kbd> 키가 이전처럼 동작합니다. 자동 완성 목록이 열려 있으면 <kbd>Tab</kbd> 키는 화살표로 고른 항목을 넣습니다. 고르지 않았다면 완전한 짧은 단어가 스니펫이 됩니다. 캐럿에 표시된 AI 자동 완성이 우선합니다.</p>
+<p>여러 스니펫의 단어가 같으면 내 것이 확장 것보다, 언어용이 전체용보다 우선합니다.</p>
+
+<h2 id="text">본문에 담을 수 있는 것</h2>
+<table>
+<thead><tr><th>Write</th><th>결과</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>이 순서대로 채울 자리</td></tr>
+<tr><td><code>${1:name}</code></td><td>유지하거나 덮어쓸 텍스트가 있는 자리</td></tr>
+<tr><td><code>$1</code>를 다시 사용</td><td>첫 자리에 입력한 내용이 입력하는 대로 반복됨</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>고를 목록이 있는 자리</td></tr>
+<tr><td><code>$0</code></td><td>캐럿이 마지막에 놓일 곳. 없으면 끝</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>문서의 파일 이름(확장자 포함·제외), 폴더, 경로</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>선택했던 텍스트 또는 클립보드의 텍스트</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>현재 줄, 캐럿의 단어, 1 또는 0부터 센 줄 번호</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>숫자 날짜와 시간. <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, 그 <code>_SHORT</code> 형식, <code>$CURRENT_YEAR_SHORT</code>, <code>$CURRENT_SECONDS_UNIX</code>도 가능</td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>새 식별자, 임의의 여섯 자리 숫자, 임의의 여섯 자리 16진수</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>달러 기호, 중괄호, 백슬래시 그대로</td></tr>
+</tbody>
+</table>
+<p><code>$this</code> 처럼 달러 기호 뒤의 다른 이름은 그대로 둡니다. VS Code의 <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> 같은 값 변환은 제외되고 값 자체가 들어갑니다.</p>
+
+<h2>확장의 스니펫</h2>
+<p><a href="/docs/extensions/zed-extensions/">Zed 확장</a>은 스니펫을 제공할 수 있으며 설치하면 바로 같은 방식으로 동작합니다. 창에는 확장 이름 아래에 나열됩니다. <b>내 코드 조각으로 복사</b> 버튼은 직접 바꿀 수 있는 내 스니펫을 만듭니다.</p>
+
+<h2>보관 위치</h2>
+<p>설정 폴더의 <code>snippets.json</code> 파일에 VS Code <code>.code-snippets</code> 파일 형식으로 보관됩니다. <a href="/docs/sync/settings-sync/">Settings Sync</a>는 단축키와 함께 옮기고 백업에도 포함됩니다. 모든 프로필이 공유합니다.</p>

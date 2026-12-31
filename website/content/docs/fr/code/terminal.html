@@ -1,19 +1,26 @@
 <!--
 title: Terminal
 seo: Le terminal intégré de NotepadEX
-description: Ouvrez un shell sous l’éditeur : PowerShell, bash, zsh ou une distribution WSL dans un vrai terminal, avec couleurs, programmes plein écran et onglets.
+description: Un vrai terminal sous l’éditeur : PowerShell, bash, zsh ou WSL, avec panneaux divisés, recherche, chemins cliquables et résultat de chaque commande.
 -->
-<p><b>Affichage &gt; Terminal &gt; Show Terminal</b> ouvre votre shell dans un panneau sous l’éditeur, comme dans Zed et VS Code. C’est un vrai terminal (ConPTY sous Windows, un pseudo-terminal sous macOS et Linux) : les couleurs, les invites, <code>vim</code>, <code>htop</code> et les autres programmes plein écran fonctionnent, avec l’historique de défilement.</p>
+<p><b>Affichage &gt; Terminal &gt; Afficher le terminal</b> ouvre votre shell dans un panneau sous l’éditeur, comme dans Zed et VS Code. C’est un vrai terminal (ConPTY sous Windows, un pseudo-terminal sous macOS et Linux) : les couleurs, les invites, <code>vim</code>, <code>htop</code> et les autres programmes plein écran fonctionnent, avec l’historique de défilement.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Le panneau du terminal sous l’éditeur exécutant ls avec une sortie en couleur dans un dossier de projet, avec le panneau Git et l’aperçu Markdown à côté de l’éditeur"><figcaption>Le panneau du terminal, ancré en bas.</figcaption></figure>
 
 <h2>Ouvrir un terminal</h2>
 <table>
 <thead><tr><th>Commande (Affichage &gt; Terminal)</th><th>Ce qu’elle ouvre</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>Affiche ou masque le panneau, avec un shell dans le dossier de l’espace de travail</td></tr>
+<tr><td>Show Terminal</td><td>Affiche le panneau, avec un shell dans le dossier de l’espace de travail. Le masque quand il est affiché ; ses shells continuent</td></tr>
 <tr><td>New Terminal</td><td>Un autre shell, dans un onglet du panneau</td></tr>
+<tr><td>New Terminal, Choose Shell...</td><td>Un autre terminal, avec le shell choisi dans une liste</td></tr>
+<tr><td>Choose Default Shell...</td><td>Définit le shell des nouveaux terminaux</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>Un shell dans le dossier du fichier actuel</td></tr>
 <tr><td>New WSL Terminal</td><td>Le shell de la distribution WSL par défaut (Windows) ; la palette en liste un pour chaque distribution installée</td></tr>
+<tr><td>Split Terminal Right, Split Terminal Down</td><td>Le même shell encore une fois, dans le même dossier, à côté ou sous celui-ci</td></tr>
+<tr><td>Close Terminal</td><td>Ferme le terminal où vous tapez, et son shell</td></tr>
+<tr><td>Find in Terminal</td><td>Cherche dans le texte à l’écran et les 5 000 dernières lignes au-dessus</td></tr>
+<tr><td>Previous Command, Next Command</td><td>Fait défiler d’une commande à la suivante</td></tr>
+<tr><td>Copy Last Command Output</td><td>Copie ce que la dernière commande a écrit</td></tr>
 <tr><td>Run Selection in Terminal</td><td>Envoie le texte sélectionné, ou la ligne actuelle, au shell</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: Ouvrez un shell sous l’éditeur : PowerShell, bash, zsh ou une di
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>Votre shell par défaut</h2>
+<p>Quand vous ouvrez votre premier terminal et qu’il y a plusieurs shells, NotepadEX demande lequel les nouveaux terminaux doivent lancer. Choisissez-en un, ou <b>Toujours me demander</b> pour choisir à chaque fois.</p>
+<p>Pour le changer plus tard, utilisez <b>Affichage &gt; Terminal &gt; Choisir le shell par défaut...</b> ou <b>Paramètres &gt; Préférences &gt; Divers &gt; Terminal</b>. Pour un terminal avec un autre shell, cliquez sur ▾ à côté de <b>Nouveau</b>. Les dossiers dans WSL et sur des serveurs ouvrent le shell de cet endroit.</p>
+
+<h2>Quand un shell se termine</h2>
+<p>Tapez <code>exit</code>, et le terminal se ferme avec son shell. Le panneau se ferme avec son dernier terminal. Un shell qui ne démarre pas reste ouvert, pour que vous puissiez lire pourquoi, de même qu’une <a href="/docs/code/tasks/">tâche</a> terminée.</p>
+
 <h2>L’utiliser</h2>
 <ul>
-<li>L’en-tête du panneau propose <b>Copy</b> et <b>New</b> ; sélectionnez du texte à la souris pour le copier.</li>
-<li>Les touches vont au shell tant que le terminal a le focus : <kbd>Ctrl+C</kbd> y arrête donc un programme. Cliquez dans l’éditeur pour taper à nouveau dans le document.</li>
+<li>L’en-tête du panneau contient <b>Nouveau</b>, <b>Fractionner</b>, <b>Rechercher</b> et <b>Copier</b>, et un bouton pour chaque onglet dès qu’il y en a plusieurs. Faites un clic droit sur le terminal pour le reste.</li>
+<li>Sélectionnez du texte à la souris (double-clic pour un mot ou un chemin, triple-clic pour une ligne) et copiez-le avec <kbd>Ctrl+C</kbd> ou <kbd>Ctrl+Shift+C</kbd>.</li>
+<li>Les touches vont au shell tant que le terminal a le focus : <kbd data-fixed="">Ctrl+C</kbd> y arrête donc un programme quand aucun texte n’est sélectionné (sur Mac, qu’un texte soit sélectionné ou non : <kbd>Cmd+C</kbd> copie). Cliquez sur l’éditeur pour taper de nouveau dans le document.</li>
 <li>Comme les autres panneaux, celui-ci peut être ancré sur n’importe quel côté ou rendu flottant : faites glisser sa barre de titre, ou utilisez son menu ▾.</li>
 <li>Les <a href="/docs/code/tasks/">tâches</a> s’exécutent dans leurs propres terminaux, à côté de vos shells.</li>
+<li><b>Restreint</b> au-dessus d’un terminal signifie qu’il s’exécute en <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>, parce que vous n’avez pas approuvé le dossier ou avez activé ce mode. Il ouvre le projet, pas vos autres fichiers, et ne se connecte à aucun site tant que vous ne l’autorisez pas. Cliquez dessus pour changer cela.</li>
 </ul>
 
 <h2>Touches dans le terminal</h2>
-<p><kbd>Ctrl+Shift+D</kbd> et <kbd>Ctrl+Shift+E</kbd> divisent le terminal vers la droite et vers le bas, <kbd>Alt+Arrow</kbd> passe au voisin et <kbd>Ctrl+Shift+W</kbd> le ferme. <kbd>Ctrl+Shift+F</kbd> lance une recherche, <kbd>Ctrl+Shift+Up</kbd> et <kbd>Ctrl+Shift+Down</kbd> vont à la commande précédente et suivante, <kbd>Shift+Page Up</kbd> et <kbd>Shift+Page Down</kbd> font défiler.</p>
+<table>
+<thead><tr><th>Touche</th><th>Ce qu’elle fait</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>Diviser à droite, diviser en bas</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>Taper dans le terminal voisin, quand il y a des panneaux divisés</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>Fermer le terminal</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Rechercher ; <kbd>Enter</kbd> va à l’occurrence précédente, <kbd>Shift+Enter</kbd> à la suivante</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Commande précédente, commande suivante</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>Défiler</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>, <kbd>Ctrl+-</kbd>, ou <kbd>Ctrl</kbd> avec la molette de la souris</td><td>Agrandir ou réduire le texte des terminaux ; <kbd>Ctrl+0</kbd> ou <kbd>Ctrl+/</kbd> rétablit la taille habituelle. Le texte de l’éditeur garde sa taille</td></tr>
+</tbody>
+</table>
+
+<h2 id="paste">Coller en sécurité</h2>
+<p>NotepadEX montre le texte et demande avant de le coller dans deux cas :</p>
+<ul>
+<li><b>Des commandes s’exécuteraient aussitôt.</b> Certains programmes, comme PowerShell et l’Invite de commandes, ne distinguent pas le texte collé du texte tapé : chaque saut de ligne agit comme <kbd>Enter</kbd>. Si seule la fin comporte un saut de ligne, <b>Coller sans exécuter</b> laisse la commande à l’invite pour que vous la vérifiiez.</li>
+<li><b>Le texte contient des caractères cachés</b>, que les pages web peuvent utiliser pour déguiser une commande. Ils sont signalés dans le texte, et omis au collage.</li>
+</ul>
+<p>bash, zsh et fish attendent d’ordinaire <kbd>Enter</kbd> après un collage : plusieurs lignes y sont donc collées sans question. Pour n’être jamais interrogé, mettez <code>"terminal": { "warn_before_paste": false }</code> dans <code>settings.json</code>.</p>
 
 <h2>Les commandes et leurs résultats</h2>
-<p>Chaque commande reçoit une marque à côté de son invite : un point vert si elle a réussi, une croix rouge si elle a échoué. Survolez-la pour voir le code de sortie, la durée et le dossier, ou cliquez pour copier la commande ou sa sortie. Cela fonctionne dans bash, zsh, fish et PowerShell ; dans l’invite de commandes, les marques sont grises. Pour le désactiver, mettez <code>"terminal": { "shell_integration": false }</code> dans <code>settings.json</code>.</p>
+<p>Chaque commande reçoit un repère à côté de son invite : un point vert en cas de réussite, une croix rouge en cas d’échec. Pointez le repère pour voir le code de sortie, la durée et le dossier. Cliquez dessus pour copier la commande ou sa sortie, ou pour retaper la commande.</p>
+<p>Cela fonctionne dans bash, zsh, fish, PowerShell et l’Invite de commandes, qui n’indique pas si une commande a échoué : ses repères sont donc gris. NotepadEX démarre ces shells avec un petit script ; vos propres fichiers de démarrage sont lus comme d’habitude. Les shells dans WSL et sur des serveurs n’affichent de repères que s’ils en envoient d’eux-mêmes, comme fish 4. Pour désactiver le script, mettez <code>"terminal": { "shell_integration": false }</code> dans <code>settings.json</code>.</p>
 
 <h2>Ouvrir des fichiers et des liens</h2>
-<p>Maintenez <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> sous macOS) et cliquez sur une adresse web ou un nom de fichier dans la sortie. Un emplacement comme <code>src/main.rs:10:5</code> s’ouvre à cette ligne et cette colonne.</p>
+<p>Maintenez <kbd data-fixed="">Ctrl</kbd> (<kbd>Cmd</kbd> sous macOS) et cliquez sur une adresse web ou un nom de fichier dans la sortie. Un emplacement comme <code>src/main.rs:10:5</code> ou <code>app.ts(12,7)</code> s’ouvre à cette ligne et cette colonne. Les fichiers sont cherchés dans le dossier du shell, puis dans les dossiers de l’espace de travail.</p>
 
 <h2>Images</h2>
-<p>Les programmes peuvent afficher des images avec les protocoles d’iTerm2 et de kitty ou avec Sixel, par exemple <code>chafa picture.png</code>. Sous Windows, certaines versions de ConPTY omettent les images.</p>
+<p>Les programmes peuvent afficher des images avec les images en ligne d’iTerm2, le protocole graphique de kitty ou Sixel, par exemple <code>chafa picture.png</code>. Sous Windows, ConPTY s’interpose entre le programme et le terminal, et certaines de ses versions perdent des images ou écrivent du texte par-dessus.</p>
 
-<h2>Après un redémarrage</h2>
-<p>Les terminaux reviennent avec la session : les onglets et les divisions, chacun avec son shell, son dossier et ses 500 dernières lignes. Les programmes en cours ne sont pas relancés. Le texte reste sur cet ordinateur. Pour le désactiver, mettez <code>"terminal": { "restore": false }</code>.</p>
+<h2>Les commandes et leurs résultats</h2>
+<p>Les terminaux reviennent avec la session : les onglets et panneaux divisés, chacun avec son shell, son dossier et ses 500 dernières lignes. Les programmes terminés entre-temps, par exemple parce que l’ordinateur a redémarré, ne sont pas relancés. Le texte n’est conservé que sur cet ordinateur, dans le dossier <code>terminal/sessions</code> du dossier des paramètres. Pour désactiver cela, mettez <code>"terminal": { "restore": false }</code>.</p>
+
+<h2>Les programmes qui continuent de tourner</h2>
+<p>Un shell et ses programmes continuent pendant que NotepadEX se met à jour, redémarre ou après un plantage. Au retour de NotepadEX, le terminal montre ce qu’ils ont écrit entre-temps, et vous pouvez continuer à taper.</p>
+<ul>
+<li>Après un plantage, et pendant l’installation d’une mise à jour, ils attendent jusqu’à 24 heures.</li>
+<li>Après avoir quitté NotepadEX, ils se terminent au bout d’une minute sauf si vous le rouvrez.</li>
+<li>Fermer un terminal termine aussitôt ses programmes.</li>
+<li>Les tâches et les shells des conteneurs de développement se terminent avec NotepadEX, et rien ne survit à un redémarrage de l’ordinateur.</li>
+<li>Un terminal en Restricted Mode reste aussi limité qu’avant.</li>
+</ul>
+<p>Chaque shell a pour cela un petit processus à lui, visible dans la liste des processus sous le nom <code>notepadex --terminal-host</code>, ou <code>notepadex-terminal</code> sous Windows. Pour que les shells se terminent avec NotepadEX, mettez <code>"terminal": { "keep_running": false }</code>.</p>

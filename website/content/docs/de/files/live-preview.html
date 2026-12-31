@@ -1,0 +1,45 @@
+<!--
+title: Live-Vorschau für Webseiten
+nav: Live-Vorschau für Webseiten
+seo: HTML-Live-Vorschau in Ihrem Browser
+description: Eine HTML-Seite im Browser beim Tippen in NotepadEX aktualisiert sehen, mit CSS und JavaScript, noch vor dem Speichern, auch auf dem Handy.
+-->
+<p><b>Ansicht &gt; Live-Vorschau im Browser</b> öffnet die bearbeitete HTML-Seite in Ihrem Browser und aktualisiert sie beim Tippen, noch vor dem Speichern. Änderungen an Stylesheets, Skripten und Bildern erscheinen auch, ebenso, wenn ein anderes Programm sie vornimmt.</p>
+
+<h2 id="start">Eine Seite anzeigen</h2>
+<ol class="steps" data-howto="Eine HTML-Seite live im Browser ansehen">
+<li>Öffnen Sie eine gespeicherte HTML-Datei (<code>.html</code> oder <code>.htm</code>).</li>
+<li>Wählen Sie <b>Ansicht &gt; Live-Vorschau im Browser</b> oder führen Sie den Befehl aus der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> aus (<kbd>Ctrl+Shift+P</kbd>). Die Seite öffnet sich in Ihrem Standardbrowser.</li>
+<li>Bearbeiten Sie die Seite oder ein verwendetes Stylesheet oder Skript und beobachten Sie den Browser.</li>
+</ol>
+<p>Ein kleines Fenster zeigt die Adresse, einen Link zum Kopieren für einen anderen Browser und <b>Vorschau beenden</b>. Die Vorschau läuft weiter, wenn Sie das Fenster schließen, bis Sie sie stoppen oder NotepadEX beenden.</p>
+<p>Wie sich die Seite aktualisiert, hängt davon ab, was Sie ändern:</p>
+<ul>
+<li><b>Stylesheets</b> werden sofort ausgetauscht. Die Seite behält ihre Position und Ihre Eingaben darin.</li>
+<li><b>Seiten ohne Skripte</b> ändern sich ebenfalls an Ort und Stelle.</li>
+<li><b>Skripte, Bilder und Seiten mit Skripten</b> laden die Seite nach einer kurzen Tipppause neu.</li>
+</ul>
+<p><b>Ansicht &gt; Aktuelle Datei betrachten in</b> funktioniert wie in Notepad++: Es öffnet die gespeicherte Datei selbst, ohne Aktualisierungen. Findet NotepadEX Ihr Chrome nicht, wählen Sie dessen Programm unter <b>Einstellungen &gt; Optionen &gt; Integrationen</b>.</p>
+
+<h2 id="folder">Dateien in einem übergeordneten Ordner</h2>
+<p>Der Browser bekommt die Dateien im Ordner der Seite und in dessen Unterordnern. Nutzt eine Seite etwas aus einem übergeordneten Ordner, etwa <code>../style.css</code>, listet das Fenster es unter <b>Not in this folder</b>. Klicken Sie neben <b>Ordner</b> auf <b>...</b> und wählen Sie den Ordner, der alles enthält.</p>
+
+<h2 id="phone">Auf dem Handy öffnen</h2>
+<ol>
+<li>Verbinden Sie das Handy mit demselben Netzwerk wie Ihren Computer.</li>
+<li>Schalten Sie im Fenster der Vorschau <b>Smartphones und andere Geräte in meinem Netzwerk zulassen</b> ein.</li>
+<li>Scannen Sie den Code mit der Handykamera. Fragt Windows wegen der Firewall, erlauben Sie NotepadEX in privaten Netzwerken.</li>
+</ol>
+<p>Findet das Handy nichts und bietet das Fenster mehrere Adressen an, wählen Sie eine andere. Manche Gastnetzwerke trennen die Geräte voneinander; dort funktioniert es nicht.</p>
+<p>Das ist zunächst aus und bei jeder neuen Vorschau wieder aus. Solange es an ist, kann jeder, der den Link hat, die Dateien im Ordner öffnen. Die Verbindung ist nicht verschlüsselt, nutzen Sie es also nur in Netzwerken, denen Sie vertrauen.</p>
+
+<h2 id="safety">Was andere erreichen können</h2>
+<ul>
+<li>Nur Browser auf diesem Computer können sich verbinden, außer Sie lassen andere Geräte zu.</li>
+<li>Die Seite öffnet sich nur mit dem Link von NotepadEX. Andere Programme, andere Benutzer des Computers und andere Websites werden abgewiesen.</li>
+<li>Versteckte Dateien wie <code>.env</code> und <code>.git</code> werden nie gesendet, ebenso wenig Dateien außerhalb des Ordners oder Dateilisten.</li>
+<li>Die Skripte der Seite können andere Dateien im Ordner lesen, wenn sie ihre Namen kennen. Zeigen Sie nur Seiten, denen Sie vertrauen, und nicht aus einem Ordner voller privater Dateien wie Downloads.</li>
+</ul>
+
+<h2 id="limits">Was es nicht tut</h2>
+<p>Die Vorschau zeigt Dateien. Sie führt kein PHP oder andere Serverprogramme aus, und Formulare, die etwas senden, bekommen keine Antwort. Seiten auf einem über SFTP geöffneten Server und passwortgeschützte Dateien lassen sich nicht anzeigen. Die Web-App hat keine Live-Vorschau, weil eine Browserseite kein Server sein kann.</p>

@@ -1,0 +1,31 @@
+<!--
+title: Historial de archivos con git
+seo: Historial de archivos con git
+description: NotepadEX deja a git el historial de tus archivos. Convierte una carpeta en repositorio git con un comando, haz commits y vuelve a versiones anteriores.
+-->
+<p>NotepadEX no guarda por sí mismo copias de cada guardado: <a href="/docs/code/git/">git</a> lo hace mejor. <b>Inicializar repositorio Git</b> prepara una carpeta para ello.</p>
+
+<h2>Por qué git</h2>
+<ul>
+<li>Un commit es una versión de la carpeta entera, incluidos los archivos borrados, no de un solo archivo.</li>
+<li>Tú eliges qué es una versión y anotas qué ha cambiado.</li>
+<li>Las versiones no caducan y NotepadEX no les impone límite de tamaño.</li>
+<li>Puedes copiar el historial a un servidor como GitHub, y otros programas también lo leen.</li>
+</ul>
+
+<h2>Empezar un historial</h2>
+<ol class="steps">
+<li>Instala <a href="https://git-scm.com/downloads">git</a> si no lo tienes.</li>
+<li>Abre un archivo de la carpeta, o la propia carpeta con <b>Archivo &gt; Abrir carpeta como espacio de trabajo</b>.</li>
+<li>Elige <b>Archivo &gt; Inicializar repositorio Git...</b>. El botón también está en el panel Git y en <b>Cronología</b> del Explorer.</li>
+<li>Comprueba la carpeta en la ventana y haz clic en <b>Inicializar</b>. Esto añade una carpeta oculta <code>.git</code> y no cambia ninguno de tus archivos.</li>
+<li>En el panel Git, escribe un mensaje y haz clic en <b>Commit de todo</b>. Esa es tu primera versión.</li>
+</ol>
+<p>No se conserva nada hasta que haces un commit, así que haz uno siempre que quieras poder volver.</p>
+
+<h2>Ver versiones anteriores</h2>
+<p><b>Vista &gt; Git &gt; Historial del archivo actual</b> lista los commits que cambiaron un archivo, y <b>Diff del archivo actual</b> muestra lo que has cambiado desde el último. <a href="/docs/code/git/">Git</a> describe el resto.</p>
+
+<h2>Versiones guardadas por NotepadEX antiguos</h2>
+<p>Hasta la versión 0.6.7, NotepadEX guardaba una copia de cada guardado, llamada Local History. Esas copias no se borran: son archivos normales en la carpeta <code>history</code> de la carpeta de ajustes. En cada carpeta de ahí, <code>entries.json</code> nombra el archivo del que son las copias. Borra <code>history</code> cuando no las necesites.</p>
+<div class="callout"><p>Git es un programa de tu equipo, así que esto está en el programa de escritorio y no en la aplicación web.</p></div>

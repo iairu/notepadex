@@ -17,6 +17,12 @@
 //! submenu is found through its English name in `english.xml`; a dialog
 //! through [`DIALOG_TAGS`]. As in the rest of NotepadEX, "Notepad++"
 //! becomes "NotepadEX" in every translated text.
+//!
+//! What Notepad++ does not have, or has not translated, is in [`texts`].
+
+mod counted;
+pub mod texts;
+pub use counted::{ago, ahead, ui_extensions_installed};
 
 use crate::resources::rebrand_text;
 use std::borrow::Cow;
@@ -529,15 +535,27 @@ pub fn xml(file: &str) -> Option<String> {
 }
 
 /// Preferences > General > Localization: the embedded translations by
-/// their names, in the order of their files (as Notepad++ lists the
-/// `localization` folder).
+/// their names. English and the languages that translate all of NotepadEX
+/// (those of its website) come first, in the order of their names; below
+/// them the others, whose files know only the menus and dialogs of
+/// Notepad++, in the order of their files, as Notepad++ lists its
+/// `localization` folder.
 pub fn languages() -> Vec<(&'static str, &'static str)> {
     let mut out: Vec<_> = LANGUAGE_NAMES
         .iter()
         .filter(|(_, f)| NATIVE_LANGS.iter().any(|(n, _)| n.eq_ignore_ascii_case(f)))
         .copied()
         .collect();
-    out.sort_by_key(|(_, f)| f.to_lowercase());
+    let whole = |file: &str| {
+        texts::FILES
+            .iter()
+            .position(|(_, files)| files[0].eq_ignore_ascii_case(file))
+    };
+    out.sort_by_key(|(_, f)| match whole(f) {
+        _ if *f == ENGLISH => (0, 0, String::new()),
+        Some(at) => (1, at, String::new()),
+        None => (2, 0, f.to_lowercase()),
+    });
     out
 }
 
@@ -600,11 +618,40 @@ fn english() -> &'static English {
     })
 }
 
-static CURRENT: RwLock<Option<Arc<NativeLang>>> = RwLock::new(None);
+static CURRENT: InUse<NativeLang> = InUse::new();
+
+/// What the whole program uses; a test changes it for its own thread only, as
+/// others run beside it.
+struct InUse<T>(RwLock<Vec<(Option<std::thread::ThreadId>, Arc<T>)>>);
+
+impl<T> InUse<T> {
+    const fn new() -> Self {
+        InUse(RwLock::new(Vec::new()))
+    }
+
+    fn whose() -> Option<std::thread::ThreadId> {
+        cfg!(test).then(|| std::thread::current().id())
+    }
+
+    fn get(&self) -> Option<Arc<T>> {
+        let (all, whose) = (self.0.read().ok()?, Self::whose());
+        all.iter()
+            .find(|(w, _)| *w == whose)
+            .map(|(_, t)| t.clone())
+    }
+
+    fn set(&self, now: Option<Arc<T>>) {
+        if let Ok(mut all) = self.0.write() {
+            let whose = Self::whose();
+            all.retain(|(w, _)| *w != whose);
+            all.extend(now.map(|t| (whose, t)));
+        }
+    }
+}
 
 /// The translation in use; None for English.
 pub fn current() -> Option<Arc<NativeLang>> {
-    CURRENT.read().ok()?.clone()
+    CURRENT.get()
 }
 
 /// The file of the language in use (`english.xml` for English).
@@ -633,9 +680,8 @@ pub fn set(file: Option<&str>) -> bool {
 /// Uses a translation read from elsewhere: a `nativeLang.xml` of the
 /// settings folder, as Notepad++ reads it.
 pub fn set_lang(lang: Option<Arc<NativeLang>>) {
-    if let Ok(mut c) = CURRENT.write() {
-        *c = lang;
-    }
+    CURRENT.set(lang);
+    texts::set(&current_file());
     fonts::request(&current_file());
 }
 
@@ -754,7 +800,15 @@ pub fn popup(text: &str) -> Cow<'_, str> {
         .and_then(|id| lang.menus.get(id))
     {
         Some(t) => Cow::Owned(renamed(t, text)),
-        None => Cow::Borrowed(english_name(text)),
+        None => own(english_name(text)),
+    }
+}
+
+/// A text in NotepadEX's own translations, or as it is.
+fn own(text: &str) -> Cow<'_, str> {
+    match texts::exact(text) {
+        Some(t) => Cow::Owned(t.to_string()),
+        None => Cow::Borrowed(text),
     }
 }
 
@@ -767,7 +821,7 @@ pub fn misc(tag: &str) -> Option<String> {
 pub fn command(id: i32, text: &str) -> Cow<'_, str> {
     let named = match current().and_then(|l| l.commands.get(&id).cloned()) {
         Some(t) => Cow::Owned(renamed(&t, text)),
-        None => Cow::Borrowed(english_name(text)),
+        None => own(english_name(text)),
     };
     keys(text, named)
 }
@@ -796,17 +850,14 @@ pub fn title(text: &str) -> Cow<'_, str> {
         .filter(|t| !t.is_empty());
     match found {
         Some(t) => Cow::Owned(t.clone()),
-        None => match ui_text(&lang.file, text) {
-            Some(t) => Cow::Borrowed(t),
-            None => Cow::Borrowed(text),
-        },
+        None => own(text),
     }
 }
 
 /// The text of a dialog control.
 pub fn control<'a>(dlg_name: &str, id: i32, text: &'a str) -> Cow<'a, str> {
     if id < 0 {
-        return keys(text, Cow::Borrowed(text));
+        return ui(text);
     }
     let english = text;
     let text = match current().and_then(|l| l.item(dlg_name, id).cloned()) {
@@ -840,7 +891,7 @@ fn without_note(text: &str) -> &str {
 pub fn combo(dlg_name: &str, id: i32, items: Vec<String>) -> Vec<String> {
     match current().and_then(|l| l.combo(dlg_name, id).cloned()) {
         Some(t) if t.len() == items.len() => t,
-        _ => items,
+        _ => items.iter().map(|i| own(i).into_owned()).collect(),
     }
 }
 
@@ -848,717 +899,25 @@ pub fn combo(dlg_name: &str, id: i32, items: Vec<String>) -> Vec<String> {
 pub fn panel<'a>(path: &str, english: &'a str) -> Cow<'a, str> {
     match current().and_then(|l| l.panels.get(path).cloned()) {
         Some(t) => Cow::Owned(t),
-        None => Cow::Borrowed(english),
+        None => own(english),
     }
 }
 
-/// NotepadEX-specific UI strings (command palette, Extensions, Debug, Agents)
-/// that do not exist in Notepad++'s nativeLang XML files.
-/// Falls back to the English string for languages without an entry yet.
+/// Exactly this text, for a list that may also have names of the user's.
+pub fn name(text: &str) -> Cow<'_, str> {
+    keys(text, own(text))
+}
+
+/// A text of NotepadEX's own. The widgets of egui look up a literal by
+/// themselves: this is for a text that is no literal any more, or that is
+/// drawn in another way.
 pub fn ui(text: &str) -> Cow<'_, str> {
-    let translated = current().and_then(|lang| ui_text(&lang.file, text));
-    keys(text, Cow::Borrowed(translated.unwrap_or(text)))
-}
-
-/// Formatted version of `"{n} extension(s) installed"` in the active language.
-pub fn ui_extensions_installed(count: usize) -> String {
-    let template = ui("{} extension(s) installed");
-    template.replacen("{}", &count.to_string(), 1)
-}
-
-fn ui_text(file: &str, text: &str) -> Option<&'static str> {
-    match file {
-        "polish.xml" => match text {
-            // Command palette
-            "Search documents and files by name (type ? for help, > for commands)" => Some("Szukaj dokumentów i plików po nazwie (wpisz ? po pomoc, > po polecenia)"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("Szukaj dokumentów i poleceń (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("Szukaj dokumentów i poleceń"),
-            // Extensions menu
-            "Extensions" => Some("Rozszerzenia"),
-            "Zed Extensions" => Some("Rozszerzenia Zed"),
-            "Zed Extensions Manager..." => Some("Menedżer rozszerzeń Zed..."),
-            "Install Dev Extension..." => Some("Zainstaluj rozszerzenie deweloperskie..."),
-            "Open Extensions Folder" => Some("Otwórz folder rozszerzeń"),
-            "Reload Extensions" => Some("Przeładuj rozszerzenia"),
-            "Extension Settings" => Some("Ustawienia rozszerzeń"),
-            "Slash Commands..." => Some("Polecenia ukośnikowe..."),
-            "Context Servers..." => Some("Serwery kontekstu..."),
-            "Theme" => Some("Motyw"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX (Ustawienia > Tryb ciemny)"),
-            "No extension themes installed" => Some("Brak zainstalowanych motywów rozszerzeń"),
-            "Icon Theme" => Some("Motyw ikon"),
-            "None (document state icons)" => Some("Brak (ikony stanu dokumentu)"),
-            "No extension icon themes installed" => Some("Brak zainstalowanych motywów ikon rozszerzeń"),
-            "{} extension(s) installed" => Some("Zainstalowane rozszerzenia: {}"),
-            // Debug submenu
-            "Debug" => Some("Debugowanie"),
-            "Debugger..." => Some("Debugger..."),
-            "Toggle Breakpoint" => Some("Przełącz punkt przerwania"),
-            "Start / Continue" => Some("Uruchom / Kontynuuj"),
-            "Pause" => Some("Wstrzymaj"),
-            "Step Over" => Some("Krok z pominięciem"),
-            "Step Into" => Some("Krok do wewnątrz"),
-            "Step Out" => Some("Krok na zewnątrz"),
-            "Stop Debugging" => Some("Zatrzymaj debugowanie"),
-            // Agents menu
-            "Agents" => Some("Agenci"),
-            "Agent Panel" => Some("Panel agenta"),
-            "New Thread" => Some("Nowy wątek"),
-            "Inline Assist..." => Some("Asystent w linii..."),
-            "Agent Settings..." => Some("Ustawienia agenta..."),
-            "Refresh Models" => Some("Odśwież modele"),
-            "MCP Server..." => Some("Serwer MCP..."),
-            "Integrations..." => Some("Integracje..."),
-            // Preferences sidebar & custom pages
-            "Search settings" => Some("Szukaj w ustawieniach"),
-            "Title Bar" => Some("Pasek tytułu"),
-            "MCP Server" => Some("Serwer MCP"),
-            "AI Agent" => Some("Agent AI"),
-            "Integrations" => Some("Integracje"),
-            "Keymap" => Some("Mapa klawiszy"),
-            // AI Agent page and the changes of the agent
-            "Model" => Some("Model"),
-            "Provider:" => Some("Dostawca:"),
-            "Open Panel" => Some("Otwórz panel"),
-            "Address:" => Some("Adres:"),
-            "API key:" => Some("Klucz API:"),
-            "Save Key" => Some("Zapisz klucz"),
-            "Remove Key" => Some("Usuń klucz"),
-            "Model:" => Some("Model:"),
-            "Refresh" => Some("Odśwież"),
-            "Agent" => Some("Agent"),
-            "Profile:" => Some("Profil:"),
-            "Context:" => Some("Kontekst:"),
-            "tokens" => Some("tokenów"),
-            "Let models think" => Some("Pozwól modelom myśleć"),
-            "Condense at" => Some("Kompresuj przy"),
-            "% of the context" => Some("% kontekstu"),
-            "Follow the rules files" => Some("Stosuj pliki reguł"),
-            "Edit My Rules" => Some("Edytuj moje reguły"),
-            "Unsafe Options..." => Some("Opcje niebezpieczne..."),
-            "Unsafe Options" => Some("Opcje niebezpieczne"),
-            "Panel" => Some("Panel"),
-            "Group with panels (tabs)" => Some("Grupuj z panelami (karty)"),
-            "Say when it is done" => Some("Powiadom po zakończeniu"),
-            "Text size:" => Some("Rozmiar tekstu:"),
-            "Add an External Agent (ACP)" => Some("Dodaj zewnętrznego agenta (ACP)"),
-            "Command:" => Some("Polecenie:"),
-            "Browse..." => Some("Przeglądaj..."),
-            "Name:" => Some("Nazwa:"),
-            "Add" => Some("Dodaj"),
-            "External Agents in the Background" => Some("Zewnętrzni agenci w tle"),
-            "Keep running for" => Some("Zostaw włączone przez"),
-            "minutes after the last use, such as Inline Assist" => Some("min od ostatniego użycia, np. asystenta w linii"),
-            "Accept" => Some("Zaakceptuj"),
-            "Reject" => Some("Odrzuć"),
-            // Title Bar page
-            "&Use the system's title bar" => Some("&Użyj systemowego paska tytułu"),
-            "The operating system draws the window's title, frame and buttons in place of NotepadEX's own title bar." => Some("System operacyjny rysuje tytuł okna, ramkę i przyciski zamiast własnego paska tytułu NotepadEX."),
-            "Command Palette" => Some("Paleta poleceń"),
-            "&Disable" => Some("&Wyłącz"),
-            "Ctrl+Shift+P and the title bar's search box no longer open it. Go to Symbol and Slash Commands keep their lists, and every command stays in the menus." => Some("Ctrl+Shift+P oraz pole wyszukiwania na pasku tytułu nie będą jej otwierać. Listy symboli i poleceń ukośnikowych oraz wszystkie polecenia w menu pozostają dostępne."),
-            // MCP Server page
-            "MCP Server (Model Context Protocol)" => Some("Serwer MCP (Model Context Protocol)"),
-            "Enable the MCP server for Claude and other AI assistants" => Some("Włącz serwer MCP dla Claude i innych asystentów AI"),
-            "Port:" => Some("Port:"),
-            "Allow changes to documents (edit, save, run commands)" => Some("Zezwalaj na zmiany w dokumentach (edycja, zapis, polecenia)"),
-            "Off. Nothing listens; AI assistants cannot reach NotepadEX." => Some("Wyłączony. Serwer nie nasłuchuje; asystenci AI nie mają dostępu do NotepadEX."),
-            "The MCP server is part of the desktop app; the web app has none." => Some("Serwer MCP jest częścią aplikacji desktopowej; aplikacja webowa go nie zawiera."),
-            "Connect Claude" => Some("Połącz Claude"),
-            "Claude Code: run this command in a terminal" => Some("Claude Code: uruchom to polecenie w terminalu"),
-            "Claude Desktop: Settings > Developer > Edit Config, then add the copied server to \"mcpServers\" in claude_desktop_config.json and restart Claude." => Some("Claude Desktop: Ustawienia > Developer > Edytuj konfigurację, następnie dodaj skopiowany serwer do \"mcpServers\" w claude_desktop_config.json i uruchom ponownie Claude."),
-            "Copy Claude Code Command" => Some("Kopiuj polecenie Claude Code"),
-            "Copy Claude Desktop Config" => Some("Kopiuj konfigurację Claude Desktop"),
-            // Integrations page
-            "AI Assistants (MCP)" => Some("Asystenci AI (MCP)"),
-            "Claude (MCP server): off. Turn it on to connect assistants." => Some("Claude (serwer MCP): wyłączony. Włącz go, aby połączyć asystentów."),
-            "Claude (MCP server): on, at {}" => Some("Claude (serwer MCP): włączony, pod adresem {}"),
-            "Claude (MCP server): part of the desktop app." => Some("Claude (serwer MCP): część aplikacji desktopowej."),
-            "Connect:" => Some("Połącz:"),
-            "Copy Setup" => Some("Kopiuj konfigurację"),
-            "Run the copied command in a terminal." => Some("Uruchom skopiowane polecenie w terminalu."),
-            "Part of the desktop app." => Some("Część aplikacji desktopowej."),
-            "GitHub Gist" => Some("GitHub Gist"),
-            "Token:" => Some("Token:"),
-            "Create Token..." => Some("Utwórz token..."),
-            "Public gists (secret when unchecked)" => Some("Publiczne gisty (tajne po odznaczeniu)"),
-            "Chat Webhook" => Some("Webhook czatu"),
-            "Service:" => Some("Usługa:"),
-            "Send Test" => Some("Wyślij test"),
-            "URL:" => Some("URL:"),
-            "Extension Downloads (GitHub)" => Some("Pobieranie rozszerzeń (GitHub)"),
-            "Optional. Without one, GitHub answers 60 requests an hour." => Some("Opcjonalny. Bez niego GitHub odpowiada na 60 żądań na godzinę."),
-            "Google Chrome" => Some("Google Chrome"),
-            "Program:" => Some("Program:"),
-            "Dropbox" => Some("Dropbox"),
-            "Dropbox Sync: not linked." => Some("Dropbox Sync: niepołączony."),
-            "Dropbox Sync: linked. The open documents sync to Apps/NotepadEX." => Some("Dropbox Sync: połączony. Otwarte dokumenty synchronizują się do Apps/NotepadEX."),
-            "Dropbox Sync..." => Some("Dropbox Sync..."),
-            "Cloud Sync" => Some("Synchronizacja w chmurze"),
-            "Cloud Sync..." => Some("Synchronizacja w chmurze..."),
-            "Cloud Sync: not linked." => Some("Synchronizacja w chmurze: niepołączona."),
-            "Cloud Sync: linked to Google Drive. The open documents sync to its app folder." => Some("Synchronizacja w chmurze: połączona z Google Drive. Otwarte dokumenty synchronizują się do folderu aplikacji."),
-            "Cloud Sync: linked to OneDrive. The open documents sync to Apps/NotepadEX." => Some("Synchronizacja w chmurze: połączona z OneDrive. Otwarte dokumenty synchronizują się do Apps/NotepadEX."),
-            "Tools > Integrations shares the selection, or the whole document when nothing is selected." => Some("Narzędzia > Integracje udostępnia zaznaczenie lub cały dokument, gdy nic nie jest zaznaczone."),
-            // Keymap page
-            "Vim Mode" => Some("Tryb Vim"),
-            "&Enable Vim mode (Normal, Insert, Visual and : commands)" => Some("&Włącz tryb Vim (Normal, Insert, Visual oraz polecenia :)"),
-            "Let Vim use &Ctrl keys (Ctrl+R, Ctrl+D, Ctrl+U, Ctrl+F, Ctrl+B, Ctrl+Q)" => Some("Pozwól Vim używać klawiszy &Ctrl (Ctrl+R, Ctrl+D, Ctrl+U, Ctrl+F, Ctrl+B, Ctrl+Q)"),
-            "Yank and put use the system clip&board" => Some("Kopiowanie i wklejanie używa &schowka systemowego"),
-            "&Search ignores case unless the pattern has capitals" => Some("&Wyszukiwanie ignoruje wielkość liter, chyba że wzorzec zawiera wielkie litery"),
-            "Esc or Ctrl+[ goes back to Normal mode, Ctrl+Q starts a block selection and the status bar shows the mode." => Some("Esc lub Ctrl+[ wraca do trybu Normal, Ctrl+Q rozpoczyna zaznaczanie blokowe, a pasek stanu pokazuje aktywny tryb."),
-            "Keymap Preset" => Some("Preset mapy klawiszy"),
-            "Keymap:" => Some("Mapa:"),
-            "&Apply" => Some("&Zastosuj"),
-            "Notepad++'s own keys for every menu command and Scintilla command. Macros and Run commands keep theirs." => Some("Własne skróty Notepad++ dla każdego polecenia menu i Scintilla. Makra i polecenia Uruchom zachowują swoje."),
-            "Shortcut &Mapper..." => Some("&Mapowanie skrótów..."),
-            // Agent Panel
-            "Agent - " => Some("Agent - "),
-            "History" => Some("Historia"),
-            "The earlier threads" => Some("Wcześniejsze wątki"),
-            "Delete this thread" => Some("Usuń ten wątek"),
-            "Continue" => Some("Kontynuuj"),
-            "Let the agent go on with the job" => Some("Pozwól agentowi kontynuować zadanie"),
-            "Condense" => Some("Skróć"),
-            "Condensing the conversation…" => Some("Skracanie rozmowy…"),
-            "Conversation condensed" => Some("Rozmowa skrócona"),
-            "The model goes on with this summary instead of the messages above, which stay here for you" => Some("Model kontynuuje z tym streszczeniem zamiast wiadomości powyżej, które pozostają tu dla Ciebie"),
-            "Replace the older messages the model is sent with a summary. This happens by itself when the context window is nearly full." => Some("Zastąp starsze wiadomości wysyłane do modelu streszczeniem. Dzieje się to samo, gdy okno kontekstu jest prawie pełne."),
-            "Pause a job after:" => Some("Wstrzymaj zadanie po:"),
-            " tool rounds" => Some(" rundach narzędzi"),
-            "The agent then waits for Continue. Hosted models bill every round." => Some("Agent czeka wtedy na Kontynuuj. Modele hostowane naliczają opłatę za każdą rundę."),
-            "Keep threads after closing NotepadEX" => Some("Zachowaj wątki po zamknięciu NotepadEX"),
-            "Waiting for the system keyring…" => Some("Oczekiwanie na systemowy pęk kluczy…"),
-            "The system keyring does not answer, so the saved keys cannot be read. Unlock it, then start NotepadEX again." => Some("Systemowy pęk kluczy nie odpowiada, więc nie można odczytać zapisanych kluczy. Odblokuj go, a potem uruchom NotepadEX ponownie."),
-            "In the agentThreads folder of the settings folder, on this computer only. ✕ in History deletes a thread." => Some("W folderze agentThreads w folderze ustawień, tylko na tym komputerze. ✕ w Historii usuwa wątek."),
-            "Settings" => Some("Ustawienia"),
-            "No earlier threads." => Some("Brak wcześniejszych wątków."),
-            "Stop its job, or apply or discard its changes, before you delete it" => Some("Zanim usuniesz wątek, zatrzymaj jego zadanie albo zastosuj lub odrzuć jego zmiany"),
-            "In the project" => Some("W projekcie"),
-            "In its own copy" => Some("We własnej kopii"),
-            "The agent changes your files. Each change waits for your Allow." => Some("Agent zmienia Twoje pliki. Każda zmiana czeka na Twoje zezwolenie."),
-            "The agent works in a copy of the project (a git worktree) without asking for each change, while you and other agents go on. You review all its changes at the end." => Some("Agent pracuje w kopii projektu (git worktree) bez pytania o każdą zmianę, a Ty i inni agenci pracujecie dalej. Na końcu przeglądasz wszystkie jego zmiany."),
-            "Hide passwords and keys in the text that models get" => Some("Ukrywaj hasła i klucze w tekście przekazywanym modelom"),
-            "A placeholder stands for each one that is found. For AI completions and programs connected to the MCP server too, but not for external agents." => Some("Każdy znaleziony zastępuje znacznik. Dotyczy też uzupełnień AI i programów połączonych z serwerem MCP, ale nie zewnętrznych agentów."),
-            "Start every thread in its own copy of the project" => Some("Rozpoczynaj każdy wątek we własnej kopii projektu"),
-            "For projects in git. Without this, only a thread started while another one works gets a copy." => Some("Dla projektów w git. Bez tego kopię dostaje tylko wątek rozpoczęty, gdy inny pracuje."),
-            "Copying the project…" => Some("Kopiowanie projektu…"),
-            "Working" => Some("Pracuje"),
-            "Needs your answer" => Some("Czeka na odpowiedź"),
-            "Review changes" => Some("Przejrzyj zmiany"),
-            "Review the agent's changes" => Some("Przejrzyj zmiany agenta"),
-            "Looking at the changes…" => Some("Sprawdzanie zmian…"),
-            "Apply to Project" => Some("Zastosuj w projekcie"),
-            "Merge the checked files into the project. The others stay here." => Some("Scal zaznaczone pliki z projektem. Pozostałe zostają tutaj."),
-            "Drop all of these changes" => Some("Odrzuć wszystkie te zmiany"),
-            "Take back the last Apply or Discard" => Some("Cofnij ostatnie zastosowanie lub odrzucenie"),
-            "Untitled" => Some("Bez tytułu"),
-            "API URL:" => Some("URL API:"),
-            "Context window:" => Some("Okno kontekstu:"),
-            " tokens" => Some(" tokenów"),
-            "The most context asked of a model (num_ctx). Larger windows need more memory." => Some("Maksymalny kontekst żądany od modelu (num_ctx). Większe okno wymaga więcej pamięci."),
-            "Let models think before answering" => Some("Pozwól modelom myśleć przed odpowiedzią"),
-            "For models that can (marked \"thinking\"); the thought process shows above the answer" => Some("Dla modeli, które to obsługują (oznaczone \"thinking\"); proces myślenia pojawia się nad odpowiedzią"),
-            "Always allowed tools" => Some("Zawsze dozwolone narzędzia"),
-            "None: every change asks first." => Some("Brak: każda zmiana wymaga potwierdzenia."),
-            "Ask again" => Some("Pytaj ponownie"),
-            "Pull models with" => Some("Pobierz modele poleceniem"),
-            "Browse models" => Some("Przeglądaj modele"),
-            "Connecting to Ollama at {}…" => Some("Łączenie z Ollama pod adresem {}…"),
-            "Cannot reach Ollama at {url} ({err}). Is it running? Start it with \"ollama serve\", or set its address in the agent's settings." => Some("Nie można połączyć się z Ollama pod adresem {url} ({err}). Czy jest uruchomiona? Uruchom poleceniem \"ollama serve\" lub zmień adres w ustawieniach agenta."),
-            "Download Ollama" => Some("Pobierz Ollama"),
-            "Retry" => Some("Ponów"),
-            "Ask, edit, or create files" => Some("Pytaj, edytuj lub twórz pliki"),
-            "The agent works in the project (Folder as Workspace, or the folders of your open files) and in your open documents. For example: \"Create docs/setup.md explaining how to build this\", \"Add error handling to the open script\", \"Where is the config parsed?\". Changes wait for your Allow." => Some("Agent działa w projekcie (Folder jako obszar roboczy lub foldery otwartych plików) oraz w otwartych dokumentach. Na przykład: „Utwórz docs/setup.md z instrukcją budowania”, „Dodaj obsługę błędów do otwartego skryptu”, „Gdzie jest parsowana konfiguracja?”. Zmiany czekają na Twoje zatwierdzenie."),
-            "Generating…" => Some("Generowanie…"),
-            "Allow All" => Some("Zezwól na wszystko"),
-            "Allow in This Thread" => Some("Zezwól w tym wątku"),
-            "Don't ask for this file or folder again in this thread, until NotepadEX closes" => Some("Nie pytaj ponownie o ten plik lub folder w tym wątku, do zamknięcia NotepadEX"),
-            "Outside the project:" => Some("Poza projektem:"),
-            "May hold passwords or keys:" => Some("Może zawierać hasła lub klucze:"),
-            "What it reads is sent to {}." => Some("Odczytana treść trafi do: {}."),
-            "Message the agent — Enter to send, Shift+Enter for a new line" => Some("Napisz do agenta — Enter wysyła, Shift+Enter wstawia nową linię"),
-            "Write" => Some("Zapis"),
-            "Ask" => Some("Pytanie"),
-            "Minimal" => Some("Minimalny"),
-            "Reads, edits and creates files" => Some("Czyta, edytuje i tworzy pliki"),
-            "Reads and searches; changes nothing" => Some("Czyta i wyszukuje; nic nie zmienia"),
-            "Chat only, no tools" => Some("Tylko czat, bez narzędzi"),
-            "Send" => Some("Wyślij"),
-            "Stop" => Some("Zatrzymaj"),
-            "Allow or deny the tool calls above to go on" => Some("Zatwierdź lub odrzuć powyższe wywołania narzędzi, aby kontynuować"),
-            "The last answer's tokens, of the context window" => Some("Tokeny ostatniej odpowiedzi w oknie kontekstu"),
-            _ => None,
+    match own(text) {
+        Cow::Borrowed(_) => match texts::ours(text) {
+            Some(t) => Cow::Owned(t.to_string()),
+            None => keys(text, Cow::Borrowed(text)),
         },
-        "german.xml" => match text {
-            "Search documents and files by name (type ? for help, > for commands)" => Some("Dokumente und Dateien nach Namen suchen (? für Hilfe, > für Befehle)"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("Dokumente und Befehle suchen (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("Dokumente und Befehle suchen"),
-            "Extensions" => Some("Erweiterungen"),
-            "Zed Extensions" => Some("Zed-Erweiterungen"),
-            "Zed Extensions Manager..." => Some("Verwaltung der Zed-Erweiterungen..."),
-            "Install Dev Extension..." => Some("Entwicklererweiterung installieren..."),
-            "Open Extensions Folder" => Some("Erweiterungsordner öffnen"),
-            "Reload Extensions" => Some("Erweiterungen neu laden"),
-            "Extension Settings" => Some("Erweiterungseinstellungen"),
-            "Slash Commands..." => Some("Slash-Befehle..."),
-            "Context Servers..." => Some("Kontextserver..."),
-            "Theme" => Some("Design"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX (Einstellungen > Dunkelmodus)"),
-            "No extension themes installed" => Some("Keine Erweiterungsdesigns installiert"),
-            "Icon Theme" => Some("Symboldesign"),
-            "None (document state icons)" => Some("Keines (Dokumentstatussymbole)"),
-            "No extension icon themes installed" => Some("Keine Erweiterungssymboldesigns installiert"),
-            "{} extension(s) installed" => Some("{} Erweiterung(en) installiert"),
-            "Debug" => Some("Debuggen"),
-            "Debugger..." => Some("Debugger..."),
-            "Toggle Breakpoint" => Some("Haltepunkt umschalten"),
-            "Start / Continue" => Some("Starten / Fortsetzen"),
-            "Pause" => Some("Pause"),
-            "Step Over" => Some("Überspringen"),
-            "Step Into" => Some("Hineinspringen"),
-            "Step Out" => Some("Herausspringen"),
-            "Stop Debugging" => Some("Debuggen beenden"),
-            "Agents" => Some("Agenten"),
-            "Agent Panel" => Some("Agentenpanel"),
-            "New Thread" => Some("Neuer Thread"),
-            "Inline Assist..." => Some("Inline-Assistent..."),
-            "Agent Settings..." => Some("Agenteneinstellungen..."),
-            "Refresh Models" => Some("Modelle aktualisieren"),
-            "MCP Server..." => Some("MCP-Server..."),
-            "Integrations..." => Some("Integrationen..."),
-            _ => None,
-        },
-        "french.xml" => match text {
-            "Search documents and files by name (type ? for help, > for commands)" => Some("Rechercher des documents et fichiers par nom (? pour l'aide, > pour les commandes)"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("Rechercher des documents et commandes (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("Rechercher des documents et commandes"),
-            "Extensions" => Some("Extensions"),
-            "Zed Extensions" => Some("Extensions Zed"),
-            "Zed Extensions Manager..." => Some("Gestionnaire d'extensions Zed..."),
-            "Install Dev Extension..." => Some("Installer une extension de dev..."),
-            "Open Extensions Folder" => Some("Ouvrir le dossier des extensions"),
-            "Reload Extensions" => Some("Recharger les extensions"),
-            "Extension Settings" => Some("Paramètres des extensions"),
-            "Slash Commands..." => Some("Commandes slash..."),
-            "Context Servers..." => Some("Serveurs de contexte..."),
-            "Theme" => Some("Thème"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX (Préférences > Mode sombre)"),
-            "No extension themes installed" => Some("Aucun thème d'extension installé"),
-            "Icon Theme" => Some("Thème d'icônes"),
-            "None (document state icons)" => Some("Aucun (icônes d'état du document)"),
-            "No extension icon themes installed" => Some("Aucun thème d'icônes d'extension installé"),
-            "{} extension(s) installed" => Some("{} extension(s) installée(s)"),
-            "Debug" => Some("Débogage"),
-            "Debugger..." => Some("Débogueur..."),
-            "Toggle Breakpoint" => Some("Activer/désactiver le point d'arrêt"),
-            "Start / Continue" => Some("Démarrer / Continuer"),
-            "Pause" => Some("Pause"),
-            "Step Over" => Some("Pas à pas principal"),
-            "Step Into" => Some("Pas à pas détaillé"),
-            "Step Out" => Some("Pas à pas sortant"),
-            "Stop Debugging" => Some("Arrêter le débogage"),
-            "Agents" => Some("Agents"),
-            "Agent Panel" => Some("Panneau d'agent"),
-            "New Thread" => Some("Nouveau fil"),
-            "Inline Assist..." => Some("Assistant en ligne..."),
-            "Agent Settings..." => Some("Paramètres de l'agent..."),
-            "Refresh Models" => Some("Actualiser les modèles"),
-            "MCP Server..." => Some("Serveur MCP..."),
-            "Integrations..." => Some("Intégrations..."),
-            _ => None,
-        },
-        "spanish.xml" | "spanish_ar.xml" => match text {
-            "Search documents and files by name (type ? for help, > for commands)" => Some("Buscar documentos y archivos por nombre (? para ayuda, > para comandos)"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("Buscar documentos y comandos (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("Buscar documentos y comandos"),
-            "Extensions" => Some("Extensiones"),
-            "Zed Extensions" => Some("Extensiones de Zed"),
-            "Zed Extensions Manager..." => Some("Administrador de extensiones de Zed..."),
-            "Install Dev Extension..." => Some("Instalar extensión de desarrollo..."),
-            "Open Extensions Folder" => Some("Abrir carpeta de extensiones"),
-            "Reload Extensions" => Some("Recargar extensiones"),
-            "Extension Settings" => Some("Configuración de extensiones"),
-            "Slash Commands..." => Some("Comandos de barra..."),
-            "Context Servers..." => Some("Servidores de contexto..."),
-            "Theme" => Some("Tema"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX (Preferencias > Modo oscuro)"),
-            "No extension themes installed" => Some("No hay temas de extensión instalados"),
-            "Icon Theme" => Some("Tema de iconos"),
-            "None (document state icons)" => Some("Ninguno (iconos de estado del documento)"),
-            "No extension icon themes installed" => Some("No hay temas de iconos de extensión instalados"),
-            "{} extension(s) installed" => Some("{} extensión(es) instalada(s)"),
-            "Debug" => Some("Depurar"),
-            "Debugger..." => Some("Depurador..."),
-            "Toggle Breakpoint" => Some("Alternar punto de interrupción"),
-            "Start / Continue" => Some("Iniciar / Continuar"),
-            "Pause" => Some("Pausar"),
-            "Step Over" => Some("Paso por encima"),
-            "Step Into" => Some("Paso adentro"),
-            "Step Out" => Some("Paso afuera"),
-            "Stop Debugging" => Some("Detener depuración"),
-            "Agents" => Some("Agentes"),
-            "Agent Panel" => Some("Panel de agente"),
-            "New Thread" => Some("Nuevo hilo"),
-            "Inline Assist..." => Some("Asistente en línea..."),
-            "Agent Settings..." => Some("Configuración del agente..."),
-            "Refresh Models" => Some("Actualizar modelos"),
-            "MCP Server..." => Some("Servidor MCP..."),
-            "Integrations..." => Some("Integraciones..."),
-            _ => None,
-        },
-        "italian.xml" => match text {
-            "Search documents and files by name (type ? for help, > for commands)" => Some("Cerca documenti e file per nome (? per aiuto, > per i comandi)"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("Cerca documenti e comandi (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("Cerca documenti e comandi"),
-            "Extensions" => Some("Estensioni"),
-            "Zed Extensions" => Some("Estensioni Zed"),
-            "Zed Extensions Manager..." => Some("Gestore estensioni Zed..."),
-            "Install Dev Extension..." => Some("Installa estensione di sviluppo..."),
-            "Open Extensions Folder" => Some("Apri cartella estensioni"),
-            "Reload Extensions" => Some("Ricarica estensioni"),
-            "Extension Settings" => Some("Impostazioni estensioni"),
-            "Slash Commands..." => Some("Comandi slash..."),
-            "Context Servers..." => Some("Server di contesto..."),
-            "Theme" => Some("Tema"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX (Preferenze > Modalità scura)"),
-            "No extension themes installed" => Some("Nessun tema di estensione installato"),
-            "Icon Theme" => Some("Tema icone"),
-            "None (document state icons)" => Some("Nessuno (icone stato documento)"),
-            "No extension icon themes installed" => Some("Nessun tema icone estensione installato"),
-            "{} extension(s) installed" => Some("{} estensione/i installata/e"),
-            "Debug" => Some("Debug"),
-            "Debugger..." => Some("Debugger..."),
-            "Toggle Breakpoint" => Some("Attiva/disattiva punto di interruzione"),
-            "Start / Continue" => Some("Avvia / Continua"),
-            "Pause" => Some("Pausa"),
-            "Step Over" => Some("Passa oltre"),
-            "Step Into" => Some("Entra"),
-            "Step Out" => Some("Esci"),
-            "Stop Debugging" => Some("Interrompi debug"),
-            "Agents" => Some("Agenti"),
-            "Agent Panel" => Some("Pannello agente"),
-            "New Thread" => Some("Nuova discussione"),
-            "Inline Assist..." => Some("Assistente in linea..."),
-            "Agent Settings..." => Some("Impostazioni agente..."),
-            "Refresh Models" => Some("Aggiorna modelli"),
-            "MCP Server..." => Some("Server MCP..."),
-            "Integrations..." => Some("Integrazioni..."),
-            _ => None,
-        },
-        "portuguese.xml" | "brazilian_portuguese.xml" => match text {
-            "Search documents and files by name (type ? for help, > for commands)" => Some("Pesquisar documentos e arquivos por nome (? para ajuda, > para comandos)"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("Pesquisar documentos e comandos (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("Pesquisar documentos e comandos"),
-            "Extensions" => Some("Extensões"),
-            "Zed Extensions" => Some("Extensões do Zed"),
-            "Zed Extensions Manager..." => Some("Gerenciador de extensões do Zed..."),
-            "Install Dev Extension..." => Some("Instalar extensão de dev..."),
-            "Open Extensions Folder" => Some("Abrir pasta de extensões"),
-            "Reload Extensions" => Some("Recarregar extensões"),
-            "Extension Settings" => Some("Configurações de extensões"),
-            "Slash Commands..." => Some("Comandos de barra..."),
-            "Context Servers..." => Some("Servidores de contexto..."),
-            "Theme" => Some("Tema"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX (Preferências > Modo escuro)"),
-            "No extension themes installed" => Some("Nenhum tema de extensão instalado"),
-            "Icon Theme" => Some("Tema de ícones"),
-            "None (document state icons)" => Some("Nenhum (ícones de estado do documento)"),
-            "No extension icon themes installed" => Some("Nenhum tema de ícones de extensão instalado"),
-            "{} extension(s) installed" => Some("{} extensão(ões) instalada(s)"),
-            "Debug" => Some("Depurar"),
-            "Debugger..." => Some("Depurador..."),
-            "Toggle Breakpoint" => Some("Alternar ponto de interrupção"),
-            "Start / Continue" => Some("Iniciar / Continuar"),
-            "Pause" => Some("Pausar"),
-            "Step Over" => Some("Avançar por cima"),
-            "Step Into" => Some("Entrar"),
-            "Step Out" => Some("Sair"),
-            "Stop Debugging" => Some("Parar depuração"),
-            "Agents" => Some("Agentes"),
-            "Agent Panel" => Some("Painel do agente"),
-            "New Thread" => Some("Nova conversa"),
-            "Inline Assist..." => Some("Assistente em linha..."),
-            "Agent Settings..." => Some("Configurações do agente..."),
-            "Refresh Models" => Some("Atualizar modelos"),
-            "MCP Server..." => Some("Servidor MCP..."),
-            "Integrations..." => Some("Integrações..."),
-            _ => None,
-        },
-        "dutch.xml" => match text {
-            "Search documents and files by name (type ? for help, > for commands)" => Some("Zoek documenten en bestanden op naam (? voor help, > voor opdrachten)"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("Zoek documenten en opdrachten (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("Zoek documenten en opdrachten"),
-            "Extensions" => Some("Extensies"),
-            "Zed Extensions" => Some("Zed-extensies"),
-            "Zed Extensions Manager..." => Some("Beheer van Zed-extensies..."),
-            "Install Dev Extension..." => Some("Ontwikkelextensie installeren..."),
-            "Open Extensions Folder" => Some("Extensiemap openen"),
-            "Reload Extensions" => Some("Extensies herladen"),
-            "Extension Settings" => Some("Extensie-instellingen"),
-            "Slash Commands..." => Some("Slash-opdrachten..."),
-            "Context Servers..." => Some("Contextservers..."),
-            "Theme" => Some("Thema"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX (Voorkeuren > Donkere modus)"),
-            "No extension themes installed" => Some("Geen extensiethema's geïnstalleerd"),
-            "Icon Theme" => Some("Pictogramthema"),
-            "None (document state icons)" => Some("Geen (documentstatuspictogrammen)"),
-            "No extension icon themes installed" => Some("Geen extensiepictogramthema's geïnstalleerd"),
-            "{} extension(s) installed" => Some("{} extensie(s) geïnstalleerd"),
-            "Debug" => Some("Foutopsporing"),
-            "Debugger..." => Some("Debugger..."),
-            "Toggle Breakpoint" => Some("Onderbrekingspunt wisselen"),
-            "Start / Continue" => Some("Starten / Doorgaan"),
-            "Pause" => Some("Pauzeren"),
-            "Step Over" => Some("Stap over"),
-            "Step Into" => Some("Stap in"),
-            "Step Out" => Some("Stap uit"),
-            "Stop Debugging" => Some("Foutopsporing stoppen"),
-            "Agents" => Some("Agents"),
-            "Agent Panel" => Some("Agentpaneel"),
-            "New Thread" => Some("Nieuwe thread"),
-            "Inline Assist..." => Some("Inline-assistent..."),
-            "Agent Settings..." => Some("Agentinstellingen..."),
-            "Refresh Models" => Some("Modellen vernieuwen"),
-            "MCP Server..." => Some("MCP-server..."),
-            "Integrations..." => Some("Integraties..."),
-            _ => None,
-        },
-        "russian.xml" => match text {
-            "Search documents and files by name (type ? for help, > for commands)" => Some("Поиск документов и файлов по имени (? — справка, > — команды)"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("Поиск документов и команд (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("Поиск документов и команд"),
-            "Extensions" => Some("Расширения"),
-            "Zed Extensions" => Some("Расширения Zed"),
-            "Zed Extensions Manager..." => Some("Менеджер расширений Zed..."),
-            "Install Dev Extension..." => Some("Установить расширение разработчика..."),
-            "Open Extensions Folder" => Some("Открыть папку расширений"),
-            "Reload Extensions" => Some("Перезагрузить расширения"),
-            "Extension Settings" => Some("Настройки расширений"),
-            "Slash Commands..." => Some("Слэш-команды..."),
-            "Context Servers..." => Some("Серверы контекста..."),
-            "Theme" => Some("Тема"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX (Настройки > Тёмный режим)"),
-            "No extension themes installed" => Some("Темы расширений не установлены"),
-            "Icon Theme" => Some("Тема значков"),
-            "None (document state icons)" => Some("Нет (значки состояния документа)"),
-            "No extension icon themes installed" => Some("Темы значков расширений не установлены"),
-            "{} extension(s) installed" => Some("Установлено расширений: {}"),
-            "Debug" => Some("Отладка"),
-            "Debugger..." => Some("Отладчик..."),
-            "Toggle Breakpoint" => Some("Переключить точку останова"),
-            "Start / Continue" => Some("Запуск / Продолжить"),
-            "Pause" => Some("Пауза"),
-            "Step Over" => Some("Шаг с обходом"),
-            "Step Into" => Some("Шаг с заходом"),
-            "Step Out" => Some("Шаг с выходом"),
-            "Stop Debugging" => Some("Остановить отладку"),
-            "Agents" => Some("Агенты"),
-            "Agent Panel" => Some("Панель агента"),
-            "New Thread" => Some("Новый диалог"),
-            "Inline Assist..." => Some("Встроенный помощник..."),
-            "Agent Settings..." => Some("Настройки агента..."),
-            "Refresh Models" => Some("Обновить модели"),
-            "MCP Server..." => Some("Сервер MCP..."),
-            "Integrations..." => Some("Интеграции..."),
-            _ => None,
-        },
-        "ukrainian.xml" => match text {
-            "Search documents and files by name (type ? for help, > for commands)" => Some("Пошук документів і файлів за назвою (? — довідка, > — команди)"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("Пошук документів і команд (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("Пошук документів і команд"),
-            "Extensions" => Some("Розширення"),
-            "Zed Extensions" => Some("Розширення Zed"),
-            "Zed Extensions Manager..." => Some("Менеджер розширень Zed..."),
-            "Install Dev Extension..." => Some("Встановити розширення розробника..."),
-            "Open Extensions Folder" => Some("Відкрити папку розширень"),
-            "Reload Extensions" => Some("Перезавантажити розширення"),
-            "Extension Settings" => Some("Налаштування розширень"),
-            "Slash Commands..." => Some("Слеш-команди..."),
-            "Context Servers..." => Some("Сервери контексту..."),
-            "Theme" => Some("Тема"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX (Налаштування > Темний режим)"),
-            "No extension themes installed" => Some("Теми розширень не встановлено"),
-            "Icon Theme" => Some("Тема піктограм"),
-            "None (document state icons)" => Some("Немає (піктограми стану документа)"),
-            "No extension icon themes installed" => Some("Теми піктограм розширень не встановлено"),
-            "{} extension(s) installed" => Some("Встановлено розширень: {}"),
-            "Debug" => Some("Налагодження"),
-            "Debugger..." => Some("Налагоджувач..."),
-            "Toggle Breakpoint" => Some("Перемкнути точку зупинки"),
-            "Start / Continue" => Some("Запуск / Продовжити"),
-            "Pause" => Some("Пауза"),
-            "Step Over" => Some("Крок з обходом"),
-            "Step Into" => Some("Крок всередину"),
-            "Step Out" => Some("Крок назовні"),
-            "Stop Debugging" => Some("Зупинити налагодження"),
-            "Agents" => Some("Агенти"),
-            "Agent Panel" => Some("Панель агента"),
-            "New Thread" => Some("Новий діалог"),
-            "Inline Assist..." => Some("Вбудований помічник..."),
-            "Agent Settings..." => Some("Налаштування агента..."),
-            "Refresh Models" => Some("Оновити моделі"),
-            "MCP Server..." => Some("Сервер MCP..."),
-            "Integrations..." => Some("Інтеграції..."),
-            _ => None,
-        },
-        "czech.xml" => match text {
-            "Search documents and files by name (type ? for help, > for commands)" => Some("Hledat dokumenty a soubory podle názvu (? pro nápovědu, > pro příkazy)"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("Hledat dokumenty a příkazy (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("Hledat dokumenty a příkazy"),
-            "Extensions" => Some("Rozšíření"),
-            "Zed Extensions" => Some("Rozšíření Zed"),
-            "Zed Extensions Manager..." => Some("Správce rozšíření Zed..."),
-            "Install Dev Extension..." => Some("Nainstalovat vývojářské rozšíření..."),
-            "Open Extensions Folder" => Some("Otevřít složku rozšíření"),
-            "Reload Extensions" => Some("Znovu načíst rozšíření"),
-            "Extension Settings" => Some("Nastavení rozšíření"),
-            "Slash Commands..." => Some("Příkazy s lomítkem..."),
-            "Context Servers..." => Some("Kontextové servery..."),
-            "Theme" => Some("Motiv"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX (Nastavení > Tmavý režim)"),
-            "No extension themes installed" => Some("Nejsou nainstalovány žádné motivy rozšíření"),
-            "Icon Theme" => Some("Motiv ikon"),
-            "None (document state icons)" => Some("Žádný (ikony stavu dokumentu)"),
-            "No extension icon themes installed" => Some("Nejsou nainstalovány žádné motivy ikon rozšíření"),
-            "{} extension(s) installed" => Some("Nainstalovaných rozšíření: {}"),
-            "Debug" => Some("Ladění"),
-            "Debugger..." => Some("Ladicí nástroj..."),
-            "Toggle Breakpoint" => Some("Přepnout bod přerušení"),
-            "Start / Continue" => Some("Spustit / Pokračovat"),
-            "Pause" => Some("Pozastavit"),
-            "Step Over" => Some("Krok přes"),
-            "Step Into" => Some("Krok do"),
-            "Step Out" => Some("Krok ven"),
-            "Stop Debugging" => Some("Zastavit ladění"),
-            "Agents" => Some("Agenti"),
-            "Agent Panel" => Some("Panel agenta"),
-            "New Thread" => Some("Nové vlákno"),
-            "Inline Assist..." => Some("Řádkový asistent..."),
-            "Agent Settings..." => Some("Nastavení agenta..."),
-            "Refresh Models" => Some("Obnovit modely"),
-            "MCP Server..." => Some("Server MCP..."),
-            "Integrations..." => Some("Integrace..."),
-            _ => None,
-        },
-        "chineseSimplified.xml" => match text {
-            "Search documents and files by name (type ? for help, > for commands)" => Some("按名称搜索文档和文件（输入 ? 获取帮助，> 执行命令）"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("搜索文档和命令 (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("搜索文档和命令"),
-            "Extensions" => Some("扩展"),
-            "Zed Extensions" => Some("Zed 扩展"),
-            "Zed Extensions Manager..." => Some("Zed 扩展管理器..."),
-            "Install Dev Extension..." => Some("安装开发扩展..."),
-            "Open Extensions Folder" => Some("打开扩展文件夹"),
-            "Reload Extensions" => Some("重新加载扩展"),
-            "Extension Settings" => Some("扩展设置"),
-            "Slash Commands..." => Some("斜杠命令..."),
-            "Context Servers..." => Some("上下文服务器..."),
-            "Theme" => Some("主题"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX（设置 > 深色模式）"),
-            "No extension themes installed" => Some("未安装扩展主题"),
-            "Icon Theme" => Some("图标主题"),
-            "None (document state icons)" => Some("无（文档状态图标）"),
-            "No extension icon themes installed" => Some("未安装扩展图标主题"),
-            "{} extension(s) installed" => Some("已安装 {} 个扩展"),
-            "Debug" => Some("调试"),
-            "Debugger..." => Some("调试器..."),
-            "Toggle Breakpoint" => Some("切换断点"),
-            "Start / Continue" => Some("启动 / 继续"),
-            "Pause" => Some("暂停"),
-            "Step Over" => Some("单步跳过"),
-            "Step Into" => Some("单步进入"),
-            "Step Out" => Some("单步跳出"),
-            "Stop Debugging" => Some("停止调试"),
-            "Agents" => Some("智能体"),
-            "Agent Panel" => Some("智能体面板"),
-            "New Thread" => Some("新建对话"),
-            "Inline Assist..." => Some("行内助手..."),
-            "Agent Settings..." => Some("智能体设置..."),
-            "Refresh Models" => Some("刷新模型"),
-            "MCP Server..." => Some("MCP 服务器..."),
-            "Integrations..." => Some("集成..."),
-            _ => None,
-        },
-        "japanese.xml" => match text {
-            "Search documents and files by name (type ? for help, > for commands)" => Some("名前でドキュメントとファイルを検索（? でヘルプ、> でコマンド）"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("ドキュメントとコマンドを検索 (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("ドキュメントとコマンドを検索"),
-            "Extensions" => Some("拡張機能"),
-            "Zed Extensions" => Some("Zed 拡張機能"),
-            "Zed Extensions Manager..." => Some("Zed 拡張機能マネージャー..."),
-            "Install Dev Extension..." => Some("開発用拡張機能をインストール..."),
-            "Open Extensions Folder" => Some("拡張機能フォルダーを開く"),
-            "Reload Extensions" => Some("拡張機能を再読み込み"),
-            "Extension Settings" => Some("拡張機能の設定"),
-            "Slash Commands..." => Some("スラッシュコマンド..."),
-            "Context Servers..." => Some("コンテキストサーバー..."),
-            "Theme" => Some("テーマ"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX（設定 > ダークモード）"),
-            "No extension themes installed" => Some("拡張テーマがインストールされていません"),
-            "Icon Theme" => Some("アイコンテーマ"),
-            "None (document state icons)" => Some("なし（ドキュメント状態アイコン）"),
-            "No extension icon themes installed" => Some("拡張アイコンテーマがインストールされていません"),
-            "{} extension(s) installed" => Some("{} 個の拡張機能がインストール済み"),
-            "Debug" => Some("デバッグ"),
-            "Debugger..." => Some("デバッガー..."),
-            "Toggle Breakpoint" => Some("ブレークポイントの切り替え"),
-            "Start / Continue" => Some("開始 / 続行"),
-            "Pause" => Some("一時停止"),
-            "Step Over" => Some("ステップオーバー"),
-            "Step Into" => Some("ステップイン"),
-            "Step Out" => Some("ステップアウト"),
-            "Stop Debugging" => Some("デバッグを停止"),
-            "Agents" => Some("エージェント"),
-            "Agent Panel" => Some("エージェントパネル"),
-            "New Thread" => Some("新しいスレッド"),
-            "Inline Assist..." => Some("インラインアシスト..."),
-            "Agent Settings..." => Some("エージェント設定..."),
-            "Refresh Models" => Some("モデルを更新"),
-            "MCP Server..." => Some("MCP サーバー..."),
-            "Integrations..." => Some("連携..."),
-            _ => None,
-        },
-        "korean.xml" => match text {
-            "Search documents and files by name (type ? for help, > for commands)" => Some("이름으로 문서 및 파일 검색 (? 도움말, > 명령)"),
-            "Search documents and commands (Ctrl+Shift+P)" => Some("문서 및 명령 검색 (Ctrl+Shift+P)"),
-            "Search documents and commands" => Some("문서 및 명령 검색"),
-            "Extensions" => Some("확장 기능"),
-            "Zed Extensions" => Some("Zed 확장 기능"),
-            "Zed Extensions Manager..." => Some("Zed 확장 기능 관리자..."),
-            "Install Dev Extension..." => Some("개발 확장 기능 설치..."),
-            "Open Extensions Folder" => Some("확장 기능 폴더 열기"),
-            "Reload Extensions" => Some("확장 기능 다시 로드"),
-            "Extension Settings" => Some("확장 기능 설정"),
-            "Slash Commands..." => Some("슬래시 명령..."),
-            "Context Servers..." => Some("컨텍스트 서버..."),
-            "Theme" => Some("테마"),
-            "NotepadEX (Preferences > Dark Mode)" => Some("NotepadEX (환경 설정 > 다크 모드)"),
-            "No extension themes installed" => Some("설치된 확장 테마 없음"),
-            "Icon Theme" => Some("아이콘 테마"),
-            "None (document state icons)" => Some("없음 (문서 상태 아이콘)"),
-            "No extension icon themes installed" => Some("설치된 확장 아이콘 테마 없음"),
-            "{} extension(s) installed" => Some("설치된 확장 기능: {}개"),
-            "Debug" => Some("디버그"),
-            "Debugger..." => Some("디버거..."),
-            "Toggle Breakpoint" => Some("중단점 전환"),
-            "Start / Continue" => Some("시작 / 계속"),
-            "Pause" => Some("일시 중지"),
-            "Step Over" => Some("프로시저 단위 실행"),
-            "Step Into" => Some("한 단계씩 코드 실행"),
-            "Step Out" => Some("프로시저 나가기"),
-            "Stop Debugging" => Some("디버깅 중지"),
-            "Agents" => Some("에이전트"),
-            "Agent Panel" => Some("에이전트 패널"),
-            "New Thread" => Some("새 스레드"),
-            "Inline Assist..." => Some("인라인 어시스트..."),
-            "Agent Settings..." => Some("에이전트 설정..."),
-            "Refresh Models" => Some("모델 새로 고침"),
-            "MCP Server..." => Some("MCP 서버..."),
-            "Integrations..." => Some("통합..."),
-            _ => None,
-        },
-        _ => None,
+        t => keys(text, t),
     }
 }
 
@@ -1680,7 +1039,11 @@ mod tests {
             assert!(!lang.commands.is_empty(), "{name}: no commands");
             assert!(!lang.dialogs.is_empty(), "{name}: no dialogs");
         }
-        assert_eq!(langs[0].1, "abkhazian.xml");
+        assert_eq!(langs[0].1, ENGLISH);
+        // those of the website first, then the others by their files
+        assert_eq!(langs[1].1, "czech.xml");
+        assert_eq!(langs[texts::FILES.len()].1, "taiwaneseMandarin.xml");
+        assert_eq!(langs[texts::FILES.len() + 1].1, "abkhazian.xml");
         assert!(langs.contains(&("Français", "french.xml")));
     }
 

@@ -1,0 +1,64 @@
+<!--
+title: 笔记属性和查询
+seo: 笔记属性、Dataview 查询和 Bases
+description: 在 NotepadEX 中以字段方式编辑 Markdown 笔记的 front matter，用 Dataview 查询或 Obsidian Bases 显示实时的笔记表格、列表和卡片。文件保持纯 Markdown。
+-->
+<p>笔记可以带有<b>属性</b>：状态、截止日期、标签、评分。NotepadEX 以字段方式编辑它们，笔记中的<b>查询</b>实时显示属性、标签、链接或文件夹匹配的笔记的表格、列表或卡片。文件仍是纯 Markdown，为 Obsidian 的 Dataview 和 Bases 编写的查询大多可直接使用。</p>
+<figure><img src="/docs-img/note-queries.webp" alt="编辑器中的阅读清单笔记，及其带按状态分组的书籍表格的预览"><figcaption>笔记中的一个查询，以及它在 Markdown 预览中显示的表格。</figcaption></figure>
+
+<h2 id="properties">以字段方式编辑属性</h2>
+<p>选择 <b>视图 &gt; 属性</b>。面板显示当前笔记的 front matter，即其顶部两行 <code>---</code> 之间的区块：</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>在 <b>添加属性</b> 下输入名称，或选用其他笔记用过的名称。没有 front matter 的笔记会获得一个。</li>
+<li>属性前的按钮可更改其类型（文本、列表、数字、复选框、日期、日期和时间）、移动或删除它。</li>
+<li>字段旁的箭头提供其他笔记已有的值，日期字段提供日历。</li>
+<li>每次更改是一个可撤消的步骤，只改动该属性的行。嵌套的 YAML 会显示，但只能在文本中编辑。</li>
+</ul>
+
+<h2 id="queries">用查询显示笔记</h2>
+<p>在 Markdown 笔记中放入一个 <code>dataview</code> 代码块，或从<a href="/docs/customize/title-bar-and-palette/">命令面板</a>运行 <b>笔记：插入查询</b>，然后打开 <b>视图 &gt; Markdown 预览</b>：</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li>先写 <code>TABLE</code>、<code>LIST</code> 或 <code>CARDS</code>，然后是要显示的属性。<code>WITHOUT ID</code> 省略笔记列。</li>
+<li><code>FROM</code> 接受 <code>#tag</code>、<code>"folder"</code>，或用 <code>[[note]]</code> 表示链接到它的笔记，以 <code>AND</code> 和 <code>OR</code> 连接；前面加 <code>-</code> 排除笔记。</li>
+<li><code>WHERE</code>、<code>SORT</code>、<code>GROUP BY</code>、<code>FLATTEN</code> 和 <code>LIMIT</code> 的用法与 Dataview 相同。按列表（例如 <code>file.tags</code>）分组时，笔记出现在每个项目下。</li>
+<li>每个笔记还有 <code>file.name</code>、<code>file.folder</code>、<code>file.path</code>、<code>file.tags</code>、<code>file.size</code>、<code>file.mtime</code>、<code>file.ctime</code>、<code>file.outlinks</code> 和 <code>file.inlinks</code>。</li>
+</ul>
+<p><code>query</code> 代码块也接受像 Tags 面板那样的搜索（例如 <code>#book status:reading</code>），并显示列表。</p>
+<p>笔记指<a href="/docs/files/workspace-and-projects/">资源管理器</a>中打开的文件夹和打开的文档中的笔记。结果随输入更新，并在约十秒内反映磁盘上的更改。网页版也会读取其中打开的文件夹。</p>
+
+<h2 id="edit">操作结果</h2>
+<ul>
+<li>点击笔记打开它，点击标签搜索它。</li>
+<li>点击列名按其排序；再点反转顺序，第三次恢复查询自身的顺序。</li>
+<li>双击属性编辑它，或勾选其复选框。笔记已打开时在其标签页中修改；否则<b>其文件立即保存</b>。</li>
+<li><b>…</b> 按钮将结果复制为 Markdown 表格或 CSV。</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p><code>.base</code> 文件或笔记中的 <code>base</code> 代码块在 Markdown 预览中显示其视图：表格、列表和带图片的卡片，以及过滤器、公式、排序和分组。</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">尚未支持的内容</h2>
+<p>不支持 Dataview 的 <code>TASK</code> 和 <code>CALENDAR</code> 查询、行内 <code>key:: value</code> 字段、JavaScript 查询以及接收函数的函数（如 <code>filter</code> 和 <code>map</code>）。Bases 的汇总被略去，其地图视图显示为表格。</p>

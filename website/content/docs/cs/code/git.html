@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: změny, stage, commit, push, blame
-description: Používejte git v NotepadEX: změněné řádky na okraji, větev ve stavovém řádku, panel Git pro stage, commit, pull a push, a také diff a blame.
+seo: Git: blame, graf commitů, rebase a worktree
+description: Git v NotepadEX: blame v řádku, stage po blocích, větve, graf commitů, interaktivní rebase, tagy, worktree, vrácení akcí, stashe a konflikty sloučení.
 -->
 <p>Když je soubor uvnitř repozitáře gitu, NotepadEX ukazuje, co se změnilo, a umožní vám commitovat, aniž byste opustili editor. Spouští program <code>git</code> nainstalovaný ve vašem počítači na pozadí, takže editor na něj nikdy nečeká.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="Panel Git vlevo s větví main, tlačítky Pull, Push a Fetch, polem pro zprávu commitu a seznamy připravených a změněných souborů, a značky změn na okraji editoru"><figcaption>Panel Git a značky změn na okraji.</figcaption></figure>
@@ -9,43 +9,76 @@ description: Používejte git v NotepadEX: změněné řádky na okraji, větev 
 <h2>Na okraji a ve stavovém řádku</h2>
 <ul>
 <li>Řádky přidané od posledního commitu jsou na okraji označeny zeleně, změněné modře a červená značka ukazuje, kde byly řádky smazány.</li>
-<li><b>Git &gt; Next Change</b> a <b>Previous Change</b> mezi nimi přeskakují.</li>
+<li><b>Git &gt; Další změna</b> a <b>Předchozí změna</b> mezi nimi přeskakují.</li>
 <li>Stavový řádek ukazuje větev.</li>
-<li><b>Inline blame</b>: za koncem řádku s kurzorem slabou barvou, kdo ho naposledy změnil, před jakou dobou a shrnutí commitu („Ada, 3 days ago • Fix the parser“). Po najetí myší se ukáže ID commitu, e-mail autora a datum. Řádky, které jste změnili a ještě necommitli, říkají „You, uncommitted changes“. Vypíná se v <b>Zobrazit &gt; Git &gt; Inline Blame</b>.</li>
+<li><b>Blame v řádku</b>: za koncem řádku s kurzorem, slabou barvou, kdo ho naposledy změnil, jak dávno a shrnutí commitu („Ada, 3 days ago • Fix the parser“). Po najetí myší uvidíte ID commitu, e-mail autora a datum. U řádků, které jste změnili a necommitli, stojí „You, uncommitted changes“. Vypnete to přes <b>Zobrazit &gt; Git &gt; Blame v řádku</b>, nebo volbou <b>Zobrazovat, kdo naposledy změnil aktuální řádek (Git blame)</b> v <b>Volby &gt; Editace 1</b>.</li>
 <li>V panelu Složka jako Pracovní plocha jsou soubory obarveny podle svého stavu v gitu.</li>
 </ul>
 
 <h2>Panel Git</h2>
-<p><b>Zobrazit &gt; Git &gt; Git Panel</b> otevře panel:</p>
+<p><b>Zobrazit &gt; Git &gt; Panel Git</b> otevře panel:</p>
 <ul>
 <li><b>Pull</b>, <b>Push</b> a <b>Fetch</b> nahoře spolu s názvem větve.</li>
-<li><b>Changes</b>: změněné soubory označené M (upravený), A (přidaný), D (smazaný) nebo R (přejmenovaný). Připravte jeden pomocí <b>Stage</b>, nebo všechny pomocí <b>Stage all</b>. Kliknutím na soubor ho otevřete.</li>
-<li><b>Staged Changes</b>: co bude obsahovat příští commit. Jeden soubor vrátíte pomocí <b>Unstage</b>, všechny pomocí <b>Unstage all</b>.</li>
-<li>Šipka před souborem ukáže jeho změny jednu po druhé (hunky). <b>+ Stage</b> přidá jen tuto změnu a ve Staged Changes ji <b>− Unstage</b> zase vrátí, takže commit může obsahovat jen část změn souboru. Kliknutím na čísla řádků změny na ni přejdete.</li>
-<li>Napište zprávu a klikněte na <b>Commit</b>, chcete-li commitnout připravené změny, nebo na <b>Commit All</b>, chcete-li připravit všechny změny, včetně nových souborů, a commitnout je.</li>
+<li><b>Změny</b>: změněné soubory označené M (upravený), A (přidaný), D (smazaný) nebo R (přejmenovaný). Připravte jeden pomocí <b>Připravit</b>, nebo všechny pomocí <b>Připravit vše</b>. Kliknutím na soubor ho otevřete.</li>
+<li><b>Připravené změny</b>: co bude obsahovat příští commit. Jeden soubor vrátíte pomocí <b>Zrušit připravení</b>, všechny pomocí <b>Zrušit připravení všeho</b>.</li>
+<li>Šipka před souborem ukáže jeho změny jednu po druhé (hunky). <b>+ Připravit</b> přidá jen tuto změnu a ve Staged Changes ji <b>− Zrušit připravení</b> zase vrátí, takže commit může obsahovat jen část změn souboru. Kliknutím na čísla řádků změny na ni přejdete.</li>
+<li>Napište zprávu a klikněte na <b>Commit</b>, chcete-li commitnout připravené změny, nebo na <b>Commit všeho</b>, chcete-li připravit všechny změny, včetně nových souborů, a commitnout je.</li>
+</ul>
+<p>Pod tlačítky přepínáte, co panel ukazuje: <b>Změny</b>, <b>Historie</b>, <b>Stashe</b>, <b>Tagy</b> a <b>Worktree</b>.</p>
+<p>Panel ukazuje repozitář aktivního souboru. Pokud soubor v žádném není, řekne to malá poznámka nahoře a panel ukáže repozitář složky otevřené v Průzkumníkovi. Není-li v repozitáři ani jedno, panel nabídne jeho inicializaci pro tuto složku. U souboru mimo tuto složku vás upozorní a nabídne i jeho vlastní složku.</p>
+
+<h2>Historie, stashe a permalinky</h2>
+<p><b>Historie.</b> <b>Historie</b> v panelu Git nebo <b>Zobrazit &gt; Git &gt; Graf commitů</b> vypíše commity všech větví, nejnovější nahoře, s grafem jejich větvení a slučování. Větve a tagy se zobrazují jako štítky před shrnutím commitu, aktuálně checkoutnutý commit má tečku s kroužkem a merge commit dutou tečku. Zaškrtnutím <b>Jen aktuální větev</b> ostatní větve skryjete.</p>
+<ul>
+<li>Kliknutím commit otevřete v nové kartě s jeho soubory a změnami. Po najetí myší uvidíte celé ID, autora a datum.</li>
+<li>Pravým kliknutím na commit jsou k dispozici <b>Kopírovat hash commitu</b>, <b>Kopírovat trvalý odkaz na commit</b>, <b>Checkout (detached)</b>, <b>Cherry-Pick</b> a <b>Revert</b> a také příkazy rebase, reset, větve, tagu a worktree popsané níže.</li>
+<li>Ctrl+kliknutím na commity nebo Shift+kliknutím na rozsah provedete cherry-pick nebo revert několika najednou. Cherry-pick postupuje od nejstaršího, revert od nejnovějšího.</li>
 </ul>
 
-<h2>Historie, odložené změny a trvalé odkazy</h2>
-<p><b>Historie</b> v panelu Git (<b>Zobrazení &gt; Git &gt; Commit Graph</b>) ukazuje commity všech větví jako graf s popisky větví a značek; kliknutím commit otevřete, pravým tlačítkem zkopírujete jeho hash nebo odkaz, přepnete se na něj, provedete cherry-pick nebo revert. <b>Stashes</b> odloží změny se zprávou (i nové soubory, nebo jen připravené změny) a nabízí <b>Apply</b>, <b>Pop</b> a smazání. <b>Copy Permalink to Line</b> zkopíruje odkaz na řádek s kurzorem nebo vybrané řádky na GitHubu, GitLabu či Bitbucketu v aktuálním commitu; <b>Open Line on Remote</b> jej otevře v prohlížeči.</p>
+<p><b>Stashes.</b> <b>Stashe</b> v panelu Git nebo <b>Zobrazit &gt; Git &gt; Stashe</b> odloží změny stranou, abyste mohli pracovat na něčem jiném, a později je vrátí.</p>
+<ul>
+<li>Chcete-li, napište zprávu a klikněte na <b>Stash</b>: změny se odloží a soubory se vrátí na poslední commit. <b>I nové soubory</b> odloží i soubory, které git ještě nesleduje. <b>Stash připravených</b> odloží jen změny ve stage.</li>
+<li>U každého stashe je jeho zpráva, větev, na které vznikl, a stáří. Kliknutím zobrazíte jeho změny v nové kartě.</li>
+<li><b>Použít</b> vrátí změny a stash ponechá, <b>Pop</b> je vrátí a stash smaže a <b>🗑</b> po dvou kliknutích ho smaže.</li>
+<li><b>Zobrazit &gt; Git &gt; Odložit změny (stash)</b> a <b>Použít a zahodit poslední stash</b> udělají totéž bez panelu.</li>
+</ul>
+
+<p><b>Permalinky.</b> <b>Zobrazit &gt; Git &gt; Kopírovat trvalý odkaz na řádek</b> zkopíruje odkaz na řádek s kurzorem nebo na vybrané řádky na GitHub, GitLab nebo Bitbucket, v aktuálním commitu, takže odkaz i po změně souboru stále míří na stejný text. <b>Otevřít řádek ve vzdáleném repozitáři</b> ho místo toho otevře v prohlížeči. Odkaz používá remote, který větev sleduje, jinak <code>origin</code>. Vlastní servery GitHub Enterprise, GitLab a Bitbucket fungují, když je to poznat z jejich adresy (například <code>gitlab.example.com</code>). NotepadEX vás upozorní, když commit ještě není odeslaný nebo když soubor obsahuje necommitnuté změny, protože řádky na remote se pak mohou lišit.</p>
+<p>Oba příkazy jsou v paletě jako <b>Git: …</b> a lze jim přiřadit zkratky nebo je přidat do místní nabídky editoru.</p>
 
 <h2>Větve</h2>
-<p>Klikněte na název větve nahoře v panelu Git nebo použijte <b>Zobrazit &gt; Git &gt; Switch Branch…</b> a otevře se výběr větve. Ukazuje místní větve, naposledy změněné první, a pak vzdálené. Psaním seznam filtrujete, kliknutím na větev (nebo Enterem) na ni přepnete; vzdálená větev se vytvoří jako místní větev, která ji sleduje. Novou větev vytvoříte tak, že napíšete její název a kliknete na <b>Create branch</b>: začne od aktuálního commitu a přepne se na ni. Pokud by přepnutí přepsalo vaše změny, git ho odmítne a panel ukáže proč.</p>
+<p>Klikněte na název větve nahoře v panelu Git nebo použijte <b>Zobrazit &gt; Git &gt; Přepnout větev…</b> a otevře se výběr větve. Ukazuje místní větve, naposledy změněné první, a pak vzdálené. Psaním seznam filtrujete, kliknutím na větev (nebo Enterem) na ni přepnete; vzdálená větev se vytvoří jako místní větev, která ji sleduje. Novou větev vytvoříte tak, že napíšete její název a kliknete na <b>Vytvořit větev</b>: začne od aktuálního commitu a přepne se na ni. Pokud by přepnutí přepsalo vaše změny, git ho odmítne a panel ukáže proč.</p>
 
 <h2>Přepisování historie</h2>
-<p>Klikněte pravým tlačítkem na commit v <b>History</b> a zvolte <b>Interactive Rebase from Here…</b>. Commity můžete přetáhnout nebo přesunout pomocí <b>Alt+Up</b>/<b>Alt+Down</b> a u každého zvolit <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: ponechat, změnit zprávu, zastavit se u něj, spojit s předchozím (se zprávou, nebo bez ní), nebo vynechat.</p>
-<p><b>Reset … to Here…</b> přesune větev na commit: <b>Soft</b> ponechá změny připravené, <b>Mixed</b> je ponechá v souborech a <b>Hard</b> je zahodí. Okno předem řekne, co se ztratí.</p>
-<p><b>Undo…</b> v panelu Git vrátí poslední akci provedenou v NotepadEX, například commit, rebase nebo reset. Nezapsané změny zůstanou. <b>Force Push…</b> po přepsání historie nahradí větev na vzdáleném serveru.</p>
+<p><b>Interaktivní rebase.</b> Pravým kliknutím na commit v <b>Historie</b> a volbou <b>Interaktivní rebase odtud…</b> můžete změnit tento commit a ty po něm. <b>Zobrazit &gt; Git &gt; Interaktivní rebase…</b> vezme commity, které jste ještě neodeslali, nebo posledních deset. Commity se vypisují od nejstaršího. Některý přesunete tažením za <b>☰</b> nebo klávesami <b>Alt+Up</b> a <b>Alt+Down</b> a zvolíte, co se s každým stane:</p>
+<table>
+<thead><tr><th>Volba</th><th>Klávesa</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>Commit ponechá</td></tr>
+<tr><td>Reword</td><td>R</td><td>Ponechá ho s novou zprávou napsanou pod seznamem</td></tr>
+<tr><td>Edit</td><td>E</td><td>Po něm se zastaví. Přidejte do stage změny, které k němu chcete přidat, a klikněte na <b>Pokračovat</b></td></tr>
+<tr><td>Squash</td><td>S</td><td>Sloučí ho s commitem nad ním a spojí zprávy, které můžete upravit</td></tr>
+<tr><td>Fixup</td><td>F</td><td>Sloučí ho s commitem nad ním a ponechá jen jeho zprávu</td></tr>
+<tr><td>Drop</td><td>D</td><td>Commit vynechá</td></tr>
+</tbody>
+</table>
+<p>Necommitnuté změny lze po dobu rebase odložit. Okno vás upozorní, když jsou některé commity už odeslané, když se commity zahazují a když se merge commity vynechají. <b>Rebase … onto This…</b> v nabídce commitu přenese na něj vlastní commity aktuální větve.</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> přesune větev na commit. <b>Soft</b> ponechá změny ve stage, <b>Mixed</b> je ponechá v souborech a <b>Hard</b> je zahodí. Okno říká, kolik commitů větev opustí a kolik souborů přijde o necommitnuté změny.</p>
+<p><b>Zpět.</b> <b>Zpět…</b> nahoře v panelu Git nebo <b>Zobrazit &gt; Git &gt; Vrátit poslední akci Gitu…</b> vrátí poslední akci provedenou v NotepadEX: commit, rebase, cherry-pick, revert, reset, pull nebo přepnutí větve, nový či smazaný tag, novou větev, stash nebo worktree. Nejdřív řekne, co udělá. Dalším kliknutím vrátíte akci před tím. Necommitnuté změny zůstávají a změny zahozené tvrdým resetem se vrátí. Odmítne to, pokud repozitář mezitím změnil jiný program. Seznam je po každém spuštění NotepadEX prázdný a push vrátit nelze.</p>
+<p><b>Vynucený push…</b> v <b>Zobrazit &gt; Git</b> nahradí větev na remote poté, co se změnila její historie. Git to odmítne, pokud někdo jiný odeslal commity, které jste nestáhli.</p>
 
-<h2>Značky a worktree</h2>
-<p><b>Tags</b> vypíše značky, které můžete vytvořit, odeslat nebo smazat. <b>Worktrees</b> vypíše složky, ve kterých je repozitář rozbalený. <b>New Worktree…</b> otevře větev ve vlastní složce, <b>Remove…</b> složku smaže a větev ponechá.</p>
+<h2>Tagy a worktree</h2>
+<p><b>Tagy</b> vypisuje tagy, nejnovější nahoře. Kliknutím tag zobrazíte, <b>Push</b> ho odešle na remote a <b>🗑</b> ho smaže zde. <b>Nový tag…</b> otaguje checkoutnutý commit a <b>Nový tag zde…</b> v nabídce commitu otaguje ten. Se zprávou jde o anotovaný tag.</p>
+<p><b>Worktree</b> vypisuje složky, ve kterých je repozitář checkoutnutý, takže můžete pracovat na dvou větvích najednou. <b>Nový worktree…</b> provede checkout nové větve, existující větve nebo jednoho commitu do složky vedle repozitáře a otevře ji ve Složce jako pracovní plocha. <b>Odstranit…</b> složku smaže a větev ponechá; pokud v ní jsou necommitnuté soubory, nejdřív vás upozorní. <b>Zamknout</b> brání odstranění worktree a <b>Pročistit</b> zapomene ty, jejichž složky zmizely.</p>
 
 <h2>Konflikty sloučení</h2>
-<p>Když se merge, rebase, cherry-pick nebo revert zastaví kvůli konfliktům, panel Git to oznámí, vypíše soubory pod <b>Merge Conflicts</b> a nabídne <b>Continue</b> a <b>Abort</b>. Konflikt vyřešíte v otevřeném souboru:</p>
+<p>Když se merge, rebase, cherry-pick nebo revert zastaví kvůli konfliktům, panel Git to řekne, vypíše soubory pod <b>Merge Conflicts</b> a nabídne <b>Pokračovat</b>, <b>Přeskočit…</b> (tento commit vynechat) a <b>Přerušit…</b>. Konflikt vyřešíte otevřením souboru:</p>
 <ul>
 <li>Každý konflikt je obarven: vaše aktuální změna zeleně, příchozí změna modře a společný základ (se stylem konfliktů diff3) šedě.</li>
-<li>Za řádkem <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> klikněte na <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> nebo <b>Accept Neither</b>. Zpět konflikt vrátí.</li>
-<li><b>Zobrazit &gt; Git</b> má také <b>Next Conflict</b>, <b>Previous Conflict</b> a tři příkazy Accept pro konflikt u kurzoru, kterým můžete přiřadit zkratky.</li>
-<li>Uložte soubor a klikněte na <b>✓</b> vedle něj v panelu (nebo na <b>Mark File as Resolved</b>), čímž ho přidáte. Když žádné konflikty nezbývají, <b>Continue</b> sloučení dokončí.</li>
+<li>Za řádkem <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> klikněte na <b>Přijmout aktuální</b>, <b>Přijmout příchozí</b>, <b>Přijmout obě</b> nebo <b>Nepřijmout žádnou</b>. Zpět konflikt vrátí.</li>
+<li><b>Zobrazit &gt; Git</b> má také <b>Další konflikt</b>, <b>Předchozí konflikt</b> a tři příkazy Accept pro konflikt u kurzoru, kterým můžete přiřadit zkratky.</li>
+<li>Pro pohled se společným základem a oběma stranami klikněte v panelu vedle souboru na <b>Sloučení</b>, nebo použijte <b>Otevřít v editoru sloučení</b>; viz <a href="/docs/code/compare/#merge-three-ways">Sloučení tří verzí</a>.</li>
+<li>Uložte soubor a klikněte na <b>✓</b> vedle něj v panelu (nebo na <b>Označit soubor jako vyřešený</b>), čímž ho přidáte. Když žádné konflikty nezbývají, <b>Pokračovat</b> sloučení dokončí.</li>
 </ul>
 
 <h2>Historie jednoho souboru</h2>
@@ -61,9 +94,10 @@ description: Používejte git v NotepadEX: změněné řádky na okraji, větev 
 <tr><td>Refresh</td><td>Znovu načte repozitář</td></tr>
 </tbody>
 </table>
-<p>Pro zobrazení změn vedle sebe použijte <b>Zobrazit &gt; Compare &gt; Compare with Last Commit</b>; viz <a href="/docs/code/compare/">Compare</a>.</p>
+<p>Pro zobrazení změn vedle sebe použijte <b>Zobrazit &gt; Porovnat &gt; Porovnat s posledním commitem</b>; viz <a href="/docs/code/compare/">Compare</a>.</p>
 
 <h2>Co potřebujete</h2>
+<p>Ve složce, které jste <a href="/docs/files/workspace-and-projects/#trust">nedůvěřovali</a>, git jen čte: hooky a nastavení repozitáře mohou spouštět programy.</p>
 <div class="os">
 <div data-os="windows">
 <p>Nainstalujte <a href="https://git-scm.com/download/win">Git for Windows</a>. Pro repozitáře uvnitř distribuce WSL používá NotepadEX git dané distribuce; viz <a href="/docs/code/wsl/">WSL</a>.</p>

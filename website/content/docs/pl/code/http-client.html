@@ -1,0 +1,134 @@
+<!--
+title: Klient HTTP
+seo: Klient HTTP dla plików .http
+description: Pisz żądania HTTP w pliku .http, wysyłaj je z edytora i czytaj odpowiedź obok, z WebSocket, gRPC, skryptami testów, zmiennymi i cURL.
+-->
+<p>Pisz żądania HTTP w pliku <code>.http</code> lub <code>.rest</code>, wysyłaj je z edytora i czytaj odpowiedzi obok. Format jest taki jak w rozszerzeniu REST Client dla VS Code i w kliencie HTTP w IDE JetBrains, więc większość ich plików działa bez zmian.</p>
+<figure><img src="/docs-img/http-client.webp" alt="Plik .http z trzema żądaniami, zieloną strzałką obok każdego i odpowiedzią JSON jednego z nich w panelu HTTP Response"><figcaption>Żądania w pliku .http i odpowiedź obok nich.</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>Kliknij ▶ na marginesie lub naciśnij <kbd>Ctrl+Shift+Enter</kbd>, gdy kursor jest w żądaniu. <b>Uruchom &gt; Klient HTTP</b> zawiera resztę poleceń. <b>Nowe żądanie HTTP</b> otwiera przykład na początek.</p>
+
+<h2>Żądania</h2>
+<ul>
+<li><code>###</code> rozdziela żądania. Tekst po nim to tytuł.</li>
+<li>Żądanie to metoda i adres, potem nagłówki, pusta linia i treść. Bez metody jest to <code>GET</code>.</li>
+<li><code>#</code> i <code>//</code> rozpoczynają komentarze przed treścią.</li>
+<li><code>&lt; ./file.json</code> jako linia treści wysyła ten plik, a <code>&lt;@ ./file.json</code> najpierw podstawia w nim zmienne.</li>
+<li><code>Authorization: Basic user:password</code> jest kodowane automatycznie.</li>
+<li><code>GRAPHQL address</code> wysyła zapytanie GraphQL: zapytanie, pusta linia i zmienne jako JSON.</li>
+<li>Polecenie <code>curl</code> w miejscu żądania jest wysyłane bez zmian.</li>
+</ul>
+<table>
+<thead><tr><th>Komentarz</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>Nadaje żądaniu nazwę, aby inne mogły użyć jego odpowiedzi</td></tr>
+<tr><td><code># @no-redirect</code></td><td>Pokazuje przekierowanie, zamiast za nim podążać</td></tr>
+<tr><td><code># @timeout 5</code></td><td>Liczba sekund oczekiwania, bez tego 120</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Nie wysyła i nie zapisuje ciasteczek</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>Opisuje usługę gRPC</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>Gdzie szukać importów tego pliku</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>Z serwerem <code>https</code> obsługującym HTTP/2 rozmowa odbywa się w tym protokole, z innymi w HTTP/1.1. Aby wybrać, dopisz po adresie <code>HTTP/1.1</code> lub <code>HTTP/2</code>, jak w <code>GET https://example.com/ HTTP/2</code>. Panel pokazuje, którego użyto.</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p><code>===</code> w linii rozdziela wiadomości, a <code>=== wait-for-server</code> czeka na odpowiedź przed następną. Panel pokazuje wiadomości obu stron w miarę napływania. Połączenie pozostaje otwarte: wpisuj kolejne wiadomości w polu poniżej, wysyłaj je przez <kbd>Ctrl+Enter</kbd> i po zakończeniu naciśnij <b>Rozłącz</b>. <b>Wyślij wszystkie żądania z pliku</b> zamyka połączenie po ostatniej wiadomości.</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>Adres kończy się usługą i metodą, nagłówki to metadane, a wiadomość to JSON. Bez <code># @proto</code> serwer jest proszony o opisanie się (server reflection). Aby użyć szyfrowanego połączenia, wpisz <code>grpcs://</code> przed adresem. Metody ze strumieniami też działają: kilka wiadomości rozdziela <code>===</code>, a odpowiedzi pojawiają się w miarę napływania.</p>
+
+<h2 id="scripts">Skrypty sprawdzające odpowiedzi</h2>
+<p>JavaScript w <code>&gt; {% ... %}</code> po żądaniu otrzymuje jego odpowiedź. W <code>&lt; {% ... %}</code> przed żądaniem działa przed jego wysłaniem. <code>&gt; ./check.js</code> uruchamia plik.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>Strona <b>Testy</b> panelu pokazuje, które testy przeszły, co zapisały skrypty i jakie zmienne ustawiły. Liczba zaliczonych testów pojawia się też za linią żądania.</p>
+<table>
+<thead><tr><th>W skrypcie</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>Test, który nie przechodzi, gdy funkcja zgłosi wyjątek</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>Zgłasza wyjątek, gdy warunek jest fałszywy</td></tr>
+<tr><td><code>client.log(...)</code></td><td>Zapisuje na stronie <b>Testy</b></td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>Ustawia zmienną dla wszystkich późniejszych żądań, do zamknięcia NotepadEX</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>Ustawia zmienną tylko dla tego żądania</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>Odpowiedź; treść jest obiektem, gdy to JSON</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>Jeden z jej nagłówków</td></tr>
+<tr><td><code>response.messages</code></td><td>Wiadomości z WebSocket</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>Jak zakończyło się wywołanie gRPC, na przykład <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>Skrypty nie mają dostępu do plików ani sieci i są zatrzymywane po 10 sekundach.</p>
+
+<h2>Zmienne</h2>
+<p>Nazwa w podwójnych nawiasach klamrowych jest szukana w pliku (<code>@name = value</code>), a potem w wybranym środowisku. Zmienna bez wartości to błąd, a nie pusty tekst.</p>
+<table>
+<thead><tr><th>Zmienna</th><th>Wartość</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>Losowy UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>Liczba od 1 do 99</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Czas uniksowy, z opcjonalnym przesunięciem</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>Data w UTC; <code>$localDatetime</code> w czasie lokalnym</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>Zmienna środowiskowa systemu lub z najbliższego pliku <code>.env</code></td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td>Z odpowiedzi na żądanie o nazwie <code>login</code></td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>Jeden z jej nagłówków</td></tr>
+</tbody>
+</table>
+
+<h2>Środowiska</h2>
+<p><code>http-client.env.json</code> w folderze dokumentu lub w folderze nadrzędnym zawiera zmienne każdego środowiska. <code>$shared</code> dotyczy wszystkich. Środowisko wybierasz u góry panelu odpowiedzi.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>Sekrety trafiają do <code>http-client.private.env.json</code>, który ma tę samą postać. Jego wartości mają pierwszeństwo przed innymi. Nie dodawaj tego pliku do gita.</p></div>
+
+<h2>Odpowiedź</h2>
+<p>Panel pokazuje status, czas i rozmiar oraz treść z kolorowaniem lub obraz. JSON i XML są wcięte; <b>Surowe</b> pokazuje je tak, jak przyszły. <b>Nagłówki</b> zawiera też przekierowania, <b>Żądanie</b> pokazuje, co wysłano, a <b>Zapisz…</b> zapisuje treść do pliku.</p>
+<p><b>Historia</b> zawiera 200 ostatnich żądań. Między uruchomieniami zachowywane są tylko czas, adres, plik i wynik, nigdy nagłówki, treści ani sekrety.</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Kopiuj żądanie jako cURL</b> kopiuje żądanie przy kursorze dla powłoki, z wartościami zmiennych, także sekretami.</li>
+<li><b>Wklej cURL jako żądanie HTTP</b> zamienia polecenie ze schowka, takie jak daje <b>Copy as cURL</b> w przeglądarce, na żądanie.</li>
+</ul>
+
+<h2>Ograniczenia</h2>
+<ul>
+<li>Certyfikaty muszą być prawidłowe, a HTTP/3 nie jest obsługiwany.</li>
+<li>Zachowywane jest do 50 MB treści.</li>
+<li>Linie klienta JetBrains zapisujące odpowiedź do pliku (<code>&gt;&gt; file</code>) są pomijane, a panel o tym informuje.</li>
+<li>W aplikacji webowej żądania wysyła przeglądarka, więc docierają tylko do serwerów, które na to pozwalają (CORS). Przeglądarka nie potrafi wysyłać gRPC ani nagłówków z WebSocket.</li>
+</ul>

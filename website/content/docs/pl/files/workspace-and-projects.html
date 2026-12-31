@@ -13,7 +13,7 @@ description: Otwórz folder jako obszar roboczy w NotepadEX, aby przeglądać, t
 <ol class="steps" data-howto="Otwieranie folderu jako obszaru roboczego w NotepadEX">
 <li>Wybierz <b>Plik &gt; Dodaj folder do obszaru roboczego...</b> lub upuść folder na okno.</li>
 <li>Wybierz folder. Otwiera się panel <b>Obszar roboczy</b> z jego drzewem.</li>
-<li>Kliknij dwukrotnie plik, aby go otworzyć. W ten sam sposób otwieraj kolejne foldery: każdy staje się kolejnym korzeniem drzewa.</li>
+<li>Kliknij dwukrotnie plik, aby go otworzyć, lub przeciągnij go na edytor. Przeciągnięty tam folder otwiera każdy plik w nim i w podfolderach; gdy jest ich ponad 200, NotepadEX podaje liczbę i najpierw pyta. Kolejne foldery otwieraj tak samo: każdy staje się kolejnym korzeniem drzewa.</li>
 </ol>
 <p>Z terminala to samo robi <code>notepadex -openFoldersAsWorkspace ~/src/app</code>. Kliknij kartę prawym przyciskiem i wybierz <b>Otwórz w &gt; Otwórz folder zawierający w obszarze roboczym</b>, aby dodać folder tego pliku.</p>
 </div><!-- /panel -->
@@ -21,18 +21,97 @@ description: Otwórz folder jako obszar roboczy w NotepadEX, aby przeglądać, t
 <p>W Chrome, Edge i innych przeglądarkach Chromium na komputerze <b>Plik &gt; Dodaj folder do obszaru roboczego...</b> otwiera folder, a <b>Plik &gt; Zapisz</b> zapisuje bezpośrednio w plikach. Przy następnej wizycie kliknij <b>Allow Access</b> w Eksploratorze, aby kontynuować. Inne przeglądarki otwierają kopię folderu tylko do odczytu, a zapisanie pobiera plik.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>To, czy folder upuszczony na okno otwiera się jako obszar roboczy, czy otwiera wszystkie swoje pliki, ustawisz w <b>Ustawienia &gt; Ustawienia &gt; Domyślna ścieżka</b>.</p>
+<p>To, czy folder upuszczony na okno otwiera się jako obszar roboczy, czy otwiera wszystkie pliki, ustawisz w <b>Ustawienia &gt; Ustawienia &gt; Domyślna ścieżka</b>. Tam też pyta się o ponad 200 plików.</p>
 
 <h2>Tworzenie, zmiana nazw i usuwanie plików</h2>
 <p>Panel w Notepad++ służy tylko do przeglądania. W NotepadEX kliknij folder lub plik w drzewie prawym przyciskiem, aby skorzystać z poleceń:</p>
 <ul>
-<li><b>New File...</b> i <b>New Folder...</b>, tworzące element wewnątrz klikniętego folderu;</li>
-<li><b>Zmień nazwę...</b> i <b>Usuń</b> (plik otwarty na karcie zmienia nazwę razem z nią);</li>
+<li><b>Nowy plik...</b> i <b>Nowy folder...</b>, tworzące element wewnątrz klikniętego folderu;</li>
+<li><b>Zmień nazwę...</b> i <b>Wyczyść</b> (plik otwarty w karcie zmienia nazwę razem z nim, a <a href="/docs/notes/linked-notes-and-graph/#rename">odnośniki w notatkach</a> mogą za nim podążyć);</li>
 <li><b>Kopiuj ścieżkę</b> i <b>Kopiuj nazwę pliku</b>;</li>
 <li><b>Open Terminal Here</b>, które otwiera <a href="/docs/code/terminal/">terminal</a> w tym folderze;</li>
-<li><b>Reveal in File Manager</b>, które pokazuje element w Eksploratorze, Finderze lub menedżerze plików.</li>
+<li><b>Pokaż w menedżerze plików</b>, które pokazuje element w Eksploratorze, Finderze lub menedżerze plików.</li>
 </ul>
 <p>W repozytorium git nazwy są kolorowane według <a href="/docs/code/git/">stanu w gicie</a>, tak jak w Zed i VS Code. Dowiązania symboliczne są śledzone tylko wtedy, gdy pozwala na to <b>Ustawienia &gt; Inne</b>.</p>
+
+<h2 id="trust">Zaufanie do folderu</h2>
+<p>Własne pliki projektu mogą uruchamiać programy: jego ustawienia wskazują formater, pliki kompilacji działają, gdy serwer języka je wczytuje, a ustawienia git mogą zawierać polecenia. Dlatego NotepadEX pyta <b>Czy ufasz temu folderowi?</b>, gdy po raz pierwszy coś takiego miałoby się uruchomić. Przed odpowiedzią możesz czytać, przeszukiwać i edytować wszystko.</p>
+<p>Dopóki nie zaufasz folderowi:</p>
+<ul>
+<li><a href="/docs/code/formatting/">Prettier i inne programy formatujące</a> nie działają, a zapis zapisuje plik bez zmian.</li>
+<li><a href="/docs/code/language-servers/">Serwery języków</a> nie są dla niego uruchamiane ani pobierane. Własne uzupełnianie i sprawdzanie NotepadEX nadal działają.</li>
+<li><a href="/docs/code/git/">Git</a> pokazuje gałąź i twoje zmiany, ale nie uruchamia hooków i pyta przed stage, commit, pull i push. Gdy ustawienia repozytorium mogą uruchomić program, git w ogóle czeka.</li>
+<li>Testy nie uruchamiają się przy każdym zapisie, środowisko Python projektu nie jest używane w nowych terminalach i notatnikach, kontenery deweloperskie nie startują, a agent nie robi kopii projektu.</li>
+</ul>
+<p>Zadania, testy, debugowanie, komórki notatników i terminale, które uruchamiasz sam, działają w <a href="#restricted-mode">trybie ograniczonym</a>, bez twoich innych plików i bez internetu.</p>
+<p><b>Zaufaj folderowi</b> obejmuje też wszystkie foldery wewnątrz, a <b>Trust Everything in</b> dla folderu nadrzędnego służy miejscu, gdzie trzymasz własne projekty. <b>Nie ufaj</b> też jest zapamiętywane: pasek stanu pokazuje wtedy <b>Niezaufany</b>, a kliknięcie pyta ponownie. Jeśli zamkniesz pytanie, NotepadEX zapyta przy następnym uruchomieniu. <b>Plik &gt; Zaufane foldery...</b> wyświetla twoje odpowiedzi i pozwala je zmieniać. Zostają na tym komputerze i nie są synchronizowane.</p>
+<p>Plik otwarty osobno, poza folderem, dostaje większość serwerów języków bez pytania, bo nie widzą one otaczającego go projektu.</p>
+
+<h2 id="program-access">Co mogą otwierać programy</h2>
+<p>Agenci AI, tacy jak Claude Code, serwery MCP i serwery języków to osobne programy. W Linux i macOS NotepadEX ogranicza je do projektu, ich własnych plików i narzędzi zainstalowanych na komputerze. Twoje dokumenty, inne projekty, klucze SSH, zapisane hasła i przeglądarki są zamknięte dla nich i dla każdego uruchamianego przez nie programu.</p>
+<p><b>Plik &gt; Dostęp programów...</b> to zmienia:</p>
+<ul>
+<li>Odznacz pole u góry, aby przestać ograniczać agentów, serwery MCP lub serwery języków.</li>
+<li>Odznacz pole jednego programu pod <b>Programy</b>, gdy potrzebuje wszystkich twoich plików. Programy pojawiają się na liście po pierwszym uruchomieniu.</li>
+<li><b>Zezwól na folder...</b> otwiera dla nich wszystkich jeszcze jeden folder, na przykład bibliotekę obok projektu. Zaznacz <b>Może zmieniać</b>, jeśli mogą też tam zapisywać.</li>
+</ul>
+<p>Programy uruchamiają się ponownie z nowym wyborem. Zostaje on na tym komputerze i nie jest synchronizowany.</p>
+<p>Agent nie może użyć twoich kluczy SSH, więc rób push przez SSH z NotepadEX lub z terminala. Jeśli polecenia uruchamiane przez Codex nie działają, zwolnij Codex z ograniczeń: ma własne ograniczenie. Zadania, testy, terminale i notatniki mają <a href="#restricted-mode">własne ograniczenia</a>. W Linuksie wymaga to wersji 5.13 lub nowszej. Agenci i serwery języków działające na serwerze SSH, w WSL lub w kontenerze deweloperskim też są tam ograniczone, jeśli działa tam Linux 5.13 lub nowszy na procesorze x64 albo ARM64.</p>
+<p>W Windows serwery języków, o których wiadomo, że działają z tymi ograniczeniami, mają je od początku. Możesz zaznaczyć pole innego programu, aby go wypróbować, ale wtedy agenci AI działający na Node.js nie mogą uruchamiać poleceń. Aby ograniczyć wszystkie programy, naciśnij w tym oknie <b>Skonfiguruj...</b>. NotepadEX dodaje wtedy użytkownika Windows, na którego koncie działają, a Windows raz prosi o administratora. Do tego czasu program bez zaznaczenia może otwierać wszystkie twoje pliki. Potem programy nadal mogą czytać, ale nie zmieniać, foldery poza twoim folderem użytkownika, które może czytać każdy użytkownik komputera. Pierwsze uruchomienie w dużym projekcie trwa dłużej. Programy ze sklepu Microsoft Store nie działają w ten sposób. <b>Usuń...</b> usuwa tego użytkownika.</p>
+
+<h2 id="program-sites">Dokąd mogą łączyć się programy</h2>
+<p>W <b>Plik &gt; Dostęp programów...</b> wybierz obok programu <b>Tylko te witryny</b> i wpisz po jednej witrynie w linii: <code>api.example.com</code>, <code>*.example.com</code> dla wszystkich jej subdomen lub <code>localhost:3000</code> dla czegoś na twoim komputerze. Lista zaczyna się od witryn, z których program dotąd korzystał. Gdy prosi o kolejną, NotepadEX ją blokuje i proponuje zezwolić.</p>
+<p><b>Plik &gt; Połączenia programów...</b> pokazuje, który program połączył się z którą witryną, kiedy, ile wysłał i co zablokowano. Przechowywane są tylko nazwy witryn, na tym komputerze. Program, który może łączyć się z dowolną witryną, może też łączyć się sposobami, których nie ma na liście.</p>
+<p>Ograniczony program, który nie potrafi korzystać z proxy, na przykład napisany w Javie, nie może się w ogóle połączyć. W Windows Zapora systemu Windows musi być włączona, a jeśli Program Access skonfigurowano we wcześniejszej wersji, naciśnij raz <b>Skonfiguruj witryny...</b>.</p>
+<p>W Windows lista zawiera też wtyczki Notepad++. Zobacz <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">co może otwierać ograniczona wtyczka</a>.</p>
+
+<h2 id="restricted-mode">Tryb ograniczony: kod projektu bez dostępu do twoich innych plików</h2>
+<p>W folderze, któremu nie <a href="#trust">ufasz</a> lub o który jeszcze nie odpowiedziano, zadania i testy projektu, debugowane programy, terminale i notatniki działają w trybie ograniczonym. Otwierają projekt, system i narzędzia zainstalowane na komputerze. Twoje dokumenty, inne projekty, klucze SSH, zapisane hasła i przeglądarki są dla nich zamknięte i nie dostają kluczy ani haseł ze zmiennych środowiskowych, takich jak <code>GITHUB_TOKEN</code>. Terminal ma napis <b>(restricted)</b> obok nazwy zadania i <b>Z ograniczeniami</b> nad terminalem.</p>
+<p>Kod nie łączy się z żadną witryną, dopóki na to nie zezwolisz. Gdy próbuje, NotepadEX podaje nazwę witryny i proponuje zezwolić. To, co działa na twoim komputerze, na przykład serwer deweloperski lub baza danych, pozostaje osiągalne.</p>
+<p><b>Uruchom &gt; Tryb ograniczony...</b> to zmienia:</p>
+<ul>
+<li>W sekcji <b>Używaj trybu ograniczonego</b> wybierz foldery, którym nie ufasz, wszystkie foldery lub tylko wybrane. W zaufanym folderze obejmuje to też formatery.</li>
+<li>Odznacz <b>Także dla terminali i notesów</b>, aby uruchamiać je bez ograniczeń.</li>
+<li><b>Uruchamiaj kod tego projektu w trybie ograniczonym</b> włącza lub wyłącza tryb dla projektu otwartego pliku.</li>
+<li><b>Zezwól na folder...</b> otwiera dla kodu tego projektu jeszcze jeden folder, na przykład bibliotekę obok. Zaznacz <b>Może zmieniać</b>, jeśli może też tam zapisywać.</li>
+<li><b>Może łączyć się z</b> zawiera witryny, z których może korzystać kod tego projektu, po jednej w linii, jak dla <a href="#program-sites">innych programów</a>. <b>Dowolna witryna</b> znosi ograniczenie.</li>
+</ul>
+<p>Czego nie robi:</p>
+<ul>
+<li>Kod może zmieniać sam projekt i pamięci podręczne pobierania narzędzi takich jak cargo i npm. To, co tam zostawi, może później działać bez ograniczeń.</li>
+<li>Obowiązuje to też na serwerach SSH, w WSL i w kontenerach deweloperskich, jeśli działa na nich Linux 5.13 lub nowszy na procesorze x64 albo ARM64. Na innym serwerze, na przykład na Macu, kod z folderów, którym nie ufasz, działa bez ograniczeń. W kontenerze deweloperskim złośliwy kod może obejść ograniczenie dotyczące witryn. Działające tam serwery języków i agenci mają <a href="#program-access">własne ograniczenia</a>.</li>
+<li>Terminal ograniczony nie używa twoich plików startowych ani historii, a <code>sudo</code> i klucze SSH w nim nie działają. Terminal już otwarty zachowuje swoje ograniczenia: po zaufaniu folderowi otwórz nowy.</li>
+<li>Program, który nie potrafi korzystać z proxy, na przykład napisany w Javie, nie dotrze do żadnej witryny, nawet dozwolonej.</li>
+<li>W Windows ograniczony notatnik można uruchomić ponownie, ale nie przerwać.</li>
+<li>W Linuksie programy z oknami wymagają Wayland, a Docker jest zamknięty. Niektóre systemy, takie jak nowsze wersje Ubuntu, nie pozwalają NotepadEX zamknąć usług pulpitu, które mogą uruchamiać programy bez ograniczeń. Okno wtedy o tym informuje.</li>
+<li>Debuger nie może dołączyć do programu działającego poza nim.</li>
+</ul>
+<p>Wymaga tego samego co <a href="#program-access">dostęp programów</a>: Linux 5.13 lub nowszy, macOS, a w Windows użytkownika tworzonego przez <b>Plik &gt; Dostęp programów...</b>. Bez tego kod folderów, którym nie ufasz, działa bez ograniczeń, a kod projektów, dla których wybrano tryb ograniczony, się nie uruchamia.</p>
+
+<h2 id="new-window">Otwieranie podfolderu w nowym oknie</h2>
+<p>Kliknij folder w drzewie prawym przyciskiem i wybierz <b>Otwórz w nowym oknie</b>. Otwiera się drugie okno NotepadEX z tym folderem jako obszarem roboczym, a pierwsze pozostaje bez zmian. Każde okno pamięta własne foldery. Wymaga programu na komputer.</p>
+
+<h2 id="parent-folder">Rozszerzanie obszaru roboczego do folderu nadrzędnego</h2>
+<p>Gdy otwarto zbyt głęboki folder, kliknij prawym przyciskiem jego nazwę u góry drzewa albo puste miejsce pod nim i wybierz <b>Rozszerz obszar roboczy do folderu nadrzędnego</b>. Wskaż dowolny z folderów powyżej: zajmuje miejsce folderu w tym samym oknie, a drzewo pozostaje rozwinięte tam, gdzie byłeś. Menu <b>&#8943;</b> panelu ma tę samą pozycję.</p>
+<p><b>Cofnij rozszerzenie obszaru roboczego</b> w tych samych menu cofa po jednym kroku, do zamknięcia programu lub innej zmiany folderów.</p>
+
+<h2 id="narrow">Zawężanie obszaru roboczego do jednego folderu</h2>
+<p>Kliknij folder w drzewie prawym przyciskiem i wybierz <b>Zawęź obszar roboczy do tego folderu</b>. Staje się jedynym folderem obszaru roboczego w tym samym oknie, a otwarte pliki pozostają otwarte. <b>Cofnij zawężenie obszaru roboczego</b> w menu nazwy folderu u góry drzewa przywraca poprzednie foldery.</p>
+
+<h2 id="close">Zamykanie obszaru roboczego</h2>
+<p>Kliknij prawym przyciskiem nazwę folderu u góry drzewa albo puste miejsce pod nim i wybierz <b>Zamknij ten obszar roboczy</b>, obok <b>Rozszerz obszar roboczy do folderu nadrzędnego</b>. Wszystkie foldery znikają z panelu, a otwarte pliki pozostają otwarte, z niezapisanymi zmianami. Menu <b>&#8943;</b> panelu ma tę samą pozycję. Aby usunąć tylko jeden z kilku folderów, kliknij go prawym przyciskiem i wybierz <b>Usuń folder z obszaru roboczego</b>.</p>
+
+<h2 id="saved-workspaces">Zapisywanie obszaru roboczego i powrót do niego</h2>
+<p><b>Plik &gt; Obszary robocze &gt; Zapisz obszar roboczy...</b> nadaje nazwę temu, co masz otwarte. Folder nie jest do tego potrzebny: wystarczy kilka plików w układzie, który lubisz. Zapisany obszar roboczy zawiera:</p>
+<ul>
+<li>otwarte pliki, z ich kartami, kursorami i zakładkami;</li>
+<li>widoki podzielone i ich rozmiary;</li>
+<li>panele, w tym terminal i panel agenta, z położeniem i rozmiarem;</li>
+<li>foldery Eksploratora, jeśli są.</li>
+</ul>
+<p>Aby otworzyć któryś, wybierz jego nazwę w <b>Plik &gt; Obszary robocze</b> lub wpisz ją w palecie poleceń. Zajmuje miejsce tego, co otwarte. Dokumenty z niezapisanymi zmianami i bez pliku pozostają otwarte, więc nic nie ginie, ale nie należą do obszaru roboczego, dopóki nie zapiszesz ich do pliku.</p>
+<p>Gdy obszar roboczy jest otwarty, NotepadEX utrzymuje go na bieżąco: przesuń panel lub otwórz plik, a będzie tam następnym razem. Wraca też przy starcie NotepadEX. <b>Zamknij ten obszar roboczy</b> pozostawia go bez zmian, podobnie jak otwarcie ostatniego folderu. Brakujący plik, na przykład na odłączonym dysku, pozostaje w obszarze roboczym i otwiera się ponownie, gdy wróci. Aby usunąć brakujące pliki, zapisz obszar roboczy ponownie pod tą samą nazwą.</p>
+<p><b>Zmień nazwę obszaru roboczego...</b> i <b>Usuń obszar roboczy</b> są w tym samym menu. Usunięcie obszaru roboczego nie usuwa jego plików. Obszary robocze są przechowywane na twoim komputerze i nie są synchronizowane; <a href="/docs/files/sessions-and-backup/#move">kopie zapasowe</a> je obejmują.</p>
 
 <h2>Panele projektów</h2>
 <p><b>Widok &gt; Projekt &gt; Panel 1. projektu</b> (2. i 3. działają tak samo) otwiera panel z jednym plikiem obszaru roboczego w formacie Notepad++, więc obszary robocze utworzone w Notepad++ otwierają się bez zmian.</p>

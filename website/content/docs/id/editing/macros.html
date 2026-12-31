@@ -13,7 +13,7 @@ description: Rekam ketikan dan perintah sebagai makro di NotepadEX, putar ulang,
 <li>Pilih <b>Makro &gt; Berhenti Merekam</b>, atau tekan <kbd>Ctrl+Shift+R</kbd> lagi.</li>
 <li>Pilih <b>Makro &gt; Putar</b>, atau tombol putar di bilah alat, untuk menjalankannya sekali.</li>
 </ol>
-<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, tombol Putar di Notepad++, membuka palet perintah di NotepadEX. Gunakan menu atau tombol di bilah alat, atau matikan palet di <b>Preferensi &gt; Title Bar</b> agar tombol itu kembali ke Putar.</p></div>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, tombol Putar di Notepad++, membuka palet perintah di NotepadEX. Gunakan menu atau tombol di bilah alat, atau matikan palet di <b>Preferensi &gt; Bilah Judul</b> agar tombol itu kembali ke Putar.</p></div>
 <figure><img src="/docs-img/macro-save.webp" alt="Menu Makro dengan Mulai Merekam, Berhenti Merekam, Putar, Simpan Rekaman Makro, dan Jalankan Makro Beberapa Kali, di atas dialog Pintasan untuk memberi makro nama Bullet list dengan kotak Ctrl, Alt, dan Shift"><figcaption>Menu Makro, dan dialog yang menyimpan makro dengan nama dan pintasan.</figcaption></figure>
 
 <h2>Menjalankan makro berkali-kali</h2>
@@ -21,7 +21,7 @@ description: Rekam ketikan dan perintah sebagai makro di NotepadEX, putar ulang,
 <figure><img src="/docs-img/macro-run.webp" alt="Daftar buah yang setiap barisnya diberi butir oleh makro rekaman setelah dijalankan hingga akhir berkas"><figcaption>Makro yang menambahkan butir, dijalankan hingga akhir berkas.</figcaption></figure>
 
 <h2>Menyimpan makro</h2>
-<p><b>Makro &gt; Simpan Rekaman Makro</b> meminta nama dan, bila Anda mau, sebuah pintasan. Makro tersimpan tercantum di bagian bawah menu Makro dan di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>, dan disimpan di <code>shortcuts.xml</code> dalam folder pengaturan, dengan format yang sama seperti Notepad++, sehingga makro yang disalin dari Notepad++ juga berfungsi.</p>
+<p><b>Makro &gt; Simpan Rekaman Makro Saat Ini</b> menanyakan nama dan, bila mau, pintasan. Makro tersimpan didaftar di bagian bawah menu Makro dan di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>, dan disimpan di <code>shortcuts.xml</code> dalam folder pengaturan, dengan format yang sama seperti Notepad++, sehingga makro yang disalin dari Notepad++ juga berfungsi, termasuk pencariannya.</p>
 <p>Untuk mengganti nama makro, mengubah pintasannya, atau menghapusnya, buka <b>Pengaturan &gt; Peta Pintasan</b> dan tab <b>Makro</b>-nya, atau pilih <b>Ubah Pintasan/Hapus Makro</b> di bagian bawah menu Makro.</p>
 
 <h2>Apa yang bisa direkam makro</h2>
@@ -29,6 +29,8 @@ description: Rekam ketikan dan perintah sebagai makro di NotepadEX, putar ulang,
 <li>Mengetik, menghapus, memindahkan kursor, dan memilih, dengan keyboard.</li>
 <li>Potong, salin, dan tempel.</li>
 <li>Perintah menu, seperti operasi baris atau konversi huruf besar/kecil.</li>
-<li>Pencarian dan penggantian di dialog Temukan, beserta teks dan opsinya.</li>
+<li>Pencarian di dialog Temukan: Find Next, Count, Find All, Replace, Replace All, Find in Files, Mark, dan lainnya, masing-masing dengan teks dan opsinya. <b>Cari &gt; Temukan Selanjutnya</b> (<kbd>F3</kbd>) mempertahankan teks yang dicari, kecuali setelah <b>Pilih dan Temukan Selanjutnya</b>, yang mengambil kata di karet setiap kali.</li>
 </ul>
-<p>Klik mouse di dalam teks dan opsi yang diketik di dialog lain tidak direkam: bergeraklah dengan keyboard selama merekam.</p>
+<p>Memutar makro tidak mengganggu isi dialog Temukan Anda. Makro yang mengganti di berkas, di proyek, atau di semua dokumen terbuka bertanya sekali sebelum berjalan. Bila dijalankan sampai akhir berkas, pencarian tidak berputar ke awal, dan makro berakhir saat pencarian tidak menemukan lagi.</p>
+<p>Klik tetikus di teks dan opsi yang diketik ke dialog lain tidak direkam: bergeraklah dengan keyboard selama merekam.</p>
+<p><b>Makro &gt; Konversi Makro ke Skrip</b> (di program desktop) membuka makro yang direkam atau disimpan sebagai <a href="/docs/extensions/lua-scripts/">skrip Lua</a>. Skrip bisa melakukan yang tidak bisa dilakukan makro: memutuskan, menghitung, dan menanyai Anda.</p>

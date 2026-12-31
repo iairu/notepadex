@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: webpagina's als Markdown opslaan
+description: Sla een webpagina, of het geselecteerde deel, uit Chrome, Edge of Firefox op als Markdown-notitie in een map op je computer met de Web Clipper.
+-->
+<p>De NotepadEX Web Clipper is een browserextensie voor Chrome, Edge, Firefox en andere Chromium-browsers. Ze slaat een webpagina, of het geselecteerde deel ervan, op als Markdown-notitie in een map op je computer.</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="De instellingen van de Web Clipper met de poort, de map voor de knipsels en de koppelsleutel"><figcaption>De instellingen van de Web Clipper in NotepadEX.</figcaption></figure>
+
+<h2>Instellen</h2>
+<ol class="steps">
+<li>Open in NotepadEX <b>Gereedschap &gt; Integraties &gt; Webclipper...</b> en vink <b>Knipsels van de browserextensie ontvangen</b> aan.</li>
+<li>Kies een map als je niet <code>Documents/NotepadEX/Clippings</code> wilt. Kopieer de koppelsleutel en klik op <b>Opslaan</b>.</li>
+<li>Haal de <a href="{{repo}}/tree/main/clipper">map <code>clipper</code></a> van het project op. Open in Chrome of Edge <code>chrome://extensions</code>, zet <b>Developer mode</b> aan, klik op <b>Load unpacked</b> en kies die map. Open in Firefox <code>about:debugging#/runtime/this-firefox</code>, klik op <b>Load Temporary Add-on...</b> en kies de <code>manifest.json</code> ervan.</li>
+<li>Open de opties van de extensie, plak de koppelsleutel en klik op <b>Test Connection</b>.</li>
+</ol>
+
+<h2>Een pagina knippen</h2>
+<ul>
+<li>De werkbalkknop (<kbd>Alt+Shift+K</kbd>) opent een pop-up waarin je de titel kunt wijzigen, <b>Article</b>, <b>Whole page</b> of <b>Selectie</b> kunt kiezen en tags kunt toevoegen.</li>
+<li>Klik met rechts op een pagina of selectie voor dezelfde keuzes.</li>
+<li><kbd>Alt+Shift+J</kbd> knipt direct: de selectie als er een is, anders het artikel. De knop toont ✓ als de notitie is opgeslagen.</li>
+</ul>
+<p><b>Article</b> behoudt de hoofdtekst en laat menu's, zijbalken en voettekst weg. Elk knipsel is een nieuw bestand, genoemd naar de titel, met bovenaan het adres, de datum en de tags. Geen notitie wordt ooit overschreven.</p>
+
+<h2>Is het veilig?</h2>
+<p>De ontvanger draait alleen zolang het vakje is aangevinkt, en alleen op je computer: anderen in het netwerk kunnen hem niet bereiken, en webpagina's worden geweigerd. De extensie moet de koppelsleutel meesturen, en <b>Nieuwe sleutel</b> vervangt die. Notities worden alleen binnen de gekozen map geschreven.</p>

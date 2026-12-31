@@ -27,14 +27,22 @@ description: Panoul cu rezultatele căutării: sari între potriviri cu F4, caut
 <tr><td>Deschide calea selectată (căile selectate)</td><td>Deschide fișierele rezultatelor selectate</td></tr>
 <tr><td>Limitează lungimea liniilor pentru cuvintele lungi</td><td>Încadrează rândurile lungi din rezultate</td></tr>
 <tr><td>Curăță după fiecare căutare</td><td>Înlocuiește rezultatele vechi la fiecare căutare nouă, în loc să le adauge</td></tr>
+<tr><td>Editează rezultatele căutării (<kbd>Ctrl+E</kbd>)</td><td>Transformă căutarea în fragmente editabile din fișierele ei; vezi mai jos</td></tr>
 </tbody>
 </table>
 
-<h2>Editarea rezultatelor pe loc</h2>
-<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> în panou) arată căutarea liniei alese ca fragmente din fișierele ei: fiecare potrivire cu două linii deasupra și dedesubt. Scrieți în orice fragment, apoi apăsați <b>Save all</b> sau <kbd>Ctrl+S</kbd>: fișierele deschise primesc modificările ca un singur pas de anulare și sunt salvate, cele nedeschise sunt modificate pe disc, păstrându-și codificarea și sfârșiturile de linie. <b>Discard edits</b> readuce fragmentele, iar <b>Back to results</b> revine la listă.</p>
+<h2>Editează rezultatele pe loc</h2>
+<p><b>Editează rezultatele căutării</b> (<kbd>Ctrl+E</kbd> în panou) arată căutarea liniei selectate ca fragmente din fișiere: fiecare rezultat cu două linii deasupra și dedesubt, sub calea fișierului. Scrie în orice fragment ca să schimbi acele linii, în oricâte fișiere, apoi apasă <b>Salvează tot</b> sau <kbd>Ctrl+S</kbd>:</p>
+<ul>
+<li>Fișierele deschise într-o filă primesc editările ca un singur pas de anulare și sunt salvate.</li>
+<li>Fișierele nedeschise sunt modificate pe disc, cu codificarea și sfârșiturile de linie păstrate.</li>
+<li>Dacă s-au adăugat sau eliminat linii deasupra unui fragment de la căutare, editarea tot ajunge pe liniile corecte. Dacă s-au schimbat liniile fragmentului însuși, fișierul e lăsat în pace, iar editările lui rămân în panou.</li>
+</ul>
+<p>Clic pe calea unui fișier ca să îl deschizi la primul rezultat. <b>Abandonează editările</b> pune fragmentele la loc, iar <b>Înapoi la rezultate</b> revine la listă.</p>
 
 <h2>Îl folosesc și serverele de limbaj</h2>
-<p>Comenzi precum <b>Find All References</b>, <b>Go to Implementation</b> și <b>Show Problems</b> ale <a href="/docs/code/language-servers/">serverelor de limbaj</a> își listează rezultatele în același panou, așa că aceleași taste și același meniu funcționează și pentru ele.</p>
+<p>Comenzi precum <b>Găsește toate referințele</b>, <b>Mergi la implementare</b> și <b>Afișează problemele</b> ale <a href="/docs/code/language-servers/">serverelor de limbaj</a> își listează rezultatele în același panou, deci aceleași taste și meniu funcționează pentru ele.</p>
+<p><b>Găsește toate referințele</b> și <b>Afișează problemele</b> se deschid direct ca fragmente editabile, cum le arată Zed: fiecare loc cu două linii în jur, gata de editat și salvat ca mai sus. Numărul de linie al fiecărei probleme ia culoarea ei, intervalul e subliniat, iar mesajul apare sub fragment; clic pe mesaj ca să mergi acolo. <b>Înapoi la rezultate</b> arată lista simplă. Dacă se editează alte rezultate cu modificări nesalvate, acelea rămân în față, iar lista nouă doar se adaugă în panou.</p>
 
 <h2>Setări și andocare</h2>
 <p><b>Preferințe &gt; Căutare</b> poate afișa o singură intrare pe linie chiar și atunci când o linie are mai multe potriviri. Ca celelalte panouri, panoul cu rezultatele căutării poate fi tras pe altă latură a ferestrei sau lăsat flotant; vezi <a href="/docs/files/workspace-and-projects/">Spațiu de lucru și proiecte</a>.</p>

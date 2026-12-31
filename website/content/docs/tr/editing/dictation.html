@@ -1,0 +1,55 @@
+<!--
+title: Dikte ve ses dökümü
+seo: Çevrimdışı sesli dikte ve ses dökümü
+description: NotepadEX'te imlece metin dikte edin, kayıtları belgeye ya da altyazıya çevirin; kendi bilgisayarınızda çalışan bir Whisper konuşma modeliyle.
+-->
+<p>NotepadEX söylediklerinizi imlecin olduğu yere yazar ve ses dosyalarını belgeye ya da altyazıya çevirir. İşi <b>kendi bilgisayarınızda</b> bir Whisper konuşma modeli yapar: hiçbir ses ve metin hiçbir yere gönderilmez ve model indirildikten sonra internet olmadan çalışır. Dikte masaüstü uygulamasının parçasıdır. Web uygulamasında yoktur.</p>
+<figure><img src="/docs-img/dictation.webp" alt="NotepadEX'te bir belgeye dikte; pencerenin altında dikte çubuğu"><figcaption>Alttaki çubuk mikrofonun açık olduğunu gösterir.</figcaption></figure>
+
+<h2 id="set-up">Dikteyi kurma</h2>
+<ol class="steps" data-howto="NotepadEX'te dikteyi kurun">
+<li><b>Düzen &gt; Dikte &gt; Dikte Ayarları</b> seçin.</li>
+<li>Bir konuşma modelinin yanındaki <b>İndir</b> düğmesine tıklayın. <b>Temel</b> iyi bir başlangıçtır.</li>
+<li>Konuştuğunuz <b>Diller</b> alanını seçin. NotepadEX bunu kendisi de bulabilir, ama seçmek daha hızlı ve doğrudur.</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="Dört konuşma modeli olan NotepadEX Dictation Settings penceresi"><figcaption>Siz Download'a tıklayana kadar hiçbir şey indirilmez.</figcaption></figure>
+<table>
+<thead><tr><th>Model</th><th>İndirme boyutu</th><th>Uygun olduğu yer</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>Yavaş bilgisayarlar, çoğunlukla İngilizce.</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>İngilizce ve yaygın konuşulan diğer diller.</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>Çoğu dil. Base'den yaklaşık üç kat yavaş.</td></tr>
+<tr><td>Large v3 Turbo</td><td>1,1 GB</td><td>Her dilde en yüksek doğruluk, ses dosyaları için. Yavaştır ve 2 GB bellek gerektirir.</td></tr>
+</tbody>
+</table>
+<p>Modeller yaklaşık 100 dil bilir. Slovakça ya da Çekçe gibi daha küçük diller için Small ya da Large v3 Turbo kullanın.</p>
+
+<h2 id="dictate">Dikte etme</h2>
+<p>İmleci metnin gideceği yere koyup <kbd>Ctrl+F9</kbd> tuşlarına basın ya da <b>Düzen &gt; Dikte &gt; İmleç Konumunda Dikte Et</b> seçin. Konuşun ve kısa bir ara verin: metin her aradan sonra yazılır. Durdurmak için <kbd>Ctrl+F9</kbd> tuşlarına yeniden basın. Dikte bir dakikalık sessizlikten sonra kendiliğinden de durur; bunu ayarlardan değiştirebilirsiniz.</p>
+<p>Model noktalamayı kendisi yazar. 19 dilde onu söyleyebilirsiniz de:</p>
+<table>
+<thead><tr><th>Söyleyin</th><th>Elde edilen</th></tr></thead>
+<tbody>
+<tr><td>comma, period, question mark, colon</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>open quote, close quote, open parenthesis, close parenthesis</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>new line, new paragraph</td><td>Satır sonu, boş satır</td></tr>
+<tr><td>literal comma</td><td>“comma” sözcüğü (İngilizce)</td></tr>
+<tr><td>undo that</td><td>Son yazılanı geri alır</td></tr>
+<tr><td>stop dictation</td><td>Dikteyi bitirir</td></tr>
+</tbody>
+</table>
+<p><b>undo that</b> ve <b>stop dictation</b> ifadelerini, öncesinde ve sonrasında ara vererek tek başlarına söyleyin. Ayarlardaki <b>What you can say</b> dilinizin sözcüklerini listeler. <b>Noktalama</b> altında yalnızca sizin söylediğiniz işaretleri ya da yalnızca modelin yazdıklarını seçebilirsiniz.</p>
+<p>Modelin doğru yazması için adları ve seyrek sözcükleri <b>Adlar ve sözcükler</b> alanına ekleyin.</p>
+
+<h2 id="audio-files">Ses dosyasını metne çevirme</h2>
+<ol class="steps" data-howto="NotepadEX'te bir ses dosyasının dökümünü çıkarın">
+<li><b>Düzen &gt; Dikte &gt; Ses Dosyasını Yazıya Dök</b> seçin ve bir kayıt ya da video seçin.</li>
+<li>Dili ve ne yazılacağını seçin: metin, zamanlı metin ya da altyazı (SRT ya da WebVTT).</li>
+<li><b>Yazıya Dök</b> düğmesine tıklayın. Metin yazıldıkça yeni bir belgede görünür.</li>
+</ol>
+<p>NotepadEX MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF ve CAF dosyalarını, ayrıca MP4, MOV, MKV ve WebM videolarının sesini okur. <b>İngilizceye çevir</b>, ne konuşulursa konuşulsun İngilizce yazar; Large v3 Turbo dışındaki her modelle.</p>
+
+<p>Bir kaydı, bir yeri yeniden dinlemek için tıklayabileceğiniz dökümle notta tutmak için bkz. <a href="/docs/notes/handwriting-and-recordings/">El yazısı ve kayıtlar</a>.</p>
+
+<h2 id="problems">Sizi duymuyorsa</h2>
+<p>Windows'ta <b>Ayarlar &gt; Privacy &amp; security &gt; Mikrofon</b> bölümünde masaüstü uygulamalarının mikrofonu kullanmasına izin verin. macOS'ta <b>System Settings &gt; Privacy &amp; Security &gt; Mikrofon</b> bölümünde NotepadEX'e izin verin. Linux'ta NotepadEX <code>parec</code>, <code>pw-record</code> ya da <code>arecord</code> ile kaydeder ve bunlardan birinin yüklü olması gerekir. Birden çok mikrofonunuz varsa dikte ayarlarından doğrusunu seçin.</p>

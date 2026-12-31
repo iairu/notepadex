@@ -1,0 +1,32 @@
+<!--
+title: 设置配置档
+seo: 设置配置档，以及从 VS Code 导入
+description: 在 NotepadEX 中切换成套的首选项、快捷键、主题和面板，将某套绑定到文件夹，并从 VS Code 或 Notepad++ 导入设置。无需重启即可切换。
+-->
+<p>配置档是一套命名的设置：首选项、键盘快捷键、主题、扩展和面板布局。切换时全部一起改变，无需重启。一切都在 <b>设置 &gt; 配置文件</b> 中；有了第二个配置档后，状态栏中也会出现。</p>
+<figure><img src="/docs-img/settings-profiles.webp" alt="Profiles 窗口，含配置档 Default，以及 New Profile、Import、Add Folder、Duplicate 和 Export 按钮"><figcaption>Profiles 窗口。</figcaption></figure>
+
+<h2>创建配置档</h2>
+<p><b>新建配置文件...</b> 可从另一配置档的副本、NotepadEX 的默认值或模板（Writing、Presentation 或 Code Review）开始。<b>默认</b> 是你一直使用的设置。</p>
+<p>对每个部分，选择配置档拥有自己的内容，还是使用 Default 的内容：</p>
+<table>
+<thead><tr><th>部分</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>首选项</td><td>首选项窗口、“视图”菜单和 <code>settings.json</code></td></tr>
+<tr><td>快捷键</td><td>快捷键管理、按键映射、宏和运行命令</td></tr>
+<tr><td>主题</td><td>浅色或深色、主题和语言样式配置器</td></tr>
+<tr><td>Zed 扩展</td><td>启用哪些已安装的扩展</td></tr>
+<tr><td>面板布局</td><td>打开哪些面板及其位置</td></tr>
+</tbody>
+</table>
+
+<h2>绑定到文件夹的配置档</h2>
+<p>在 <b>设置 &gt; 配置文件</b> 中将文件夹绑定到配置档，打开该文件夹的窗口在离开前使用该配置档。<code>notepadex -profile="Name"</code> 以某个配置档启动。</p>
+
+<h2>导出和导入</h2>
+<p><b>导出配置文件...</b> 将你勾选的部分写入一个 <code>.nexprofile</code> 文件。令牌、账户和本机的文件夹不包含在内。<b>导入配置文件...</b> 先显示文件内容，并总是创建新配置档。</p>
+<ul>
+<li><b>从 VS Code 导入...</b> 会自行查找 VS Code、VSCodium、Cursor 和 Windsurf，并导入编辑器设置、字体、这里有同样主题时的主题，以及你修改过的快捷键。无法导入的内容会列出。</li>
+<li><b>从 Notepad++ 导入...</b> 导入首选项、快捷键、宏、样式、主题和用户自定义语言。</li>
+</ul>
+<p>要在每台设备上都有你的配置档，请在<a href="/docs/sync/settings-sync/">设置同步</a>中勾选 <b>配置文件</b>。</p>

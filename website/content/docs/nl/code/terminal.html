@@ -1,19 +1,26 @@
 <!--
 title: Terminal
 seo: De ingebouwde terminal van NotepadEX
-description: Open een shell onder de editor in NotepadEX: PowerShell, bash, zsh of een WSL-distributie in een echte terminal, met kleuren en tabbladen.
+description: Een echte terminal onder de editor: PowerShell, bash, zsh of WSL, met splitsen, zoeken, klikbare paden en een markering per opdrachtresultaat.
 -->
-<p><b>Beeld &gt; Terminal &gt; Show Terminal</b> opent je shell in een paneel onder de editor, zoals in Zed en VS Code. Het is een echte terminal (ConPTY op Windows, een pseudoterminal op macOS en Linux), dus kleuren, prompts, <code>vim</code>, <code>htop</code> en andere schermvullende programma's werken, met terugscrollen.</p>
+<p><b>Beeld &gt; Terminal &gt; Terminal tonen</b> opent je shell in een paneel onder de editor, zoals in Zed en VS Code. Het is een echte terminal (ConPTY op Windows, een pseudoterminal op macOS en Linux), dus kleuren, prompts, <code>vim</code>, <code>htop</code> en andere schermvullende programma's werken, met terugscrollen.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Het terminalpaneel onder de editor dat ls met gekleurde uitvoer in een projectmap uitvoert, met het Git-paneel en het Markdown-voorbeeld naast de editor"><figcaption>Het terminalpaneel, onderaan gekoppeld.</figcaption></figure>
 
 <h2>Een terminal openen</h2>
 <table>
 <thead><tr><th>Opdracht (Beeld &gt; Terminal)</th><th>Wat het opent</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>Toont of verbergt het paneel, met een shell in de werkruimtemap</td></tr>
+<tr><td>Show Terminal</td><td>Toont het paneel, met een shell in de map van de werkruimte. Verbergt het als het zichtbaar is; de shells erin draaien door</td></tr>
 <tr><td>New Terminal</td><td>Nog een shell, in een tabblad van het paneel</td></tr>
+<tr><td>New Terminal, Choose Shell...</td><td>Nog een terminal, met de shell die je in een lijst kiest</td></tr>
+<tr><td>Choose Default Shell...</td><td>Stelt de shell van nieuwe terminals in</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>Een shell in de map van het huidige bestand</td></tr>
 <tr><td>New WSL Terminal</td><td>De shell van de standaard-WSL-distributie (Windows); het palet toont er een voor elke geïnstalleerde distributie</td></tr>
+<tr><td>Split Terminal Right, Split Terminal Down</td><td>Dezelfde shell nog een keer, in dezelfde map, naast of onder deze</td></tr>
+<tr><td>Close Terminal</td><td>Sluit de terminal waarin je typt, met de shell erin</td></tr>
+<tr><td>Find in Terminal</td><td>Doorzoekt de tekst op het scherm en de laatste 5.000 regels erboven</td></tr>
+<tr><td>Previous Command, Next Command</td><td>Scrolt van de ene opdracht naar de volgende</td></tr>
+<tr><td>Copy Last Command Output</td><td>Kopieert wat de laatste opdracht schreef</td></tr>
 <tr><td>Run Selection in Terminal</td><td>Stuurt de geselecteerde tekst, of de huidige regel, naar de shell</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: Open een shell onder de editor in NotepadEX: PowerShell, bash, zsh 
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>Je standaardshell</h2>
+<p>Als je je eerste terminal opent en er zijn meerdere shells, vraagt NotepadEX welke nieuwe terminals moeten starten. Kies er een, of <b>Altijd vragen</b> om elke keer te kiezen.</p>
+<p>Later wijzig je dit met <b>Beeld &gt; Terminal &gt; Standaardshell kiezen...</b> of <b>Instellingen &gt; Voorkeuren &gt; Overig &gt; Terminal</b>. Voor één terminal met een andere shell klik je op ▾ naast <b>Nieuw</b>. Mappen in WSL en op servers openen de shell van die plek.</p>
+
+<h2>Als een shell eindigt</h2>
+<p>Typ <code>exit</code>, en de terminal sluit met zijn shell. Het paneel sluit met de laatste terminal erin. Een shell die niet start, blijft open zodat je kunt lezen waarom, net als een voltooide <a href="/docs/code/tasks/">taak</a>.</p>
+
 <h2>Gebruik</h2>
 <ul>
-<li>De kop van het paneel heeft <b>Copy</b> en <b>New</b>; selecteer tekst met de muis om die te kopiëren.</li>
-<li>Toetsen gaan naar de shell zolang de terminal de focus heeft, dus <kbd>Ctrl+C</kbd> stopt daar een programma. Klik op de editor om weer in het document te typen.</li>
+<li>De kop van het paneel heeft <b>Nieuw</b>, <b>Splitsen</b>, <b>Zoeken</b> en <b>Kopiëren</b>, en een knop voor elk tabblad zodra er meerdere zijn. Klik met rechts op de terminal voor de rest.</li>
+<li>Selecteer tekst met de muis (dubbelklik voor een woord of pad, driemaal klikken voor een regel) en kopieer die met <kbd>Ctrl+C</kbd> of <kbd>Ctrl+Shift+C</kbd>.</li>
+<li>Zolang de terminal de focus heeft, gaan de toetsen naar de shell, dus <kbd data-fixed="">Ctrl+C</kbd> stopt daar een programma als er geen tekst is geselecteerd (op een Mac ongeacht of er tekst is geselecteerd: <kbd>Cmd+C</kbd> kopieert). Klik op de editor om weer in het document te typen.</li>
 <li>Het paneel kan aan elke kant gekoppeld worden of zwevend zijn, zoals andere panelen: sleep de titel, of gebruik het ▾-menu.</li>
 <li><a href="/docs/code/tasks/">Taken</a> draaien in hun eigen terminals, naast je shells.</li>
+<li><b>Beperkt</b> boven een terminal betekent dat hij in de <a href="/docs/files/workspace-and-projects/#restricted-mode">Beperkte modus</a> draait, omdat je de map niet hebt vertrouwd of dit hebt aangezet. Hij opent het project, niet je andere bestanden, en maakt met geen enkele site verbinding totdat je dat toestaat. Klik erop om dat te wijzigen.</li>
 </ul>
 
 <h2>Toetsen in de terminal</h2>
-<p><kbd>Ctrl+Shift+D</kbd> en <kbd>Ctrl+Shift+E</kbd> splitsen de terminal naar rechts en omlaag, <kbd>Alt+Arrow</kbd> gaat naar de terminal ernaast en <kbd>Ctrl+Shift+W</kbd> sluit hem. <kbd>Ctrl+Shift+F</kbd> zoekt, <kbd>Ctrl+Shift+Up</kbd> en <kbd>Ctrl+Shift+Down</kbd> gaan naar de vorige en volgende opdracht, <kbd>Shift+Page Up</kbd> en <kbd>Shift+Page Down</kbd> scrollen.</p>
+<table>
+<thead><tr><th>Toets</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>Naar rechts splitsen, naar onder splitsen</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>In de terminal ernaast typen, bij gesplitste vensters</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>De terminal sluiten</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Zoeken; <kbd>Enter</kbd> gaat naar de vorige overeenkomst, <kbd>Shift+Enter</kbd> naar de volgende</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Vorige opdracht, volgende opdracht</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>Scrollen</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>, <kbd>Ctrl+-</kbd>, of <kbd>Ctrl</kbd> met het muiswiel</td><td>De tekst van de terminals groter of kleiner maken; <kbd>Ctrl+0</kbd> of <kbd>Ctrl+/</kbd> herstelt de normale grootte. De tekst van de editor behoudt zijn grootte</td></tr>
+</tbody>
+</table>
+
+<h2 id="paste">Veilig plakken</h2>
+<p>NotepadEX toont de tekst en vraagt bevestiging voordat het die plakt in twee gevallen:</p>
+<ul>
+<li><b>Opdrachten zouden meteen worden uitgevoerd.</b> Sommige programma's, zoals PowerShell en de Opdrachtprompt, onderscheiden geplakte tekst niet van getypte, dus elk regeleinde werkt als <kbd>Enter</kbd>. Heeft alleen het einde een regeleinde, dan laat <b>Plakken zonder uitvoeren</b> de opdracht bij de prompt staan zodat je die kunt controleren.</li>
+<li><b>De tekst bevat verborgen tekens</b>, waarmee webpagina's een opdracht kunnen vermommen. Ze zijn in de tekst gemarkeerd en worden bij het plakken weggelaten.</li>
+</ul>
+<p>bash, zsh en fish wachten na plakken meestal op <kbd>Enter</kbd>, dus daar worden meerdere regels zonder vraag geplakt. Wil je nooit een vraag, stel dan <code>"terminal": { "warn_before_paste": false }</code> in <code>settings.json</code> in.</p>
 
 <h2>Opdrachten en hun resultaten</h2>
-<p>Elke opdracht krijgt een teken naast de prompt: een groene stip als die is gelukt, een rood kruis als die is mislukt. Wijs het aan voor de afsluitcode, de duur en de map, of klik erop om de opdracht of de uitvoer te kopiëren. Dit werkt in bash, zsh, fish en PowerShell; in de opdrachtprompt zijn de tekens grijs. Zet het uit met <code>"terminal": { "shell_integration": false }</code> in <code>settings.json</code>.</p>
+<p>Elke opdracht krijgt een markering naast haar prompt: een groene stip bij succes, een rood kruis bij mislukken. Wijs de markering aan voor de exitcode, de duur en de map. Klik erop om de opdracht of haar uitvoer te kopiëren, of de opdracht opnieuw te typen.</p>
+<p>Dit werkt in bash, zsh, fish, PowerShell en de Opdrachtprompt, die niet meldt of een opdracht is mislukt, dus daar zijn de markeringen grijs. NotepadEX start deze shells met een klein script; je eigen opstartbestanden worden zoals gewoonlijk gelezen. Shells in WSL en op servers tonen alleen markeringen als ze die zelf versturen, zoals fish 4 doet. Om het script uit te zetten stel je <code>"terminal": { "shell_integration": false }</code> in <code>settings.json</code> in.</p>
 
 <h2>Bestanden en koppelingen openen</h2>
-<p>Houd <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> op macOS) ingedrukt en klik in de uitvoer op een webadres of bestandsnaam. Een plek zoals <code>src/main.rs:10:5</code> wordt op die regel en kolom geopend.</p>
+<p>Houd <kbd data-fixed="">Ctrl</kbd> (<kbd>Cmd</kbd> op macOS) ingedrukt en klik op een webadres of bestandsnaam in de uitvoer. Een plek zoals <code>src/main.rs:10:5</code> of <code>app.ts(12,7)</code> opent op die regel en kolom. Bestanden worden gezocht in de map van de shell en daarna in de werkruimtemappen.</p>
 
 <h2>Afbeeldingen</h2>
-<p>Programma’s kunnen afbeeldingen tonen met de protocollen van iTerm2 en kitty of met Sixel, bijvoorbeeld <code>chafa picture.png</code>. Op Windows laten sommige versies van ConPTY afbeeldingen weg.</p>
+<p>Programma's kunnen afbeeldingen tonen met de inline afbeeldingen van iTerm2, het grafische protocol van kitty of Sixel, bijvoorbeeld <code>chafa picture.png</code>. Op Windows staat ConPTY tussen het programma en de terminal, en sommige versies ervan laten afbeeldingen vallen of zetten tekst eroverheen.</p>
 
-<h2>Na een herstart</h2>
-<p>De terminals komen terug met de sessie: de tabbladen en splitsingen, elk met de eigen shell, map en laatste 500 regels. Programma’s die draaiden, worden niet opnieuw gestart. De tekst blijft alleen op deze computer. Zet het uit met <code>"terminal": { "restore": false }</code>.</p>
+<h2>Opdrachten en hun resultaten</h2>
+<p>De terminals komen terug met de sessie: de tabbladen en gesplitste vensters, elk met zijn shell, map en laatste 500 regels. Programma's die intussen zijn beëindigd, bijvoorbeeld omdat de computer opnieuw is gestart, worden niet opnieuw gestart. De tekst wordt alleen op deze computer bewaard, in de map <code>terminal/sessions</code> van de instellingenmap. Om dit uit te zetten stel je <code>"terminal": { "restore": false }</code> in.</p>
+
+<h2>Programma's die blijven draaien</h2>
+<p>Een shell en de programma's erin gaan door terwijl NotepadEX wordt bijgewerkt, opnieuw gestart of is vastgelopen. Als NotepadEX terug is, toont de terminal wat ze intussen schreven, en kun je verder typen.</p>
+<ul>
+<li>Na een crash, en terwijl een update wordt geïnstalleerd, wachten ze tot 24 uur.</li>
+<li>Nadat je NotepadEX hebt afgesloten, eindigen ze na een minuut tenzij je het weer opent.</li>
+<li>Een terminal sluiten beëindigt de programma's ervan meteen.</li>
+<li>Taken en de shells van devcontainers eindigen met NotepadEX, en niets overleeft een herstart van de computer.</li>
+<li>Een terminal in de Beperkte modus is even beperkt als voorheen.</li>
+</ul>
+<p>Elke shell heeft hiervoor een eigen klein proces, dat je in de lijst met processen ziet als <code>notepadex --terminal-host</code>, of <code>notepadex-terminal</code> op Windows. Wil je dat de shells met NotepadEX eindigen, stel dan <code>"terminal": { "keep_running": false }</code> in.</p>

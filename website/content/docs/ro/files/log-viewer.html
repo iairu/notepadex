@@ -1,0 +1,50 @@
+<!--
+title: Vizualizator de jurnale
+nav: Vizualizator de jurnale
+seo: Jurnale: niveluri, filtre și îmbinare
+description: Urmărește jurnale în NotepadEX: linii colorate după nivel, filtre, reguli de evidențiere, salt la o oră, mai multe jurnale după marcă temporală.
+-->
+<p>Vizualizatorul de jurnale arată un fișier jurnal cu nivelurile colorate și îl urmărește pe măsură ce e scris. Ascunde liniile de care nu ai nevoie, merge la o oră și pune mai multe jurnale împreună în ordinea mărcilor temporale.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="Două jurnale îmbinate în vizualizatorul de jurnale, cu erorile în roșu, avertismentele în galben și o cronologie deasupra liniilor"><figcaption>Două jurnale îmbinate după oră.</figcaption></figure>
+
+<h2>Deschide un jurnal</h2>
+<ol class="steps" data-howto="Deschide un jurnal în vizualizatorul de jurnale NotepadEX">
+<li>Deschide fișierul jurnal.</li>
+<li>Alege <b>Afișare &gt; Vizualizator de jurnale</b>.</li>
+<li>Liniile noi apar pe măsură ce sunt scrise. Derulează în sus și vederea rămâne unde ești; <kbd>Ctrl</kbd>+<kbd>End</kbd> revine la final.</li>
+<li>Alege <b>Deschide ca text</b> ca să revii la editor, la linia selectată.</li>
+</ol>
+<p>Vizualizatorul folosește <a href="/docs/files/monitoring/">Monitoring (tail -f)</a>: caseta <b>Urmărește</b> o dezactivează și activează. Ca să deschizi așa fiecare fișier <code>.log</code>, bifează <b>Deschide fișierele .log în vizualizatorul de jurnale</b> la <b>Evidențiere...</b>.</p>
+
+<h2>Arată doar ce contează</h2>
+<ul>
+<li><b>Niveluri.</b> Butoanele de sus numără intrările fatal, error, warning, info, debug și trace. Clic pe unul ca să ascunzi nivelul sau <kbd>Ctrl</kbd>+clic ca să îl vezi doar pe el.</li>
+<li><b>Text.</b> Scrie în <b>Filtrați liniile</b> ca să vezi doar liniile care se potrivesc, ca text sau ca expresie regulată. <b>Păstrează</b> adaugă filtrul în rândul de jos, iar <b>Ascunde-o</b> omite liniile care se potrivesc. Cu mai multe filtre păstrate, o linie apare când se potrivește oricăruia.</li>
+<li><b>Oră.</b> Trage pe cronologie ca să vezi doar acea parte sau dă clic dreapta pe o linie și alege <b>Ascunde liniile dinainte de acest moment</b> sau <b>Ascunde liniile de după acest moment</b>.</li>
+</ul>
+<p>Un stack trace aparține intrării de deasupra: are aceeași culoare, iar filtrele le arată sau le ascund împreună. Clic dreapta pe un cuvânt ca să filtrezi după el, să îl evidențiezi sau să îl cauți. <b>Afișează această linie fără filtre</b> arată ce s-a întâmplat în jurul unei linii.</p>
+
+<h2>Reguli de evidențiere</h2>
+<p><b>Evidențiere...</b> deschide regulile care colorează text sau linii întregi în orice jurnal. Fiecare are culoarea ei și poate fi o expresie regulată. Când două reguli se potrivesc aceluiași text, prima câștigă.</p>
+
+<h2>Salt la o oră</h2>
+<p>Apasă <kbd>Ctrl</kbd>+<kbd>G</kbd> și scrie:</p>
+<table>
+<thead><tr><th>Tastează</th><th>Ca să mergi la</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>Acea oră din ziua la care te uiți</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>O dată și o oră</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>Mai târziu sau mai devreme decât linia selectată</td></tr>
+<tr><td><code>120</code></td><td>Un număr de linie</td></tr>
+</tbody>
+</table>
+<p>Un clic pe cronologie merge la acel moment. Butoanele <b>Eroare</b> trec de la o eroare la alta.</p>
+
+<h2>Mai multe jurnale împreună</h2>
+<p><b>Adaugă jurnal</b> adaugă fișiere sau documente deschise. Liniile lor sunt îmbinate după marca temporală, fiecare cu numele jurnalului în margine. Clic pe numele unui jurnal ca să îl ascunzi, să îl scoți sau să îi decalezi orele când ceasul lui e greșit.</p>
+<p>Sunt recunoscute formatele uzuale de mărci temporale, printre care ISO 8601, syslog, Apache, nginx, linii JSON și timpul Unix. O marcă fără fus orar e considerată oră locală.</p>
+
+<h2>Jurnale rotite</h2>
+<p>Când un jurnal e redenumit sau golit și început din nou, vizualizatorul citește fișierul vechi până la capăt și continuă cu cel nou; o linie marchează locul. Ca să vezi ce e în fișiere mai vechi precum <code>app.log.1</code> sau <code>app.log.2.gz</code>, dă clic pe numele jurnalului și alege <b>Load Older Files</b>.</p>
+<p>Dintr-un jurnal foarte mare se afișează ultimii 256 MB.</p>
+<div class="callout"><p>Aplicația web arată copia jurnalului deschis. Nu poate urmări fișierul de pe disc sau încărca fișierele mai vechi.</p></div>

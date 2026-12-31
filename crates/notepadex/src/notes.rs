@@ -422,21 +422,29 @@ mod store {
 /// The templates, by name. The examples are written the first time.
 pub fn templates() -> Vec<PathBuf> {
     let mut s = Settings::load();
+    let dir = templates_dir();
+    let mut new = Vec::new();
     if !s.seeded {
-        let dir = templates_dir();
-        for (name, text) in TEMPLATES {
-            let path = dir.join(name);
-            if !store::exists(&path) {
-                let _ = store::write(&path, text);
+        let to = dir.clone();
+        // (without the menu waiting for the disk)
+        crate::later::run(move || {
+            for (name, text) in TEMPLATES {
+                let path = to.join(name);
+                if !store::exists(&path) {
+                    let _ = store::write(&path, text);
+                }
             }
-        }
+        });
+        new.extend(TEMPLATES.iter().map(|(name, _)| dir.join(name)));
         s.seeded = true;
         let _ = s.store();
     }
-    store::list(&templates_dir())
-        .into_iter()
-        .take(MAX_TEMPLATES)
-        .collect()
+    let listed = dir.clone();
+    let mut all = crate::drives::ask(&dir, move || store::list(&listed)).unwrap_or_default();
+    all.extend(new);
+    all.sort_by_key(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()));
+    all.dedup();
+    all.into_iter().take(MAX_TEMPLATES).collect()
 }
 
 pub fn template_label(path: &Path) -> String {
@@ -573,6 +581,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         }
         CMD_TEMPLATES_FOLDER => {
             let _ = templates();
+            crate::later::finish(crate::later::COMMAND);
             show_folder(app, ctx, &templates_dir());
         }
         _ => {
@@ -587,7 +596,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
 /// Open Daily Notes / Templates Folder: the folder in Folder as Workspace.
 fn show_folder(app: &mut App, ctx: &egui::Context, dir: &Path) {
     if let Err(e) = std::fs::create_dir_all(dir) {
-        app.notify(ctx, format!("Can't make \"{}\": {e}", dir.display()));
+        app.notify(ctx, crate::said!("Can't make \"{}\": {e}", dir.display()));
         return;
     }
     app.panels.add_folder(dir.to_path_buf());
@@ -660,6 +669,7 @@ pub fn make_daily(
         String::new()
     } else {
         let _ = templates(); // the examples, the first time
+        crate::later::finish(crate::later::COMMAND);
         store::read(&templates_dir().join(settings.template.trim())).unwrap_or_default()
     };
     let name = path
@@ -707,7 +717,7 @@ pub fn open_daily(app: &mut App, ctx: &egui::Context, days: i64) {
         }
     };
     if !open_note(app, &path, move |app| place_caret(app, cursor)) {
-        app.notify(ctx, format!("Can't open \"{}\"", path.display()));
+        app.notify(ctx, crate::said!("Can't open \"{}\"", path.display()));
     }
 }
 
@@ -728,8 +738,10 @@ pub fn open_scratchpad(app: &mut App, ctx: &egui::Context) {
 /// A new document holding the template filled in, its language taken from
 /// the template's extension.
 pub fn new_from_template(app: &mut App, ctx: &egui::Context, template: &Path) {
+    // (the examples may be on their way to the disk)
+    crate::later::finish(crate::later::COMMAND);
     let Some(text) = store::read(template) else {
-        app.notify(ctx, format!("Can't read \"{}\"", template.display()));
+        app.notify(ctx, crate::said!("Can't read \"{}\"", template.display()));
         return;
     };
     app.new_document();

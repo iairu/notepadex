@@ -2,9 +2,9 @@
 //! closing and reopening, and its labels.
 
 use super::model::{Label, Way};
-use super::ui::{AMBER, RED};
 use super::*;
 use crate::motion::UiExt as _;
+use crate::roles::roles;
 use egui::{RichText, Ui};
 use serde_json::json;
 use std::collections::BTreeSet;
@@ -112,7 +112,7 @@ impl GitHub {
                 if may_change {
                     match item.state {
                         State::Open | State::Draft => {
-                            if ui.button(format!("Close {what}")).clicked() {
+                            if ui.button(crate::said!("Close {what}")).clicked() {
                                 act = Some(Act::Open(false, Some("completed")));
                             }
                             if !item.pull
@@ -126,7 +126,7 @@ impl GitHub {
                             }
                         }
                         State::Closed => {
-                            if ui.button(format!("Reopen {what}")).clicked() {
+                            if ui.button(crate::said!("Reopen {what}")).clicked() {
                                 act = Some(Act::Open(true, None));
                             }
                         }
@@ -244,10 +244,10 @@ impl GitHub {
                 );
             }
             let note = match p.ready {
-                Ready::Conflicts => Some(("It conflicts with the base branch.", RED)),
-                Ready::Unstable => Some(("Some checks failed or are not done.", AMBER)),
-                Ready::Behind => Some(("The base branch has newer commits.", AMBER)),
-                Ready::Blocked(why) => Some((why, AMBER)),
+                Ready::Conflicts => Some(("It conflicts with the base branch.", roles().bad)),
+                Ready::Unstable => Some(("Some checks failed or are not done.", roles().warn)),
+                Ready::Behind => Some(("The base branch has newer commits.", roles().warn)),
+                Ready::Blocked(why) => Some((why, roles().warn)),
                 _ => None,
             };
             if let Some((text, colour)) = note {
@@ -255,7 +255,7 @@ impl GitHub {
             }
             ui.horizontal_wrapped(|ui| {
                 let ok = !busy && p.ready != Ready::Conflicts;
-                let label = format!("{} into {}", m.way.label(), p.base_ref);
+                let label = crate::said!("{} into {}", m.way.label(), p.base_ref);
                 go = ui
                     .add_enabled(ok, egui::Button::new(label))
                     .on_hover_text(
@@ -395,7 +395,7 @@ impl GitHub {
         self.way = Some(way);
         let (repo, n, _) = key.clone();
         let (sha, branch) = (p.head_sha.clone(), p.head_ref.clone());
-        let done = format!("{} merged into {}", named(key), p.base_ref);
+        let done = crate::said!("{} merged into {}", named(key), p.base_ref);
         self.change(ctx, key, done, move |c| match repo.forge() {
             Forge::GitLab => gitlab::merge(c, &repo, n, way, &sha, &message, delete).map(|()| None),
             Forge::GitHub => merge_on_github(c, &repo, n, way, &sha, &message, delete, &branch),
@@ -452,7 +452,7 @@ impl GitHub {
         };
         let (add, remove) = l.changes();
         let (repo, n, kind) = key.clone();
-        let done = format!("{}: labels saved", named(key));
+        let done = crate::said!("{}: labels saved", named(key));
         self.change(ctx, key, done, move |c| {
             if repo.forge() == Forge::GitLab {
                 gitlab::change_labels(c, &repo, kind, n, &add, &remove)?;

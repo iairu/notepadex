@@ -27,14 +27,22 @@ description: Il pannello dei risultati di ricerca: salta tra i risultati con F4,
 <tr><td>Apri i Percorsi Selezionati</td><td>Apre i file dei risultati selezionati</td></tr>
 <tr><td>Attiva il Ritorno a capo automatico</td><td>Manda a capo le righe dei risultati troppo lunghe</td></tr>
 <tr><td>Pulisci ad ogni ricerca</td><td>Sostituisce i vecchi risultati a ogni nuova ricerca invece di aggiungerli</td></tr>
+<tr><td>Modifica i risultati di ricerca (<kbd>Ctrl+E</kbd>)</td><td>Trasforma la ricerca in estratti modificabili dei suoi file; vedi sotto</td></tr>
 </tbody>
 </table>
 
 <h2>Modificare i risultati sul posto</h2>
-<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> nel pannello) mostra la ricerca della riga scelta come estratti dei suoi file: ogni occorrenza con due righe sopra e sotto. Scrivete in qualsiasi estratto, poi premete <b>Save all</b> o <kbd>Ctrl+S</kbd>: i file aperti ricevono le modifiche come un unico passo di annullamento e vengono salvati; quelli non aperti vengono modificati su disco, mantenendo codifica e fine riga. <b>Discard edits</b> ripristina gli estratti e <b>Back to results</b> torna all’elenco.</p>
+<p><b>Modifica risultati di ricerca</b> (<kbd>Ctrl+E</kbd> nel pannello) mostra la ricerca della riga selezionata come estratti dei suoi file: ogni risultato con due righe sopra e sotto, sotto il percorso del file. Scrivi in qualsiasi estratto per modificare quelle righe, in tutti i file che vuoi, poi premi <b>Salva tutto</b> o <kbd>Ctrl+S</kbd>:</p>
+<ul>
+<li>I file aperti in una scheda ricevono le modifiche come un unico passo di annullamento e vengono salvati.</li>
+<li>I file non aperti vengono modificati su disco, mantenendo codifica e caratteri di fine riga.</li>
+<li>Se dopo la ricerca sono state aggiunte o rimosse righe sopra un estratto, la modifica finisce comunque sulle righe giuste. Se sono cambiate le righe dell'estratto, quel file viene lasciato stare e le sue modifiche restano nel pannello.</li>
+</ul>
+<p>Fai clic sul percorso di un file per aprirlo al primo risultato. <b>Scarta modifiche</b> ripristina gli estratti, e <b>Torna ai risultati</b> torna all'elenco.</p>
 
 <h2>Lo usano anche i language server</h2>
-<p>Comandi come <b>Find All References</b>, <b>Go to Implementation</b> e <b>Show Problems</b> dei <a href="/docs/code/language-servers/">language server</a> elencano i loro risultati nello stesso pannello, quindi gli stessi tasti e lo stesso menu funzionano anche per loro.</p>
+<p>Comandi come <b>Trova tutti i riferimenti</b>, <b>Vai all'implementazione</b> e <b>Mostra problemi</b> dei <a href="/docs/code/language-servers/">language server</a> elencano i loro risultati nello stesso pannello, quindi valgono gli stessi tasti e menu.</p>
+<p><b>Trova tutti i riferimenti</b> e <b>Mostra problemi</b> si aprono direttamente come estratti modificabili, come li mostra Zed: ogni punto con due righe intorno, pronto da modificare e salvare come sopra. Il numero di riga di ogni problema prende il suo colore, il suo intervallo è sottolineato e il messaggio compare sotto l'estratto; fai clic sul messaggio per andarci. <b>Torna ai risultati</b> mostra l'elenco semplice. Se altri risultati sono in modifica con cambiamenti non salvati, restano in primo piano e il nuovo elenco viene solo aggiunto al pannello.</p>
 
 <h2>Impostazioni e aggancio</h2>
 <p><b>Preferenze &gt; Ricerca</b> può mostrare una sola voce per riga anche quando una riga contiene più risultati. Come gli altri pannelli, il pannello dei risultati di ricerca si può trascinare su un altro lato della finestra o rendere mobile; vedi <a href="/docs/files/workspace-and-projects/">Aree di lavoro e progetti</a>.</p>

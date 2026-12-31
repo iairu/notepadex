@@ -1,0 +1,25 @@
+<!--
+title: Fișiere uriașe
+seo: Deschide fișiere de mulți gigaocteți
+description: Deschide imediat jurnale și dumpuri de mulți gigaocteți în NotepadEX, caută, editează și salvează fără să le încarci în memorie.
+-->
+<p>Un fișier de 512 MB sau mai mult se deschide imediat și rămâne pe disc. NotepadEX citește doar liniile de pe ecran și păstrează în memorie doar modificările tale. O bară deasupra textului spune <b>Huge file</b>.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="Un fișier CSV de trei milioane de linii cu bara Huge file deasupra, care are un câmp pentru salt la o linie și butoanele Find și Open in Editor"><figcaption>Un fișier uriaș, cu bara lui deasupra textului.</figcaption></figure>
+
+<h2>Ce funcționează</h2>
+<ul>
+<li>Derularea oriunde, numerele de linie, încadrarea textului, evidențierea, plierea unui bloc o dată și <a href="/docs/files/monitoring/">monitorizarea</a>.</li>
+<li><b>Căutare</b> (<kbd>Ctrl+F</kbd>) cu potrivire de majuscule, cuvânt întreg și expresii regulate și un număr al potrivirilor.</li>
+<li><b>Înlocuire</b> (<kbd>Ctrl+H</kbd>) și Replace All, tastare, decupare, copiere, lipire, anulare și refacere.</li>
+<li><b>Salt la</b> o linie, <code>+n</code> sau <code>-n</code> linii de aici, ori un loc precum <code>50%</code>.</li>
+<li>Înregistrarea și redarea macrourilor.</li>
+</ul>
+<p>Căutarea, Replace All și salvarea rulează în fundal și le poți anula. Salvarea scrie un fișier nou, deci discul are nevoie de loc pentru el.</p>
+
+<h2 id="after-a-crash">După o eroare</h2>
+<p>NotepadEX înregistrează fiecare modificare nesalvată pe măsură ce o faci, criptată ca alt <a href="/docs/files/sessions-and-backup/#encryption">text nesalvat</a>. După o eroare sau o pană de curent, următoarea pornire readuce modificările, tot nesalvate, și le poți anula.</p>
+<p>Modificările se potrivesc doar cu fișierul în care au fost făcute. Dacă alt program a modificat fișierul înaintea următoarei porniri, NotepadEX te anunță și deschide textul introdus de tine ca document nou. Textul adăugat la finalul fișierului nu strică nimic.</p>
+<p>La închiderea NotepadEX tot ești întrebat dacă să salvezi un fișier uriaș.</p>
+
+<h2>Încarcă tot fișierul</h2>
+<p>Ce cere tot textul, cum ar fi Fold All și pluginurile, are nevoie de <b>Deschide în editor</b>. Încarcă în memorie un fișier de până la 2 GB cu toate funcțiile. Comanda <b>Fișier uriaș: Deschide la cerere / în editor</b> din paleta de comenzi comută în ambele sensuri, și pentru fișiere mai mici.</p>

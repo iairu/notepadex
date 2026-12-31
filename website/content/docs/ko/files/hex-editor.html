@@ -1,0 +1,30 @@
+<!--
+title: Hex 편집기
+seo: 파일을 16진수 바이트로 편집
+description: NotepadEX에서 파일의 바이트를 16진수나 2진수로 보고 바꾸며, 바이트를 찾고, 두 파일을 바이트 단위로 비교하고, 패턴으로 채우세요.
+-->
+<p>NotepadEX에는 Notepad++의 HEX-Editor 플러그인이 내장되어 있습니다. <b>플러그인 &gt; HEX-Editor &gt; HEX로 보기</b>(<kbd>Ctrl+Alt+Shift+H</kbd>) 메뉴는 문서의 텍스트 대신 바이트를 보여 주며, 같은 명령으로 돌아갑니다.</p>
+<figure><img src="/docs-img/hex-editor.webp" alt="왼쪽에 오프셋, 가운데 바이트, 오른쪽에 문자가 있는 hex 편집기의 PNG 파일"><figcaption>PNG 파일의 바이트.</figcaption></figure>
+<p>각 행에는 주소, 16진수 바이트, 문자로 본 바이트가 있습니다.</p>
+
+<h2>바이트 편집</h2>
+<ul>
+<li>16진수 칸에는 16진수를, 텍스트 칸에는 문자를 입력합니다. <kbd>Tab</kbd> 키로 둘 사이를 전환합니다.</li>
+<li>입력하면 덮어씁니다. <kbd>Insert</kbd> 키로 삽입 모드로 바꿉니다.</li>
+<li>잘라내기, 복사, 붙여넣기, 삭제, 모두 선택, 실행 취소, 다시 실행은 편집기와 같이 동작하며, 모든 변경은 문서의 변경입니다.</li>
+</ul>
+<p>바이트는 문서가 저장되는 인코딩의 것입니다. 변경 결과 그 인코딩이 담을 수 없는 바이트가 생기면 문서는 모든 바이트를 담는 ANSI가 됩니다.</p>
+
+<h2>찾기와 이동</h2>
+<p><kbd>Ctrl+F</kbd> 키는 <code>4D 5A</code> 같은 바이트나 텍스트를 찾습니다. <kbd>F3</kbd>, <kbd>Shift+F3</kbd> 키로 계속합니다. <b>오프셋으로 이동...</b> 항목은 <code>26</code>, <code>0x1A</code>, <code>1Ah</code> 같은 숫자를 받습니다.</p>
+
+<h2>기타 명령</h2>
+<table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><b>HEX 비교</b></td><td>다른 보기의 파일과 다른 바이트를 표시합니다</td></tr>
+<tr><td><b>열 삽입...</b></td><td>캐럿 위치에 반복 바이트 패턴을 삽입합니다</td></tr>
+<tr><td><b>패턴 바꾸기</b></td><td>선택한 바이트를 반복 패턴으로 채웁니다</td></tr>
+<tr><td><b>옵션</b></td><td>열, 8~64비트 그룹, 2진수, 리틀/빅 엔디언, 대문자, hex로 여는 파일 형식</td></tr>
+</tbody>
+</table>

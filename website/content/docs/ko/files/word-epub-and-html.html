@@ -1,0 +1,41 @@
+<!--
+title: Markdown을 Word, EPUB, HTML로 변환하고 가져오기
+nav: Word, EPUB, HTML
+seo: Markdown과 Word·EPUB 상호 변환
+description: NotepadEX에서 Markdown을 그림, 표, 수식과 함께 Word, EPUB, 웹 페이지로 내보내고, 이 파일들을 Markdown으로 가져오세요. Pandoc은 필요 없습니다.
+-->
+<p>NotepadEX는 Markdown 문서를 Word 문서, EPUB 책, 웹 페이지로 내보내고, Word 문서, EPUB 책, 웹 페이지를 Markdown으로 바꿉니다. 변환기는 프로그램의 일부라 설치할 것이 없고, 데스크톱과 웹 앱에서 오프라인으로 동작합니다.</p>
+
+<h2>Markdown 내보내기</h2>
+<p>Markdown 문서를 앞에 두고 <b>파일 &gt; Markdown 내보내기</b> 메뉴에서 하나를 고릅니다.</p>
+<ul>
+<li><b>Word 문서 (.docx)</b>: Word의 자체 제목, 목록, 표, 각주, 확인란을 사용합니다. 수식은 Word에서 편집할 수 있는 수식이 됩니다.</li>
+<li><b>EPUB 책 (.epub)</b>: 장과 목차가 있는 EPUB 3 책이며 전자책 리더용입니다.</li>
+<li><b>웹 페이지 (.html)</b>: 그림을 포함한 파일 하나이며, 연결 없이 어떤 브라우저에서나 라이트나 다크 색으로 열립니다.</li>
+</ul>
+<figure><img src="/docs-img/export-markdown.webp" alt="Markdown 문서 위에 열린 NotepadEX의 Export Markdown 메뉴. Word Document, EPUB Book, Web Page 항목"><figcaption>파일 &gt; Export Markdown.</figcaption></figure>
+<p>PDF는 <a href="/docs/files/printing/#pdf-file">PDF로 인쇄</a>를 사용하세요.</p>
+<h3>내보내는 것</h3>
+<p>제목, 목록, 작업 목록, 표, 인용과 알림, 코드, 링크, 각주, 정의 목록, <code>$math$</code>, Mermaid 다이어그램, 파일·웹 주소·<code>data:</code> 주소의 그림. 그림을 찾을 수 없거나 다이어그램을 그릴 수 없어도 파일은 쓰이며 빠진 것을 메시지로 알려 줍니다.</p>
+<p>제목, 저자, 날짜, 언어는 문서 맨 위의 YAML에서 가져옵니다. EPUB 책은 표지도 거기서 가져옵니다.</p>
+<pre><code>---
+title: Field report
+author: [Ada Lovelace, Grace Hopper]
+date: 2026-12-22
+lang: en
+cover: cover.jpg
+---</code></pre>
+
+<h2>Markdown으로 가져오기</h2>
+<p><b>파일 &gt; Markdown으로 가져오기...</b> 메뉴를 선택하고 Word 문서(<code>.docx</code>), EPUB 책, 웹 페이지를 고릅니다. NotepadEX는 Markdown 저장 위치를 묻고, 그림을 옆 폴더(<code>report.md</code>에는 <code>report-media</code>)에 넣고 엽니다. 웹 앱에서는 그림을 포함해 새 탭에 열립니다.</p>
+<ul>
+<li>Word의 수식과 MathML은 <code>$math$</code>이 됩니다.</li>
+<li>각주, 표, 중첩 목록, 확인란은 그대로 유지됩니다.</li>
+<li>변경 내용 추적은 수락한 상태로 읽습니다. 주석, 머리글, 바닥글, 목차는 제외됩니다.</li>
+</ul>
+
+<p>데스크톱 앱은 이 파일을 <a href="/docs/files/image-and-pdf-viewers/#protection">격리된 프로세스</a>에서 읽으므로 해로운 파일이 다른 파일에 접근할 수 없습니다.</p>
+
+<h2>옮겨지지 않는 것</h2>
+<p>Markdown에는 글꼴, 색, 페이지 배치, 병합 셀이 없어 가져올 때 버려집니다. 옛 <code>.doc</code> 파일은 먼저 <code>.docx</code>로 저장해야 하며, 복사 방지된 전자책은 읽을 수 없습니다.</p>
+<p>노트 폴더 전체로 웹 사이트를 만들려면 <a href="/docs/notes/publish-as-website/">노트를 웹 사이트로 게시</a>를 참고하세요.</p>

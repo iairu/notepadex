@@ -1,0 +1,26 @@
+<!--
+title: Settings Sync
+seo: Sincronize configurações e atalhos
+description: Mantenha preferências, atalhos, macros, temas e linguagens definidas pelo usuário iguais em todos os dispositivos via Dropbox, Drive ou OneDrive.
+-->
+<p>O Cloud Sync mantém os documentos abertos em todos os dispositivos. O <b>Sincronização de configurações</b> faz o mesmo com a forma como o NotepadEX está configurado: preferências, atalhos, temas e linguagens definidas pelo usuário viajam pela mesma conta do Dropbox, Google Drive ou OneDrive, e uma mudança feita em um dispositivo chega aos outros em segundos, sem reiniciar.</p>
+<figure><img src="/docs-img/settings-sync.webp" alt="A janela Cloud Sync de um dispositivo vinculado, com caixas de seleção em Settings Sync para o que vai aos outros dispositivos"><figcaption>Settings Sync, na parte de baixo da janela Cloud Sync.</figcaption></figure>
+
+<h2 id="turn-on">Ativar o Settings Sync</h2>
+<ol class="steps" data-howto="Sincronizar configurações do NotepadEX entre dispositivos">
+<li>Vincule um serviço em <b>Configurações &gt; Sincronização na nuvem...</b>, como descrito em <a href="/docs/sync/dropbox-sync/">Sincronização com o Dropbox</a> ou <a href="/docs/sync/google-drive-onedrive/">Google Drive e OneDrive</a>.</li>
+<li>Em <b>Sincronização de configurações</b> na mesma janela, marque o que deve ficar igual em todos os dispositivos.</li>
+<li>Faça o mesmo nos outros dispositivos, vinculados à mesma conta.</li>
+</ol>
+<p>Na primeira vez que algo é ativado, a cópia que já está na nuvem substitui a deste dispositivo. Por isso, ative primeiro no dispositivo cujas configurações você quer manter: ele as envia, e todo dispositivo que ativar depois as recebe. A partir daí, a mudança mais recente vence.</p>
+
+<h2 id="what">O que pode ser sincronizado</h2>
+<ul>
+<li><b>Configurações de Preferências e do menu Visualizar</b>: <code>config.xml</code>, tudo o que a caixa de diálogo Preferências e o menu Visualizar lembram. A pasta de configurações escolhida em <b>Preferências &gt; Nuvem e link</b> pertence a cada dispositivo e fica de fora.</li>
+<li><b>Atalhos de teclado, macros, comandos de Executar e snippets</b>: <code>shortcuts.xml</code>, como o Mapa de atalhos o grava, e <code>snippets.json</code>.</li>
+<li><b>Temas e alterações do Configurador de estilos</b>: <code>stylers.xml</code> e os arquivos da pasta <code>themes</code>.</li>
+<li><b>Linguagens definidas pelo usuário</b>: <code>userDefineLang.xml</code> e a pasta <code>userDefineLangs</code>.</li>
+<li><b>Perfis</b>: os perfis de configurações que você criou em <b>Configurações &gt; Perfis</b>, cada um com as próprias configurações. As caixas acima são sobre o perfil Default. Qual perfil um dispositivo usa, e as pastas vinculadas a um, ficam no dispositivo.</li>
+<li><b>Documentos e sessões abertos</b>: ativado por padrão, como o Cloud Sync sempre fez. Desmarque para sincronizar só as configurações neste dispositivo: os documentos dele ficam só nele, e os dos outros dispositivos não abrem aqui.</li>
+</ul>
+<p>As configurações ficam em uma pasta <code>settings</code> ao lado dos documentos, na pasta que pertence ao NotepadEX na sua conta. Desativar algo faz este dispositivo parar de enviar e receber; a cópia na nuvem permanece para os outros dispositivos. Do mesmo modo, um tema ou linguagem excluído em um dispositivo continua nos outros e só volta ao primeiro se outro dispositivo o alterar.</p>
