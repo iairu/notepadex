@@ -16,7 +16,14 @@ fn start(kind: Kind, name: &str, script: &str) -> (Child, Helper) {
 fn until(ui: &mut Ui, mut done: impl FnMut(&mut Ui) -> bool) {
     let end = Instant::now() + Duration::from_secs(20);
     while !done(ui) {
-        assert!(Instant::now() < end, "it takes too long");
+        assert!(
+            Instant::now() < end,
+            "it takes too long: {:?}",
+            ui.seen()
+                .iter()
+                .map(|s| (&s.label, &s.value))
+                .collect::<Vec<_>>()
+        );
         std::thread::sleep(Duration::from_millis(50));
         ui.frame();
     }
@@ -45,10 +52,11 @@ fn programs_are_listed_and_stopped() {
         ui.settle();
         // (how much a small program uses differs between systems)
         let measured = |ui: &Ui| {
-            ui.seen()
-                .iter()
-                .filter(|s| s.label.ends_with(" MB"))
-                .count()
+            let mut sizes: Vec<_> = ui.seen().into_iter().map(|s| s.value).collect();
+            sizes.retain(|v| v.ends_with(" MB"));
+            sizes.sort();
+            sizes.dedup();
+            sizes.len()
         };
         until(&mut ui, |ui| measured(ui) == 2 && shows(ui, "Stop github"));
         ui.shot("helper-programs");

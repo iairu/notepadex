@@ -88,17 +88,6 @@ jobs:
           persist-credentials: false
       - name: Make room on the disk
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
-      - name: More memory, on the disk
-        # Without enough of it the whole computer is lost, and the log with it.
-        # Four interface tests run at once, and with the ThreadSanitizer each
-        # takes up to 2.5 GB, beside 4 GB of the program that starts them.
-        run: |
-          sudo fallocate -l 16G /more-memory
-          sudo chmod 600 /more-memory
-          sudo mkswap /more-memory
-          sudo swapon /more-memory
-          free -m
-          df -h /
       - name: Install the build libraries
         run: |
           sudo apt-get update
@@ -111,11 +100,9 @@ jobs:
           KIND: ${{ matrix.kind }}
         run: |
           mkdir -p target/logs
-          # (how much memory was left, each half minute)
-          (while sleep 30; do echo "$(date +%T) $(free -m | awk 'NR > 1 { print $1, "used", $3, "free", $NF }' | xargs)"; done > target/logs/memory.log) &
           python3 tools/sanitize.py "$KIND" 2>&1 | tee "target/logs/$KIND.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: failure()
         with:
           name: log-${{ matrix.kind }}
           if-no-files-found: ignore
