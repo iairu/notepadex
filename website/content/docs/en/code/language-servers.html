@@ -64,6 +64,10 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <p>Each NotepadEX installs fixed versions of the servers, not whatever is newest that day. For downloads, npm and Python packages, Node.js and Java it also checks that the files are exactly the expected ones, and does not run a file that was changed. Newer versions of the servers come with newer versions of NotepadEX. Two tools are not fixed: GitHub Copilot's language server, which GitHub requires to be recent, and what Zed extensions download.</p>
 <p>Some servers run beside the main one: ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright. ESLint, Tailwind CSS and Biome only start in projects that have their configuration file.</p>
 
+<h2>Servers from Zed extensions</h2>
+<p>While the file you are in has no server, the status bar has a field such as <b>Get taplo</b>. Click it to see the Zed extensions that bring a server for the language, and choose <b>Install</b> beside one. The question <b>Install taplo?</b> lists them too. <b>Browse Zed Extensions...</b> opens the Zed Extensions Manager with your language in its search field, as <b>Plugins &gt; Language Server &gt; Find in Zed Extensions...</b> does at any time.</p>
+<p>When no extension fits, it says how to install the server by hand: the command to run, the program that must be on the <code>PATH</code>, and what to write in <code>lsp.json</code> when it is in another folder. Then choose <b>Check Again</b>. This is so for rust-analyzer and gopls, for example: they are built into Zed, so there is no extension of them. NotepadEX can install both itself.</p>
+
 <h2>Settings: lsp.json</h2>
 <p><b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b>, or <b>Language Server: Settings</b> in the palette, opens <code>lsp.json</code> in the settings folder. It turns servers off, changes their command line, passes settings and adds servers for other languages:</p>
 <pre><code>{

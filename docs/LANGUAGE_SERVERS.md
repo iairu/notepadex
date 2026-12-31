@@ -28,7 +28,7 @@ Without any command: the Function List panel shows the server's outline, folding
 
 The Hierarchy panel starts at the function or type at the caret. Each branch asks the server when it is opened, so a chain of callers can be followed as far as it goes; a function that calls itself is marked "(recursive)" and not opened again. Two buttons switch between callers and callees, or supertypes and subtypes. A double click or Enter goes to the call (for callers) or to the definition, the arrow keys walk the tree, and the context menu lists every call and starts a new tree at an entry. Not every server knows type hierarchies.
 
-The servers are the ones zedex uses (its built-in adapters and its language extensions); languages zedex has no server for use the community's standard one. The first main server in the list that is installed is started, one per server and project (see [Files and folders](#files-and-folders)), and every installed server marked "beside" runs next to it (ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright); ESLint, Tailwind CSS and Biome only start in projects that have their configuration file. The status bar shows the language and the servers, or how to install one.
+The servers are the ones zedex uses (its built-in adapters and its language extensions); languages zedex has no server for use the community's standard one. The first main server in the list that is installed is started, one per server and project (see [Files and folders](#files-and-folders)), and every installed server marked "beside" runs next to it (ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright); ESLint, Tailwind CSS and Biome only start in projects that have their configuration file. The status bar shows the language and the servers, or where to get one (see [Servers from Zed extensions](#servers-from-zed-extensions)).
 
 In a folder that is not trusted (File > Trusted Folders) no server is started or installed: NotepadEX asks about the folder first, and its own engine serves the file meanwhile. A file that is in no opened folder gets its servers, which run in an empty folder.
 
@@ -254,6 +254,12 @@ Typing never waits for a server. Servers run with a lower priority than the edit
 86 servers; 125 languages have one, 105 of them installed by NotepadEX.
 
 On Windows, `elp` (Erlang) loads a project only when `rebar3` is on `PATH`.
+
+### Servers from Zed extensions
+
+While the active file has no server, the status bar has a field such as **Get taplo**. A click on it lists the Zed extensions that bring a server for the language, each with an **Install** button; the question **Install taplo?** lists them too. **Browse Zed Extensions...** there, and **Plugins > Language Server > Find in Zed Extensions...** at any time, open the Zed Extensions Manager with the language in its search field. The popup asks Zed's registry for its whole list of extensions with a server, only when you open it, so the registry does not learn which one you need; the manager sends what is in its search field.
+
+When no extension fits, the popup says how to install the server by hand: the command to run, the name of the program that has to be on the `PATH`, what to write in `lsp.json` when it is in another folder, and **Check Again**. That is so for Rust (rust-analyzer) and Go (gopls): these servers are built into Zed, so there are no extensions of them. NotepadEX can install both itself. Files on a server, in WSL or in a dev container need the server there, where Zed extensions do not run, so for these only the way by hand is shown.
 
 ## The built-in engine
 

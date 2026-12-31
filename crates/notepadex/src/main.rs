@@ -381,6 +381,7 @@ mod workspace_panels;
 mod wrap;
 mod wrap_bar;
 mod wrap_column;
+mod zed_servers;
 mod zed_theme;
 mod zen;
 

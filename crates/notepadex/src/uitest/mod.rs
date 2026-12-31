@@ -106,6 +106,7 @@
 //!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `terminals` ends NotepadEX and starts it again while a shell runs.
+//! - `zed_servers` gets a missing language server from a Zed extension.
 //! - `waits` is part of every test: the window's thread waits for no disk,
 //!   network or program in a place that is not known.
 //! - `toolbar` puts commands on the toolbar and takes them off.
@@ -275,6 +276,7 @@ mod update;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod waits;
 mod word_wrap;
+mod zed_servers;
 mod zen;
 
 use std::cell::RefCell;
