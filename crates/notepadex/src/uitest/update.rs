@@ -96,3 +96,19 @@ fn winget_updates_its_own_copy() {
         assert!(!shows(&ui, "NotepadEX v99.0.0 is available"));
     });
 }
+
+/// Each run of `bench/run.py` has an empty settings folder: it would download
+/// the newest release again, while it is measured.
+#[test]
+fn leaves_measurements_alone() {
+    super::isolated("update::leaves_measurements_alone", || {
+        let mut ui = Ui::sized(true, &[], egui::vec2(1200.0, 700.0));
+        let ctx = ui.h.ctx.clone();
+        for name in ["NOTEPADEX_BENCH", "NOTEPADEX_SCREENSHOT"] {
+            std::env::set_var(name, "result");
+            assert!(!testing::looks_on_its_own(ui.app(), &ctx), "{name}");
+            std::env::remove_var(name);
+        }
+        assert!(testing::looks_on_its_own(ui.app(), &ctx));
+    });
+}

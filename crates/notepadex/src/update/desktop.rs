@@ -467,6 +467,12 @@ impl State {
     pub fn leaving(&self) -> bool {
         self.restart.is_some()
     }
+
+    /// This window is the one that looks for updates.
+    #[cfg(test)]
+    pub(super) fn looks(&self) -> bool {
+        self.lock.is_some()
+    }
 }
 
 pub fn agent(proxy: &str) -> Result<ureq::Agent, String> {
@@ -1020,7 +1026,7 @@ pub fn check(app: &mut App, ctx: &egui::Context) {
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     #[cfg(windows)]
     wizard(app);
-    automatic(app, ctx);
+    automatic(app, ctx, cfg!(debug_assertions));
     if let Some(quitting) = app.updater.desktop.restart {
         if app.is_exiting() {
             app.updater.desktop.restart = Some(true);
@@ -1085,9 +1091,11 @@ pub fn answered(mode: usize, on: bool) -> usize {
 
 /// The part of one window: it looks for updates when it starts and then
 /// from time to time.
-fn automatic(app: &mut App, ctx: &egui::Context) {
-    // a build being worked on does not replace itself
-    if cfg!(debug_assertions) {
+pub(super) fn automatic(app: &mut App, ctx: &egui::Context, development: bool) {
+    // a build being worked on does not replace itself, and a measurement or
+    // a screenshot downloads nothing: each has an empty settings folder, and
+    // would do so every time
+    if development || crate::safe_start::scripted() {
         return;
     }
     let now = Instant::now();
