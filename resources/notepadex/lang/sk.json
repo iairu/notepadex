@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "verziu, ktorá tam je, sa nepodarilo uchovať",
 "the watermark could not be added": "vodoznak sa nepodarilo pridať",
 "the web app can't fetch what a schema refers to": "webová aplikácia nedokáže stiahnuť to, na čo sa schéma odvoláva",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "webová aplikácia kreslí diagramy najviac s {MOST} šípkami, tento ich má {}",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "webová aplikácia kreslí diagramy najviac s {MOST} šípkami, tento ich má {arrows}",
 "the web app has no workspace folders": "webová aplikácia nemá priečinky pracovného priestoru",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "webová aplikácia spúšťa iba JavaScript: jednorazový príkaz alebo node s otvoreným dokumentom",
 "the window was made twice": "okno bolo vytvorené dvakrát",

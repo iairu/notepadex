@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "versi yang ada di sana tidak dapat disimpan",
 "the watermark could not be added": "tanda air tidak dapat ditambahkan",
 "the web app can't fetch what a schema refers to": "aplikasi web tidak dapat mengambil yang dirujuk oleh skema",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "aplikasi web menggambar diagram dengan maksimal {MOST} panah, yang ini memiliki {}",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "aplikasi web menggambar diagram dengan maksimal {MOST} panah, yang ini memiliki {arrows}",
 "the web app has no workspace folders": "aplikasi web tidak memiliki folder ruang kerja",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "aplikasi web hanya menjalankan JavaScript: perintah sekali pakai, atau node dengan dokumen yang terbuka",
 "the window was made twice": "jendela dibuat dua kali",

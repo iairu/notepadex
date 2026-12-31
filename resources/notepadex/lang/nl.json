@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "de versie die er staat kan niet worden bewaard",
 "the watermark could not be added": "het watermerk kon niet worden toegevoegd",
 "the web app can't fetch what a schema refers to": "de web-app kan niet ophalen waarnaar een schema verwijst",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "de web-app tekent diagrammen met maximaal {MOST} pijlen, dit heeft er {}",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "de web-app tekent diagrammen met maximaal {MOST} pijlen, dit heeft er {arrows}",
 "the web app has no workspace folders": "de web-app heeft geen werkruimtemappen",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "de web-app voert alleen JavaScript uit: een eenmalige opdracht, of node met een geopend document",
 "the window was made twice": "het venster is twee keer gemaakt",

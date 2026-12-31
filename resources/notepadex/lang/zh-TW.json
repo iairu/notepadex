@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "無法保留該處現有的版本",
 "the watermark could not be added": "無法新增浮水印",
 "the web app can't fetch what a schema refers to": "網頁版無法擷取結構描述所參照的內容",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "網頁版最多可繪製 {MOST} 個箭號的圖表，此圖表有 {} 個",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "網頁版最多可繪製 {MOST} 個箭號的圖表，此圖表有 {arrows} 個",
 "the web app has no workspace folders": "網頁版沒有工作區資料夾",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "網頁版只能執行 JavaScript：一次性指令，或以 node 執行開啟的文件",
 "the window was made twice": "視窗建立了兩次",

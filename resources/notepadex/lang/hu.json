@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "az ott lévő verzió nem őrizhető meg",
 "the watermark could not be added": "a vízjel nem adható hozzá",
 "the web app can't fetch what a schema refers to": "a webalkalmazás nem tudja lekérni, amire egy séma hivatkozik",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "a webalkalmazás legfeljebb {MOST} nyilat tartalmazó diagramokat rajzol, ebben {} van",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "a webalkalmazás legfeljebb {MOST} nyilat tartalmazó diagramokat rajzol, ebben {arrows} van",
 "the web app has no workspace folders": "a webalkalmazásban nincsenek munkaterület-mappák",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "a webalkalmazás csak JavaScriptet futtat: egyszeri parancsot, vagy a node-ot egy megnyitott dokumentummal",
 "the window was made twice": "az ablak kétszer jött létre",

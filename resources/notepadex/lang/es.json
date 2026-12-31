@@ -10587,7 +10587,7 @@
 "the version that is there could not be kept": "no se pudo conservar la versión que hay ahí",
 "the watermark could not be added": "no se pudo añadir la marca de agua",
 "the web app can't fetch what a schema refers to": "la aplicación web no puede descargar aquello a lo que remite un esquema",
-"the web app draws diagrams of up to {MOST} arrows, this one has {}": "la aplicación web dibuja diagramas de hasta {MOST} flechas, este tiene {}",
+"the web app draws diagrams of up to {MOST} arrows, this one has {arrows}": "la aplicación web dibuja diagramas de hasta {MOST} flechas, este tiene {arrows}",
 "the web app has no workspace folders": "la aplicación web no tiene carpetas de espacio de trabajo",
 "the web app runs JavaScript only: a one-off command, or node with an open document": "la aplicación web solo ejecuta JavaScript: un comando suelto, o node con un documento abierto",
 "the window was made twice": "la ventana se creó dos veces",
