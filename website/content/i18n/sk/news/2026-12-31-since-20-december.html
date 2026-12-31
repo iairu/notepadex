@@ -1,0 +1,62 @@
+title: NotepadEX od 20. decembra: 21 vydaní za 12 dní
+summary: Od 0.6.1 po 0.6.21: bezpečnejšie súbory, spolupráca, databázy, úprava PDF, viac pre poznámky a rozhranie v 22 ďalších jazykoch.
+---
+<p>Medzi 20. a 31. decembrom vyšlo 21 vydaní NotepadEX, od 0.6.1 po 0.6.21. Tu je podľa tém to, čo priniesli. Poznámky ku každej verzii sú na <a href="/downloads/">stránke na stiahnutie</a>.</p>
+<h2 class="heading">Vaša práca je vo väčšom bezpečí</h2>
+<ul>
+  <li><strong>Po páde.</strong> Otvorené súbory a neuložený text sa po páde alebo výpadku prúdu vrátia a Späť funguje aj po reštarte. Dokumenty zatvorené bez uloženia sa <a href="/docs/files/sessions-and-backup/">uchovávajú 7 dní</a>.</li>
+  <li><strong>Najprv otázka.</strong> NotepadEX sa opýta, skôr než uloží cez súbor, ktorý zmenil iný program, a skôr než by sa zmenou kódovania stratili znaky. Priečinky a rozšírenia potrebujú vaše povolenie, kým spustia programy.</li>
+  <li><strong>Šifrovanie.</strong> Neuložený text, heslá a kľúče sa ukladajú zašifrované. Cloud Sync sa dá <a href="/docs/sync/encryption/">šifrovať medzi koncami</a>; kým to nezapnete, je to vypnuté.</li>
+  <li><strong>Zálohy.</strong> Všetko sa zmestí do jedného súboru chráneného heslom, vytvoreného ručne alebo automaticky každý deň či týždeň.</li>
+</ul>
+<h2 class="heading">Veľké súbory a rýchlosť</h2>
+<ul>
+  <li><strong>Obrovské súbory.</strong> Súbory s <a href="/docs/files/huge-files/">niekoľkými gigabajtmi</a> sa otvoria hneď a dá sa v nich hľadať aj upravovať ich.</li>
+  <li><strong>Menej čakania.</strong> Pomalé disky, sieťové disky, ktoré neodpovedajú, zalamovanie riadkov a ukladanie zdržiavajú okno oveľa menej.</li>
+  <li><strong>Menej pamäte.</strong> Súbor PHP s veľkosťou 10 MB zaberie po úpravách 483 MB namiesto 1,3 GB v našom teste na Linuxe.</li>
+  <li><strong>Menšie aktualizácie.</strong> Aktualizácia sťahuje len to, čo sa zmenilo: z 0.6.10 na 0.6.11 to bolo pri inštalátore pre Windows asi 19 MB namiesto 82 MB.</li>
+</ul>
+<h2 class="heading">Pre kód</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="Diagram databázy obchodu v NotepadEX s čiarami medzi prepojenými tabuľkami." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Panel databáz kreslí tabuľky databázy a ich väzby.</figcaption>
+</figure>
+<ul>
+  <li><strong>Projekty inde.</strong> Otvárajte priečinky cez SSH a vo <a href="/docs/code/dev-containers/">vývojových kontajneroch</a>; terminál, Git aj jazykové servery bežia tam.</li>
+  <li><strong>Hľadanie chýb.</strong> Plnohodnotný <a href="/docs/code/debugger/">debugger</a>, <a href="/docs/code/test-explorer/">Test Explorer</a> a <a href="/docs/code/profiler/">profiler</a>, ktorý v editore označí pomalé riadky.</li>
+  <li><strong>Databázy.</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL a SQL Server</a> s riadkami, ktoré sa dajú meniť priamo v tabuľke, a s diagramom väzieb.</li>
+  <li><strong>Git.</strong> Interaktívny rebase, editor na trojcestné zlučovanie, nový vzhľad <a href="/docs/code/compare/">porovnania súborov</a> a pull requesty a issues z <a href="/docs/code/github/">GitHubu</a>.</li>
+  <li><strong>AI.</strong> <a href="/docs/ai/agent-panel/">Agent Panel</a> spúšťa Claude Code, Gemini CLI a Codex alebo model podľa vášho výberu. Dopĺňanie funguje aj offline.</li>
+  <li><strong>Spolupráca.</strong> <a href="/docs/sync/collaboration/">Zdieľajte dokument alebo celý priečinok projektu</a>, s hlasovými hovormi, zdieľaným terminálom a zdieľaním obrazovky.</li>
+</ul>
+<h2 class="heading">Pre poznámky a dokumenty</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="Stĺpcový graf predaných kusov podľa regiónu, vytvorený v NotepadEX zo súboru CSV." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Graf vytvorený zo súboru CSV.</figcaption>
+</figure>
+<ul>
+  <li><strong>Poznámky.</strong> Graf prepojených poznámok, značky, kanbanové nástenky, plátna, rukopis a pripomienky. Priečinok poznámok sa dá <a href="/docs/notes/publish-as-website/">zverejniť ako web</a>.</li>
+  <li><strong>Markdown.</strong> <a href="/docs/notes/live-markdown/">Živá úprava Markdownu</a> ukazuje tabuľky, vzorce, diagramy a obrázky priamo na mieste.</li>
+  <li><strong>PDF a obrázky.</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Meňte text, obrázky a strany PDF</a>, orezávajte obrázky a kopírujte z nich text.</li>
+  <li><strong>Tabuľky a kresby.</strong> Súbory CSV fungujú ako <a href="/docs/files/csv-tables/">tabuľkový procesor</a> so vzorcami, grafmi a kontingenčnými tabuľkami, otvoria sa aj súbory Excelu a upravovať sa dajú diagramy Excalidraw, draw.io a UMLet.</li>
+</ul>
+<h2 class="heading">Vzhľad a pohodlie</h2>
+<ul>
+  <li><strong>22 ďalších jazykov.</strong> Preložené je <a href="/docs/customize/interface-language/">celé rozhranie</a>. Rodení hovoriaci texty zatiaľ neskontrolovali, takže ak vo vašom jazyku niečo neznie správne, <a href="{{repo}}/issues/new/choose">dajte nám, prosím, vedieť</a>.</li>
+  <li><strong>Prístupnosť.</strong> Podpora <a href="/docs/customize/accessibility/">čítačiek obrazovky</a>, vysoký kontrast a ponuky aj panely ovládateľné z klávesnice.</li>
+  <li><strong>Ostrý text.</strong> Rozmazané písmená a ikony vo Windowse sú opravené a celé rozhranie sa dá zväčšiť či zmenšiť.</li>
+  <li><strong>Vaše zvyky.</strong> Nastavenie pri prvom spustení ponúka skratky z Notepad++, Zed, VS Code, Sublime Text, JetBrains a Emacs. Otvorené súbory a panely sa dajú uložiť ako <a href="/docs/files/workspace-and-projects/#saved-workspaces">pomenované pracovné priestory</a>.</li>
+  <li><strong>Webová aplikácia.</strong> <a href="/app/">Webová aplikácia</a> má Agent Panel aj jazykové servery a jej editor sa objaví po stiahnutí asi 5 MB namiesto 24 MB.</li>
+</ul>
+<h2 class="heading">Keď aktualizujete z 0.6.0</h2>
+<ul>
+  <li>Lokálna história skončila a <a href="/docs/files/local-history/">nahrádza ju Git</a>. Verzie, ktoré už uchovala, sa nemažú.</li>
+  <li>AI asistenti pripojení k serveru MCP teraz potrebujú kľúč. <a href="/docs/integrations/claude-mcp/">Skopírujte ich nastavenie znova</a> z Predvolieb.</li>
+  <li>Animácie, plynulé posúvanie a prichytené riadky (sticky scroll) sú vypnuté. Zapnete ich v Predvoľbách.</li>
+</ul>
+<h2 class="heading">Poďakovanie</h2>
+<p>Ďakujeme @jakubix30 a @kombiz za ich kód a @Koaxz, @assemblerbot a @endmarsfr za ich hlásenia a návrhy. Ak vám niečo nefunguje, <a href="{{repo}}/issues/new/choose">otvorte, prosím, issue</a>.</p>

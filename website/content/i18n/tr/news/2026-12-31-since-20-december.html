@@ -1,0 +1,62 @@
+title: 20 Aralık'tan beri NotepadEX: 12 günde 21 sürüm
+summary: 0.6.1'den 0.6.21'e: daha güvenli dosyalar, ortak çalışma, veritabanları, PDF düzenleme, notlar için yenilikler ve 22 dil daha.
+---
+<p>NotepadEX, 20 ile 31 Aralık arasında 0.6.1'den 0.6.21'e 21 sürüm çıkardı. Getirdikleri konulara göre aşağıda. Her sürümün notları <a href="/downloads/">indirme sayfasında</a>.</p>
+<h2 class="heading">Çalışmanız daha güvende</h2>
+<ul>
+  <li><strong>Çökmeden sonra.</strong> Açık dosyalar ve kaydedilmemiş metin, çökme veya elektrik kesintisinden sonra geri gelir; Geri Al yeniden başlatmadan sonra da sürer. Kaydedilmeden kapatılan belgeler <a href="/docs/files/sessions-and-backup/">7 gün saklanır</a>.</li>
+  <li><strong>Önce sorar.</strong> NotepadEX, başka bir programın değiştirdiği dosyanın üzerine kaydetmeden ve kodlama değişikliği karakter kaybettirmeden önce sorar. Klasörler ve uzantılar program çalıştırmadan önce izninizi ister.</li>
+  <li><strong>Şifreleme.</strong> Kaydedilmemiş metin, parolalar ve anahtarlar şifreli saklanır. Cloud Sync <a href="/docs/sync/encryption/">uçtan uca şifrelenebilir</a>; siz açana kadar kapalıdır.</li>
+  <li><strong>Yedekler.</strong> Her şey parola korumalı tek bir dosyaya sığar; elle ya da her gün veya her hafta otomatik oluşturulur.</li>
+</ul>
+<h2 class="heading">Büyük dosyalar ve hız</h2>
+<ul>
+  <li><strong>Devasa dosyalar.</strong> <a href="/docs/files/huge-files/">Birkaç gigabaytlık</a> dosyalar hemen açılır, içinde arama yapılabilir ve düzenlenebilir.</li>
+  <li><strong>Daha az bekleme.</strong> Yavaş diskler, yanıt vermeyen ağ sürücüleri, sözcük kaydırma ve kaydetme pencereyi çok daha az bekletir.</li>
+  <li><strong>Daha az bellek.</strong> Linux'taki testimizde 10 MB'lık bir PHP dosyası düzenlendikten sonra 1,3 GB yerine 483 MB kaplıyor.</li>
+  <li><strong>Daha küçük güncellemeler.</strong> Güncelleme yalnızca değişeni indirir: 0.6.10'dan 0.6.11'e Windows yükleyicisi için 82 MB yerine yaklaşık 19 MB.</li>
+</ul>
+<h2 class="heading">Kod için</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="NotepadEX&#x27;te bir mağaza veritabanının diyagramı, bağlı tablolar arasında çizgilerle." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Veritabanı paneli, bir veritabanının tablolarını ve bağlantılarını çizer.</figcaption>
+</figure>
+<ul>
+  <li><strong>Başka yerdeki projeler.</strong> Klasörleri SSH üzerinden ve <a href="/docs/code/dev-containers/">geliştirme kapsayıcılarında</a> açın; terminal, Git ve dil sunucuları orada çalışır.</li>
+  <li><strong>Sorunları bulmak.</strong> Eksiksiz bir <a href="/docs/code/debugger/">hata ayıklayıcı</a>, bir <a href="/docs/code/test-explorer/">Test Explorer</a> ve düzenleyicide yavaş satırları işaretleyen bir <a href="/docs/code/profiler/">profil aracı</a>.</li>
+  <li><strong>Veritabanları.</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL ve SQL Server</a>; satırları tabloda değiştirebilir, bağlantıların diyagramını görebilirsiniz.</li>
+  <li><strong>Git.</strong> Etkileşimli rebase, üç yönlü birleştirme düzenleyicisi, <a href="/docs/code/compare/">dosya karşılaştırma</a> için yeni bir görünüm ve <a href="/docs/code/github/">GitHub</a> pull request'leri ile issue'ları.</li>
+  <li><strong>Yapay zekâ.</strong> <a href="/docs/ai/agent-panel/">Agent Panel</a>, Claude Code, Gemini CLI ve Codex'i ya da seçtiğiniz bir modeli çalıştırır. Tamamlamalar çevrimdışı da çalışır.</li>
+  <li><strong>Birlikte çalışmak.</strong> Sesli aramalar, ortak terminal ve ekran paylaşımıyla <a href="/docs/sync/collaboration/">bir belgeyi veya tüm proje klasörünü paylaşın</a>.</li>
+</ul>
+<h2 class="heading">Notlar ve belgeler için</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="NotepadEX&#x27;te bir CSV dosyasından yapılmış, bölgelere göre satılan adetlerin çubuk grafiği." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Bir CSV dosyasından yapılmış grafik.</figcaption>
+</figure>
+<ul>
+  <li><strong>Notlar.</strong> Bağlantılı notların grafiği, etiketler, Kanban panoları, tuvaller, el yazısı ve anımsatıcılar. Bir not klasörü <a href="/docs/notes/publish-as-website/">web sitesi olarak yayımlanabilir</a>.</li>
+  <li><strong>Markdown.</strong> <a href="/docs/notes/live-markdown/">Canlı Markdown düzenleme</a> tabloları, formülleri, diyagramları ve resimleri yerinde gösterir.</li>
+  <li><strong>PDF'ler ve resimler.</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Bir PDF'nin metnini, resimlerini ve sayfalarını değiştirin</a>, resimleri kırpın ve içlerindeki metni kopyalayın.</li>
+  <li><strong>Tablolar ve çizimler.</strong> CSV dosyaları formüller, grafikler ve özet tablolarla bir <a href="/docs/files/csv-tables/">hesap tablosu</a> gibi çalışır, Excel dosyaları da açılır; Excalidraw, draw.io ve UMLet diyagramları düzenlenebilir.</li>
+</ul>
+<h2 class="heading">Görünüm ve rahatlık</h2>
+<ul>
+  <li><strong>22 dil daha.</strong> <a href="/docs/customize/interface-language/">Tüm arayüz</a> çevrildi. Metinleri henüz ana dili konuşanlar denetlemedi; dilinizde yanlış gelen bir şey varsa lütfen <a href="{{repo}}/issues/new/choose">bize bildirin</a>.</li>
+  <li><strong>Erişilebilirlik.</strong> <a href="/docs/customize/accessibility/">Ekran okuyucu</a> desteği, yüksek karşıtlık ve klavyeyle kullanılabilen menüler ile paneller.</li>
+  <li><strong>Keskin metin.</strong> Windows'taki bulanık harfler ve simgeler düzeltildi; tüm arayüz büyütülüp küçültülebilir.</li>
+  <li><strong>Alışkanlıklarınız.</strong> İlk açılıştaki kurulum Notepad++, Zed, VS Code, Sublime Text, JetBrains ve Emacs kısayollarını sunar. Açık dosyalar ve paneller <a href="/docs/files/workspace-and-projects/#saved-workspaces">adlandırılmış çalışma alanları</a> olarak kaydedilebilir.</li>
+  <li><strong>Web uygulaması.</strong> <a href="/app/">Web uygulamasında</a> Agent Panel ve dil sunucuları var; düzenleyicisi 24 MB yerine yaklaşık 5 MB sonra görünür.</li>
+</ul>
+<h2 class="heading">0.6.0'dan güncellerken</h2>
+<ul>
+  <li>Yerel Geçmiş kaldırıldı, <a href="/docs/files/local-history/">yerini Git aldı</a>. Daha önce sakladığı sürümler silinmez.</li>
+  <li>MCP sunucusuna bağlı yapay zekâ yardımcılarına artık anahtar gerekiyor. Tercihler'den <a href="/docs/integrations/claude-mcp/">kurulumlarını yeniden kopyalayın</a>.</li>
+  <li>Animasyonlar, yumuşak kaydırma ve yapışkan satırlar (sticky scroll) kapalı. Tercihler'den açabilirsiniz.</li>
+</ul>
+<h2 class="heading">Teşekkürler</h2>
+<p>Kodları için @jakubix30 ve @kombiz'e, bildirimleri ve önerileri için @Koaxz, @assemblerbot ve @endmarsfr'ye teşekkürler. Bir şey çalışmıyorsa lütfen <a href="{{repo}}/issues/new/choose">bir issue açın</a>.</p>

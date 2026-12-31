@@ -1,0 +1,62 @@
+title: NotepadEX từ 20 tháng 12: 21 bản phát hành
+summary: Từ 0.6.1 đến 0.6.21: tệp an toàn hơn, cộng tác, cơ sở dữ liệu, sửa PDF, thêm nhiều thứ cho ghi chú và giao diện bằng 22 ngôn ngữ nữa.
+---
+<p>NotepadEX có 21 bản phát hành từ ngày 20 đến 31 tháng Mười Hai, từ 0.6.1 đến 0.6.21. Đây là những gì chúng mang lại, theo chủ đề. Ghi chú của từng phiên bản nằm ở <a href="/downloads/">trang tải xuống</a>.</p>
+<h2 class="heading">Công việc của bạn an toàn hơn</h2>
+<ul>
+  <li><strong>Sau sự cố.</strong> Tệp đang mở và văn bản chưa lưu trở lại sau sự cố hoặc mất điện, và Hoàn tác vẫn tiếp tục sau khi khởi động lại. Tài liệu đóng mà không lưu được <a href="/docs/files/sessions-and-backup/">giữ trong 7 ngày</a>.</li>
+  <li><strong>Hỏi trước.</strong> NotepadEX hỏi trước khi ghi đè tệp mà chương trình khác đã thay đổi, và trước khi việc đổi bảng mã làm mất ký tự. Thư mục và phần mở rộng cần bạn cho phép trước khi chạy chương trình.</li>
+  <li><strong>Mã hóa.</strong> Văn bản chưa lưu, mật khẩu và khóa được lưu ở dạng mã hóa. Cloud Sync có thể được <a href="/docs/sync/encryption/">mã hóa đầu cuối</a>; tính năng này tắt cho đến khi bạn bật.</li>
+  <li><strong>Sao lưu.</strong> Mọi thứ nằm gọn trong một tệp có mật khẩu, tạo thủ công hoặc tự động mỗi ngày hay mỗi tuần.</li>
+</ul>
+<h2 class="heading">Tệp lớn và tốc độ</h2>
+<ul>
+  <li><strong>Tệp khổng lồ.</strong> Tệp <a href="/docs/files/huge-files/">nhiều gigabyte</a> mở ngay, có thể tìm kiếm và chỉnh sửa.</li>
+  <li><strong>Ít chờ hơn.</strong> Ổ đĩa chậm, ổ mạng không phản hồi, ngắt dòng và lưu tệp ít làm cửa sổ bị khựng hơn nhiều.</li>
+  <li><strong>Ít bộ nhớ hơn.</strong> Sau khi chỉnh sửa, một tệp PHP 10 MB chiếm 483 MB thay vì 1,3 GB trong thử nghiệm của chúng tôi trên Linux.</li>
+  <li><strong>Bản cập nhật nhỏ hơn.</strong> Bản cập nhật chỉ tải phần đã thay đổi: từ 0.6.10 lên 0.6.11 là khoảng 19 MB thay vì 82 MB với trình cài đặt Windows.</li>
+</ul>
+<h2 class="heading">Cho mã nguồn</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="Sơ đồ cơ sở dữ liệu của một cửa hàng trong NotepadEX, với các đường nối giữa những bảng liên kết." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Bảng cơ sở dữ liệu vẽ các bảng của một cơ sở dữ liệu và liên kết giữa chúng.</figcaption>
+</figure>
+<ul>
+  <li><strong>Dự án ở nơi khác.</strong> Mở thư mục qua SSH và trong <a href="/docs/code/dev-containers/">dev container</a>; terminal, Git và máy chủ ngôn ngữ chạy ngay tại đó.</li>
+  <li><strong>Tìm lỗi.</strong> <a href="/docs/code/debugger/">Trình gỡ lỗi</a> đầy đủ, <a href="/docs/code/test-explorer/">Test Explorer</a> và <a href="/docs/code/profiler/">trình đo hiệu năng</a> đánh dấu các dòng chậm trong trình soạn thảo.</li>
+  <li><strong>Cơ sở dữ liệu.</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL và SQL Server</a>, với các hàng sửa được ngay trong bảng và sơ đồ liên kết.</li>
+  <li><strong>Git.</strong> Rebase tương tác, trình hợp nhất ba chiều, diện mạo mới khi <a href="/docs/code/compare/">so sánh tệp</a>, cùng pull request và issue từ <a href="/docs/code/github/">GitHub</a>.</li>
+  <li><strong>AI.</strong> <a href="/docs/ai/agent-panel/">Bảng tác tử</a> chạy Claude Code, Gemini CLI và Codex, hoặc mô hình bạn chọn. Gợi ý hoàn thành cũng hoạt động ngoại tuyến.</li>
+  <li><strong>Làm việc cùng nhau.</strong> <a href="/docs/sync/collaboration/">Chia sẻ một tài liệu hoặc cả thư mục dự án</a>, với cuộc gọi thoại, terminal dùng chung và chia sẻ màn hình.</li>
+</ul>
+<h2 class="heading">Cho ghi chú và tài liệu</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="Biểu đồ cột số lượng bán theo khu vực, tạo từ tệp CSV trong NotepadEX." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Biểu đồ tạo từ một tệp CSV.</figcaption>
+</figure>
+<ul>
+  <li><strong>Ghi chú.</strong> Đồ thị các ghi chú liên kết, thẻ, bảng Kanban, canvas, chữ viết tay và lời nhắc. Một thư mục ghi chú có thể được <a href="/docs/notes/publish-as-website/">xuất bản thành trang web</a>.</li>
+  <li><strong>Markdown.</strong> <a href="/docs/notes/live-markdown/">Soạn Markdown trực tiếp</a> hiển thị bảng, công thức, sơ đồ và hình ảnh ngay tại chỗ.</li>
+  <li><strong>PDF và hình ảnh.</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Thay đổi văn bản, hình ảnh và trang của PDF</a>, cắt hình và sao chép văn bản trong hình.</li>
+  <li><strong>Bảng và bản vẽ.</strong> Tệp CSV hoạt động như <a href="/docs/files/csv-tables/">bảng tính</a> với công thức, biểu đồ và bảng tổng hợp, tệp Excel cũng mở được, và sơ đồ Excalidraw, draw.io, UMLet có thể chỉnh sửa.</li>
+</ul>
+<h2 class="heading">Giao diện và sự thoải mái</h2>
+<ul>
+  <li><strong>Thêm 22 ngôn ngữ.</strong> <a href="/docs/customize/interface-language/">Toàn bộ giao diện</a> đã được dịch. Người bản ngữ chưa kiểm tra các văn bản, nên nếu có gì nghe chưa đúng trong ngôn ngữ của bạn, hãy <a href="{{repo}}/issues/new/choose">cho chúng tôi biết</a>.</li>
+  <li><strong>Trợ năng.</strong> Hỗ trợ <a href="/docs/customize/accessibility/">trình đọc màn hình</a>, độ tương phản cao, menu và bảng dùng được từ bàn phím.</li>
+  <li><strong>Chữ sắc nét.</strong> Chữ và biểu tượng bị mờ trên Windows đã được sửa, và có thể phóng to hay thu nhỏ toàn bộ giao diện.</li>
+  <li><strong>Thói quen của bạn.</strong> Phần thiết lập ở lần chạy đầu đưa ra phím tắt của Notepad++, Zed, VS Code, Sublime Text, JetBrains và Emacs. Các tệp và bảng đang mở có thể lưu thành <a href="/docs/files/workspace-and-projects/#saved-workspaces">không gian làm việc có tên</a>.</li>
+  <li><strong>Ứng dụng web.</strong> <a href="/app/">Ứng dụng web</a> có Bảng tác tử và máy chủ ngôn ngữ, và trình soạn thảo hiện ra sau khoảng 5 MB thay vì 24 MB.</li>
+</ul>
+<h2 class="heading">Khi bạn cập nhật từ 0.6.0</h2>
+<ul>
+  <li>Lịch sử cục bộ không còn nữa và <a href="/docs/files/local-history/">Git thay thế nó</a>. Các phiên bản đã giữ không bị xóa.</li>
+  <li>Trợ lý AI kết nối với máy chủ MCP nay cần khóa. Hãy <a href="/docs/integrations/claude-mcp/">sao chép lại phần thiết lập</a> từ Sở thích.</li>
+  <li>Hoạt ảnh, cuộn mượt và dòng ghim (sticky scroll) đang tắt. Bạn có thể bật trong Sở thích.</li>
+</ul>
+<h2 class="heading">Cảm ơn</h2>
+<p>Cảm ơn @jakubix30 và @kombiz vì mã nguồn, cùng @Koaxz, @assemblerbot và @endmarsfr vì các báo cáo và đề xuất. Nếu có gì không hoạt động, hãy <a href="{{repo}}/issues/new/choose">mở một issue</a>.</p>

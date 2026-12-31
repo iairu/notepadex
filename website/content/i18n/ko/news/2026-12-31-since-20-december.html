@@ -1,0 +1,62 @@
+title: 12월 20일 이후의 NotepadEX: 12일 동안 21개 릴리스
+summary: 0.6.1부터 0.6.21까지: 더 안전한 파일, 공동 작업, 데이터베이스, PDF 편집, 메모 기능 강화, 그리고 22개 언어가 추가된 인터페이스를 주제별로 정리했습니다.
+---
+<p>NotepadEX는 12월 20일부터 31일까지 0.6.1에서 0.6.21까지 21개 릴리스를 내놓았습니다. 무엇이 달라졌는지 주제별로 정리했습니다. 버전별 노트는 <a href="/downloads/">다운로드 페이지</a>에 있습니다.</p>
+<h2 class="heading">더 안전해진 작업</h2>
+<ul>
+  <li><strong>비정상 종료 후.</strong> 비정상 종료나 정전 뒤에도 열려 있던 파일과 저장하지 않은 텍스트가 돌아오고, 다시 시작한 뒤에도 실행 취소를 이어갈 수 있습니다. 저장하지 않고 닫은 문서는 <a href="/docs/files/sessions-and-backup/">7일 동안 보관</a>됩니다.</li>
+  <li><strong>먼저 묻기.</strong> 다른 프로그램이 바꾼 파일을 덮어쓰기 전, 그리고 인코딩 변경으로 문자를 잃기 전에 NotepadEX가 묻습니다. 폴더와 확장은 프로그램을 실행하기 전에 허락이 필요합니다.</li>
+  <li><strong>암호화.</strong> 저장하지 않은 텍스트, 비밀번호, 키는 암호화되어 저장됩니다. Cloud Sync는 <a href="/docs/sync/encryption/">종단 간 암호화</a>할 수 있으며, 켜기 전까지는 꺼져 있습니다.</li>
+  <li><strong>백업.</strong> 모든 것이 비밀번호로 보호된 파일 하나에 담깁니다. 직접 만들거나 매일 또는 매주 자동으로 만들 수 있습니다.</li>
+</ul>
+<h2 class="heading">큰 파일과 속도</h2>
+<ul>
+  <li><strong>거대한 파일.</strong> <a href="/docs/files/huge-files/">수 기가바이트</a> 파일도 바로 열리고, 검색하고 편집할 수 있습니다.</li>
+  <li><strong>줄어든 기다림.</strong> 느린 디스크, 응답 없는 네트워크 드라이브, 자동 줄 바꿈, 저장 때문에 창이 멈추는 일이 크게 줄었습니다.</li>
+  <li><strong>줄어든 메모리.</strong> Linux에서 테스트한 결과, 10 MB PHP 파일은 편집 후 1.3 GB 대신 483 MB를 사용합니다.</li>
+  <li><strong>작아진 업데이트.</strong> 업데이트는 바뀐 부분만 내려받습니다. 0.6.10에서 0.6.11로 갈 때 Windows 설치 프로그램은 82 MB 대신 약 19 MB였습니다.</li>
+</ul>
+<h2 class="heading">코드 작업</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="NotepadEX에서 본 상점 데이터베이스 다이어그램. 연결된 테이블이 선으로 이어져 있다." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">데이터베이스 패널은 데이터베이스의 테이블과 그 관계를 그려 줍니다.</figcaption>
+</figure>
+<ul>
+  <li><strong>다른 곳에 있는 프로젝트.</strong> SSH와 <a href="/docs/code/dev-containers/">개발 컨테이너</a> 안의 폴더를 엽니다. 터미널, Git, 언어 서버가 그곳에서 실행됩니다.</li>
+  <li><strong>문제 찾기.</strong> 완전한 <a href="/docs/code/debugger/">디버거</a>, <a href="/docs/code/test-explorer/">Test Explorer</a>, 느린 줄을 편집기에 표시하는 <a href="/docs/code/profiler/">프로파일러</a>.</li>
+  <li><strong>데이터베이스.</strong> <a href="/docs/code/databases/">SQLite, PostgreSQL, MySQL, SQL Server</a>의 행을 표에서 바로 바꾸고, 관계를 다이어그램으로 볼 수 있습니다.</li>
+  <li><strong>Git.</strong> 대화형 리베이스, 3방향 병합 편집기, <a href="/docs/code/compare/">파일 비교</a>의 새로운 모습, <a href="/docs/code/github/">GitHub</a>의 풀 리퀘스트와 이슈.</li>
+  <li><strong>AI.</strong> <a href="/docs/ai/agent-panel/">Agent Panel</a>에서 Claude Code, Gemini CLI, Codex 또는 원하는 모델을 실행합니다. 자동 완성은 오프라인에서도 작동합니다.</li>
+  <li><strong>함께 작업하기.</strong> 음성 통화, 공유 터미널, 화면 공유와 함께 <a href="/docs/sync/collaboration/">문서나 프로젝트 폴더 전체를 공유</a>합니다.</li>
+</ul>
+<h2 class="heading">메모와 문서</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="NotepadEX에서 CSV 파일로 만든 지역별 판매량 막대 차트." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">CSV 파일로 만든 차트.</figcaption>
+</figure>
+<ul>
+  <li><strong>메모.</strong> 연결된 메모의 그래프, 태그, 칸반 보드, 캔버스, 손글씨, 미리 알림. 메모 폴더를 <a href="/docs/notes/publish-as-website/">웹사이트로 게시</a>할 수 있습니다.</li>
+  <li><strong>Markdown.</strong> <a href="/docs/notes/live-markdown/">Live Markdown 편집</a>은 표, 수식, 다이어그램, 그림을 그 자리에서 보여 줍니다.</li>
+  <li><strong>PDF와 그림.</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">PDF의 텍스트, 그림, 페이지를 바꾸고</a>, 그림을 자르고, 그림 속 글자를 복사합니다.</li>
+  <li><strong>표와 도면.</strong> CSV 파일은 수식, 차트, 피벗 테이블이 있는 <a href="/docs/files/csv-tables/">스프레드시트</a>로 작동하고, Excel 파일도 열리며, Excalidraw, draw.io, UMLet 다이어그램을 편집할 수 있습니다.</li>
+</ul>
+<h2 class="heading">모양과 편의</h2>
+<ul>
+  <li><strong>22개 언어 추가.</strong> <a href="/docs/customize/interface-language/">인터페이스 전체</a>가 번역되었습니다. 아직 원어민이 확인하지 않았으니, 어색한 표현이 있으면 <a href="{{repo}}/issues/new/choose">알려 주세요</a>.</li>
+  <li><strong>접근성.</strong> <a href="/docs/customize/accessibility/">화면 낭독기</a> 지원, 고대비, 키보드로 쓸 수 있는 메뉴와 패널.</li>
+  <li><strong>선명한 텍스트.</strong> Windows에서 글자와 아이콘이 흐릿하던 문제를 고쳤고, 인터페이스 전체를 확대하거나 축소할 수 있습니다.</li>
+  <li><strong>익숙한 방식.</strong> 처음 시작할 때 나오는 설정에서 Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs의 단축키를 고를 수 있습니다. 열린 파일과 패널은 <a href="/docs/files/workspace-and-projects/#saved-workspaces">이름 있는 작업 영역</a>으로 저장할 수 있습니다.</li>
+  <li><strong>웹 앱.</strong> <a href="/app/">웹 앱</a>에도 Agent Panel과 언어 서버가 있으며, 편집기는 24 MB 대신 약 5 MB만 받으면 나타납니다.</li>
+</ul>
+<h2 class="heading">0.6.0에서 업데이트할 때</h2>
+<ul>
+  <li>로컬 기록은 없어지고 <a href="/docs/files/local-history/">Git이 그 자리를 대신합니다</a>. 이미 보관된 버전은 삭제되지 않습니다.</li>
+  <li>MCP 서버에 연결된 AI 도우미에는 이제 키가 필요합니다. 환경설정에서 <a href="/docs/integrations/claude-mcp/">설정을 다시 복사</a>하세요.</li>
+  <li>애니메이션, 부드러운 스크롤, 고정 스크롤(sticky scroll)은 꺼져 있습니다. 환경설정에서 켤 수 있습니다.</li>
+</ul>
+<h2 class="heading">감사합니다</h2>
+<p>코드를 보내 주신 @jakubix30 님과 @kombiz 님, 보고와 제안을 해 주신 @Koaxz 님, @assemblerbot 님, @endmarsfr 님께 감사드립니다. 작동하지 않는 것이 있으면 <a href="{{repo}}/issues/new/choose">이슈를 열어 주세요</a>.</p>

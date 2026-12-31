@@ -1,0 +1,62 @@
+title: 12 月 20 日からの NotepadEX：12 日間で 21 リリース
+summary: 0.6.1 から 0.6.21 まで。より安全なファイル、共同作業、データベース、PDF 編集、ノート機能の強化、さらに 22 言語のインターフェース。これまでの変更点をテーマ別にまとめ、更新するときの注意点も紹介します。
+---
+<p>12 月 20 日から 31 日までに、NotepadEX は 0.6.1 から 0.6.21 まで 21 回リリースされました。その内容をテーマ別に紹介します。各バージョンのノートは<a href="/downloads/">ダウンロードページ</a>にあります。</p>
+<h2 class="heading">作業内容がより安全に</h2>
+<ul>
+  <li><strong>クラッシュのあとも。</strong> 開いていたファイルと未保存のテキストは、クラッシュや停電のあとに戻り、再起動後も「元に戻す」を続けられます。保存せずに閉じた文書は <a href="/docs/files/sessions-and-backup/">7 日間保管</a>されます。</li>
+  <li><strong>まず確認。</strong> ほかのプログラムが変更したファイルに上書きする前や、文字コードの変更で文字が失われる前に、NotepadEX が確認します。フォルダーと拡張機能は、プログラムを実行する前に許可が必要です。</li>
+  <li><strong>暗号化。</strong> 未保存のテキスト、パスワード、キーは暗号化して保存されます。クラウド同期は<a href="/docs/sync/encryption/">エンドツーエンドで暗号化</a>できます。有効にするまではオフです。</li>
+  <li><strong>バックアップ。</strong> すべてをパスワード付きの 1 つのファイルにまとめられます。手動でも、毎日または毎週の自動でも作成できます。</li>
+</ul>
+<h2 class="heading">大きなファイルと速度</h2>
+<ul>
+  <li><strong>巨大なファイル。</strong> <a href="/docs/files/huge-files/">数ギガバイト</a>のファイルもすぐに開き、検索や編集ができます。</li>
+  <li><strong>待ち時間の削減。</strong> 遅いディスク、応答しないネットワークドライブ、折り返し、保存でウィンドウが止まることが大幅に減りました。</li>
+  <li><strong>メモリの削減。</strong> Linux での当方のテストでは、10 MB の PHP ファイルの編集後のメモリ使用量が 1.3 GB から 483 MB になりました。</li>
+  <li><strong>小さな更新。</strong> 更新では変わった部分だけをダウンロードします。Windows インストーラーの 0.6.10 から 0.6.11 への更新は、82 MB ではなく約 19 MB でした。</li>
+</ul>
+<h2 class="heading">コードのために</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/database-diagram.webp" width="1800" height="1140" alt="NotepadEX で表示した店舗データベースの図。関連するテーブルが線で結ばれている。" loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">データベースパネルは、データベースのテーブルとその関連を図にします。</figcaption>
+</figure>
+<ul>
+  <li><strong>別の場所にあるプロジェクト。</strong> SSH 経由や <a href="/docs/code/dev-containers/">Dev Container</a> 内のフォルダーを開けます。ターミナル、Git、言語サーバーはその場所で動きます。</li>
+  <li><strong>問題を見つける。</strong> 本格的な<a href="/docs/code/debugger/">デバッガー</a>、<a href="/docs/code/test-explorer/">テストエクスプローラー</a>、遅い行をエディターに表示する<a href="/docs/code/profiler/">プロファイラー</a>。</li>
+  <li><strong>データベース。</strong> <a href="/docs/code/databases/">SQLite、PostgreSQL、MySQL、SQL Server</a> に対応し、表の中で行を変更でき、関連を図で見られます。</li>
+  <li><strong>Git。</strong> 対話的リベース、3 方向マージエディター、<a href="/docs/code/compare/">ファイル比較</a>の新しい外観、<a href="/docs/code/github/">GitHub</a> のプルリクエストと Issue。</li>
+  <li><strong>AI。</strong> <a href="/docs/ai/agent-panel/">エージェントパネル</a>で Claude Code、Gemini CLI、Codex、または好きなモデルを使えます。補完はオフラインでも動きます。</li>
+  <li><strong>共同作業。</strong> <a href="/docs/sync/collaboration/">文書やプロジェクトフォルダー全体を共有</a>し、音声通話、共有ターミナル、画面共有を使えます。</li>
+</ul>
+<h2 class="heading">ノートと文書のために</h2>
+<figure class="shot">
+  <picture>
+    <img src="/docs-img/csv-chart.webp" width="1800" height="1140" alt="NotepadEX で CSV ファイルから作成した、地域別販売数の棒グラフ。" loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">CSV ファイルから作成したグラフ。</figcaption>
+</figure>
+<ul>
+  <li><strong>ノート。</strong> リンクしたノートのグラフ、タグ、カンバンボード、キャンバス、手書き、リマインダー。ノートのフォルダーは <a href="/docs/notes/publish-as-website/">Web サイトとして公開</a>できます。</li>
+  <li><strong>Markdown。</strong> <a href="/docs/notes/live-markdown/">ライブ Markdown 編集</a>では、表、数式、図、画像がその場に表示されます。</li>
+  <li><strong>PDF と画像。</strong> <a href="/docs/files/image-and-pdf-viewers/#pdf-edit">PDF のテキスト、画像、ページを変更</a>し、画像を切り抜き、画像内の文字をコピーできます。</li>
+  <li><strong>表と図。</strong> CSV ファイルは、数式、グラフ、ピボットテーブルを備えた<a href="/docs/files/csv-tables/">スプレッドシート</a>として使えます。Excel ファイルも開け、Excalidraw、draw.io、UMLet の図を編集できます。</li>
+</ul>
+<h2 class="heading">見た目と使いやすさ</h2>
+<ul>
+  <li><strong>さらに 22 言語。</strong> <a href="/docs/customize/interface-language/">インターフェース全体</a>が翻訳されました。ネイティブスピーカーによる確認はまだです。おかしな表現があれば<a href="{{repo}}/issues/new/choose">お知らせください</a>。</li>
+  <li><strong>アクセシビリティ。</strong> <a href="/docs/customize/accessibility/">スクリーンリーダー</a>への対応、ハイコントラスト、キーボードで操作できるメニューとパネル。</li>
+  <li><strong>くっきりした文字。</strong> Windows で文字とアイコンがぼやける問題を修正しました。インターフェース全体の拡大と縮小もできます。</li>
+  <li><strong>慣れた操作で。</strong> 初回起動時のセットアップで、Notepad++、Zed、VS Code、Sublime Text、JetBrains、Emacs のショートカットを選べます。開いているファイルとパネルは<a href="/docs/files/workspace-and-projects/#saved-workspaces">名前付きワークスペース</a>として保存できます。</li>
+  <li><strong>Web アプリ。</strong> <a href="/app/">Web アプリ</a>でもエージェントパネルと言語サーバーが使えます。エディターは 24 MB ではなく約 5 MB の読み込みで表示されます。</li>
+</ul>
+<h2 class="heading">0.6.0 から更新するとき</h2>
+<ul>
+  <li>ローカル履歴は廃止され、<a href="/docs/files/local-history/">Git が代わりになります</a>。すでに保存されているバージョンは削除されません。</li>
+  <li>MCP サーバーに接続する AI アシスタントには、キーが必要になりました。環境設定から<a href="/docs/integrations/claude-mcp/">設定をもう一度コピー</a>してください。</li>
+  <li>アニメーション、スムーズスクロール、スティッキースクロールはオフです。環境設定でオンにできます。</li>
+</ul>
+<h2 class="heading">ありがとうございます</h2>
+<p>コードを寄せてくださった @jakubix30 さんと @kombiz さん、報告と提案をくださった @Koaxz さん、@assemblerbot さん、@endmarsfr さんに感謝します。うまく動かないことがあれば、<a href="{{repo}}/issues/new/choose">Issue を開いてください</a>。</p>
