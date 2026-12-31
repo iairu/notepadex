@@ -72,7 +72,9 @@ jobs:
   sanitizer:
     name: ${{ matrix.kind }} sanitizer
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    # (compiling the program takes more than an hour, its tests with the
+    # ThreadSanitizer three)
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:

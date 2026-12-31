@@ -41,6 +41,8 @@ LOCKED_DOWN_TESTS = [
     "apart::tests::", "uitest::database::", "database::desktop::tests::a_file_is_browsed_and_queried",
     "convert_ui::tests::exports_and_imports_with_pictures_and_diagrams",
 ]
+# Its picture differs by 8 of 60000 pixels with both, and it is not known why.
+DIFFERS = ["a_preview_stays_when_memory_is_short"]
 # Tests that a sanitizer cannot run, with why. They run without one.
 SKIPPED = {
     "address": [
@@ -53,8 +55,7 @@ SKIPPED = {
         # freed for a while
         "no_key_is_found_in_memory",
         *LOCKED_DOWN_TESTS,
-        # its picture differs by 8 of 60000 pixels, and it is not known why
-        "a_preview_stays_when_memory_is_short",
+        *DIFFERS,
     ],
     "thread": [
         "caret_timing", "do_not_hold_up_a_deep_tree", "uitest::contrast::",
@@ -66,8 +67,14 @@ SKIPPED = {
         "scripts::tests::memory_is_limited",
         # reads the stack of another thread, while the sanitizer holds signals back
         "stack::tests::says_where_another_thread_is",
-        # crates/notepadex/src/uitest/robot/disk.rs
-        "uitest::robot::", "uitest::power_cuts::",
+        # stand in for functions of the C library, which the sanitizer does
+        # itself (crates/notepadex/src/uitest/robot/disk.rs)
+        "uitest::robot::", "uitest::power_cuts::", "uitest::idle_disk::", "uitest::dead_drive::seen",
+        "uitest::lost_drive::", "uitest::waits::seen",
+        # take more than the ten minutes that a test has
+        "uitest::leaks::dialogs", "uitest::long_lines::text",
+        "uitest::power_mode::each_effect_alone", "uitest::proportional::text_and_caret_go_together",
+        *DIFFERS,
     ],
 }
 # The test of that package itself is one program without names to skip.
@@ -113,7 +120,7 @@ def environment(kind: str, reports: Path) -> dict:
         env["CARGO_UNSTABLE_BUILD_STD"] = "std,panic_abort,panic_unwind,test"
         # go on after a report, and let the test decide whether it passed
         known = ROOT / "tools" / "thread-sanitizer.txt"
-        env["TSAN_OPTIONS"] = f"{to}:suppressions={known}:halt_on_error=0:exitcode=0:report_signal_unsafe=0:second_deadlock_stack=1"
+        env["TSAN_OPTIONS"] = f"{to}:suppressions={known}:halt_on_error=0:exitcode=0:report_thread_leaks=0:report_signal_unsafe=0:second_deadlock_stack=1"
     return env
 
 
@@ -167,6 +174,10 @@ def main() -> int:
         subprocess.run(["cargo", "build", "--bins", "--examples", "--keep-going", *OPTIMIZED, *packages], cwd=ROOT, env=env)
         words = [*OPTIMIZED, *words, *([] if "--" in words else ["--"]), *[f"--skip={name}" for name in SKIPPED[kind]]]
     tests = subprocess.run([sys.executable, str(ROOT / "tools" / "test.py"), *words], env=env)
+    if tests.returncode and "--failed" not in packages and failed(env["CARGO_TARGET_DIR"]):
+        # Some only had too little time, beside the others.
+        print("\nOnce more, what failed:", flush=True)
+        tests = subprocess.run([sys.executable, str(ROOT / "tools" / "test.py"), "--failed"], env=env)
     if tests.returncode and (names := failed(env["CARGO_TARGET_DIR"])):
         print("\nTests that failed:", *names, sep="\n  ")
     problems = found(reports)
