@@ -296,7 +296,10 @@ impl State {
         let id = holder(key);
         // (a menu has the keyboard for a while)
         let noted = self.focused.as_ref().is_some_and(|(_, c)| *c == id);
-        if noted || ui.memory(|m| m.has_focus(id)) {
+        let wanted = noted || ui.memory(|m| m.has_focus(id));
+        // (a pane that was just unpinned is drawn at both places once)
+        let drawn = || ui.ctx().viewport(|v| v.this_pass.widgets.contains(id));
+        if wanted && !drawn() {
             let resp = ui.interact(caption, id, egui::Sense::focusable_noninteractive());
             let role = egui::accesskit::Role::Group;
             resp.widget_info(|| egui::WidgetInfo::labeled(role, true, tr(title)));

@@ -461,6 +461,8 @@ fn typing(ui: &mut Ui) -> Option<(u64, String, String)> {
         && !crate::helix::enabled(app)
         // (its letters choose entries; one that cannot be seen takes none)
         && !app.menu_bar_state.shows_menu(&ctx)
+        // (the second key of a command, as after Ctrl+X in Emacs's keys)
+        && app.chords.pending.is_none()
         && ctx.memory(|m| m.has_focus(id));
     if !plain {
         return None;

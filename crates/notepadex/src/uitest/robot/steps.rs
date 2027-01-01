@@ -732,16 +732,28 @@ pub fn perform(ui: &mut Ui, step: &Step) {
         #[cfg(all(target_os = "linux", target_env = "gnu"))]
         Step::ShellEntry(id) => super::shells::entry(ui, *id),
         Step::UndoRedo(times) => {
+            // (in the keys of other programs Ctrl+Y is something else)
+            let press = |ui: &mut Ui, name: &str, key: Key| {
+                let id = crate::resources::command_id(name).unwrap();
+                let now = crate::shortcuts::key_of(ui.app(), id);
+                if now.is_some_and(|k| k.logical_key == key) {
+                    ui.key(CTRL, key);
+                } else {
+                    let ctx = ui.h.ctx.clone();
+                    ui.app().run_command(&ctx, id);
+                    ui.settle();
+                }
+            };
             let mut undone = 0;
             for _ in 0..*times {
                 if !ui.app().doc().can_undo() {
                     break;
                 }
-                ui.key(CTRL, Key::Z);
+                press(ui, "IDM_EDIT_UNDO", Key::Z);
                 undone += 1;
             }
             for _ in 0..undone {
-                ui.key(CTRL, Key::Y);
+                press(ui, "IDM_EDIT_REDO", Key::Y);
             }
         }
         Step::Wait(seconds) => wait(ui, *seconds),
