@@ -362,6 +362,7 @@ impl Docking {
             root: ui.unique_id(),
         };
         self.focus.begin(&ctx, pane);
+        self.focus.hold(ui, key, title, bar);
         let grab = ui.interact(bar, ui.scope_id().with(("dock_caption", key)), Sense::DRAG);
         ui.painter().rect_filled(bar, 0.0, t.soft_bg);
         ui.painter().with_clip_rect(bar).text(

@@ -5328,6 +5328,7 @@ impl App {
         part("file_watch", || crate::file_watch::frame(self, &ctx));
         part("switcher", || crate::switcher::frame(self, &ctx));
         crate::menu_bar::refocus(self, &ctx);
+        crate::panel_keys::before_text(self);
         self.editor_area(ui, &ctx, &mut commands);
         part("inline assist", || {
             crate::agent::inline::show(self, &ctx);
