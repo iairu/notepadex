@@ -14,6 +14,7 @@ use super::{
 };
 use crate::app::App;
 use crate::dialog;
+use crate::native_lang::name;
 
 const SIDEBAR: f32 = 210.0;
 const COMMON: &str = "Commonly Used";
@@ -176,11 +177,11 @@ pub fn show(
     let user = ui.painter().text(
         tabs.left_center() + vec2(4.0, 0.0),
         Align2::LEFT_CENTER,
-        crate::native_lang::ui("User"),
+        name("User"),
         font(1.05),
         ui.visuals().strong_text_color(),
     );
-    crate::a11y::label(ui, ui.scope_id().with("user"), user, "User");
+    crate::a11y::label(ui, ui.scope_id().with("user"), user, &name("User"));
     let edge = Stroke::new(1.0, line_colour(ui));
     ui.painter().hline(tabs.x_range(), tabs.bottom(), edge);
     ui.painter().hline(
@@ -250,19 +251,20 @@ pub fn show(
         let r = Rect::from_min_size(r.min, vec2(width, r.height()));
         match line.kind {
             Kind::Heading(group, sub, depth) => {
-                let (name, size) = if depth == 0 {
+                let (title, size) = if depth == 0 {
                     (group, 1.9)
                 } else {
                     (sub, 1.45)
                 };
+                let shown = items::section_name(title);
                 let at = ui.painter().text(
                     pos2(r.left() + INDENT, r.bottom() - 8.0),
                     Align2::LEFT_BOTTOM,
-                    name,
+                    &*shown,
                     font(size),
                     ui.visuals().strong_text_color(),
                 );
-                crate::a11y::label(ui, ui.scope_id().with(("heading", group, sub)), at, name);
+                crate::a11y::label(ui, ui.scope_id().with(("heading", group, sub)), at, &shown);
             }
             Kind::Setting { item, twice } => {
                 row(ui, r, item, twice, app, st, Some(acts));
@@ -298,9 +300,9 @@ fn contents(
                 if count == 0 {
                     continue;
                 }
-                let named = |name: &str, n: usize| match searching {
-                    true => format!("{name} ({n})"),
-                    false => name.to_string(),
+                let named = |text: &str, n: usize| match searching {
+                    true => format!("{} ({n})", items::section_name(text)),
+                    false => items::section_name(text).into_owned(),
                 };
                 let subs: Vec<_> = parts
                     .iter()
@@ -376,7 +378,7 @@ fn row(
         }
     };
     let strong = dim(ui.visuals().strong_text_color());
-    let (path, name) = items::code_label(i.code_id);
+    let (path, name) = i.code_name();
     let mut job = egui::text::LayoutJob::default();
     let format = |colour| egui::TextFormat::simple(font(1.12), colour);
     if !path.is_empty() {
@@ -387,7 +389,7 @@ fn row(
     let p = ui.painter();
     let title = p.layout_job(job);
     let what = p.layout(
-        i.code_what.clone(),
+        i.code_says().into_owned(),
         font(1.0),
         dim(ui
             .visuals()
@@ -443,7 +445,7 @@ fn row(
         ui,
         ui.scope_id().with(("what", n, twice)),
         Rect::from_min_size(what_at, what.size()),
-        &i.code_what,
+        &i.code_says(),
     );
     ui.painter().galley(what_at, what, strong);
     if !check {
