@@ -463,6 +463,25 @@ fn a_click_gives_a_panel_the_keyboard() {
             }
             None => wrong.check(false, || "no tab of Git".into()),
         }
+        // unpinned with the mouse, it keeps the keyboard
+        ui.app().panels.show(Panel::FunctionList);
+        rest(&mut ui);
+        let at = ui.app().panels.dock.focus.rect("functionlist").unwrap();
+        ui.click_at(pos2(at.right() - 30.0, at.top() + 11.0));
+        rest(&mut ui);
+        match ui.seen().into_iter().find(|s| s.label == "Unpin (Float)") {
+            Some(entry) => {
+                ui.click_at(entry.rect.center());
+                rest(&mut ui);
+                let now = has(&mut ui);
+                wrong.check(now.as_deref() == Some("functionlist"), || {
+                    format!("unpinned: {now:?}")
+                });
+            }
+            None => wrong.check(false, || "no entry to unpin".into()),
+        }
+        ui.app().panels.close(Panel::FunctionList);
+        rest(&mut ui);
         // its menu, closed again
         let git = ui.app().panels.dock.focus.rect("git").unwrap();
         ui.click_at(pos2(git.right() - 30.0, git.top() + 11.0));
