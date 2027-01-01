@@ -49,6 +49,9 @@ audit-as-crates-io = true
 [policy.tree-sitter-scss]
 audit-as-crates-io = true
 
+[policy.usvg]
+audit-as-crates-io = true
+
 [policy.winauth]
 audit-as-crates-io = true
 

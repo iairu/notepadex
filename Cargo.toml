@@ -206,3 +206,5 @@ epaint = { path = "crates/nex-letters/vendor/epaint" }
 egui_commonmark = { path = "crates/notepadex/vendor/egui_commonmark" }
 # 0.2.2 that reads large style sheets quickly (its NOTEPADEX.md)
 simplecss = { path = "crates/notepadex/vendor/simplecss" }
+# 0.51.0 that lays out long texts quickly (its NOTEPADEX.md)
+usvg = { path = "crates/notepadex/vendor/usvg" }
