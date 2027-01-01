@@ -385,3 +385,122 @@ fn only_what_the_user_opens_has_the_keyboard() {
         },
     );
 }
+
+/// A click anywhere in a panel gives it the keyboard, also where nothing is
+/// under the pointer, and what the click does is done as well.
+#[test]
+fn a_click_gives_a_panel_the_keyboard() {
+    super::isolated("panel_keys::a_click_gives_a_panel_the_keyboard", || {
+        let mut wrong = super::Problems::default();
+        let mut ui = open(&[]);
+        let text = ui.text();
+        let to_text = |ui: &mut Ui| {
+            let ctx = ui.h.ctx.clone();
+            crate::menu_bar::to_document(ui.app(), &ctx);
+            rest(ui);
+        };
+        let own = Panel::OWN.into_iter();
+        for p in own.filter(|p| !matches!(p, Panel::SharedProject | Panel::Agent)) {
+            ui.app().panels.show(p);
+            rest(&mut ui);
+            let key = p.key();
+            let Some(r) = ui.app().panels.dock.focus.rect(&key) else {
+                wrong.check(false, || format!("{p:?} is not drawn"));
+                continue;
+            };
+            let spots = [
+                ("caption", r.min + vec2(20.0, 11.0)),
+                ("bottom", pos2(r.center().x, r.bottom() - 12.0)),
+            ];
+            for (name, at) in spots {
+                to_text(&mut ui);
+                wrong.check(in_editor(&mut ui), || format!("{p:?}, {name}: before"));
+                ui.click_at(at);
+                rest(&mut ui);
+                let now = has(&mut ui);
+                wrong.check(now.as_ref() == Some(&key), || {
+                    format!("{p:?}, {name}: {now:?}")
+                });
+            }
+            ui.app().panels.close(p);
+            rest(&mut ui);
+            wrong.check(in_editor(&mut ui), || format!("{p:?} closed"));
+        }
+
+        // typed into nothing, and Esc goes back
+        ui.app().panels.show(Panel::Git);
+        ui.app().panels.show(Panel::DocumentList);
+        rest(&mut ui);
+        let list = ui.app().panels.dock.focus.rect("documentlist").unwrap();
+        let empty = pos2(list.center().x, list.center().y);
+        ui.click_at(empty);
+        rest(&mut ui);
+        ui.shot("clicked");
+        ui.type_text("x");
+        press(&mut ui, NONE, Key::Enter);
+        press(&mut ui, NONE, Key::Space);
+        let now = has(&mut ui);
+        wrong.check(now.as_deref() == Some("documentlist"), || {
+            format!("typed: {now:?}")
+        });
+        wrong.check(ui.text() == text, || "typed into the text".into());
+        press(&mut ui, NONE, Key::ArrowDown);
+        let now = has(&mut ui);
+        wrong.check(now.as_deref() == Some("documentlist"), || {
+            format!("arrow key: {now:?}")
+        });
+        press(&mut ui, NONE, Key::Escape);
+        wrong.check(in_editor(&mut ui), || "Esc".into());
+
+        // the tab of the panel behind it: that one has the keyboard
+        let tab = ui.seen().into_iter().find(|s| s.label == "Git");
+        match tab {
+            Some(tab) => {
+                ui.click_at(tab.rect.center());
+                rest(&mut ui);
+                let now = has(&mut ui);
+                wrong.check(now.as_deref() == Some("git"), || format!("tab: {now:?}"));
+            }
+            None => wrong.check(false, || "no tab of Git".into()),
+        }
+        // its menu, closed again
+        let git = ui.app().panels.dock.focus.rect("git").unwrap();
+        ui.click_at(pos2(git.right() - 30.0, git.top() + 11.0));
+        rest(&mut ui);
+        ui.click_at(pos2(git.center().x, git.bottom() - 40.0));
+        rest(&mut ui);
+        let now = has(&mut ui);
+        wrong.check(now.as_deref() == Some("git"), || format!("menu: {now:?}"));
+
+        // floating, and back into the text by a click
+        ui.app().panels.dock.set_place("git", Place::Float);
+        rest(&mut ui);
+        to_text(&mut ui);
+        let git = ui.app().panels.dock.float_of("git").unwrap();
+        ui.click_at(pos2(git.center().x, git.bottom() - 20.0));
+        rest(&mut ui);
+        let now = has(&mut ui);
+        wrong.check(now.as_deref() == Some("git"), || {
+            format!("floating: {now:?}")
+        });
+        let area = ui.app().views.area;
+        ui.click_at(pos2(area.right() - 60.0, area.bottom() - 20.0));
+        rest(&mut ui);
+        wrong.check(in_editor(&mut ui), || "a click on the text".into());
+
+        // a document of the list is opened: the keyboard goes to it
+        let before = ui.app().active;
+        let other = usize::from(before == 0);
+        ui.click_at(pos2(
+            list.center().x,
+            list.top() + 52.0 + 20.0 * other as f32,
+        ));
+        rest(&mut ui);
+        wrong.check(ui.app().active == other, || "no other document".into());
+        let now = has(&mut ui);
+        wrong.check(in_editor(&mut ui), || {
+            format!("the document opened: {now:?}")
+        });
+        wrong.finish();
+    });
+}

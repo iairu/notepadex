@@ -160,7 +160,8 @@ pub fn chord_frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) 
         let id = app.tabs[app.active.min(app.tabs.len() - 1)].id;
         ctx.memory(|m| m.has_focus(egui::Id::unique(("editor", id))))
     };
-    if !editor && ctx.memory(|m| m.focused().is_some()) {
+    let free = ctx.memory(|m| m.focused().is_none()) || crate::panel_keys::idle(ctx);
+    if !editor && !free {
         app.chords.pending = None;
         return;
     }

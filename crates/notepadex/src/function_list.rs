@@ -1836,7 +1836,7 @@ impl crate::app::App {
             });
         // Enter on the selected row, as Notepad++'s tree takes it
         let enter = ui.ui_contains_pointer()
-            && ui.memory(|m| m.focused().is_none())
+            && (ui.memory(|m| m.focused().is_none()) || crate::panel_keys::idle(ui.ctx()))
             && ui.input(|i| i.key_pressed(egui::Key::Enter));
         let fl = &mut self.panels.function_list;
         let view = fl.files.entry(tab).or_default();
