@@ -8,8 +8,8 @@ use crate::scroll_menu::{ResponseExt as _, UiExt as _};
 use crate::shortcuts::shown;
 use crate::tables;
 use egui::{
-    pos2, vec2, Align, Align2, Color32, FontId, Key, KeyboardShortcut, Layout, Modifiers, Rect,
-    Sense, Stroke, TextureHandle, Ui, ViewportCommand,
+    pos2, vec2, Align, Color32, FontId, Key, KeyboardShortcut, Layout, Modifiers, Rect, Sense,
+    Stroke, TextureHandle, Ui, ViewportCommand,
 };
 use nex_core::Document;
 use nex_rc::{strip_mnemonic, MenuItem};
@@ -4589,7 +4589,7 @@ impl App {
             Some(v) => format!("{v}    {language}"),
             None => language,
         };
-        let mut fields = [
+        let mut fields: [(String, f32); 5] = [
             (if overtype { "OVR" } else { "INS" }.to_string(), 30.0),
             (doc.encoding.display_name().to_string(), 120.0),
             (doc.eol.display_name().to_string(), 120.0),
@@ -4674,7 +4674,13 @@ impl App {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 ui.add_space(14.0);
-                for (text, width) in fields {
+                for (text, least) in fields {
+                    let font = FontId::proportional(12.0);
+                    let galley = ui
+                        .painter()
+                        .layout_no_wrap(text.clone(), font, self.theme.text);
+                    // a translation can be longer than Notepad++'s field
+                    let width = least.max(galley.size().x + 10.0);
                     let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::hover());
                     // screen readers: each field is a text of the status bar
                     crate::a11y::text_label(&resp, &text);
@@ -4683,11 +4689,9 @@ impl App {
                         rect.y_range(),
                         Stroke::new(1.0, self.theme.line),
                     );
-                    ui.painter().text(
-                        pos2(rect.left() + 5.0, rect.center().y),
-                        Align2::LEFT_CENTER,
-                        text,
-                        FontId::proportional(12.0),
+                    ui.painter().galley(
+                        pos2(rect.left() + 5.0, rect.center().y - galley.size().y / 2.0),
+                        galley,
                         self.theme.text,
                     );
                 }
@@ -5324,6 +5328,7 @@ impl App {
         part("file_watch", || crate::file_watch::frame(self, &ctx));
         part("switcher", || crate::switcher::frame(self, &ctx));
         crate::menu_bar::refocus(self, &ctx);
+        crate::panel_keys::before_text(self);
         self.editor_area(ui, &ctx, &mut commands);
         part("inline assist", || {
             crate::agent::inline::show(self, &ctx);
