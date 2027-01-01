@@ -10,7 +10,8 @@
 The program is written in English, and what it draws is looked up in
 resources/notepadex/lang/<code>.json (crates/notepadex/src/native_lang/texts.rs). Nothing marks a text
 in the source: this script reads the string literals that look like something
-to read, out of the Rust source and the dialog templates.
+to read, out of the Rust source, the dialog templates and the table of
+Preferences.
 docs/TRANSLATIONS.md has the rules.
 """
 
@@ -252,6 +253,32 @@ Filler adverbs ("basically")|Passive voice ("was written by")|leads to|comes fro
 Normal text file|User Defined language file|User Defined language file - {}|{} source file|Editing 2|Margins/Border/Edge"""
 
 
+def preferences():
+    """The texts of Preferences in the style of Zed and of VS Code, which are in
+    a table: src/prefs_styles/items.rs reads it in the same way."""
+    here = "crates/notepadex/src/prefs_styles/"
+
+    def lines(name: str):
+        for line in (ROOT / here / name).read_text(encoding="utf-8").splitlines():
+            if line and not line.startswith("#"):
+                yield line
+
+    for line in lines("settings.txt"):
+        _, zed, title, group, code_id, *what = line.split("|")
+        while len(what) > 1 and what[-1][:1] in ("=", ":"):
+            what.pop()
+        # a switch that VS Code has the other way round has a name of its own:
+        # "editor.insertSpaces" is "Insert Spaces"
+        own = []
+        if code_id.startswith("!"):
+            name = re.sub(r"(?<=[a-z\d])(?=[A-Z])", " ", code_id.rpartition(".")[2])
+            own = [name[0].upper() + name[1:]]
+        for text in (*zed.split("/"), title, *group.split("/"), *own, *what):
+            yield here + "settings.txt", text
+    for line in lines("words.txt"):
+        yield here + "words.txt", line
+
+
 def english() -> dict[str, list[str]]:
     """Every text and where it is."""
     texts = "crates/notepadex/src/native_lang/texts.rs"
@@ -268,6 +295,8 @@ def english() -> dict[str, list[str]]:
             if JOBS_IN.match(name) and JOB.match(text):
                 continue
             out.setdefault(text, []).append(name)
+    for name, text in preferences():
+        out.setdefault(text, []).append(name)
     seen = set()
     for name, text in rc_texts():
         if name in seen:

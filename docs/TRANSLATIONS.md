@@ -40,7 +40,7 @@ python3 tools/interface_texts.py --prune      # forgets texts the program no lon
 python3 tools/interface_texts.py --check      # fails when a translation lost a place
 ```
 
-A text without a translation is shown in English, so a feature can be merged first and translated later. The script finds the texts by how they look. One that it does not find is added to `EXTRA` in the script.
+A text without a translation is shown in English, so a feature can be merged first and translated later. The script finds the texts by how they look. One that it does not find is added to `EXTRA` in the script. For Preferences in the style of Zed and of VS Code it also reads `crates/notepadex/src/prefs_styles/settings.txt`, with the names and descriptions, and `words.txt` beside it, with the values in the lists. A new value goes into `words.txt`, and a test says when one is missing there.
 
 - Keep `{…}`, spaces at the ends, line breaks and names of products.
 - Use the words that the language already has: search its JSON file.

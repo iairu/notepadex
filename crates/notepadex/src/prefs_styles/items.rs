@@ -3,6 +3,7 @@
 //! file of a window such as Spell Check. `settings.txt` says where Zed and
 //! VS Code would have it, and how they would call it.
 
+use std::borrow::Cow;
 use std::sync::OnceLock;
 
 use serde_json::Value;
@@ -10,6 +11,7 @@ use serde_json::Value;
 use crate::app::App;
 use crate::config::{self, Values};
 use crate::dialogs::{preference_labels, PREFERENCE_PAGES};
+use crate::native_lang::{self, name as shown};
 use crate::profiles;
 use crate::resources::cmd;
 use crate::settings_json::prefs::{self, As, Pref};
@@ -36,6 +38,8 @@ pub struct Item {
     /// What it does, as Zed says it, and as VS Code does.
     pub zed_what: String,
     pub code_what: String,
+    /// Both as they are in the table, to look up their translations.
+    says: [&'static str; 2],
     /// The default, where `config.xml` does not know it.
     default: Option<Value>,
     /// What a text can be.
@@ -384,6 +388,7 @@ pub fn all() -> &'static [Item] {
                 code_group: group,
                 code_id,
                 code_flip,
+                says: [what, rest.first().unwrap_or(what)],
                 zed_what: keys(what),
                 code_what: as_code_says(&keys(rest.first().unwrap_or(what))),
                 default,
@@ -408,6 +413,7 @@ pub fn all() -> &'static [Item] {
                 code_group: UNSORTED,
                 code_id: p.name,
                 code_flip: false,
+                says: [""; 2],
                 zed_what: p.what.clone(),
                 code_what: p.what.clone(),
                 default: None,
@@ -539,7 +545,7 @@ impl Item {
                 Own::Keymap => Control::Pick(
                     crate::keymap::PRESETS
                         .iter()
-                        .map(|name| (Value::from(*name), Some(name.to_string())))
+                        .map(|name| (Value::from(*name), Some(shown(name).into_owned())))
                         .collect(),
                 ),
                 Own::Mapper => Control::Button("Edit Keybindings"),
@@ -788,6 +794,46 @@ impl Item {
                 Some("Indentation")
             }
             _ => None,
+        }
+    }
+
+    /// What Zed calls it, in the language of the interface.
+    pub fn title(&self) -> Cow<'static, str> {
+        shown(self.zed_title)
+    }
+
+    /// What it does, in the language of the interface.
+    pub fn zed_says(&self) -> Cow<'_, str> {
+        self.says(0).unwrap_or(Cow::Borrowed(&self.zed_what))
+    }
+
+    pub fn code_says(&self) -> Cow<'_, str> {
+        self.says(1).unwrap_or(Cow::Borrowed(&self.code_what))
+    }
+
+    fn says(&self, which: usize) -> Option<Cow<'_, str>> {
+        let text = self.says[which];
+        let t = native_lang::texts::exact(text)?;
+        Some(native_lang::keys(text, t.to_string().into()))
+    }
+
+    /// What VS Code calls it: where it is, and its name. VS Code makes them
+    /// of the id, which is English: in another language it is the group and
+    /// the name Zed has for it.
+    pub fn code_name(&self) -> (String, String) {
+        let (path, name) = code_label(self.code_id);
+        // the other way round from Zed's: it has a name of its own
+        let title = if self.code_flip {
+            name.as_str()
+        } else {
+            self.zed_title
+        };
+        match native_lang::texts::exact(title) {
+            Some(t) => {
+                let group = self.code_group.rsplit('/').next().unwrap_or_default();
+                (shown(group).into_owned(), t.to_string())
+            }
+            None => (path, name),
         }
     }
 

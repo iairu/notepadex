@@ -8,6 +8,7 @@
 use super::driver::Ui;
 use super::menus::{entries_of, open_entry, open_entry_sized, plain};
 use super::{isolated, Problems};
+use crate::prefs_styles::Style;
 use egui::accesskit::Role;
 use egui::epaint::Shape;
 use std::collections::BTreeSet;
@@ -42,6 +43,8 @@ const NAMES: &[&str] = &[
     "Daily notes",
     "Default",
     "Done",
+    // (the name of the language, in the list of them)
+    "English",
     "Header",
     "In progress",
     "Interface",
@@ -59,6 +62,13 @@ const NAMES: &[&str] = &[
 fn check(ui: &mut Ui, what: &str, problems: &mut Problems, unknown: &mut BTreeSet<String>) {
     crate::native_lang::set(Some("german.xml"));
     ui.settle();
+    look(ui, what, problems, unknown);
+    crate::native_lang::set(None);
+    ui.settle();
+}
+
+/// Looks at the screen, which is in German already.
+fn look(ui: &Ui, what: &str, problems: &mut Problems, unknown: &mut BTreeSet<String>) {
     for t in on_screen(ui) {
         let translation = crate::native_lang::texts::exact(&t);
         if NAMES.contains(&t.as_str()) || t.ends_with(".md") {
@@ -74,8 +84,6 @@ fn check(ui: &mut Ui, what: &str, problems: &mut Problems, unknown: &mut BTreeSe
             None => {}
         }
     }
-    crate::native_lang::set(None);
-    ui.settle();
 }
 
 fn finish(problems: Problems, unknown: BTreeSet<String>) {
@@ -150,6 +158,12 @@ fn pictures() {
                 ui.settle();
             }
             ui.shot(&format!("language {code}"));
+            for style in [Style::Zed, Style::VsCode] {
+                ui.app().prefs_style.style = style;
+                ui.settle();
+                ui.shot(&format!("language {code} {style:?}"));
+            }
+            ui.app().prefs_style.style = Style::Npp;
         }
         crate::native_lang::set(None);
     });
@@ -177,5 +191,41 @@ fn preferences() {
             check(&mut ui, &p.label, &mut problems, &mut unknown);
         }
         finish(problems, unknown);
+    });
+}
+
+/// Every setting in the style of Zed or of VS Code.
+fn styled(style: Style) {
+    let (mut problems, mut unknown) = (Problems::default(), BTreeSet::new());
+    let mut ui = Ui::sized(false, &[], egui::vec2(1100.0, 1600.0));
+    crate::native_lang::set(Some("german.xml"));
+    ui.app().prefs_style.style = style;
+    ui.app().dialogs.preferences_open = true;
+    ui.settle();
+    // (several are in sight at once)
+    for n in (0..crate::prefs_styles::items::all().len()).step_by(5) {
+        ui.app().prefs_style.show_item(n, 0.0);
+        ui.settle();
+        if n % 50 == 0 {
+            ui.shot(&format!("german-{style:?}-{n}"));
+        }
+        let what = format!("{style:?} {n}");
+        look(&ui, &what, &mut problems, &mut unknown);
+    }
+    crate::native_lang::set(None);
+    finish(problems, unknown);
+}
+
+#[test]
+fn preferences_as_in_zed() {
+    isolated("languages::preferences_as_in_zed", || {
+        styled(Style::Zed);
+    });
+}
+
+#[test]
+fn preferences_as_in_vs_code() {
+    isolated("languages::preferences_as_in_vs_code", || {
+        styled(Style::VsCode);
     });
 }

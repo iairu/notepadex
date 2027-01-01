@@ -1,0 +1,132 @@
+# The values a setting can have, as Preferences names them in the style of Zed
+# and of VS Code (items::zed_word makes them of the words in settings.json).
+# tools/interface_texts.py reads them from here, and a test says which lack.
+(default)
+Abbreviation
+Add
+Advanced
+Aligned
+All
+All Files
+Always
+Always Allow
+American
+Arrow
+Ask
+Australian
+Auto
+Automatic
+Basic
+Black
+Black On White
+Block
+Block After
+Blossom
+Blue
+Bold
+Both
+Bottom Left
+Bottom Right
+Box
+British
+Built-in
+Canadian
+Center
+Chasers
+Circle
+Close
+Code Page
+Codepoint
+Comments
+Committed
+Committed Markdown
+Complete
+Constant
+Contents
+Cover
+Current File
+Custom
+Cyan
+Daily
+Dark
+Default
+Disabled
+Done
+Due Date
+Due date
+Dynamic
+Enabled
+Extra Bold
+Extra Light
+File
+File Name
+Filled Fluent Large
+Filled Fluent Small
+Fluent Large
+Fluent Small
+Follow Document
+Frame
+Full Path
+Functions
+Functions And Words
+Green
+Heading
+Heading or column
+Highlight
+Indent
+Indian
+Invert
+Language Server
+Last Used
+Light
+Max Length
+Medium
+Minimal
+Minimize
+Minimize And Close
+Model
+Multiple
+No
+No Background
+None
+Off
+Olive
+On
+On Exit
+On Startup
+One
+Open
+Original
+Other
+Partial
+Per Session
+Plain Text
+Priority
+Purple
+Red
+Regular
+Saved
+Saved Markdown
+Scratchpad
+Semi Bold
+Sepia
+Simple
+Single
+Spoken
+Standard Small
+System
+System Accent
+Tag
+Tasks
+Thin
+Thumbnails
+Top Left
+Top Right
+Two
+Unlimited
+Variable
+Verbose
+Words
+Write
+Yellow
+Yes

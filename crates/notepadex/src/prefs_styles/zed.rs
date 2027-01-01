@@ -11,6 +11,7 @@ use super::{
 };
 use crate::app::App;
 use crate::dialog;
+use crate::native_lang::name;
 
 const SIDEBAR: f32 = 226.0;
 const PAD: f32 = 28.0;
@@ -57,11 +58,11 @@ pub fn show(
     ui.painter().text(
         user.center(),
         Align2::CENTER_CENTER,
-        crate::native_lang::ui("User"),
+        name("User"),
         font(1.0),
         ui.visuals().strong_text_color(),
     );
-    crate::a11y::label(ui, ui.scope_id().with("user"), user, "User");
+    crate::a11y::label(ui, ui.scope_id().with("user"), user, &name("User"));
     if !crate::platform::IS_WEB && link(ui, head.right_center(), "Edit in settings.json").clicked()
     {
         acts.push(Act::Json);
@@ -104,18 +105,19 @@ pub fn show(
     list(ui, body, page, st, &lines, |ui, r, line, st| {
         let r = Rect::from_min_size(r.min, vec2(width, r.height()));
         match line.kind {
-            Kind::Heading(_, name, _) => {
+            Kind::Heading(_, section, _) => {
+                let shown = name(section);
                 let y = r.bottom() - 8.0;
                 let at = ui.painter().text(
                     pos2(r.left(), y - 6.0),
                     Align2::LEFT_BOTTOM,
-                    name,
+                    &*shown,
                     font(1.05),
                     muted(ui),
                 );
                 let edge = Stroke::new(1.0, line_colour(ui));
                 ui.painter().hline(r.x_range(), y, edge);
-                crate::a11y::label(ui, ui.scope_id().with(("heading", name)), at, name);
+                crate::a11y::label(ui, ui.scope_id().with(("heading", section)), at, &shown);
             }
             Kind::Setting { item, .. } => {
                 row(ui, r, item, app, st, Some(acts));
@@ -159,7 +161,7 @@ fn sidebar(ui: &mut Ui, rect: Rect, st: &mut State, found: &[usize]) {
                 let (clicked, arrow) = nav_row(
                     ui,
                     Nav {
-                        text: page,
+                        text: &name(page),
                         indent: 0.0,
                         on: shown && (!open || at.is_none()),
                         open: Some(open),
@@ -183,7 +185,7 @@ fn sidebar(ui: &mut Ui, rect: Rect, st: &mut State, found: &[usize]) {
                 }
                 for section in sections {
                     let row = Nav {
-                        text: section,
+                        text: &name(section),
                         indent: 14.0,
                         on: at == Some(section),
                         open: None,
@@ -228,8 +230,8 @@ fn row(
     };
     let strong = dim(ui.visuals().strong_text_color());
     let p = ui.painter();
-    let title = p.layout(i.zed_title.to_string(), font(1.15), strong, wrap - 24.0);
-    let what = p.layout(i.zed_what.clone(), font(1.0), dim(muted(ui)), wrap);
+    let title = p.layout(i.title().into_owned(), font(1.15), strong, wrap - 24.0);
+    let what = p.layout(i.zed_says().into_owned(), font(1.0), dim(muted(ui)), wrap);
     let wrong = error_of(st, n)
         .map(|e| p.layout(e.to_string(), font(1.0), ui.visuals().error_fg_color, wrap));
     let mut text = title.size().y + 3.0 + what.size().y;
@@ -259,7 +261,7 @@ fn row(
     let mut at = pos2(r.left(), top);
     let title_at = Rect::from_min_size(at, title.size());
     let what_at = pos2(at.x, title_at.bottom() + 3.0);
-    crate::a11y::label(ui, ui.scope_id().with(("what", n)), title_at, &i.zed_what);
+    crate::a11y::label(ui, ui.scope_id().with(("what", n)), title_at, &i.zed_says());
     ui.painter().galley(at, title, strong);
     at = what_at + vec2(0.0, what.size().y + 3.0);
     ui.painter().galley(what_at, what, strong);
@@ -272,7 +274,7 @@ fn row(
             vec2(18.0, 18.0),
         );
         let resp = ui.interact(b, ui.scope_id().with(("reset", n)), Sense::click());
-        crate::a11y::button(&resp, &crate::said!("Reset {}", i.zed_title));
+        crate::a11y::button(&resp, &crate::said!("Reset {}", i.title()));
         undo_icon(ui, b, &resp);
         let resp = resp.on_hover_text("Reset to Default");
         if resp.clicked() {
@@ -289,7 +291,7 @@ fn row(
         item: i,
         value: value.as_ref(),
         enabled,
-        name: i.zed_title,
+        name: &i.title(),
         style: Style::Zed,
         twice: false,
     };

@@ -139,6 +139,64 @@ fn names_as_in_both_editors() {
     );
 }
 
+/// Values that are the same in every language: names, and how a file or a
+/// font calls a thing itself.
+const NAMES: &[&str] = &[
+    "ANSI",
+    "Anthropic",
+    "Discord",
+    "DuckDuckGo",
+    "Gemini",
+    "GitHub Copilot",
+    "Google",
+    "Google Chat",
+    "Macintosh (CR)",
+    "Mattermost",
+    "Notepad++",
+    "Ollama",
+    "OpenAI",
+    "OpenRouter",
+    "Prettier",
+    "Slack",
+    "Stack Overflow",
+    "Unix (LF)",
+    "VS Code",
+    "WYSIWYG",
+    "Windows (CR LF)",
+    "Yahoo",
+    "Zed",
+];
+
+/// The values in the lists are translated from words.txt.
+#[test]
+fn the_words_of_the_lists_are_in_words_txt() {
+    let words: HashSet<&str> = include_str!("words.txt")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .collect();
+    let mut missing = std::collections::BTreeSet::new();
+    for i in items::all() {
+        let items::Control::Pick(list) = i.control() else {
+            continue;
+        };
+        for (value, name) in list {
+            if let (Some(word), None) = (value.as_str(), name) {
+                let word = items::zed_word(word);
+                let name = NAMES.contains(&word.as_str())
+                    || !word.contains(char::is_alphabetic)
+                    || ["UTF-", "Directwrite", "Gdi", "qwen"]
+                        .iter()
+                        .any(|n| word.starts_with(n))
+                    || i.key.ends_with("_font");
+                if !name && !words.contains(word.as_str()) {
+                    missing.insert(format!("{}: {word}", i.key));
+                }
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{missing:#?}");
+}
+
 /// What the Settings menu has, Preferences has in both styles too.
 #[test]
 fn the_settings_menu_is_there_too() {
