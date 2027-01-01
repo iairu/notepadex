@@ -256,7 +256,7 @@ pub fn show(
                 } else {
                     (sub, 1.45)
                 };
-                let shown = name(title);
+                let shown = items::section_name(title);
                 let at = ui.painter().text(
                     pos2(r.left() + INDENT, r.bottom() - 8.0),
                     Align2::LEFT_BOTTOM,
@@ -301,8 +301,8 @@ fn contents(
                     continue;
                 }
                 let named = |text: &str, n: usize| match searching {
-                    true => format!("{} ({n})", name(text)),
-                    false => name(text).into_owned(),
+                    true => format!("{} ({n})", items::section_name(text)),
+                    false => items::section_name(text).into_owned(),
                 };
                 let subs: Vec<_> = parts
                     .iter()

@@ -831,7 +831,7 @@ impl Item {
         match native_lang::texts::exact(title) {
             Some(t) => {
                 let group = self.code_group.rsplit('/').next().unwrap_or_default();
-                (shown(group).into_owned(), t.to_string())
+                (section_name(group).into_owned(), t.to_string())
             }
             None => (path, name),
         }
@@ -954,6 +954,18 @@ fn is_name(word: &str) -> bool {
     word.chars()
         .any(|c| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'))
         || word.chars().all(|c| c.is_ascii_digit())
+}
+
+/// A page, section or group in the language shown. "Cursor" alone is the name
+/// of an editor too, and stays as it is in the translations.
+pub fn section_name(english: &str) -> Cow<'_, str> {
+    match english {
+        "Cursor" => match native_lang::texts::exact("Caret") {
+            Some(t) => Cow::Owned(t.to_string()),
+            None => Cow::Borrowed(english),
+        },
+        _ => shown(english),
+    }
 }
 
 /// `current_file` as Zed shows it: `Current File`.

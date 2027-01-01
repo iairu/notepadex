@@ -106,7 +106,7 @@ pub fn show(
         let r = Rect::from_min_size(r.min, vec2(width, r.height()));
         match line.kind {
             Kind::Heading(_, section, _) => {
-                let shown = name(section);
+                let shown = items::section_name(section);
                 let y = r.bottom() - 8.0;
                 let at = ui.painter().text(
                     pos2(r.left(), y - 6.0),
@@ -161,7 +161,7 @@ fn sidebar(ui: &mut Ui, rect: Rect, st: &mut State, found: &[usize]) {
                 let (clicked, arrow) = nav_row(
                     ui,
                     Nav {
-                        text: &name(page),
+                        text: &items::section_name(page),
                         indent: 0.0,
                         on: shown && (!open || at.is_none()),
                         open: Some(open),
@@ -185,7 +185,7 @@ fn sidebar(ui: &mut Ui, rect: Rect, st: &mut State, found: &[usize]) {
                 }
                 for section in sections {
                     let row = Nav {
-                        text: &name(section),
+                        text: &items::section_name(section),
                         indent: 14.0,
                         on: at == Some(section),
                         open: None,
