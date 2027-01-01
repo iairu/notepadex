@@ -139,10 +139,15 @@ fn cells_are_fields() {
                 s.rect.top() - s.row_h / 2.0,
             ));
             ui.settle();
+            let before = ui.keyboard();
             ui.type_text("x = 1");
             ui.settle();
             let text = ui.app().tabs[0].doc.text();
-            assert!(text.contains("i)\n\n# %%\nx = 1\n\n# %%\n6 * 7"), "{text}");
+            let after = ui.keyboard();
+            assert!(
+                text.contains("i)\n\n# %%\nx = 1\n\n# %%\n6 * 7"),
+                "{text}\nbefore: {before}\nafter: {after}"
+            );
             // and one at the end
             let s = ui.app().tabs[0].view.cell_spots[3];
             ui.hover(s.rect.center());

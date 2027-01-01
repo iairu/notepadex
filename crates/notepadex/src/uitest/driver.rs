@@ -231,6 +231,29 @@ impl Ui {
         self.settle();
     }
 
+    /// What has the keyboard, for a test in which typing went nowhere.
+    pub fn keyboard(&mut self) -> String {
+        let ctx = self.h.ctx.clone();
+        let id = ctx.memory(|m| m.focused());
+        let at = id.and_then(|id| ctx.viewport(|v| v.prev_pass.widgets.get(id).map(|w| w.rect)));
+        let in_front = ctx.input(|i| i.focused);
+        let dialogs: std::collections::BTreeSet<_> =
+            self.seen().into_iter().filter_map(|s| s.dialog).collect();
+        let app = self.app();
+        let menus = crate::menu_bar::has_keys(app);
+        let (palette, panel) = (
+            app.palette.open,
+            app.panels.dock.focus.key().map(str::to_string),
+        );
+        let modal = crate::os_window::modal_open();
+        let view = &app.tab().view;
+        format!(
+            "{id:?} at {at:?}, in front {in_front}, menus {menus}, palette {palette}, \
+             panel {panel:?}, modal {modal}, dialogs {dialogs:?}, wanted {}, read only {}",
+            view.focus, view.read_only
+        )
+    }
+
     /// Scrolls to a control, as a screen reader does.
     pub fn reveal(&mut self, s: &Seen) {
         let by = egui_kittest::kittest::By::new().role(s.role);
