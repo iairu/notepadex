@@ -81,7 +81,6 @@ Installers:
   AppsAndFeaturesEntries:
   - DisplayName: NotepadEX
     Publisher: NotepadEX
-    DisplayVersion: $Version
     ProductCode: '$ProductCode'
     UpgradeCode: '$UpgradeCode'
 ManifestType: installer
