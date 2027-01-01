@@ -854,7 +854,8 @@ pub fn search(book: &Book, query: &str) -> Vec<Hit> {
         if !words.iter().all(everywhere) {
             continue;
         }
-        let mut score = 0;
+        // (the page about it, before others that have it in their title)
+        let mut score = if title == words.join(" ") { 100 } else { 0 };
         for w in &words {
             if title.split(|c: char| !c.is_alphanumeric()).any(|t| t == w) {
                 score += 200;

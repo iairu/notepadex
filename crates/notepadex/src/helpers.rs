@@ -111,6 +111,7 @@ fn notice(app: &mut App, ctx: &egui::Context) {
     let id = egui::Id::unique("helper_notice");
     let mut open = !crate::os_window::escaped(ctx, id);
     let (mut ok, mut show) = (false, false);
+    crate::tab_order::by_itself(ctx, id);
     egui::Window::new(title)
         .id(id)
         .collapsible(false)

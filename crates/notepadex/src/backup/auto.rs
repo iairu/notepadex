@@ -533,6 +533,7 @@ fn notice(state: &mut State, ctx: &egui::Context) -> bool {
     let id = egui::Id::unique("automatic_backup_notice");
     let mut open = !crate::os_window::escaped(ctx, id);
     let (mut ok, mut settings) = (false, false);
+    crate::tab_order::by_itself(ctx, id);
     egui::Window::new(TITLE)
         .id(id)
         .collapsible(false)

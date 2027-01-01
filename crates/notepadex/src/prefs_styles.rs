@@ -194,8 +194,11 @@ fn finds(i: &Item, words: &str) -> bool {
         return true;
     }
     let (path, name) = items::code_label(i.code_id);
+    // in the language of the interface, and in English
+    let (group, title) = i.code_name();
+    let here = crate::native_lang::name;
     let text = format!(
-        "{} {} {} {path} {name} {} {} {} {} {}",
+        "{} {} {} {path} {name} {} {} {} {} {} {} {} {} {group} {title} {} {} {}",
         i.zed_page,
         i.zed_section,
         i.zed_title,
@@ -204,6 +207,12 @@ fn finds(i: &Item, words: &str) -> bool {
         i.key.replace('_', " "),
         i.key,
         i.old_name(),
+        here(i.zed_page),
+        here(i.zed_section),
+        i.title(),
+        i.zed_says(),
+        i.code_says(),
+        here(i.old_name()),
     );
     let finds = |text: &str| crate::prefs_window::super_matches(text, words);
     // a page is found by what is only on it, too
@@ -385,7 +394,10 @@ fn done(app: &mut App, ctx: &egui::Context, act: Act) {
         Act::Set(item, value) => {
             let i = &items::all()[item];
             let r = i.check(&value).and_then(|()| i.set(app, ctx, value));
-            let r = r.map_err(|e| format!("This has to be {e}."));
+            let r = r.map_err(|e| {
+                let e = crate::native_lang::ui(&e);
+                crate::said!("This has to be {e}.")
+            });
             changed(app, item, r);
         }
         Act::Reset(item) => {
@@ -541,11 +553,12 @@ fn list(
         }
         if lines.is_empty() {
             let r = Rect::from_min_size(origin, vec2(width, 60.0));
-            crate::a11y::label(ui, ui.scope_id().with("none"), r, "No settings found");
+            let none = crate::native_lang::ui("No settings found");
+            crate::a11y::label(ui, ui.scope_id().with("none"), r, &none);
             ui.painter().text(
                 r.center(),
                 Align2::CENTER_CENTER,
-                crate::native_lang::ui("No settings found"),
+                none,
                 font(1.1),
                 muted(ui),
             );
@@ -555,6 +568,7 @@ fn list(
 
 /// The search field in `rect`.
 fn search_field(ui: &mut Ui, rect: Rect, st: &mut State, hint: &str) {
+    let hint = &*crate::native_lang::ui(hint);
     let id = ui.scope_id().with("search");
     let resp = ui.put(
         rect,
@@ -577,7 +591,7 @@ fn search_field(ui: &mut Ui, rect: Rect, st: &mut State, hint: &str) {
         let r =
             Rect::from_center_size(pos2(rect.right() - 12.0, rect.center().y), vec2(16.0, 16.0));
         let x = ui.interact(r, id.with("clear"), Sense::click());
-        crate::a11y::button(&x, "Clear search");
+        crate::a11y::button(&x, &crate::native_lang::ui("Clear search"));
         cross(ui, r, &x);
         if x.clicked() {
             st.search.clear();
@@ -603,15 +617,16 @@ fn cross(ui: &Ui, r: Rect, resp: &egui::Response) {
 
 /// A piece of text that does something, such as "Edit in settings.json".
 fn link(ui: &mut Ui, right: egui::Pos2, text: &str) -> egui::Response {
+    let shown = crate::native_lang::ui(text);
     let galley = ui
         .painter()
-        .layout_no_wrap(text.to_string(), font(1.0), Color32::PLACEHOLDER);
+        .layout_no_wrap(shown.to_string(), font(1.0), Color32::PLACEHOLDER);
     let r = Rect::from_min_max(
         right - vec2(galley.size().x + 16.0, 11.0),
         right + vec2(0.0, 11.0),
     );
     let resp = ui.interact(r, ui.scope_id().with(text), Sense::click());
-    crate::a11y::button(&resp, text);
+    crate::a11y::button(&resp, &shown);
     let look = ui.style().interact(&resp);
     let (fill, stroke) = (look.weak_bg_fill, look.bg_stroke);
     ui.painter()
@@ -630,7 +645,7 @@ fn crumbs(ui: &mut Ui, rect: Rect, st: &mut State, page: usize) {
     let title = crate::native_lang::title(PREFERENCE_PAGES[page].0);
     let r = Rect::from_center_size(pos2(rect.left() + 11.0, rect.center().y), vec2(22.0, 22.0));
     let back = ui.interact(r, ui.scope_id().with("back"), Sense::click());
-    crate::a11y::button(&back, "Back");
+    crate::a11y::button(&back, &crate::native_lang::ui("Back"));
     if back.hovered() || back.has_focus() {
         ui.painter()
             .rect_filled(r, dialog::RADIUS, ui.visuals().widgets.hovered.weak_bg_fill);
@@ -646,6 +661,7 @@ fn crumbs(ui: &mut Ui, rect: Rect, st: &mut State, page: usize) {
             Style::VsCode => i.code_group.split('/').next().unwrap_or_default(),
             _ => i.zed_page,
         });
+    let over = crate::native_lang::name(over);
     let at = ui.painter().text(
         pos2(r.right() + 8.0, rect.center().y),
         Align2::LEFT_CENTER,
@@ -705,16 +721,20 @@ fn nav_row(ui: &mut Ui, row: Nav) -> (bool, bool) {
     } else {
         muted(ui)
     };
-    ui.painter()
-        .with_clip_rect(r.intersect(ui.clip_rect()))
-        .text(
-            pos2(left + 18.0, r.center().y),
-            Align2::LEFT_CENTER,
-            row.text,
-            font(1.05),
-            colour,
-        );
-    (resp.clicked(), arrow)
+    // a name that is longer than the list is wide ends in "…"
+    let at = left + 18.0;
+    let text = row.text.to_string();
+    let mut job = egui::text::LayoutJob::simple_singleline(text, font(1.05), colour);
+    job.wrap = egui::text::TextWrapping::truncate_at_width((r.right() - 4.0 - at).max(0.0));
+    let galley = ui.painter().layout_job(job);
+    let cut = galley.elided;
+    let top = r.center().y - galley.size().y / 2.0;
+    ui.painter().galley(pos2(at, top), galley, colour);
+    let clicked = resp.clicked();
+    if cut {
+        resp.on_hover_text(row.text);
+    }
+    (clicked, arrow)
 }
 
 /// What was wrong with the value given to `item`.

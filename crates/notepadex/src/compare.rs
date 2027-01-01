@@ -777,6 +777,9 @@ pub enum Source {
     File(PathBuf),
     /// Its text in the last commit.
     Head(PathBuf),
+    /// A version of the file that git has (crate::git::versions).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    Version,
     /// Another open document, followed as it changes (its tab id).
     Document(u64),
 }
@@ -1194,6 +1197,21 @@ pub fn compare_with_file_titled(app: &mut App, path: PathBuf, title: String) {
     }
 }
 
+/// Compares tab `index` with a version of its file that git has. The
+/// comparison with another version goes on with this one.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn compare_with_version(app: &mut App, index: usize, title: String, text: String) {
+    let id = app.tabs[index].id;
+    match app.compares.get_mut(&id) {
+        Some(c) if c.source == Source::Version && c.other_title == title => {
+            if c.other != text {
+                c.set_other(text);
+            }
+        }
+        _ => start(app, index, Source::Version, title, text),
+    }
+}
+
 /// The same with the text the file has, which the web app has read already.
 #[cfg(target_arch = "wasm32")]
 pub fn compare_with_file_text(app: &mut App, path: PathBuf, text: String) {
@@ -1367,6 +1385,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         }
         CMD_COMPARE_REFRESH => {
             let source = app.compares.get(&tab_id).map(|c| c.source.clone());
+            #[cfg(not(target_arch = "wasm32"))]
+            if source == Some(Source::Version) {
+                crate::git::versions::refresh(app, ctx, tab_id);
+            }
             let text = match source {
                 Some(Source::Saved(p)) | Some(Source::File(p)) => read_text(&p).ok(),
                 Some(Source::Head(p)) => crate::git::committed_text(app, &p),
@@ -2747,7 +2769,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
     }
 
     // one column: a button on the first line of each change takes it back
-    if unified && right != Side::Frozen {
+    // (not into an old version of a file, which is shown as it was)
+    let fixed = app.tabs[di].view.read_only && app.compares[&tab_id].source == Source::Version;
+    if unified && right != Side::Frozen && !fixed {
         let clip = painter.with_clip_rect(doc_col);
         for &hi in seen
             .iter()
@@ -2807,7 +2831,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
             blend(&mid_painter, band, sides);
         }
     }
-    if right != Side::Frozen && !unified {
+    if right != Side::Frozen && !unified && !fixed {
         for &hi in &seen {
             let places = &plan.hunks[hi];
             let y = row_y(places.start);

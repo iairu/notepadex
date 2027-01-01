@@ -1521,6 +1521,13 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "git_panel",
+        "NotepadEXView/gitPanel",
+        As::Object,
+        "What the Git Panel shows, and Git Settings",
+    ),
+    (
+        "view",
         "graph",
         "NotepadEXView/graph",
         As::Object,

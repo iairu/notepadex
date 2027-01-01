@@ -194,7 +194,7 @@ notepadex::folder_ops::move_into
 notepadex::folder_ops::to_trash
 notepadex::formatters::edit
 notepadex::function_list::read_rule
-notepadex::git::git_unguarded
+notepadex::git::git_run
 notepadex::git::watch::git_dirs
 notepadex::gpu::choice::change
 notepadex::helpers::elsewhere

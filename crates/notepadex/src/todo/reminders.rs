@@ -1052,6 +1052,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
     let mut quiet = false;
     let mut panel = false;
     let title = if today_too { "Due Today" } else { "Reminders" };
+    crate::tab_order::by_itself(ctx, egui::Id::unique("todo_reminders"));
     egui::Window::new(title)
         .id(egui::Id::unique("todo_reminders"))
         .open(&mut open)

@@ -35,9 +35,11 @@ pub fn size(ui: &Ui, i: &Item, value: Option<&Value>, style: Style, width: f32) 
 const JSON: &str = "Edit in settings.json";
 
 fn button_width(ui: &Ui, text: &str) -> f32 {
-    let g = ui
-        .painter()
-        .layout_no_wrap(text.to_string(), font(1.0), egui::Color32::PLACEHOLDER);
+    let g = ui.painter().layout_no_wrap(
+        crate::native_lang::ui(text).into_owned(),
+        font(1.0),
+        egui::Color32::PLACEHOLDER,
+    );
     (g.size().x + 24.0).round()
 }
 
@@ -159,7 +161,10 @@ fn switch(ui: &mut Ui, r: Rect, one: &One, acts: &mut Vec<Act>) -> egui::Respons
 
 fn push(ui: &mut Ui, r: Rect, one: &One, text: &str, acts: &mut Vec<Act>) -> egui::Response {
     let resp = ui.put(r, egui::Button::new(text));
-    crate::a11y::rename(&resp, &format!("{text}: {}", one.name));
+    crate::a11y::rename(
+        &resp,
+        &format!("{}: {}", crate::native_lang::ui(text), one.name),
+    );
     if resp.clicked() {
         acts.push(if text == JSON {
             Act::Json
@@ -311,19 +316,24 @@ fn number(
     let step = if decimal && b - a <= 10.0 { 0.1 } else { 1.0 };
     let n = one.value.and_then(Value::as_f64).unwrap_or(a);
     let sides = [
-        (r.left(), "−", "Decrease", -step),
-        (r.right() - w, "+", "Increase", step),
+        (r.left(), "−", crate::said!("Decrease {}", one.name), -step),
+        (
+            r.right() - w,
+            "+",
+            crate::said!("Increase {}", one.name),
+            step,
+        ),
     ];
     for (x, sign, what, step) in sides {
         let at = Rect::from_min_size(pos2(x, r.top()), vec2(w, r.height()));
         let to = ((n + step) * 100.0).round() / 100.0;
         let can = (a..=b).contains(&to);
         let resp = ui
-            .scope_builder(UiBuilder::new().max_rect(at).id_salt(what), |ui| {
+            .scope_builder(UiBuilder::new().max_rect(at).id_salt(sign), |ui| {
                 ui.add_enabled(can, egui::Button::new(sign).min_size(at.size()))
             })
             .inner;
-        crate::a11y::rename(&resp, &format!("{what} {}", one.name));
+        crate::a11y::rename(&resp, &what);
         if resp.clicked() {
             let to = if to.fract() == 0.0 {
                 Value::from(to as i64)
@@ -341,8 +351,15 @@ fn number(
 fn word(style: Style, value: &Value, name: Option<&String>) -> String {
     match (name, value) {
         (Some(name), _) => name.clone(),
-        (None, Value::String(s)) if style == Style::Zed => items::zed_word(s),
-        (None, Value::String(s)) => items::code_word(s),
+        (None, Value::String(s)) => {
+            let zed = items::zed_word(s);
+            match crate::native_lang::texts::exact(&zed) {
+                Some(t) => t.to_string(),
+                None if style == Style::Zed => zed,
+                // as it is in settings.json
+                None => items::code_word(s),
+            }
+        }
         (None, v) => plain(Some(v)),
     }
 }

@@ -483,8 +483,25 @@ fn letters_in_the_menus() {
         let mut wrong = super::Problems::default();
         let mut ui = open();
         set(&mut ui, prefs::GENERAL, prefs::ALT_FOCUSES_MENU, true);
+        // (the last one is "▼", the open documents)
         let bar = ui.app().menu_bar_state.bar_letters();
-        wrong.check(bar[..5].iter().all(Option::is_some), || format!("{bar:?}"));
+        wrong.check(
+            bar.split_last()
+                .is_some_and(|(_, menus)| menus.iter().all(Option::is_some)),
+            || format!("{bar:?}"),
+        );
+
+        // the menus beyond Notepad++
+        for (letter, entry) in [("z", "Zed Extensions Manager..."), ("a", "Refresh Models")] {
+            alt(&mut ui, None);
+            ui.shot("letters-bar");
+            ui.type_text(letter);
+            rest(&mut ui);
+            wrong.check(place(&ui, entry).is_some(), || format!("{letter}: {entry}"));
+            alt(&mut ui, None);
+            rest(&mut ui);
+            wrong.check(in_editor(&mut ui), || format!("after {letter}"));
+        }
 
         // Edit, Select All: A
         alt(&mut ui, None);

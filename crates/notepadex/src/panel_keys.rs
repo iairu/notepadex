@@ -14,6 +14,12 @@
 //! palette, gets the keyboard ([`before_command`]). One that comes by itself
 //! does not: at the start, with a profile, or for the output of what runs.
 //!
+//! A click anywhere in a panel gives it the keyboard as well ([`click`]),
+//! next to what the click does. Where nothing under the pointer takes it, the
+//! panel itself has it ([`State::hold`]): its keys do nothing by themselves,
+//! and the arrow keys and Tab go on to its controls. What the click opens in
+//! the text, or a window that it opens, has the keyboard instead.
+//!
 //! Every pane has its caption from the docking manager (crate::dock), which
 //! notes here what it draws. A control belongs to the pane whose `Ui` it is
 //! in, however deep.
@@ -130,6 +136,18 @@ pub struct State {
     new: bool,
     /// The keyboard was moved by keys: what has it is marked.
     by_keys: bool,
+    /// The pane that the pointer pressed last, unless it pressed something
+    /// else since. The menus of a pane count as the pane.
+    pressed: Option<String>,
+    /// That click is not over yet.
+    clicking: bool,
+    /// The pane in `want` was clicked: no button of it gets the keyboard.
+    by_click: bool,
+    /// What a panel did in this frame gives the keyboard to the text.
+    to_text: bool,
+    /// The document that is to have it and does not take it: a board or a
+    /// picture, which has its keys while nothing else has the keyboard.
+    waits: Option<u64>,
     /// A control to scroll to.
     reveal: Option<Id>,
     /// A pane to close, as its own button does.
@@ -190,6 +208,12 @@ impl State {
     #[cfg(test)]
     pub fn key(&self) -> Option<&str> {
         self.focused.as_ref().map(|(k, _)| k.as_str())
+    }
+
+    /// Where pane `key` is.
+    #[cfg(test)]
+    pub fn rect(&self, key: &str) -> Option<Rect> {
+        self.pane(key).map(|p| p.rect)
     }
 
     #[cfg(test)]
@@ -254,7 +278,32 @@ impl State {
     fn ask(&mut self, key: &str) {
         self.want = Some((key.to_string(), TRIES));
         self.new = false;
+        self.by_click = false;
         self.by_keys = true;
+    }
+
+    /// Pane `key` was clicked, or its tab, and gets the keyboard.
+    pub fn clicked(&mut self, key: &str) {
+        self.want = Some((key.to_string(), TRIES));
+        self.new = false;
+        self.by_click = true;
+        self.pressed = Some(key.to_string());
+    }
+
+    /// Pane `key` itself, which has the keyboard after a click on nothing in
+    /// it. It is only there meanwhile, so no Tab stops at it.
+    pub fn hold(&self, ui: &egui::Ui, key: &str, title: &str, caption: Rect) {
+        let id = holder(key);
+        // (a menu has the keyboard for a while)
+        let noted = self.focused.as_ref().is_some_and(|(_, c)| *c == id);
+        let wanted = noted || ui.memory(|m| m.has_focus(id));
+        // (a pane that was just unpinned is drawn at both places once)
+        let drawn = || ui.ctx().viewport(|v| v.this_pass.widgets.contains(id));
+        if wanted && !drawn() {
+            let resp = ui.interact(caption, id, egui::Sense::focusable_noninteractive());
+            let role = egui::accesskit::Role::Group;
+            resp.widget_info(|| egui::WidgetInfo::labeled(role, true, tr(title)));
+        }
     }
 }
 
@@ -331,6 +380,22 @@ fn opened(app: &mut App, ctx: &Context) {
         state.opening = Some((before, tries - 1));
         ctx.request_repaint();
     }
+}
+
+/// What has the keyboard when pane `key` itself does.
+fn holder(key: &str) -> Id {
+    Id::unique(("panel_keys_holder", key))
+}
+
+/// Whether a panel itself has the keyboard, and none of its controls.
+pub fn idle(ctx: &Context) -> bool {
+    let noted: Option<Option<String>> = ctx.data(|d| d.get_temp(idle_id()));
+    let key = noted.flatten();
+    key.is_some_and(|k| ctx.memory(|m| m.has_focus(holder(&k))))
+}
+
+fn idle_id() -> Id {
+    Id::unique("panel_keys_idle")
 }
 
 fn noted_id() -> Id {
@@ -473,11 +538,19 @@ pub fn frame(app: &mut App, ctx: &Context) {
     let changed = now != had;
     if let Some((key, id)) = &now {
         state.last = Some(key.clone());
-        state.controls.insert(key.clone(), *id);
+        // (F6 comes back to the control before)
+        if *id != holder(key) {
+            state.controls.insert(key.clone(), *id);
+        }
     }
     state.focused = now;
     if changed {
-        ctx.data_mut(|d| d.insert_temp(noted_id(), state.focused.as_ref().map(|(_, id)| *id)));
+        let itself = state.focused.as_ref().filter(|(k, id)| *id == holder(k));
+        let itself = itself.map(|(k, _)| k.clone());
+        ctx.data_mut(|d| {
+            d.insert_temp(noted_id(), state.focused.as_ref().map(|(_, id)| *id));
+            d.insert_temp(idle_id(), itself);
+        });
         let title = state.focused.as_ref().and_then(|(k, _)| state.pane(k));
         if let Some(p) = title.filter(|p| had.as_ref().is_none_or(|(k, _)| *k != p.key)) {
             crate::a11y::announce_change(ctx, "panel", &p.title);
@@ -487,6 +560,11 @@ pub fn frame(app: &mut App, ctx: &Context) {
         }
         ctx.request_repaint();
     }
+    let tab = app.tab();
+    let waits = tab.view.focus.then_some(tab.id);
+    app.panels.dock.focus.waits = waits;
+    click(app, ctx, id);
+    let state = &mut app.panels.dock.focus;
     // its control is gone, with its panel or by Esc: the text has it again
     let left = had.is_some() && state.focused.is_none() && state.want.is_none() && !away;
     let nobody = id.is_none_or(|id| ctx.viewport(|v| !v.this_pass.widgets.contains(id)));
@@ -503,6 +581,85 @@ pub fn frame(app: &mut App, ctx: &Context) {
     opened(app, ctx);
     give(app, ctx);
     paint(app, ctx);
+}
+
+/// Between the panels and the text. egui takes the keyboard from what was not
+/// clicked, also when the click gave it to the text just now.
+pub fn before_text(app: &mut App) {
+    let tab = app.tab();
+    let wanted = tab.view.focus.then_some(tab.id);
+    let state = &mut app.panels.dock.focus;
+    state.to_text = wanted.is_some() && wanted != state.waits;
+}
+
+/// The pane at `p`, but for its borders, which resize it.
+fn pane_at(panes: &[Pane], ctx: &Context, p: egui::Pos2) -> Option<String> {
+    let layer = ctx.layer_id_at(p)?;
+    let pane = panes
+        .iter()
+        .find(|pane| pane.layer == layer && pane.rect.contains(p))?;
+    let other = ctx.dragged_id().is_some_and(|id| {
+        ctx.viewport(|v| {
+            let widgets = &v.this_pass.widgets;
+            widgets.contains(id) && !is_in(widgets, id, pane.root)
+        })
+    });
+    (!other).then(|| pane.key.clone())
+}
+
+/// A click on a pane gives it the keyboard. `id` has it now.
+fn click(app: &mut App, ctx: &Context, id: Option<Id>) {
+    let (pressed, clicked, down, at) = ctx.input(|i| {
+        let p = &i.pointer;
+        (
+            p.any_pressed(),
+            p.any_click(),
+            p.any_down(),
+            p.interact_pos(),
+        )
+    });
+    let area = app.views.area;
+    let busy = app.palette.open || crate::os_window::modal_open();
+    let state = &mut app.panels.dock.focus;
+    if let Some(p) = at.filter(|_| pressed) {
+        let over = ctx.layer_id_at(p).map(|l| l.order);
+        if let Some(key) = pane_at(&state.panes, ctx, p) {
+            state.pressed = Some(key);
+        } else if over != Some(egui::Order::Foreground) {
+            // (that is a menu, of the pane if the pane was pressed before)
+            state.pressed = None;
+            // a drag in a board or a diagram is no click for egui
+            let held = id.filter(|id| state.panes.iter().any(|p| holder(&p.key) == *id));
+            let document = area.contains(p) && over == Some(egui::Order::Background);
+            if let Some(id) = held.filter(|_| document) {
+                ctx.memory_mut(|m| m.surrender_focus(id));
+            }
+        }
+        state.clicking = state.pressed.is_some();
+    }
+    if !state.clicking {
+        return;
+    }
+    state.clicking = down;
+    if busy || state.want.is_some() {
+        return;
+    }
+    if state.to_text {
+        if id.is_none() {
+            app.tab().view.focus = true;
+        }
+        return;
+    }
+    let Some(key) = state.pressed.clone() else {
+        return;
+    };
+    // The press takes the keyboard from what is elsewhere. Later it only gets
+    // what nobody has: a click may have given it to the text or to a field.
+    let on_pane = at.is_some_and(|p| pane_at(&state.panes, ctx, p).is_some());
+    let takes = pressed && !clicked && on_pane && !state.is(&key);
+    if takes || id.is_none() {
+        state.clicked(&key);
+    }
 }
 
 /// Notes that the control with the keyboard is scrolled to, unless all of it
@@ -544,6 +701,11 @@ fn give(app: &mut App, ctx: &Context) {
             Some(crate::terminal::shared_focus_id()),
             input,
         ];
+        if state.by_click {
+            // (the prompt of the agent is clicked to type in it)
+            let mut main = main.into_iter().flatten().filter(|id| Some(*id) != input);
+            return Some(main.find(has).unwrap_or(holder(&key)));
+        }
         // where it was, what the panel is about, or its first control
         let was = state.controls.get(&key).copied().filter(has);
         was.or_else(|| main.into_iter().flatten().find(has))

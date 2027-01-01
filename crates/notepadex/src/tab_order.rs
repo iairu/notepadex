@@ -46,6 +46,8 @@ struct Place {
     windows: Vec<LayerId>,
     asked: u8,
     opened: Option<LayerId>,
+    /// Those that came by themselves ([`by_itself`]).
+    alone: HashSet<LayerId>,
     /// The window that gets the keyboard, and for how many frames yet: the
     /// text takes it as a menu closes.
     give: Option<(LayerId, u8)>,
@@ -130,6 +132,19 @@ fn first_of(ctx: &Context, layer: LayerId) -> Option<Id> {
 pub fn take(ctx: &Context, layer: LayerId) {
     ctx.data_mut(|d| d.insert_temp(Id::unique("tab_order_take"), Some(layer)));
     ctx.request_repaint();
+}
+
+fn alone_id() -> Id {
+    Id::unique("tab_order_alone")
+}
+
+/// The window `id`, drawn next, comes by itself, in a corner: it leaves the
+/// keyboard to the text, also when the user clicked there just before.
+pub fn by_itself(ctx: &Context, id: Id) {
+    ctx.data_mut(|d| {
+        let all: &mut HashSet<Id> = d.get_temp_mut_or_default(alone_id());
+        all.insert(id);
+    });
 }
 
 /// Whether Tab stops at the control, by what it is.
@@ -651,7 +666,12 @@ impl Place {
         });
         let own = |id| ctx.viewport(|v| v.this_pass.widgets.get(id).map(|w| w.layer_id));
         let before = std::mem::take(&mut self.windows);
+        let alone: HashSet<Id> = ctx.data_mut(|d| d.remove_temp(alone_id()).unwrap_or_default());
         for l in now.iter().filter(|l| !before.contains(l)) {
+            if alone.contains(&l.id) {
+                self.alone.insert(*l);
+                continue;
+            }
             if self.asked == 0 && Some(*l) != modal {
                 continue;
             }
@@ -661,7 +681,7 @@ impl Place {
         }
         if self.opened.is_some_and(|l| !now.contains(&l)) {
             // to the window under it, or to the text
-            self.opened = now.last().copied();
+            self.opened = now.iter().rfind(|l| !self.alone.contains(*l)).copied();
             if focused.and_then(own).is_none() {
                 match self.opened {
                     Some(under) => first(ctx, Some(under)),
@@ -671,6 +691,13 @@ impl Place {
                 }
                 ctx.request_repaint();
             }
+        }
+        // one that came by itself was answered with a click: back to the text
+        let all = self.alone.len();
+        self.alone.retain(|l| now.contains(l));
+        if self.alone.len() < all && self.opened.is_none() && focused.and_then(own).is_none() {
+            ctx.data_mut(|d| d.insert_temp(closed_id(), true));
+            ctx.request_repaint();
         }
         self.windows = now;
     }

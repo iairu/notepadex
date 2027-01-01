@@ -110,6 +110,9 @@ pub fn handles(id: i32) -> bool {
     (CMD_AGENT_PANEL..=CMD_INTEGRATIONS_PREFS).contains(&id)
 }
 
+/// The name of the menu.
+pub const MENU_TITLE: &str = "Agents";
+
 /// The commands of the Agents menu: title, id (0: a separator).
 pub const MENU: &[(&str, i32)] = &[
     (TITLE, CMD_AGENT_PANEL),
@@ -138,7 +141,7 @@ pub fn default_key(id: i32) -> Option<egui::KeyboardShortcut> {
 
 /// Agents menu (beyond Notepad++), after Plugins and Extensions.
 pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
-    ui.scroll_menu_button(crate::native_lang::ui("Agents").as_ref(), |ui| {
+    ui.scroll_menu_button(crate::menu_bar::own_name(MENU_TITLE), |ui| {
         for (title, id) in MENU {
             if *id == 0 {
                 ui.separator();

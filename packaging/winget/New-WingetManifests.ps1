@@ -23,7 +23,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $Version = $Version.TrimStart('v')
 $id = 'iairu.notepadex'
-$schema = '1.10.0'
+$schema = '1.28.0'
 
 function Get-MsiProperty([string] $Path, [string] $Name) {
   $installer = New-Object -ComObject WindowsInstaller.Installer
@@ -81,7 +81,6 @@ Installers:
   AppsAndFeaturesEntries:
   - DisplayName: NotepadEX
     Publisher: NotepadEX
-    DisplayVersion: $Version
     ProductCode: '$ProductCode'
     UpgradeCode: '$UpgradeCode'
 ManifestType: installer

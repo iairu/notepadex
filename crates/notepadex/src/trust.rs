@@ -526,6 +526,7 @@ fn question(app: &mut App, ctx: &egui::Context) {
     let id = egui::Id::unique("trust_question");
     let mut open = !crate::os_window::escaped(ctx, id);
     let mut answer = None;
+    crate::tab_order::by_itself(ctx, id);
     egui::Window::new("Do you trust this folder?")
         .id(id)
         .collapsible(false)
@@ -860,7 +861,7 @@ fn guarded(
     let command = args.get(at).copied().unwrap_or("");
     let rest = args.get(at + 1..).unwrap_or(&[]);
     // a new repository has no settings yet, and no hooks run
-    let new = command == "init";
+    let new = matches!(command, "init" | "clone");
     if !new && !reads(command, rest) {
         return Err(Refused::Writes(command.to_string()));
     }

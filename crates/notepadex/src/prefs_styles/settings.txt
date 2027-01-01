@@ -406,6 +406,7 @@ json:terminal.shell_integration|Terminal/Behavior Settings|Shell Integration|Fea
 json:terminal.warn_before_paste|Terminal/Behavior Settings|Warn Before Paste|Features/Terminal|terminal.integrated.enableMultiLinePasteWarning|Whether to ask before pasted text runs at once or has hidden characters in it.|=true
 
 view.inline_blame|Version Control/Inline Git Blame|Enabled|Extensions/Git|git.blame.editorDecoration.enabled|Whether to show who changed the line with the cursor, and when.
+view.git_panel|Version Control/Git Panel|Git Panel|Extensions/Git|git.panel|What the Git Panel shows and asks, as in Git Settings.
 view.run_affected_tests_on_save|Version Control/Tests|Run Affected Tests On Save|Features/Testing|testing.automaticallyRunAffected|Whether saving runs the tests that the change concerns.
 
 collaboration.name|Collaboration/Sharing|Your Name|Extensions/Live Share|liveshare.name|The name the others see.|=""
