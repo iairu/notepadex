@@ -740,7 +740,8 @@ fn commit_ui(
             ui.close();
         }
         if ui.button("Copy Commit Message").clicked() {
-            act.copy = Some(c.subject.clone());
+            let oid = c.oid.clone();
+            act.then(move |app, ctx, root| app.git.copy_message(ctx, root, oid));
             ui.close();
         }
         if ui.button("Copy Commit Permalink").clicked() {

@@ -315,7 +315,7 @@ fn busy(name: &str) -> PathBuf {
     git(&dir, &["remote", "add", "origin", &url]);
     git(&dir, &["push", "-q", "-u", "origin", "trunk"]);
     put("src/b.rs", "fn b() { a() }\n");
-    git(&dir, &["commit", "-qam", "Call a from b"]);
+    git(&dir, &["commit", "-qam", "Call a from b", "-m", "Why."]);
     put("a.txt", "put away\n");
     git(&dir, &["stash", "push", "-q", "-m", "Later"]);
     let tree = work_dir()
@@ -418,6 +418,13 @@ fn changes_versions_and_commits() {
             "not the version of the commit".into()
         });
         ui.shot("git-panel-graph");
+        let row = named(&ui, "Call a from b,").unwrap_or(egui::Rect::ZERO);
+        ui.press_at(row.center(), egui::PointerButton::Secondary);
+        ui.shot("git-panel-commit-menu");
+        press(&mut ui, &mut all, "Copy Commit Message");
+        until(&mut ui, &mut all, "the message copied", |ui| {
+            ui.clipboard == "Call a from b\n\nWhy."
+        });
         all.finish();
     });
 }

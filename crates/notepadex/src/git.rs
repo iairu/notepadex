@@ -410,6 +410,8 @@ enum Reply {
     /// A permalink was made: the address and a warning, or why not; to
     /// open in the browser (true) or copy.
     Link(Result<(String, Option<String>), String>, bool),
+    /// The message of a commit, to copy.
+    Message(Result<String, String>),
     /// A command finished: its repository, title and output.
     Done {
         root: PathBuf,
@@ -1616,6 +1618,15 @@ impl Git {
         });
     }
 
+    /// Copies the whole message of commit `oid`.
+    fn copy_message(&mut self, ctx: &egui::Context, root: &Path, oid: String) {
+        let root = root.to_path_buf();
+        self.spawn(ctx, format!("message:{oid}"), move || {
+            let args = ["log", "-1", "--no-color", "--format=%B", &oid];
+            Reply::Message(git(&root, &args))
+        });
+    }
+
     /// Whether the blame of a tab is known.
     #[cfg(test)]
     pub fn has_blame(&self, tab: u64) -> bool {
@@ -2309,6 +2320,13 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 // nothing to pick
                 app.git.dialog = None;
                 then.run(app, ctx, &root, &value);
+            }
+        }
+        Reply::Message(result) => {
+            app.git.asked.retain(|k| !k.starts_with("message:"));
+            match result {
+                Ok(text) => ctx.copy_text(text.trim_end().to_string()),
+                Err(e) => app.notify(ctx, format!("Git: {e}")),
             }
         }
         Reply::Link(result, open) => {
