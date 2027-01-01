@@ -199,6 +199,7 @@ pub fn transfers(app: &App, ctx: &egui::Context) {
         return;
     }
     ctx.request_repaint_after(std::time::Duration::from_millis(200));
+    crate::tab_order::by_itself(ctx, egui::Id::unique("sftp_transfers"));
     egui::Window::new("File transfers")
         .id(egui::Id::unique("sftp_transfers"))
         .anchor(egui::Align2::RIGHT_BOTTOM, [-24.0, -40.0])

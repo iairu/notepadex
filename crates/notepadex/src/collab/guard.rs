@@ -136,6 +136,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
             return;
         };
         let name = app.tabs.iter().find(|t| t.id == o.tab).map(|t| t.name());
+        crate::tab_order::by_itself(ctx, egui::Id::unique("collab_held"));
         egui::Window::new("Not sent yet")
             .id(egui::Id::unique("collab_held"))
             .collapsible(false)

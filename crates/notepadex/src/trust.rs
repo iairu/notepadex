@@ -526,6 +526,7 @@ fn question(app: &mut App, ctx: &egui::Context) {
     let id = egui::Id::unique("trust_question");
     let mut open = !crate::os_window::escaped(ctx, id);
     let mut answer = None;
+    crate::tab_order::by_itself(ctx, id);
     egui::Window::new("Do you trust this folder?")
         .id(id)
         .collapsible(false)

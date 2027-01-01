@@ -2420,6 +2420,9 @@ fn offer_box(app: &mut App, ctx: &egui::Context) {
     let title = crate::said!("Install {}?", offer.of.name());
     let mut open = !crate::os_window::escaped(ctx, id);
     let mut pressed = Pressed::default();
+    if !offer.open {
+        crate::tab_order::by_itself(ctx, id);
+    }
     egui::Window::new(title)
         .id(id)
         .collapsible(false)
@@ -2446,6 +2449,7 @@ fn question_box(app: &mut App, ctx: &egui::Context) {
     if crate::os_window::escaped(ctx, egui::Id::unique("lsp_question")) {
         open = false;
     }
+    crate::tab_order::by_itself(ctx, egui::Id::unique("lsp_question"));
     egui::Window::new(&q.server)
         .id(egui::Id::unique("lsp_question"))
         .collapsible(false)
