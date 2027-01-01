@@ -192,6 +192,8 @@ struct Parser {
     tokens: Vec<Token>,
     at: usize,
     depth: usize,
+    /// How many operators there were: each can lie in the next.
+    joins: usize,
 }
 
 fn any_node() -> Step {
@@ -252,10 +254,21 @@ impl Parser {
                 break;
             };
             self.at += 1;
+            self.join()?;
             let right = self.binary(level + 1)?;
             left = Expr::Binary(op, Box::new(left), Box::new(right));
         }
         Ok(left)
+    }
+
+    /// `1+1+1` is as deep as it is long, and all that reads it calls itself
+    /// for each level.
+    fn join(&mut self) -> Result<(), String> {
+        self.joins += 1;
+        if self.joins > 500 {
+            return Err("The query is nested too deeply".into());
+        }
+        Ok(())
     }
 
     fn expr(&mut self) -> Result<Expr, String> {
@@ -277,6 +290,7 @@ impl Parser {
         }
         let mut left = self.path()?;
         while self.eat("|") {
+            self.join()?;
             let right = self.path()?;
             left = Expr::Binary("|", Box::new(left), Box::new(right));
         }
@@ -521,6 +535,7 @@ pub fn run(tree: &Tree, query: &str) -> Result<Found, String> {
         tokens: tokens(query)?,
         at: 0,
         depth: 0,
+        joins: 0,
     };
     if p.tokens.is_empty() {
         return Err("The query is empty".into());

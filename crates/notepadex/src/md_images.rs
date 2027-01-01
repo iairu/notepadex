@@ -1211,6 +1211,21 @@ mod tests {
         assert!((100..160).contains(&alpha), "{alpha}");
     }
 
+    /// Each character once took time for all those before it.
+    #[test]
+    fn long_texts_are_read_quickly() {
+        let text = "Hello \u{5e9}\u{5dc}\u{5d5}\u{5dd} ".repeat(5000);
+        let svg = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\"><text y=\"9\">{text}</text></svg>"
+        );
+        // (the fonts are loaded before the clock starts)
+        parse_svg(svg.replace(&text, "a").as_bytes()).unwrap();
+        let start = std::time::Instant::now();
+        parse_svg(svg.as_bytes()).unwrap();
+        let took = start.elapsed();
+        assert!(took.as_secs() < 8, "{took:?}");
+    }
+
     #[test]
     fn huge_numbers_are_seen() {
         for good in [

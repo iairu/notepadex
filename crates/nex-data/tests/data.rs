@@ -561,3 +561,16 @@ fn damaged_text_does_not_panic() {
     let t = tree("<a/>", Format::Xml);
     assert!(nex_data::xpath::run(&t, "//a \u{1F468}").is_err());
 }
+
+/// Found by the fuzzer: each operator of a chain lies in the next one, and
+/// some thousands of them ended the program.
+#[test]
+fn a_long_chain_of_operators_is_refused() {
+    let tree = nex_data::parse("<a><b/></a>", nex_data::Format::Xml).unwrap();
+    for op in ["+", "*", " or ", "|", "="] {
+        let chain = |n| format!("//b{}", format!("{op}//b").repeat(n));
+        assert!(nex_data::query::run(&tree, &chain(400)).is_ok(), "{op}");
+        let error = nex_data::query::run(&tree, &chain(100_000)).err();
+        assert!(error.is_some_and(|e| e.contains("too deeply")), "{op}");
+    }
+}
