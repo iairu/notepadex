@@ -16,7 +16,26 @@ cd "$(dirname "$0")/../.."
 
 # The results, also on the page of the workflow run.
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+# What was wrong, for the issue of package-watch.yml (report-failure.py).
+logs=target/logs
 failed=0
+
+# The vulnerable packages in what cargo-audit printed, a line for each. Those
+# that are only unmaintained are warnings and do not fail.
+vulnerable() {
+  awk -F ': +' '
+    function tell() {
+      if (crate != "" && !warning) print crate " " version ": " title " (" id ") " solution
+      crate = ""; warning = 0; solution = ""
+    }
+    $1 == "Crate" { tell(); crate = $2 }
+    $1 == "Version" { version = $2 }
+    $1 == "Warning" { warning = 1 }
+    $1 == "Title" { title = substr($0, index($0, $2)) }
+    $1 == "ID" { id = $2 }
+    $1 == "Solution" { solution = $2 }
+    END { tell() }'
+}
 
 # scan <what> <command...>
 scan() {
@@ -30,6 +49,14 @@ scan() {
     echo "- $what: no known vulnerabilities" >> "$summary"
   else
     failed=1
+    mkdir -p "$logs"
+    {
+      echo "$out"
+      if echo "$out" | grep -q '^ID: '; then
+        echo 'FAILED:'
+        echo "$out" | vulnerable
+      fi
+    } > "$logs/$(echo "$what" | tr / -).log"
     if [ -n "${GITHUB_ACTIONS:-}" ]; then
       echo "::error::$what: known vulnerabilities, or the scan did not work"
     fi
@@ -66,6 +93,8 @@ case "${1:-}" in
     if ! cargo vet --locked --no-minimize-exemptions 2>&1 | tee /tmp/vet.log; then
       echo "::error::A package is new or has another version, and nobody reviewed it. docs/PACKAGES.md says what to do."
       { echo '### Packages that nobody reviewed'; echo '```'; tail -c 50000 /tmp/vet.log; echo '```'; } >> "$summary"
+      mkdir -p "$logs"
+      cp /tmp/vet.log "$logs/reviews.log"
       exit 1
     fi
     echo "- $(tail -n 1 /tmp/vet.log)" >> "$summary"

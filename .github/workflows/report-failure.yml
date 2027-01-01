@@ -2,8 +2,9 @@ name: Report a failed nightly test
 
 # Nobody sees a run that GitHub started by itself, so an issue says that it
 # failed, with the seed to repeat it. The nightly tests call this: robot.yml,
-# damaged-files.yml, fuzz.yml, unsafe-code.yml and speed.yml. What the issue says and when it
-# says it again is in .github/scripts/report-failure.py.
+# damaged-files.yml, fuzz.yml, unsafe-code.yml, speed.yml and package-watch.yml.
+# What the issue says and when it says it again is in
+# .github/scripts/report-failure.py.
 
 on:
   workflow_call:
