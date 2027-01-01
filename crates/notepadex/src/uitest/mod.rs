@@ -98,7 +98,8 @@
 //!   and gives a command a key in one place.
 //! - `sleep` leaves tabs unused until they sleep, and comes back to them.
 //! - `slow_files` opens files of a drive that does not answer for a while.
-//! - `status_bar` shows a message of several lines in the status bar.
+//! - `status_bar` shows a message of several lines in the status bar, and its
+//!   fields in every language.
 //! - `sticky` has sticky scroll off, and turns it on for new documents.
 //! - `submenus` opens sub-menus at the right edge of the window.
 //! - `styles` changes a Zed theme in the Style Configurator and saves it.
