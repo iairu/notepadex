@@ -336,6 +336,7 @@ fn question(app: &mut App, ctx: &egui::Context) {
     let window = egui::Id::unique("extension_question");
     let mut open = !crate::os_window::escaped(ctx, window);
     let mut answer = None;
+    crate::tab_order::by_itself(ctx, window);
     egui::Window::new("Allow this Zed extension?")
         .id(window)
         .collapsible(false)

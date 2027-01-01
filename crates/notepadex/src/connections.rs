@@ -180,6 +180,7 @@ fn notice(app: &mut App, ctx: &egui::Context) {
     let id = egui::Id::unique("connection_notice");
     let mut open = !crate::os_window::escaped(ctx, id);
     let (mut yes, mut no, mut show) = (false, false, false);
+    crate::tab_order::by_itself(ctx, id);
     egui::Window::new(format!("{} was not let out", c.name))
         .id(id)
         .collapsible(false)

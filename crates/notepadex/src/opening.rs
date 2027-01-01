@@ -958,6 +958,7 @@ fn show(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let count = files.len();
+    crate::tab_order::by_itself(ctx, egui::Id::unique("opening_files"));
     egui::Window::new("Opening files")
         .id(egui::Id::unique("opening_files"))
         .anchor(egui::Align2::RIGHT_BOTTOM, [-24.0, -40.0])

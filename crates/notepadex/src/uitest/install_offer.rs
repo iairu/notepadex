@@ -77,10 +77,17 @@ fn is_a_window_without_the_bar() {
     isolated("install_offer::is_a_window_without_the_bar", || {
         // no room in the bar
         let mut ui = Ui::sized(true, &[], egui::vec2(780.0, 600.0));
+        // it comes just after a click in the text, which keeps the keyboard
+        ui.click_at(egui::pos2(300.0, 200.0));
         offer(&mut ui, TOOL, false);
         assert!(button(&ui, FIELD).is_none());
+        assert!(button(&ui, "Not Now").is_some());
+        ui.type_text("typing");
+        assert_eq!(ui.text(), "typing", "{}", ui.keyboard());
         press(&mut ui, "Not Now");
         assert!(button(&ui, "Not Now").is_none());
+        ui.type_text(" on");
+        assert_eq!(ui.text(), "typing on", "{}", ui.keyboard());
         // no bar
         ui.app()
             .dialogs
