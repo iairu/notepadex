@@ -19,7 +19,6 @@ Installers:
   AppsAndFeaturesEntries:
   - DisplayName: NotepadEX
     Publisher: NotepadEX
-    DisplayVersion: 0.6.0
     ProductCode: '{128A3048-5DB4-46AF-9581-C76DE0687907}'
     UpgradeCode: '{0385064E-B861-486A-9AC3-8C06C6578F56}'
 ManifestType: installer

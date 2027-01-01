@@ -914,6 +914,7 @@ impl App {
                 ui.painter().galley(r.min + vec2(6.0, 4.0), g, t.text);
                 if resp.clicked() {
                     self.panels.shown[place.index()][second as usize] = Some(p);
+                    dock.focus.clicked(&p.key());
                 }
                 x = r.right() + 1.0;
             }

@@ -50,6 +50,42 @@ pub fn mark(text: &str) -> Option<(String, usize)> {
     Some((nex_rc::strip_mnemonic(text), before))
 }
 
+/// Whether `c` is harder to type with Alt than the other letters of `name`:
+/// one with an accent, which [`of_key`] does not know, and a Latin one while
+/// the keyboard is Cyrillic.
+fn awkward(name: &str, c: char) -> bool {
+    if name.contains(|c| ('\u{400}'..'\u{530}').contains(&c)) {
+        c.is_ascii()
+    } else {
+        matches!(c, '\u{80}'..'\u{250}' | '\u{1e00}'..'\u{1f00}')
+    }
+}
+
+/// `names` with an `&` in each that had none, before a letter that no other
+/// has, as long as there are any.
+pub fn mark_all(names: &[String]) -> Vec<String> {
+    let plain: Vec<(String, Option<usize>)> = names
+        .iter()
+        .map(|n| match mark(n) {
+            Some((label, at)) => (label, Some(at)),
+            None => (nex_rc::strip_mnemonic(n), None),
+        })
+        .collect();
+    let all: Vec<_> = plain.iter().map(|(n, at)| (n.as_str(), *at)).collect();
+    let marked = assign(&all, awkward).into_iter().zip(names).zip(&all);
+    marked
+        .map(|((at, name), (label, had))| match at {
+            Some(at) if had.is_none() => {
+                let byte = label.char_indices().nth(at).map_or(0, |(i, _)| i);
+                let (before, rest) = label.split_at(byte);
+                let [before, rest] = [before, rest].map(|s| s.replace('&', "&&"));
+                format!("{before}&{rest}")
+            }
+            _ => name.clone(),
+        })
+        .collect()
+}
+
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub id: Id,
@@ -121,7 +157,7 @@ impl Menu {
                 (name, marks.get(name).copied())
             })
             .collect();
-        let letters = assign(&names);
+        let letters = assign(&names, |_, _| false);
         let entries = named
             .iter()
             .zip(&names)
@@ -204,7 +240,11 @@ fn line_under(text: &TextShape, at: usize) -> (Rangef, f32, Color32) {
 /// The character of each name that chooses it: the marked one, else one that
 /// no other entry has, the beginnings of words before the rest. An entry
 /// gives its letter to a later one that would have none, if it has another.
-fn assign(names: &[(&str, Option<usize>)]) -> Vec<Option<usize>> {
+/// The letters of a name that are `last` come after all others.
+fn assign(
+    names: &[(&str, Option<usize>)],
+    last: impl Fn(&str, char) -> bool,
+) -> Vec<Option<usize>> {
     let marked = |(name, at): &(&str, Option<usize>)| name.chars().nth((*at)?).map(lower);
     let fixed: HashSet<char> = names.iter().filter_map(marked).collect();
     // what each entry without a mark could have, the best first
@@ -218,8 +258,10 @@ fn assign(names: &[(&str, Option<usize>)]) -> Vec<Option<usize>> {
             let begins = |i: &usize| *i == 0 || !chars[*i - 1].is_alphanumeric();
             let (first, rest): (Vec<usize>, Vec<usize>) = (0..chars.len()).partition(begins);
             let mut seen = fixed.clone();
-            let all = first.into_iter().chain(rest);
-            all.map(|i| (lower(chars[i]), i))
+            let mut all: Vec<usize> = first.into_iter().chain(rest).collect();
+            all.sort_by_key(|i| last(name, chars[*i]));
+            all.into_iter()
+                .map(|i| (lower(chars[i]), i))
                 .filter(|(c, _)| c.is_alphanumeric() && seen.insert(*c))
                 .collect()
         })
@@ -295,7 +337,11 @@ mod tests {
         let of = |((n, _), at): (&(&str, _), Option<usize>)| {
             at.and_then(|at| n.chars().nth(at)).map_or('-', lower)
         };
-        names.iter().zip(assign(&names)).map(of).collect()
+        names
+            .iter()
+            .zip(assign(&names, |_, _| false))
+            .map(of)
+            .collect()
     }
 
     #[test]
@@ -310,6 +356,10 @@ mod tests {
         assert_eq!(letters(&["Zen Mode", "Zoom", "Oz"]), "zmo");
         assert_eq!(letters(&["Oz", "Zo", "Zoo"]), "oz-");
         assert_eq!(letters(&["--", "Žltý", "1: a.txt"]), "-ž1");
+        let marked = mark_all(&["&File", "Fast && Far", "Zed"].map(String::from));
+        assert_eq!(marked, ["&File", "F&ast && Far", "&Zed"]);
+        let marked = mark_all(&["Ügy", "Редагувати", "Розширення Zed"].map(String::from));
+        assert_eq!(marked, ["Ü&gy", "&Редагувати", "Р&озширення Zed"]);
         // two marked alike stay so
         assert_eq!(letters(&["&Run", "&Reload"]), "rr");
     }

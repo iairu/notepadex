@@ -292,7 +292,7 @@ pub fn palette_themes(app: &App) -> Vec<(String, i32)> {
 }
 
 pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
-    ui.scroll_menu_button(crate::native_lang::ui(MENU_TITLE).as_ref(), |ui| {
+    ui.scroll_menu_button(crate::menu_bar::own_name(MENU_TITLE), |ui| {
         let ext = &app.extensions;
         let mut item = |ui: &mut Ui, id: i32, text: &str, enabled: bool| {
             let label = crate::native_lang::ui(text);
