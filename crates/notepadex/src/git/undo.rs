@@ -46,6 +46,11 @@ pub enum How {
         name: String,
         at: String,
     },
+    /// A branch was deleted.
+    BranchDeleted {
+        name: String,
+        at: String,
+    },
     TagCreated {
         name: String,
         object: String,
@@ -125,6 +130,7 @@ impl Entry {
             How::BranchCreated { name, .. } => {
                 format!("Deletes the new branch {name}, if nothing was committed to it since.")
             }
+            How::BranchDeleted { name, .. } => format!("Puts the branch {name} back."),
             How::TagCreated { name, .. } => {
                 format!("Deletes the tag {name} here. If it was pushed, the remote keeps it.")
             }
@@ -394,6 +400,7 @@ mod run {
                 }
                 delete_branch(root, name, at)
             }
+            How::BranchDeleted { name, at } => git(root, &["branch", "--no-track", name, at]),
             How::TagCreated { name, object } => git(
                 root,
                 &["update-ref", "-d", &format!("refs/tags/{name}"), object],

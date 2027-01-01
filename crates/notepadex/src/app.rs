@@ -5775,6 +5775,9 @@ impl App {
         if self.breadcrumbs.show && !self.modes.bare() {
             crate::breadcrumbs::bar(self, ui, index);
         }
+        // a file opened from the Git Panel: which versions of it are shown
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::git::versions::bar(self, ui, index);
         // View > Compare: the comparison in place of the editor
         if self.compares.contains_key(&self.tabs[index].id) {
             crate::compare::show(self, ui, index, commands);

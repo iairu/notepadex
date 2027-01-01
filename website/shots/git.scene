@@ -2,5 +2,8 @@ sh cp -r $SHOTS_DIR/files/shapes . && cd shapes && git init -qb main && git add 
 open dark 1200x760 shapes/src/geometry.rs
 folder shapes
 run 900300
+wait "geometry.rs,*"
+click "geometry.rs,*"
+wait "Working Tree*"
 sleep 2
 shot git-panel
