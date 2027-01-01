@@ -5,9 +5,10 @@ name: Package scan
 # npm ones of the web app's language servers in npm's.
 #
 # release.yml calls it for every release, and publishes nothing when it
-# fails. It can also be started by hand
-# (Actions > Package scan > Run workflow). It compiles nothing and takes about
-# a minute.
+# fails. So that this does not come as a surprise, ci.yml calls it for every
+# pull request into main and package-watch.yml every morning. It can also be
+# started by hand (Actions > Package scan > Run workflow). It compiles nothing
+# and takes about a minute.
 #
 # It fails when a package has a known vulnerability. Update the package, or
 # when NotepadEX does not use the part concerned, add the advisory with the
@@ -57,3 +58,10 @@ jobs:
       - name: npm packages
         if: ${{ !cancelled() }}
         run: .github/scripts/scan-packages.sh npm
+      # (what report-failure.yml puts into its issue)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: log-packages
+          if-no-files-found: ignore
+          path: target/logs

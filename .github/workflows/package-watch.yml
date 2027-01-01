@@ -1,0 +1,39 @@
+name: Package watch
+
+# Looks every morning whether a package that develop uses has become known as
+# vulnerable, which happens without any change of ours. A release would stop at
+# it. When there is one, it opens an issue (report-failure.yml). What it does is
+# in package-scan.yml.
+
+on:
+  schedule:
+    # in UTC
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: package-watch-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: packages
+    uses: ./.github/workflows/package-scan.yml
+
+  report:
+    name: Say that it failed
+    needs: scan
+    # (not for a try on a branch)
+    if: ${{ !cancelled() && needs.scan.result != 'success' && github.ref == 'refs/heads/develop' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report-failure.yml
+    with:
+      name: Package watch
+      repeat: >-
+        Run `.github/scripts/scan-packages.sh rust`, or `npm` or `reviews` in
+        place of `rust`. docs/RELEASING.md says what to do with what it finds.
