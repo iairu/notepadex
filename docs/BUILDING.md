@@ -148,6 +148,7 @@ These run every night on `develop`, and can be started by hand under Actions:
 | [Test robot](../.github/workflows/robot.yml) | An hour of the robot |
 | [Unsafe code](../.github/workflows/unsafe-code.yml) | [Miri and the sanitizers](#unsafe-code) |
 | [Editing speed](../.github/workflows/speed.yml) | [The benchmark](../bench/README.md) with its limits, on Linux and Windows |
+| [Package watch](../.github/workflows/package-watch.yml) | A look whether a package we use has become known as vulnerable, a minute every morning |
 
 Each night has another seed. When one fails, it opens an issue "Nightly test failed: ..." with what was wrong, the seed and how to repeat it. While that is open, it gets a comment only for a failure that is not in it yet. Close it when the failures are repaired. Nothing waits for these workflows: neither a pull request nor a release.
 

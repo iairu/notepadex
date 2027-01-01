@@ -146,6 +146,14 @@ jobs:
       - name: cargo vet
         run: .github/scripts/scan-packages.sh reviews
 
+  # The release looks for known vulnerabilities and stops at them. Here it is
+  # seen before the release is approved.
+  vulnerabilities:
+    name: packages
+    needs: detect
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
+    uses: ./.github/workflows/package-scan.yml
+
   test:
     name: Tests and Clippy (Windows)
     needs: detect
@@ -498,7 +506,7 @@ jobs:
   # packages. .github/scripts/tested-run.sh looks for it.
   tested:
     name: Remember what was checked
-    needs: [detect, fmt, reviews, test, fence, web, build, attest]
+    needs: [detect, fmt, reviews, vulnerabilities, test, fence, web, build, attest]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
