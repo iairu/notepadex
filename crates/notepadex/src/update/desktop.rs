@@ -1431,9 +1431,13 @@ pub fn status(app: &mut App, ui: &mut egui::Ui) {
         Stage::Failed(_) => (crate::native_lang::ui("Update failed").into_owned(), None),
     };
     let t = app.theme;
-    // as wide at 5% as at 100%
     let (width, up) = match part {
-        Some(_) => (84.0, 1.0),
+        // as wide at 5% as at 99%, in every language
+        Some(_) => {
+            let widest = crate::said!("Update {}%", 99);
+            let wide = |text: &str| status_popup::field_width(ui, text);
+            (wide(&widest).max(wide(&text)).max(84.0), 1.0)
+        }
         None => (status_popup::field_width(ui, &text), 0.0),
     };
     let resp = status_popup::field(ui, &t, &text, width, up);

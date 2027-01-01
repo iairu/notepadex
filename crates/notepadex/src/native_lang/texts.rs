@@ -327,6 +327,11 @@ impl Own {
                 if !t.counts(&found) {
                     continue;
                 }
+                // "Update 50 %" is German already, not "Update {}%"
+                let trimmed: Vec<&str> = found.iter().map(|f| f.trim()).collect();
+                if trimmed != found && t.fill(self, &trimmed) == text {
+                    return None;
+                }
                 if t.sure || t.letters >= short || found.iter().all(|f| plain(f)) {
                     best = Some((t, found));
                 }
