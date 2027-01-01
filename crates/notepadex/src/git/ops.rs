@@ -4,6 +4,9 @@
 use super::rebase::Plan;
 use super::undo::Entry;
 
+/// The title of the job that clones a repository.
+pub const CLONE: &str = "Clone";
+
 /// How `git reset` treats the changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ResetMode {
@@ -165,6 +168,42 @@ pub enum Dialog {
     Worktree(NewWorktree),
     Confirm(Confirm),
     Undo,
+    Question(super::choose::Question),
+    Pick(super::choose::Pick),
+    Input(super::choose::Input),
+    /// Git Settings...
+    Settings,
+    Clone(NewClone),
+}
+
+/// The Clone dialog.
+#[derive(Debug, Clone, Default)]
+pub struct NewClone {
+    pub url: String,
+    /// The folder that the repository's own is made in.
+    pub into: String,
+    pub recursive: bool,
+}
+
+impl NewClone {
+    /// The folder's name: the last part of the address.
+    pub fn name(&self) -> String {
+        let url = self.url.trim().trim_end_matches(['/', '\\']);
+        let url = url.strip_suffix(".git").unwrap_or(url);
+        let last = url.rsplit(['/', '\\', ':']).next().unwrap_or("");
+        last.to_string()
+    }
+
+    pub fn ready(&self) -> bool {
+        let name = self.name();
+        let url = self.url.trim();
+        !self.into.trim().is_empty()
+            && !name.is_empty()
+            && !matches!(name.as_str(), "." | "..")
+            && !url.starts_with('-')
+            // a program to run in place of an address
+            && !url.contains("::")
+    }
 }
 
 /// The commits an interactive rebase starts from.
@@ -191,6 +230,46 @@ pub enum Ask {
     /// Remove a worktree: its path.
     RemoveWorktree(String),
     ForcePush,
+    /// A list to pick from, and what it says when it is empty.
+    List {
+        title: &'static str,
+        hint: &'static str,
+        source: super::choose::Source,
+        by_name: bool,
+        empty: &'static str,
+        then: super::choose::Then,
+    },
+    /// The message of the last commit, to be changed.
+    LastMessage(super::choose::Then),
+}
+
+/// A part of a [`Job::Steps`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Step {
+    Git(Vec<String>),
+    /// With a text on its input.
+    Input(Vec<String>, String),
+    /// About these files, however many there are.
+    Paths(Vec<String>, Vec<String>),
+    /// Takes new files away: to the trash, or for good.
+    Remove(Vec<String>, bool),
+    /// Adds files to `.gitignore`.
+    Ignore(Vec<String>),
+    Pull {
+        rebase: bool,
+        autostash: bool,
+    },
+    /// Pushes the branch, and publishes it if it has no upstream.
+    Push {
+        tags: bool,
+    },
+    /// Switches to a branch, a remote one's own branch, or a tag.
+    Checkout {
+        to: String,
+        detached: bool,
+    },
+    /// Takes the last commit back. What it says is the commit's message.
+    TakeBack,
 }
 
 /// An action to carry out.
@@ -210,6 +289,13 @@ pub enum Job {
         force: bool,
     },
     Undo(Box<Entry>),
+    /// One after the other. The first one that fails is the last.
+    Steps(&'static str, Vec<Step>),
+    DeleteBranch {
+        name: String,
+        force: bool,
+    },
+    Clone(NewClone),
 }
 
 impl Job {
@@ -225,6 +311,9 @@ impl Job {
             Job::AddWorktree(..) => crate::native_lang::ui("Add worktree").into_owned(),
             Job::RemoveWorktree { .. } => crate::native_lang::ui("Remove worktree").into_owned(),
             Job::Undo(e) => crate::said!("Undo {}", e.title.to_lowercase()),
+            Job::Steps(t, _) => (*t).into(),
+            Job::DeleteBranch { name, .. } => crate::said!("Delete branch {name}"),
+            Job::Clone(_) => CLONE.into(),
         }
     }
 }
@@ -249,7 +338,7 @@ pub use run::{ask, carry_out, tags, worktrees};
 #[cfg(not(target_arch = "wasm32"))]
 mod run {
     use super::super::undo::{self, How, Note};
-    use super::super::{branches, git, git_input, operation, permalink, rebase, refs};
+    use super::super::{branches, choose, git, git_input, operation, permalink, rebase, refs};
     use super::*;
     use std::path::{Path, PathBuf};
 
@@ -517,6 +606,41 @@ mod run {
                     },
                 }))
             }
+            Ask::List {
+                title,
+                hint,
+                source,
+                by_name,
+                empty,
+                then,
+            } => {
+                let items = choose::load(root, *source, *by_name)?;
+                if items.is_empty() {
+                    return Err(crate::native_lang::ui(empty).into_owned());
+                }
+                Ok(Dialog::Pick(choose::Pick {
+                    title,
+                    hint,
+                    items,
+                    filter: String::new(),
+                    at: 0,
+                    then: then.clone(),
+                    skip: *source == choose::Source::Remote,
+                }))
+            }
+            Ask::LastMessage(then) => {
+                let last = ["log", "-1", "--no-color", "--format=%B"];
+                Ok(Dialog::Input(choose::Input {
+                    title: "Commit (Amend)",
+                    label: "The message of the commit:",
+                    hint: "Commit message",
+                    text: git(root, &last)?.trim().to_string(),
+                    lines: true,
+                    button: "Commit",
+                    check: choose::Check::Some,
+                    then: then.clone(),
+                }))
+            }
             Ask::ForcePush => {
                 idle(root)?;
                 let branch = undo::point(root).branch.ok_or("No branch is checked out")?;
@@ -594,6 +718,191 @@ mod run {
         } else {
             String::new()
         })
+    }
+
+    /// Files as git takes them: by their names, whatever is in those.
+    fn literal(paths: &[String]) -> Vec<String> {
+        let spec = |p: &String| format!(":(top,literal){p}");
+        paths.iter().map(spec).collect()
+    }
+
+    /// Pushes the branch: to its upstream, or to the first remote, which
+    /// becomes its upstream.
+    fn push(root: &Path, tags: bool) -> Result<String, String> {
+        let mut args = vec!["push"];
+        if tags {
+            args.push("--follow-tags");
+        }
+        let upstream = ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"];
+        if git(root, &upstream).is_ok() {
+            return git(root, &args);
+        }
+        let point = undo::point(root);
+        let branch = point.branch.ok_or("No branch is checked out")?;
+        let remote = choose::remotes(root)?.into_iter().next();
+        let remote = remote.ok_or("The repository has no remote to publish to. Add one first.")?;
+        args.extend(["--set-upstream", &remote, &branch]);
+        git(root, &args)
+    }
+
+    /// `paths` as lines of a `.gitignore` beside them.
+    pub fn ignore_lines(paths: &[String]) -> String {
+        let mut out = String::new();
+        for p in paths {
+            out.push('/');
+            for c in p.chars() {
+                if matches!(c, '\\' | '*' | '?' | '[') {
+                    out.push('\\');
+                }
+                out.push(c);
+            }
+            if p.ends_with(' ') {
+                out.insert(out.len() - 1, '\\');
+            }
+            out.push('\n');
+        }
+        out
+    }
+
+    fn ignore(root: &Path, paths: &[String]) -> Result<String, String> {
+        use std::io::Write as _;
+        let mut lines = ignore_lines(paths);
+        if let Some((server, remote)) = nex_core::ssh::locate(root) {
+            let file =
+                nex_core::ssh::quote(&format!("{}/.gitignore", remote.trim_end_matches('/')));
+            // (a last line without its end gets one)
+            let script = format!(
+                "if [ -s {file} ] && [ -n \"$(tail -c1 {file})\" ]; then echo >> {file}; fi; cat >> {file}"
+            );
+            return nex_core::ssh::run_input(&server, &script, Some(lines.as_bytes()));
+        }
+        let file = root.join(".gitignore");
+        let old = match std::fs::read(&file) {
+            Ok(old) => old,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+            Err(e) => return Err(format!("{}: {e}", file.display())),
+        };
+        if old.ends_with(b"\r\n") {
+            lines = lines.replace('\n', "\r\n");
+        } else if !old.is_empty() && !old.ends_with(b"\n") {
+            lines.insert(0, '\n');
+        }
+        let open = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&file);
+        open.and_then(|mut f| f.write_all(lines.as_bytes()))
+            .map(|()| String::new())
+            .map_err(|e| format!("{}: {e}", file.display()))
+    }
+
+    fn step(root: &Path, step: &Step) -> Result<String, String> {
+        let run = |args: &[String], input: Option<&[u8]>| {
+            let args: Vec<&str> = args.iter().map(String::as_str).collect();
+            git_input(root, &args, input)
+        };
+        match step {
+            Step::Git(args) => run(args, None),
+            Step::Input(args, text) => run(args, Some(text.as_bytes())),
+            Step::Paths(args, paths) => {
+                let mut args = args.clone();
+                args.extend([
+                    "--pathspec-from-file=-".into(),
+                    "--pathspec-file-nul".into(),
+                ]);
+                run(&args, Some(literal(paths).join("\0").as_bytes()))
+            }
+            Step::Remove(paths, trash) => {
+                // (a server and WSL have no trash that could be reached)
+                let here =
+                    nex_core::ssh::locate(root).is_none() && nex_core::wsl::locate(root).is_none();
+                if *trash && here {
+                    for p in paths {
+                        crate::folder_ops::to_trash(&root.join(p))?;
+                    }
+                    return Ok(String::new());
+                }
+                for some in literal(paths).chunks(100) {
+                    let mut args: Vec<String> = vec!["clean".into(), "-f".into(), "-q".into()];
+                    args.push("--".into());
+                    args.extend_from_slice(some);
+                    run(&args, None)?;
+                }
+                Ok(String::new())
+            }
+            Step::Ignore(paths) => ignore(root, paths),
+            Step::Pull { rebase, autostash } => {
+                let mut args = vec!["pull"];
+                if *rebase {
+                    args.push("--rebase");
+                }
+                if *autostash {
+                    args.push("--autostash");
+                }
+                git(root, &args)
+            }
+            Step::Push { tags } => push(root, *tags),
+            Step::Checkout { to, detached } => {
+                if *detached || to.starts_with("refs/tags/") {
+                    return git(root, &["switch", "--detach", to]);
+                }
+                let Some(remote) = to.strip_prefix("refs/remotes/") else {
+                    return git(root, &["switch", to]);
+                };
+                let local = branches::local_name(remote);
+                if resolve(root, &format!("refs/heads/{local}")).is_ok() {
+                    git(root, &["switch", local])
+                } else {
+                    git(root, &["switch", "--track", remote])
+                }
+            }
+            Step::TakeBack => {
+                let message = git(root, &["log", "-1", "--no-color", "--format=%B"])?;
+                if resolve(root, "HEAD~1").is_ok() {
+                    git(root, &["reset", "--soft", "HEAD~1"])?;
+                } else {
+                    git(root, &["update-ref", "-d", "HEAD"])?;
+                }
+                Ok(message.trim().to_string())
+            }
+        }
+    }
+
+    /// The arguments of the git command that says how steps are undone: the
+    /// first one that moves the branch.
+    fn leading(steps: &[Step]) -> (Vec<String>, Option<How>) {
+        for s in steps {
+            match s {
+                Step::Git(args) | Step::Input(args, _)
+                    if matches!(
+                        args[0].as_str(),
+                        "commit" | "pull" | "merge" | "switch" | "stash"
+                    ) =>
+                {
+                    return (args.clone(), None)
+                }
+                Step::Pull { .. } => return (vec!["pull".into()], None),
+                Step::Checkout { .. } => return (vec!["switch".into()], None),
+                Step::TakeBack => return (Vec::new(), Some(How::Soft)),
+                _ => {}
+            }
+        }
+        (Vec::new(), None)
+    }
+
+    fn clone(into: &Path, c: &NewClone) -> Result<PathBuf, String> {
+        let name = c.name();
+        let to = into.join(&name);
+        if to.exists() {
+            return Err(format!("{} is there already", to.display()));
+        }
+        let mut args = vec!["clone"];
+        if c.recursive {
+            args.push("--recurse-submodules");
+        }
+        args.extend(["--", c.url.trim(), &name]);
+        git(into, &args)?;
+        Ok(to)
     }
 
     /// Carries out `job`; `pending` is the action stopped halfway. The
@@ -699,11 +1008,11 @@ mod run {
                 let name = b.name.trim();
                 let how = How::BranchCreated {
                     name: name.into(),
-                    at: b.oid.clone(),
+                    at: resolve(root, &b.oid).unwrap_or_else(|_| b.oid.clone()),
                 };
                 tracked(&[], Some(how), &|| {
                     if b.switch {
-                        git(root, &["switch", "-c", name, &b.oid])
+                        git(root, &["switch", "--no-track", "-c", name, &b.oid])
                     } else {
                         git(root, &["branch", "--no-track", name, &b.oid])
                     }
@@ -748,6 +1057,35 @@ mod run {
                 };
                 tracked(&[], Some(how), &|| git(root, &args))
             }
+            Job::Steps(_, steps) => {
+                let (args, how) = leading(steps);
+                tracked(&args, how, &|| {
+                    let mut said = String::new();
+                    for s in steps {
+                        let out = step(root, s)?;
+                        if !out.trim().is_empty() {
+                            said = out;
+                        }
+                    }
+                    Ok(said)
+                })
+            }
+            Job::DeleteBranch { name, force } => {
+                let object = match git(root, &["rev-parse", &format!("refs/heads/{name}")]) {
+                    Ok(o) => o.trim().to_string(),
+                    Err(e) => return fail(e),
+                };
+                let how = How::BranchDeleted {
+                    name: name.clone(),
+                    at: object,
+                };
+                let flag = if *force { "-D" } else { "-d" };
+                tracked(&[], Some(how), &|| git(root, &["branch", flag, name]))
+            }
+            Job::Clone(c) => match clone(root, c) {
+                Ok(to) => (Ok(String::new()), Note::None, Some(to)),
+                Err(e) => fail(e),
+            },
             Job::Undo(entry) => match undo::perform(root, entry) {
                 Ok(o) => (Ok(o), Note::Undone, None),
                 Err(e) => fail(e),

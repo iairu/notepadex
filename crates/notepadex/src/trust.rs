@@ -860,7 +860,7 @@ fn guarded(
     let command = args.get(at).copied().unwrap_or("");
     let rest = args.get(at + 1..).unwrap_or(&[]);
     // a new repository has no settings yet, and no hooks run
-    let new = command == "init";
+    let new = matches!(command, "init" | "clone");
     if !new && !reads(command, rest) {
         return Err(Refused::Writes(command.to_string()));
     }

@@ -9,6 +9,9 @@
 
 pub mod blame;
 pub mod branches;
+pub mod choose;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod commit;
 pub mod conflicts;
 pub mod dialogs;
 #[cfg(not(target_arch = "wasm32"))]
@@ -17,13 +20,26 @@ pub mod github;
 #[path = "git/github_web.rs"]
 pub mod github;
 pub mod graph;
+#[cfg(not(target_arch = "wasm32"))]
+mod history;
 pub mod hunks;
 pub mod ops;
 pub mod permalink;
+pub mod prefs;
 pub mod rebase;
 pub mod refs;
+#[cfg(not(target_arch = "wasm32"))]
+mod repos;
+#[cfg(not(target_arch = "wasm32"))]
+mod scm;
+#[cfg(not(target_arch = "wasm32"))]
+mod scm_log;
+pub mod scm_menu;
+mod settings;
 pub mod stash;
 pub mod undo;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod versions;
 #[cfg(not(target_arch = "wasm32"))]
 mod watch;
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -136,6 +152,7 @@ pub const MENU: &[(&str, i32)] = &[
 pub fn handles(id: i32) -> bool {
     (CMD_GIT_FIRST..=CMD_GIT_LAST).contains(&id)
         || (CMD_GITHUB_PANEL..=CMD_GITHUB_OF_BRANCH).contains(&id)
+        || scm_menu::handles(id)
 }
 
 /// The palette's "Git: ..." entries.
@@ -143,6 +160,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
     MENU.iter()
         .filter(|(_, id)| *id != 0)
         .map(|(t, id)| (format!("Git: {t}"), *id))
+        .chain(scm_menu::palette_entries())
 }
 
 // ----- line marks --------------------------------------------------------
@@ -254,6 +272,8 @@ pub fn hunk_starts(marks: &Marks) -> Vec<usize> {
 pub struct FileStatus {
     /// Relative to the repository's root, with `/`.
     pub path: String,
+    /// The name it had before, if it was renamed or copied.
+    pub from: Option<String>,
     /// The staged change (`M`, `A`, `D`, `R`, `.` for none).
     pub index: char,
     /// The change in the working tree (`M`, `D`, `?` untracked, `.` none).
@@ -328,6 +348,7 @@ fn parse_all(out: &str) -> (Status, Vec<String>) {
             Some('?') => {
                 s.files.push(FileStatus {
                     path: entry[2..].to_string(),
+                    from: None,
                     index: '?',
                     worktree: '?',
                 });
@@ -352,13 +373,13 @@ fn parse_all(out: &str) -> (Status, Vec<String>) {
         };
         s.files.push(FileStatus {
             path: cols[path_at].to_string(),
+            // (it follows)
+            from: (kind == Some('2'))
+                .then(|| fields.next().map(String::from))
+                .flatten(),
             index: x,
             worktree: y,
         });
-        if kind == Some('2') {
-            // the name it had before, which follows
-            fields.next();
-        }
     }
     (s, ignored)
 }
@@ -399,11 +420,30 @@ enum Reply {
         note: Box<undo::Note>,
         /// A folder to open (a new worktree).
         open: Option<PathBuf>,
+        /// What it was, where its failure may lead to another question.
+        job: Option<Box<ops::Job>>,
     },
     Tags(PathBuf, Vec<refs::Tag>),
     Worktrees(PathBuf, Vec<refs::Worktree>),
     /// What a dialog shows is known.
     Dialog(PathBuf, Box<Result<ops::Dialog, String>>),
+    /// Two versions of a file were read: the key of the question, and the
+    /// tab they are for if it is one that is open.
+    #[cfg(not(target_arch = "wasm32"))]
+    Versions {
+        key: String,
+        opened: versions::Opened,
+        texts: versions::Texts,
+        into: Option<u64>,
+    },
+    /// The commits that changed a file.
+    #[cfg(not(target_arch = "wasm32"))]
+    FileLog(String, (PathBuf, String), Arc<Vec<versions::FileCommit>>),
+    /// The files that changed between two commits.
+    #[cfg(not(target_arch = "wasm32"))]
+    Changed(PathBuf, history::Span, Arc<history::Changed>),
+    /// The remotes were fetched without being asked to.
+    Fetched(PathBuf),
 }
 
 /// A file's text in the last commit.
@@ -447,17 +487,6 @@ enum Show {
     Tab(String, Option<&'static str>),
 }
 
-/// What the Git Panel shows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum PanelView {
-    #[default]
-    Changes,
-    History,
-    Stashes,
-    Tags,
-    Worktrees,
-}
-
 /// The commits of the History and how their graph is drawn.
 #[derive(Debug, Default)]
 pub struct History {
@@ -467,18 +496,59 @@ pub struct History {
     pub width: usize,
 }
 
-/// How many commits the History shows.
+/// How many commits the Graph shows at first, and how many more each time.
 const LOG_LIMIT: usize = 1000;
 
 #[derive(Default)]
 pub struct Git {
-    /// What the Git Panel shows: the changes, the commit graph or the
-    /// stashes.
-    pub view: PanelView,
+    /// Git Settings, and how the panel looks.
+    pub prefs: prefs::Prefs,
+    /// Goes up when what is known of a repository changes.
+    pub rev: u64,
+    /// The repository picked in the panel, and the one of the document then:
+    /// it is shown until that is another.
+    picked_root: Option<(PathBuf, Option<PathBuf>)>,
+    /// The open branches of the panel's trees.
+    unfolded: HashSet<String>,
+    /// The closed groups and folders of its Changes.
+    folded: HashSet<String>,
+    /// The files picked there: their group and path, and the last of them.
+    marked: Vec<(prefs::Group, String)>,
+    mark: Option<(prefs::Group, String)>,
+    /// The rows of the Changes, and what they were made from.
+    #[cfg(not(target_arch = "wasm32"))]
+    lines: Option<scm::Made>,
+    /// Goes up when they have to be made again though git said nothing new.
+    lines_rev: u64,
+    /// The commits of the Graph that show their files.
+    #[cfg(not(target_arch = "wasm32"))]
+    changed: HashMap<(PathBuf, history::Span), Arc<history::Changed>>,
+    /// The comparison of two commits shown above the Graph.
+    #[cfg(not(target_arch = "wasm32"))]
+    comparing: Option<(PathBuf, history::Span, String)>,
+    /// How many more commits than usual were asked for.
+    log_more: usize,
+    /// The tabs opened from the panel, and the versions they show.
+    #[cfg(not(target_arch = "wasm32"))]
+    files: HashMap<u64, versions::Opened>,
+    /// The commits of the files of those.
+    #[cfg(not(target_arch = "wasm32"))]
+    file_logs: HashMap<(PathBuf, String), Arc<Vec<versions::FileCommit>>>,
+    /// The tab that shows the next old version as well.
+    preview: Option<u64>,
+    /// The message of the commit being made.
+    committing: Option<String>,
+    /// The messages of the commits before, where the arrows are in them,
+    /// and what was typed then.
+    messages: Vec<String>,
+    message_at: Option<usize>,
+    message_kept: String,
+    /// The repository being cloned.
+    cloning: Option<String>,
+    /// When each repository was last fetched in the background.
+    fetched: HashMap<PathBuf, f64>,
     /// The commit graph of each repository.
     logs: HashMap<PathBuf, Arc<History>>,
-    /// The History shows the current branch alone, not every branch.
-    pub log_current_only: bool,
     /// The commit picked in the History.
     pub picked: Option<String>,
     /// The other commits picked in the History with Ctrl or Shift.
@@ -494,12 +564,6 @@ pub struct Git {
     dialog_new: bool,
     /// The stashes of each repository.
     stashes: HashMap<PathBuf, Vec<stash::Stash>>,
-    /// The message of the next stash.
-    pub stash_message: String,
-    /// Stash the changed tracked files alone, not new files.
-    pub stash_tracked_only: bool,
-    /// The stash whose Drop was clicked once, to be clicked again.
-    drop_armed: Option<String>,
     /// The repository of the last active document that is in one.
     last_root: Option<PathBuf>,
     /// The repository of each folder asked about.
@@ -555,6 +619,8 @@ pub struct Git {
     branches: HashMap<PathBuf, Vec<branches::Branch>>,
     /// The branch picker is open.
     pub picker: bool,
+    /// Where the name of the branch is, which it opens under.
+    picker_at: Option<egui::Pos2>,
     /// The branch picker was opened by a command this frame.
     picker_new: bool,
     /// The branch picker's text: a filter, and the name of a new branch.
@@ -632,6 +698,17 @@ impl Git {
     pub fn refresh(&mut self) {
         self.polled.clear();
     }
+
+    /// Whether `root` is a repository that was found.
+    fn is_root(&self, root: &Path) -> bool {
+        self.roots.values().flatten().any(|r| r == root)
+    }
+
+    /// Opens a dialog that needs nothing from git.
+    fn ask_now(&mut self, root: &Path, dialog: ops::Dialog) {
+        self.dialog = Some((root.to_path_buf(), dialog));
+        self.dialog_new = true;
+    }
 }
 
 /// The repository whose status the Git Panel and the status bar show: the
@@ -653,6 +730,16 @@ pub fn current_root(app: &App) -> Option<PathBuf> {
         .folders
         .iter()
         .find_map(|f| app.git.roots.get(f).cloned().flatten())
+}
+
+/// The repository that the Git Panel shows: the one picked in it, until the
+/// document is in another one; else that of [`current_root`].
+pub fn shown_root(app: &App) -> Option<PathBuf> {
+    let current = current_root(app);
+    match &app.git.picked_root {
+        Some((root, then)) if *then == current && app.git.is_root(root) => Some(root.clone()),
+        _ => current,
+    }
 }
 
 /// The text of file `path` in the last commit, when git has been asked
@@ -769,6 +856,15 @@ fn git_bytes(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>,
 
 #[cfg(not(target_arch = "wasm32"))]
 fn git_unguarded(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>, String> {
+    let start = std::time::Instant::now();
+    let result = git_run(dir, args, input);
+    let error = result.as_ref().err().map(String::as_str);
+    scm_log::note(args, start.elapsed(), error);
+    result
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn git_run(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>, String> {
     // what [`is_none`] reads is not translated
     let english = args.contains(&"--show-toplevel");
     // A remote folder: the server's git, over ssh (crate::remote).
@@ -1191,6 +1287,11 @@ impl Git {
         self.made.remove(&id);
         self.blames.remove(&id);
         self.conflicts_made.remove(&id);
+        if self.preview == Some(id) {
+            self.preview = None;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.files.remove(&id);
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.marks_at.remove(&id);
@@ -1435,12 +1536,12 @@ impl Git {
         );
     }
 
-    /// The commit graph of `root`: every branch's commits, or with
-    /// `current_only` the checked-out branch's.
-    fn ask_log(&mut self, ctx: &egui::Context, root: &Path, current_only: bool) {
+    /// The commit graph of `root`: of the branches that the Graph shows.
+    fn ask_log(&mut self, ctx: &egui::Context, root: &Path) {
         let root = root.to_path_buf();
+        let (shown, most) = (self.prefs.graph.clone(), LOG_LIMIT + self.log_more);
         self.spawn(ctx, format!("log {}", root.display()), move || {
-            let limit = format!("-n{LOG_LIMIT}");
+            let limit = format!("-n{most}");
             let mut args = vec![
                 "-c",
                 "log.showSignature=false",
@@ -1452,14 +1553,27 @@ impl Git {
                 graph::FORMAT,
                 &limit,
             ];
-            // every branch and tag, not the stash's commits as --all has
-            if !current_only {
-                args.extend(["--branches", "--remotes", "--tags"]);
+            let upstream = ["rev-parse", "--verify", "--quiet", "@{upstream}"];
+            match &shown {
+                prefs::Shown::Auto => {
+                    args.push("HEAD");
+                    if git(&root, &upstream).is_ok() {
+                        args.push("@{upstream}");
+                    }
+                }
+                // not the stash's commits as --all has
+                prefs::Shown::All => args.extend(["--branches", "--remotes", "--tags", "HEAD"]),
+                prefs::Shown::Only(name) => args.push(name),
             }
-            args.push("HEAD");
-            let commits = git(&root, &args)
-                .map(|o| graph::parse(&o))
-                .unwrap_or_default();
+            args.push("--");
+            let log = |args: &[&str]| git(&root, args).map(|o| graph::parse(&o));
+            let commits = log(&args).unwrap_or_else(|_| {
+                // the branch picked before is not in this repository
+                let at = args.iter().position(|a| *a == limit).unwrap_or(0) + 1;
+                args.truncate(at);
+                args.extend(["HEAD", "--"]);
+                log(&args).unwrap_or_default()
+            });
             let rows = graph::layout(&commits);
             let width = rows.iter().map(|r| r.width).max().unwrap_or(1);
             Reply::Log(
@@ -1557,6 +1671,7 @@ impl Git {
                 show: Show::Notify,
                 note: Box::new(undo::Note::None),
                 open: None,
+                job: None,
             }
         });
     }
@@ -1590,6 +1705,7 @@ impl Git {
                 show,
                 note: Box::new(note),
                 open: None,
+                job: None,
             }
         });
     }
@@ -1638,6 +1754,7 @@ impl Git {
                 show: Show::Notify,
                 note: Box::new(note),
                 open,
+                job: Some(Box::new(job)),
             }
         });
     }
@@ -1722,6 +1839,14 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 app.git.reports = reports;
             }
         }
+        if app.panels.is_open(crate::panels::Panel::Git) {
+            // another one picked in the panel
+            let current = current_root(app);
+            if let Some(root) = shown_root(app).filter(|r| Some(r) != current.as_ref()) {
+                app.git.keep_status(ctx, &root, now, 3.0);
+            }
+        }
+        scm_menu::auto_fetch(app, ctx, now);
         // the committed texts of the documents in a repository: those of the
         // documents on screen first, the others wait in line behind them
         let shown: Vec<usize> = (app.views.layout.views().into_iter())
@@ -1904,7 +2029,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
         // the changes of the files opened in the Git Panel
         if !app.git.expanded.is_empty() {
-            if let Some(root) = current_root(app) {
+            if let Some(root) = shown_root(app) {
                 let wanted: Vec<(String, bool)> = app.git.expanded.iter().cloned().collect();
                 for (path, staged) in wanted {
                     if !app
@@ -2123,6 +2248,29 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 .remove(&format!("branches {}", root.display()));
             app.git.branches.insert(root, list);
         }
+        Reply::Versions {
+            key,
+            opened,
+            texts,
+            into,
+        } => {
+            app.git.asked.remove(&key);
+            versions::take(app, ctx, opened, texts, into);
+        }
+        Reply::FileLog(key, file, list) => {
+            app.git.asked.remove(&key);
+            app.git.file_logs.insert(file, list);
+        }
+        Reply::Changed(root, span, list) => {
+            app.git.asked.remove(&span.key(&root));
+            app.git.changed.insert((root, span), list);
+        }
+        Reply::Fetched(root) => {
+            app.git.asked.remove(&format!("fetch:{}", root.display()));
+            app.git.logs.remove(&root);
+            app.git.branches.remove(&root);
+            app.git.polled.remove(&root);
+        }
         Reply::Log(root, history) => {
             app.git.asked.remove(&format!("log {}", root.display()));
             app.git.logs.insert(root, history);
@@ -2149,6 +2297,18 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                     app.git.dialog_new = true;
                 }
                 Err(e) => app.notify(ctx, crate::said!("Git: {}", e.trim())),
+            }
+            let only = match &app.git.dialog {
+                Some((root, ops::Dialog::Pick(p))) if p.skip => match p.items.as_slice() {
+                    [one] => Some((root.clone(), p.then.clone(), one.value.clone())),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some((root, then, value)) = only {
+                // nothing to pick
+                app.git.dialog = None;
+                then.run(app, ctx, &root, &value);
             }
         }
         Reply::Link(result, open) => {
@@ -2177,6 +2337,7 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 .asked
                 .remove(&format!("diff {} {path} {staged}", root.display()));
             app.git.diffs.insert((root, path, staged), diff);
+            app.git.lines_rev += 1;
         }
         Reply::Done {
             root,
@@ -2185,12 +2346,14 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
             show,
             note,
             open,
+            job,
         } => {
             app.git
                 .asked
                 .retain(|k| !k.starts_with(&format!("cmd {} ", root.display())));
             app.git.busy = app.git.busy.saturating_sub(1);
             let stopped = matches!(*note, undo::Note::Begin(_));
+            let moved = matches!(*note, undo::Note::Push(_));
             app.git
                 .journals
                 .entry(root.clone())
@@ -2198,7 +2361,30 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 .take(*note);
             if stopped {
                 // the files with conflicts are listed there
-                app.git.view = PanelView::Changes;
+                app.git.prefs.changes_closed = false;
+            }
+            if title == commit::TITLE {
+                if moved {
+                    commit::done(app);
+                }
+                app.git.committing = None;
+            }
+            if let (true, Ok(message)) = (title == commit::TAKE_BACK, &result) {
+                app.git.message = message.clone();
+            }
+            if title == ops::CLONE {
+                app.git.cloning = None;
+                match result {
+                    Ok(_) => scm_menu::cloned(app, ctx, open),
+                    Err(e) => {
+                        // (no panel shows the output outside a repository)
+                        let failed = crate::native_lang::ui("Clone failed").into_owned();
+                        let e = scm_log::without_secrets(e.trim());
+                        app.dialogs
+                            .message("Clone Repository", format!("{failed}\n\n{e}"));
+                    }
+                }
+                return;
             }
             let trusted = title == dialogs::TRUST;
             if let (true, Err(e)) = (trusted || title == dialogs::INIT, &result) {
@@ -2213,7 +2399,7 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 // a repository now: its first commit is made in the panel
                 app.git.ask_again();
                 app.git.last_root = None;
-                app.git.view = PanelView::Changes;
+                app.git.prefs.changes_closed = false;
                 if !app.panels.is_open(crate::panels::Panel::Git) {
                     app.panels.toggle(crate::panels::Panel::Git);
                 }
@@ -2244,6 +2430,9 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                     ));
                 }
                 (Err(e), _) => {
+                    if let Some(job) = job.filter(|_| !stopped) {
+                        scm_menu::failed(app, &root, *job, &e);
+                    }
                     app.notify(
                         ctx,
                         if stopped {
@@ -2280,6 +2469,7 @@ fn take_status(app: &mut App, root: PathBuf, s: Status) {
     app.git.diffs.retain(|(r, _, _), _| r != &root);
     app.git.branches.remove(&root);
     app.git.repos.insert(root, s);
+    app.git.rev += 1;
 }
 
 /// Reads the committed texts of a repository's files again.
@@ -2293,6 +2483,10 @@ fn forget_bases(app: &mut App, root: &Path) {
     app.git.stashes.remove(root);
     app.git.tags.remove(root);
     app.git.worktrees.remove(root);
+    app.git.file_logs.retain(|(r, _), _| r != root);
+    // (what two commits changed stays the same; the ends of these may move)
+    (app.git.changed).retain(|(r, span), _| r != root || !span.moves());
+    app.git.rev += 1;
 }
 
 /// Opens `text` in a new read-only tab.
@@ -2340,12 +2534,12 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             if !app.panels.is_open(crate::panels::Panel::Git) {
                 app.panels.toggle(crate::panels::Panel::Git);
             }
-            app.git.view = match id {
-                CMD_GIT_HISTORY => PanelView::History,
-                CMD_GIT_TAGS => PanelView::Tags,
-                CMD_GIT_WORKTREES => PanelView::Worktrees,
-                _ => PanelView::Stashes,
-            };
+            #[cfg(not(target_arch = "wasm32"))]
+            if id == CMD_GIT_HISTORY {
+                app.git.prefs.graph_closed = false;
+            } else if let Some(root) = shown_root(app) {
+                repos::unfold(app, &root, id);
+            }
         }
         CMD_GIT_NEXT_CHANGE | CMD_GIT_PREV_CHANGE => {
             let tab = app.tab();
@@ -2450,7 +2644,17 @@ fn run_repo_command(app: &mut App, ctx: &egui::Context, id: i32) {
         app.git.ask_again();
         return;
     }
-    let Some(root) = current_root(app) else {
+    if scm_menu::handles(id) {
+        scm_menu::run(app, ctx, id);
+        return;
+    }
+    // what is not about the document is done where the panel is
+    let here = if app.panels.is_open(crate::panels::Panel::Git) && !about_document(id) {
+        shown_root(app)
+    } else {
+        current_root(app)
+    };
+    let Some(root) = here else {
         app.notify(ctx, why_none(app));
         return;
     };
@@ -2480,13 +2684,14 @@ fn run_repo_command(app: &mut App, ctx: &egui::Context, id: i32) {
         return;
     }
     if matches!(id, CMD_GIT_PULL | CMD_GIT_PUSH) {
-        let (title, arg) = if id == CMD_GIT_PULL {
-            ("Pull", "pull")
+        let (title, step) = if id == CMD_GIT_PULL {
+            let autostash = app.git.prefs.auto_stash;
+            let rebase = false;
+            ("Pull", ops::Step::Pull { rebase, autostash })
         } else {
-            ("Push", "push")
+            ("Push", ops::Step::Push { tags: false })
         };
-        app.git
-            .command(ctx, &root, title, vec![arg.into()], Show::Notify);
+        (app.git).start(ctx, &root, ops::Job::Steps(title, vec![step]));
         return;
     }
     let Some(path) = path.filter(|p| p.starts_with(&root)) else {
@@ -2606,6 +2811,24 @@ fn run_repo_command(app: &mut App, ctx: &egui::Context, id: i32) {
     app.git.command(ctx, &root, title, args, show);
 }
 
+/// Whether a command of [`MENU`] is about the active document.
+#[cfg(not(target_arch = "wasm32"))]
+fn about_document(id: i32) -> bool {
+    matches!(
+        id,
+        CMD_GIT_DIFF_FILE
+            | CMD_GIT_BLAME_FILE
+            | CMD_GIT_LOG_FILE
+            | CMD_GIT_STAGE_FILE
+            | CMD_GIT_UNSTAGE_FILE
+            | CMD_GIT_STAGE_HUNK
+            | CMD_GIT_UNSTAGE_HUNK
+            | CMD_GIT_COPY_PERMALINK
+            | CMD_GIT_OPEN_ON_REMOTE
+            | CMD_GIT_MARK_RESOLVED
+    )
+}
+
 /// Stages (or unstages) the change of file `rel` that line `line` (from 0)
 /// is in.
 #[cfg(not(target_arch = "wasm32"))]
@@ -2646,6 +2869,7 @@ fn stage_at_line(
             show: Show::Notify,
             note: Box::new(undo::Note::None),
             open: None,
+            job: None,
         }
     });
 }
@@ -2813,19 +3037,19 @@ fn no_repository_ui(app: &mut App, ui: &mut egui::Ui) {
     }
 }
 
-/// View > Git Panel: the branch, the staged and unstaged files, a commit
-/// message and the commands for them.
+/// View > Git Panel, as VS Code's Source Control: the repositories with
+/// their branches, stashes, tags and worktrees, the changes of one of them,
+/// and the graph of its commits.
 pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
     if crate::platform::IS_WEB {
         ui.label("Git is not available in the web app.");
         return;
     }
-    let Some(root) = current_root(app) else {
+    let Some(root) = shown_root(app) else {
         #[cfg(not(target_arch = "wasm32"))]
         no_repository_ui(app, ui);
         return;
     };
-    let ctx = ui.ctx().clone();
     // the panel shows the folder's repository, not the document's
     let tab = &app.tabs[app.active.min(app.tabs.len() - 1)];
     let file =
@@ -2840,116 +3064,10 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
         ui.add(egui::Label::new(egui::RichText::new(note).small().weak()).wrap())
             .on_hover_text(file.display().to_string());
     }
-    let status = app.git.repos.get(&root).cloned();
-    let name = name_of(&root);
-    let mut act = PanelActs::default();
-    let mut picker_at = ui.min_rect().left_top() + egui::vec2(0.0, 24.0);
-    let mut picker_toggled = false;
-    ui.add_space(4.0);
-    ui.horizontal_wrapped(|ui| {
-        ui.strong(&name);
-        if let Some(s) = &status {
-            let mut b = format!("⎇ {} ⏷", s.branch);
-            if s.ahead > 0 {
-                b.push_str(&format!(" ↑{}", s.ahead));
-            }
-            if s.behind > 0 {
-                b.push_str(&format!(" ↓{}", s.behind));
-            }
-            let resp = ui
-                .add(egui::Button::new(b).frame(false))
-                .on_hover_text(match &s.upstream {
-                    Some(u) => format!("Tracking {u}\nClick to switch or create a branch"),
-                    None => "No upstream branch\nClick to switch or create a branch".to_string(),
-                });
-            picker_at = resp.rect.left_bottom();
-            if resp.clicked() {
-                app.git.picker = !app.git.picker;
-                app.git.picker_text.clear();
-                picker_toggled = true;
-            }
-        }
-        if app.git.busy > 0 {
-            ui.busy();
-        }
-    });
-    ui.horizontal(|ui| {
-        if ui.button("⟳").on_hover_text("Refresh").clicked() {
-            app.git.polled.remove(&root);
-            app.git.diffs.retain(|(r, _, _), _| r != &root);
-            app.git.logs.remove(&root);
-            app.git.stashes.remove(&root);
-            app.git.tags.remove(&root);
-            app.git.worktrees.remove(&root);
-        }
-        if ui.button("Pull").clicked() {
-            act.run = Some(("Pull", vec!["pull".into()]));
-        }
-        if ui.button("Push").clicked() {
-            act.run = Some(("Push", vec!["push".into()]));
-        }
-        if ui.button("Fetch").clicked() {
-            act.run = Some(("Fetch", vec!["fetch".into()]));
-        }
-        dialogs::undo_button(app, ui, &root, &mut act);
-    });
-    let files = status.as_ref().map(|s| s.files.clone()).unwrap_or_default();
-    ui.horizontal_wrapped(|ui| {
-        let stashes = app.git.stashes.get(&root).map_or(0, Vec::len);
-        let changes = files.len();
-        for (view, label) in [
-            (
-                PanelView::Changes,
-                if changes > 0 {
-                    crate::said!("Changes ({changes})")
-                } else {
-                    crate::native_lang::ui("Changes").into_owned()
-                },
-            ),
-            (
-                PanelView::History,
-                crate::native_lang::ui("History").into_owned(),
-            ),
-            (
-                PanelView::Stashes,
-                if stashes > 0 {
-                    crate::said!("Stashes ({stashes})")
-                } else {
-                    crate::native_lang::ui("Stashes").into_owned()
-                },
-            ),
-            (PanelView::Tags, crate::native_lang::ui("Tags").into_owned()),
-            (
-                PanelView::Worktrees,
-                crate::native_lang::ui("Worktrees").into_owned(),
-            ),
-        ] {
-            if ui.selectable_label(app.git.view == view, label).clicked() {
-                app.git.view = view;
-            }
-        }
-    });
-    // the stash count of the tab above is known before the tab is opened
+    #[cfg(target_arch = "wasm32")]
+    let _ = root;
     #[cfg(not(target_arch = "wasm32"))]
-    if !app.git.stashes.contains_key(&root) {
-        app.git.ask_stashes(&ctx, &root);
-    }
-    operation_ui(ui, status.as_ref(), &mut act);
-    if app.git.view != PanelView::Changes {
-        output_ui(app, ui, true);
-    }
-    match app.git.view {
-        PanelView::Tags => dialogs::tags_ui(app, ui, &root, &mut act),
-        PanelView::Worktrees => dialogs::worktrees_ui(app, ui, &root, &mut act),
-        PanelView::History => history_ui(app, ui, &root, &mut act),
-        PanelView::Stashes => stashes_ui(app, ui, &root, !files.is_empty(), &mut act),
-        PanelView::Changes => changes_ui(app, ui, &root, status.is_none(), &files, &mut act),
-    }
-    if app.git.picker {
-        let fresh = picker_toggled || std::mem::take(&mut app.git.picker_new);
-        branch_picker(app, &ctx, &root, picker_at, fresh, &mut act);
-    }
-    panel_acts(app, &ctx, &root, &files, act);
+    scm::sections(app, ui, &root);
 }
 
 /// The output of the last command, or with `errors` only what went wrong.
@@ -3055,457 +3173,37 @@ fn operation_ui(ui: &mut egui::Ui, status: Option<&Status>, act: &mut PanelActs)
         });
 }
 
-/// The Git Panel's Changes: a commit message, the conflicted, staged and
-/// changed files.
-fn changes_ui(
-    app: &mut App,
-    ui: &mut egui::Ui,
-    root: &Path,
-    loading: bool,
-    files: &[FileStatus],
-    act: &mut PanelActs,
-) {
-    let root = root.to_path_buf();
-    let conflicted: Vec<&FileStatus> = files.iter().filter(|f| f.conflicted()).collect();
-    ui.add_space(2.0);
-    ui.add(
-        egui::TextEdit::multiline(&mut app.git.message)
-            .hint_text("Commit message")
-            .desired_rows(3)
-            .desired_width(f32::INFINITY),
-    );
-    let staged: Vec<&FileStatus> = files
-        .iter()
-        .filter(|f| f.staged() && !f.conflicted())
-        .collect();
-    let changed: Vec<&FileStatus> = files
-        .iter()
-        .filter(|f| f.unstaged() && !f.conflicted())
-        .collect();
-    let has_message = !app.git.message.trim().is_empty();
-    ui.horizontal(|ui| {
-        let commit = ui
-            .add_enabled(
-                has_message && !staged.is_empty() && conflicted.is_empty(),
-                egui::Button::new("Commit"),
-            )
-            .on_hover_text("Commit the staged changes");
-        if commit.clicked() {
-            act.run = Some((
-                "Commit",
-                vec!["commit".into(), "-m".into(), app.git.message.trim().into()],
-            ));
-        }
-        let all = ui
-            .add_enabled(
-                has_message && !changed.is_empty() && conflicted.is_empty(),
-                egui::Button::new("Commit All"),
-            )
-            .on_hover_text("Stage every change, new files too, and commit");
-        if all.clicked() {
-            act.run = Some(("Commit All", Vec::new()));
-        }
-    });
-    output_ui(app, ui, false);
-    ui.separator();
-    let open_tabs: HashMap<PathBuf, bool> = app
-        .tabs
-        .iter()
-        .filter_map(|t| Some((t.doc.path.clone()?, t.view.conflicts.is_some())))
-        .collect();
-    egui::ScrollArea::vertical()
-        .id_salt("git_files")
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            if !conflicted.is_empty() {
-                ui.strong(crate::said!("Merge Conflicts ({})", conflicted.len()));
-                for f in &conflicted {
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            egui::RichText::new("!")
-                                .monospace()
-                                .strong()
-                                .color(roles().unsaved),
-                        );
-                        let file = f.path.rsplit('/').next().unwrap_or(&f.path);
-                        let resp = ui
-                            .add(
-                                egui::Label::new(file)
-                                    .sense(egui::Sense::click())
-                                    .truncate(),
-                            )
-                            .on_hover_text(format!(
-                                "{}\nClick to open and resolve its conflicts",
-                                f.path
-                            ));
-                        if resp.clicked() {
-                            act.open = Some((root.join(&f.path), None));
-                        }
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let markers = open_tabs.get(&root.join(&f.path)) == Some(&true);
-                            let tip = if markers {
-                                "The file still has conflict markers"
-                            } else {
-                                "Mark as resolved (stage the file)"
-                            };
-                            if ui.small_button("✓").on_hover_text(tip).clicked() {
-                                act.run = Some((
-                                    "Mark as resolved",
-                                    vec!["add".into(), "--".into(), f.path.clone()],
-                                ));
-                            }
-                            if ui
-                                .small_button("Merge")
-                                .on_hover_text("Open in the three-way merge editor")
-                                .clicked()
-                            {
-                                act.merge = Some(root.join(&f.path));
-                            }
-                        });
-                    });
-                }
-                ui.add_space(6.0);
-            }
-            file_section(app, ui, &root, "Staged Changes", &staged, true, act);
-            file_section(app, ui, &root, "Changes", &changed, false, act);
-            if loading {
-                ui.busy();
-            }
-        });
-}
-
 /// Does what the Git Panel's clicks asked for.
-fn panel_acts(
-    app: &mut App,
-    ctx: &egui::Context,
-    root: &Path,
-    files: &[FileStatus],
-    act: PanelActs,
-) {
-    let (ctx, root) = (ctx.clone(), root.to_path_buf());
-    // the web app runs no git commands
-    #[cfg(target_arch = "wasm32")]
-    let _ = &root;
+#[cfg(not(target_arch = "wasm32"))]
+fn panel_acts(app: &mut App, ctx: &egui::Context, root: &Path, act: PanelActs) {
+    for f in act.later {
+        f(app, ctx, root);
+    }
     if let Some(text) = act.copy {
         ctx.copy_text(text);
-        app.notify(&ctx, "Git: copied");
-    }
-    if let Some(dir) = act.folder {
-        crate::file_finder::add_folder(app, dir);
+        app.notify(ctx, "Git: copied");
     }
     if let Some(d) = act.dialog {
-        app.git.dialog = Some((root.clone(), d));
-        app.git.dialog_new = true;
+        app.git.ask_now(root, d);
     }
-    if let Some((p, line)) = act.open {
-        open_at(app, &p, line);
+    if let Some((title, args)) = act.run {
+        if matches!(title, "Switch branch" | "Create branch") {
+            app.git.picker = false;
+        }
+        app.git.command(ctx, root, title, args, Show::Notify);
     }
-    if let Some(p) = act.merge {
-        crate::merge::open_conflict(app, &ctx, &root, &p);
+    if let Some(what) = act.ask {
+        app.git.ask_dialog(ctx, root, what);
     }
-    if let Some(key) = act.toggle {
-        if !app.git.expanded.remove(&key) {
-            app.git.expanded.insert(key);
-        }
+    if let Some(job) = act.job {
+        app.git.start(ctx, root, job);
     }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        if let Some((patch, staged)) = act.apply {
-            app.git.apply_hunk(&ctx, &root, patch, staged);
-        }
-        if let Some(rel) = act.diff {
-            let name = rel.rsplit('/').next().unwrap_or(&rel).to_string();
-            let untracked = files.iter().any(|f| f.path == rel && f.worktree == '?');
-            let args: Vec<String> = if untracked {
-                let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
-                vec![
-                    "diff".into(),
-                    "--no-index".into(),
-                    "--".into(),
-                    null.into(),
-                    rel.clone(),
-                ]
-            } else {
-                vec!["diff".into(), "HEAD".into(), "--".into(), rel.clone()]
-            };
-            app.git.command(
-                &ctx,
-                &root,
-                "Diff",
-                args,
-                Show::Tab(format!("{name}.diff"), Some("diff")),
-            );
-        }
-        if let Some((title, args)) = act.run {
-            if title == "Commit All" {
-                // stage everything first, then commit
-                let message = app.git.message.trim().to_string();
-                let root2 = root.clone();
-                let pending = app.git.journals.get(&root).and_then(|j| j.pending.clone());
-                app.git.busy += 1;
-                app.git.spawn(
-                    &ctx,
-                    format!("cmd {} commit-all", root.display()),
-                    move || {
-                        let how = Some(undo::How::Soft);
-                        let (result, note) =
-                            undo::tracked(&root2, "Commit", &[], how, pending, || {
-                                git(&root2, &["add", "-A"])?;
-                                git(&root2, &["commit", "-m", &message])
-                            });
-                        Reply::Done {
-                            root: root2,
-                            title: crate::native_lang::ui("Commit").into_owned(),
-                            result,
-                            show: Show::Notify,
-                            note: Box::new(note),
-                            open: None,
-                        }
-                    },
-                );
-                app.git.message.clear();
-            } else {
-                if title == "Commit" {
-                    app.git.message.clear();
-                }
-                if matches!(title, "Switch branch" | "Create branch") {
-                    app.git.picker = false;
-                }
-                app.git.command(&ctx, &root, title, args, Show::Notify);
-            }
-        }
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        if let Some(what) = act.ask {
-            app.git.ask_dialog(&ctx, &root, what);
-        }
-        if let Some(job) = act.job {
-            app.git.start(&ctx, &root, job);
-        }
-        if let Some((title, args, name)) = act.show {
-            app.git
-                .command(&ctx, &root, title, args, Show::Tab(name, Some("diff")));
-        }
-        if let Some(oid) = act.link {
-            app.git
-                .ask_link(&ctx, &root, String::new(), oid, (1, 1), false);
-        }
-    }
-    #[cfg(target_arch = "wasm32")]
-    let _ = (
-        ctx, files, act.diff, act.run, act.apply, act.show, act.link, act.ask, act.job,
-    );
 }
 
 /// The colour of lane `lane` of the commit graph.
 fn lane_colour(lane: usize) -> egui::Color32 {
     let lanes = &roles().lanes;
     lanes[lane % lanes.len()]
-}
-
-/// The Git Panel's History: the commits of every branch (or the current
-/// one) with their graph. Click a commit to see it, right-click for more.
-fn history_ui(app: &mut App, ui: &mut egui::Ui, root: &Path, act: &mut PanelActs) {
-    let mut current_only = app.git.log_current_only;
-    let known = app.git.logs.get(root).cloned();
-    // one row of the same height either way, so the list stays in place
-    ui.horizontal(|ui| match &known {
-        Some(history) if app.git.chosen.len() > 1 => dialogs::chosen_bar(app, ui, history, act),
-        _ => {
-            ui.checkbox(&mut current_only, "Current branch only")
-                .on_hover_text("Show the checked-out branch's commits, not every branch's");
-        }
-    });
-    if current_only != app.git.log_current_only {
-        app.git.log_current_only = current_only;
-        app.git.logs.remove(root);
-    }
-    let Some(history) = app.git.logs.get(root).cloned() else {
-        #[cfg(not(target_arch = "wasm32"))]
-        app.git.ask_log(&ui.ctx().clone(), root, current_only);
-        ui.busy();
-        return;
-    };
-    if history.commits.is_empty() {
-        ui.label("No commits yet.");
-        return;
-    }
-    if history.commits.len() >= LOG_LIMIT {
-        ui.label(
-            egui::RichText::new(format!("The newest {LOG_LIMIT} commits"))
-                .small()
-                .weak(),
-        );
-    }
-    let head = app.git.repos.get(root).map(|s| s.oid.clone());
-    let row_h = (ui.text_style_height(&egui::TextStyle::Body) + 6.0).max(20.0);
-    let lane_w = 12.0;
-    let graph_w = lane_w * history.width.clamp(1, 12) as f32 + 4.0;
-    let text = app.theme.text;
-    egui::ScrollArea::vertical()
-        .id_salt("git_history")
-        .auto_shrink([false, false])
-        .show_rows(ui, row_h, history.commits.len(), |ui, range| {
-            ui.spacing_mut().item_spacing.y = 0.0;
-            for i in range {
-                let c = &history.commits[i];
-                let row = &history.rows[i];
-                let (rect, resp) = ui.allocate_exact_size(
-                    egui::vec2(ui.available_width(), row_h),
-                    egui::Sense::click(),
-                );
-                let picked = if app.git.chosen.is_empty() {
-                    app.git.picked.as_deref() == Some(c.oid.as_str())
-                } else {
-                    app.git.chosen.contains(&c.oid)
-                };
-                let painter = ui.painter_at(rect);
-                if picked {
-                    painter.rect_filled(rect, 2.0, ui.visuals().selection.bg_fill);
-                } else if resp.hovered() {
-                    painter.rect_filled(rect, 2.0, ui.visuals().widgets.hovered.weak_bg_fill);
-                }
-                // the graph
-                let gp = ui.painter_at(egui::Rect::from_min_size(
-                    rect.min,
-                    egui::vec2(graph_w, row_h),
-                ));
-                let x = |lane: usize| rect.left() + 2.0 + lane_w * (lane as f32 + 0.5);
-                let (top, mid, bottom) = (rect.top(), rect.center().y, rect.bottom());
-                for &(a, b) in &row.top {
-                    gp.line_segment(
-                        [egui::pos2(x(a), top), egui::pos2(x(b), mid)],
-                        egui::Stroke::new(1.6, lane_colour(if a == b { a } else { b.max(a) })),
-                    );
-                }
-                for &(a, b) in &row.bottom {
-                    gp.line_segment(
-                        [egui::pos2(x(a), mid), egui::pos2(x(b), bottom)],
-                        egui::Stroke::new(1.6, lane_colour(if a == b { a } else { b.max(a) })),
-                    );
-                }
-                let dot = egui::pos2(x(row.lane), mid);
-                let colour = lane_colour(row.lane);
-                if head.as_deref() == Some(c.oid.as_str()) {
-                    gp.circle_filled(dot, 5.0, ui.visuals().panel_fill);
-                    gp.circle_stroke(dot, 5.0, egui::Stroke::new(2.0, colour));
-                    gp.circle_filled(dot, 2.5, colour);
-                } else if c.parents.len() > 1 {
-                    gp.circle_filled(dot, 4.0, ui.visuals().panel_fill);
-                    gp.circle_stroke(dot, 4.0, egui::Stroke::new(1.6, colour));
-                } else {
-                    gp.circle_filled(dot, 4.0, colour);
-                }
-                // the branches and tags, then the subject
-                let font = egui::TextStyle::Body.resolve(ui.style());
-                let small = egui::TextStyle::Small.resolve(ui.style());
-                let mut left = rect.left() + graph_w + 4.0;
-                let right_text = format!("{} · {}", c.author, c.when);
-                let right = painter.layout_no_wrap(
-                    right_text,
-                    small.clone(),
-                    ui.visuals().weak_text_color(),
-                );
-                // the author and age when the row is wide enough for them
-                let show_right = rect.width() - graph_w > right.size().x + 200.0;
-                let right_x = if show_right {
-                    rect.right() - right.size().x - 4.0
-                } else {
-                    rect.right()
-                };
-                for r in &c.refs {
-                    let (label, fill) = if let Some(t) = r.strip_prefix("tag: ") {
-                        (format!("🏷 {t}"), roles().warn)
-                    } else if let Some(b) = r.strip_prefix("HEAD -> ") {
-                        (b.to_string(), roles().good)
-                    } else if r == "HEAD" {
-                        ("HEAD".to_string(), roles().good)
-                    } else if r.contains('/') {
-                        (r.clone(), roles().neutral)
-                    } else {
-                        (r.clone(), colour)
-                    };
-                    let g = painter.layout_no_wrap(label, small.clone(), text);
-                    let w = g.size().x + 8.0;
-                    if left + w > right_x - 60.0 {
-                        break;
-                    }
-                    let badge = egui::Rect::from_min_size(
-                        egui::pos2(left, mid - g.size().y / 2.0 - 1.0),
-                        egui::vec2(w, g.size().y + 2.0),
-                    );
-                    painter.rect_filled(badge, 3.0, fill.gamma_multiply(0.30));
-                    painter.rect_stroke(
-                        badge,
-                        3.0,
-                        egui::Stroke::new(1.0, fill.gamma_multiply(0.8)),
-                        egui::StrokeKind::Inside,
-                    );
-                    painter.galley(egui::pos2(left + 4.0, mid - g.size().y / 2.0), g, text);
-                    left += w + 4.0;
-                }
-                let room = (right_x - left - 8.0).max(0.0);
-                let mut job =
-                    egui::text::LayoutJob::simple_singleline(c.subject.clone(), font, text);
-                job.wrap = egui::text::TextWrapping::truncate_at_width(room);
-                let g = painter.layout_job(job);
-                painter.galley(egui::pos2(left, mid - g.size().y / 2.0), g, text);
-                if show_right {
-                    painter.galley(egui::pos2(right_x, mid - right.size().y / 2.0), right, text);
-                }
-                let resp = resp.on_hover_text(format!(
-                    "{}\n{} <{}>\n{}\n\n{}\n\nClick to show the commit, right-click for more\n{}",
-                    c.oid,
-                    c.author,
-                    c.email,
-                    c.date,
-                    c.subject,
-                    crate::shortcuts::shown("Ctrl+click or Shift+click to pick several")
-                ));
-                if resp.clicked() {
-                    let keys = ui.input(|i| i.modifiers);
-                    if keys.command || keys.shift {
-                        dialogs::choose(&mut app.git, &history, i, keys.shift);
-                    } else {
-                        app.git.chosen.clear();
-                        app.git.picked = Some(c.oid.clone());
-                        act.show = Some(show_commit(c));
-                    }
-                }
-                resp.context_menu(|ui| {
-                    if !app.git.chosen.contains(&c.oid) {
-                        app.git.chosen.clear();
-                    }
-                    app.git.picked = Some(c.oid.clone());
-                    if ui.button("Show Commit").clicked() {
-                        act.show = Some(show_commit(c));
-                        ui.close();
-                    }
-                    if ui.button("Copy Commit Hash").clicked() {
-                        act.copy = Some(c.oid.clone());
-                        ui.close();
-                    }
-                    if ui.button("Copy Commit Permalink").clicked() {
-                        act.link = Some(c.oid.clone());
-                        ui.close();
-                    }
-                    ui.separator();
-                    if ui
-                        .button("Check Out (Detached)")
-                        .on_hover_text("Check out this commit, with no branch")
-                        .clicked()
-                    {
-                        act.run = Some((
-                            "Check out",
-                            vec!["switch".into(), "--detach".into(), c.oid.clone()],
-                        ));
-                        ui.close();
-                    }
-                    dialogs::commit_menu(app, ui, root, c, &history, act);
-                });
-            }
-        });
 }
 
 /// `git show` of commit `c`, for a tab.
@@ -3524,174 +3222,15 @@ fn show_commit(c: &graph::Commit) -> (&'static str, Vec<String>, String) {
     )
 }
 
-/// The Git Panel's Stashes: stash the changes (with a message), and the
-/// stashes to apply, pop, look at or drop.
-fn stashes_ui(
-    app: &mut App,
-    ui: &mut egui::Ui,
-    root: &Path,
-    has_changes: bool,
-    act: &mut PanelActs,
-) {
-    ui.add_space(2.0);
-    ui.add(
-        egui::TextEdit::singleline(&mut app.git.stash_message)
-            .hint_text("Stash message (optional)")
-            .desired_width(f32::INFINITY),
-    );
-    let mut untracked = !app.git.stash_tracked_only;
-    ui.horizontal(|ui| {
-        let stash = ui
-            .add_enabled(has_changes, egui::Button::new("Stash"))
-            .on_hover_text("Put the changes aside and go back to the last commit");
-        if stash.clicked() {
-            act.run = Some((
-                "Stash",
-                stash::push_args(&app.git.stash_message, untracked, false),
-            ));
-            app.git.stash_message.clear();
-        }
-        let staged = app
-            .git
-            .repos
-            .get(root)
-            .is_some_and(|s| s.files.iter().any(|f| f.staged()));
-        let only = ui
-            .add_enabled(staged, egui::Button::new("Stash Staged"))
-            .on_hover_text("Put the staged changes aside, keep the others");
-        if only.clicked() {
-            act.run = Some((
-                "Stash",
-                stash::push_args(&app.git.stash_message, false, true),
-            ));
-            app.git.stash_message.clear();
-        }
-        ui.checkbox(&mut untracked, "New files too")
-            .on_hover_text("Also stash files git does not track yet");
-    });
-    app.git.stash_tracked_only = !untracked;
-    ui.separator();
-    let Some(list) = app.git.stashes.get(root).cloned() else {
-        ui.busy();
-        return;
-    };
-    if list.is_empty() {
-        ui.label("No stashes.");
-        return;
-    }
-    egui::ScrollArea::vertical()
-        .id_salt("git_stashes")
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            for s in &list {
-                let resp = ui
-                    .add(
-                        egui::Label::new(egui::RichText::new(s.short_message()).strong())
-                            .sense(egui::Sense::click())
-                            .truncate(),
-                    )
-                    .on_hover_text(format!(
-                        "{}\n{}\n{}\nClick to see its changes",
-                        s.name, s.message, s.when
-                    ));
-                if resp.clicked() {
-                    act.show = Some((
-                        "Show stash",
-                        vec![
-                            "stash".into(),
-                            "show".into(),
-                            "--no-color".into(),
-                            "--no-ext-diff".into(),
-                            "--stat".into(),
-                            "--patch".into(),
-                            s.name.clone(),
-                        ],
-                        format!("{}.diff", s.name),
-                    ));
-                }
-                ui.horizontal(|ui| {
-                    let mut meta = s.when.clone();
-                    if let Some(b) = s.branch() {
-                        meta = format!("{b} · {meta}");
-                    }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        stash_buttons(app, ui, s, act);
-                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                            ui.add(
-                                egui::Label::new(egui::RichText::new(meta).small().weak())
-                                    .truncate(),
-                            );
-                        });
-                    });
-                });
-                ui.add_space(4.0);
-            }
-        });
-}
-
-/// A stash's buttons, right to left: drop, pop, apply.
-fn stash_buttons(app: &mut App, ui: &mut egui::Ui, s: &stash::Stash, act: &mut PanelActs) {
-    let armed = app.git.drop_armed.as_deref() == Some(s.name.as_str());
-    let drop = if armed {
-        ui.small_button(egui::RichText::new("Drop?").color(roles().bad))
-            .on_hover_text("Click again to delete the stash for good")
-    } else {
-        ui.small_button("🗑")
-            .on_hover_text("Drop (delete) the stash")
-    };
-    if drop.clicked() {
-        if armed {
-            act.run = Some((
-                "Drop stash",
-                vec!["stash".into(), "drop".into(), s.name.clone()],
-            ));
-            app.git.drop_armed = None;
-        } else {
-            app.git.drop_armed = Some(s.name.clone());
-        }
-    }
-    if ui
-        .small_button("Pop")
-        .on_hover_text("Apply the changes and drop the stash")
-        .clicked()
-    {
-        act.run = Some((
-            "Pop stash",
-            vec!["stash".into(), "pop".into(), s.name.clone()],
-        ));
-    }
-    if ui
-        .small_button("Apply")
-        .on_hover_text("Apply the changes and keep the stash")
-        .clicked()
-    {
-        act.run = Some((
-            "Apply stash",
-            vec!["stash".into(), "apply".into(), s.name.clone()],
-        ));
-    }
-}
+type Later = Box<dyn FnOnce(&mut App, &egui::Context, &Path)>;
 
 /// What the Git Panel's clicks ask for, done once it is drawn.
 #[derive(Default)]
 struct PanelActs {
+    /// Anything, in the repository that is shown.
+    later: Vec<Later>,
     /// A git command: its title and arguments.
     run: Option<(&'static str, Vec<String>)>,
-    /// A file to open, at a line.
-    open: Option<(PathBuf, Option<usize>)>,
-    /// A file with conflicts for the merge editor.
-    merge: Option<PathBuf>,
-    /// The diff of a file in a tab.
-    diff: Option<String>,
-    /// A hunk to stage (false) or unstage (true): its patch.
-    apply: Option<(String, bool)>,
-    /// A file whose changes to show or hide (path, staged).
-    toggle: Option<(String, bool)>,
-    /// A git command whose output opens in a tab: its title, arguments
-    /// and the tab's name.
-    show: Option<(&'static str, Vec<String>, String)>,
-    /// A commit whose permalink to copy.
-    link: Option<String>,
     /// Text to copy.
     copy: Option<String>,
     /// A dialog to open: at once, or once what it shows is known.
@@ -3699,241 +3238,11 @@ struct PanelActs {
     ask: Option<ops::Ask>,
     /// An action to carry out.
     job: Option<ops::Job>,
-    /// A folder to add to Folder as Workspace.
-    folder: Option<PathBuf>,
 }
 
-/// A list of the Git Panel: the staged or the unstaged files, each with
-/// its changes (hunks) to stage or unstage one by one.
-fn file_section(
-    app: &App,
-    ui: &mut egui::Ui,
-    root: &Path,
-    title: &str,
-    list: &[&FileStatus],
-    staged: bool,
-    act: &mut PanelActs,
-) {
-    ui.horizontal(|ui| {
-        ui.strong(format!(
-            "{} ({})",
-            crate::native_lang::ui(title),
-            list.len()
-        ));
-        if !list.is_empty() {
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let (label, tip) = if staged {
-                    ("−", "Unstage all")
-                } else {
-                    ("+", "Stage all")
-                };
-                if ui.small_button(label).on_hover_text(tip).clicked() {
-                    act.run = Some(if staged {
-                        ("Unstage", vec!["reset".into(), "-q".into()])
-                    } else {
-                        ("Stage", vec!["add".into(), "-A".into()])
-                    });
-                }
-            });
-        }
-    });
-    for f in list {
-        let code = if staged { f.index } else { f.worktree };
-        let (letter, colour) = match code {
-            'A' | '?' => (if code == '?' { "U" } else { "A" }, roles().good),
-            'D' => ("D", roles().bad),
-            'R' => ("R", roles().changed),
-            _ => ("M", roles().warn),
-        };
-        let key = (f.path.clone(), staged);
-        let expanded = app.git.expanded.contains(&key);
-        // an untracked file has no diff to take apart
-        let can_expand = code != '?';
-        ui.horizontal(|ui| {
-            if can_expand {
-                let arrow = if expanded { "⏷" } else { "⏵" };
-                if ui
-                    .add(egui::Button::new(egui::RichText::new(arrow).small()).frame(false))
-                    .on_hover_text(if expanded {
-                        "Hide the changes"
-                    } else {
-                        "Show the changes, to stage or unstage them one by one"
-                    })
-                    .clicked()
-                {
-                    act.toggle = Some(key.clone());
-                }
-            } else {
-                ui.add_space(14.0);
-            }
-            ui.label(
-                egui::RichText::new(letter)
-                    .monospace()
-                    .strong()
-                    .color(colour),
-            );
-            let file = f.path.rsplit('/').next().unwrap_or(&f.path);
-            let dir = f
-                .path
-                .strip_suffix(file)
-                .unwrap_or("")
-                .trim_end_matches('/');
-            let resp = ui
-                .add(
-                    egui::Label::new(file)
-                        .sense(egui::Sense::click())
-                        .truncate(),
-                )
-                .on_hover_text(format!(
-                    "{}\nClick to open, double-click for the diff",
-                    f.path
-                ));
-            if resp.double_clicked() {
-                act.diff = Some(f.path.clone());
-            } else if resp.clicked() && code != 'D' {
-                act.open = Some((root.join(&f.path), None));
-            }
-            if !dir.is_empty() {
-                ui.label(egui::RichText::new(dir).small().weak());
-            }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let (label, tip) = if staged {
-                    ("−", "Unstage")
-                } else {
-                    ("+", "Stage")
-                };
-                if ui.small_button(label).on_hover_text(tip).clicked() {
-                    act.run = Some(if staged {
-                        (
-                            "Unstage",
-                            vec![
-                                "restore".into(),
-                                "--staged".into(),
-                                "--".into(),
-                                f.path.clone(),
-                            ],
-                        )
-                    } else {
-                        ("Stage", vec!["add".into(), "--".into(), f.path.clone()])
-                    });
-                }
-            });
-        });
-        if expanded && can_expand {
-            hunks_ui(app, ui, root, f, staged, act);
-        }
-    }
-    ui.add_space(6.0);
-}
-
-/// The hunks of a file opened in the Git Panel, each with a button that
-/// stages or unstages it alone.
-fn hunks_ui(
-    app: &App,
-    ui: &mut egui::Ui,
-    root: &Path,
-    f: &FileStatus,
-    staged: bool,
-    act: &mut PanelActs,
-) {
-    let Some(diff) = app
-        .git
-        .diffs
-        .get(&(root.to_path_buf(), f.path.clone(), staged))
-    else {
-        ui.horizontal(|ui| {
-            ui.add_space(20.0);
-            ui.busy();
-        });
-        return;
-    };
-    let indent = 20.0;
-    if diff.binary {
-        ui.horizontal(|ui| {
-            ui.add_space(indent);
-            ui.label(egui::RichText::new("Binary file").small().weak());
-        });
-        return;
-    }
-    if diff.hunks.is_empty() {
-        ui.horizontal(|ui| {
-            ui.add_space(indent);
-            ui.label(egui::RichText::new("No changes to show").small().weak());
-        });
-        return;
-    }
-    let green = roles().good;
-    let red = roles().bad;
-    for (i, h) in diff.hunks.iter().enumerate() {
-        ui.horizontal(|ui| {
-            ui.add_space(indent);
-            let head = crate::said!(
-                "Lines {}–{}  +{} −{}",
-                h.new.0,
-                h.new.0 + h.new.1.saturating_sub(1),
-                h.added(),
-                h.removed()
-            );
-            let resp = ui
-                .add(
-                    egui::Label::new(egui::RichText::new(head).small().strong())
-                        .sense(egui::Sense::click()),
-                )
-                .on_hover_text(format!("{}\nClick to go to the change", h.header));
-            if resp.clicked() && f.worktree != 'D' {
-                act.open = Some((root.join(&f.path), Some(h.new.0.saturating_sub(1))));
-            }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let (label, tip) = if staged {
-                    ("− Unstage", "Unstage this change alone")
-                } else {
-                    ("+ Stage", "Stage this change alone")
-                };
-                if ui.small_button(label).on_hover_text(tip).clicked() {
-                    if let Some(p) = diff.patch(i) {
-                        act.apply = Some((p, staged));
-                    }
-                }
-            });
-        });
-        const MAX: usize = 30;
-        let font = egui::FontId::monospace(11.0);
-        ui.horizontal(|ui| {
-            ui.add_space(indent);
-            egui::Frame::new()
-                .fill(app.theme.text.gamma_multiply(0.04))
-                .inner_margin(egui::Margin::same(3))
-                .show(ui, |ui| {
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 0.0;
-                        for l in h.lines.iter().take(MAX) {
-                            let colour = match l.chars().next() {
-                                Some('+') => green,
-                                Some('-') => red,
-                                _ => app.theme.text.gamma_multiply(0.6),
-                            };
-                            let shown: String = l.chars().take(300).collect();
-                            ui.add(
-                                egui::Label::new(
-                                    egui::RichText::new(shown).font(font.clone()).color(colour),
-                                )
-                                .truncate(),
-                            );
-                        }
-                        if h.lines.len() > MAX {
-                            ui.label(
-                                egui::RichText::new(crate::said!(
-                                    "… {} more lines",
-                                    h.lines.len() - MAX
-                                ))
-                                .font(font.clone())
-                                .weak(),
-                            );
-                        }
-                    });
-                });
-        });
-        ui.add_space(2.0);
+impl PanelActs {
+    fn then(&mut self, f: impl FnOnce(&mut App, &egui::Context, &Path) + 'static) {
+        self.later.push(Box::new(f));
     }
 }
 

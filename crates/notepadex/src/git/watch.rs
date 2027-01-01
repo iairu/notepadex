@@ -446,6 +446,7 @@ impl Part {
                             return None;
                         }
                         n.index = f.index;
+                        n.from = f.from.clone();
                     }
                     files.push(n);
                 }

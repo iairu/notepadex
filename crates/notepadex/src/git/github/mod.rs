@@ -1175,6 +1175,7 @@ fn check_out(app: &mut App, ctx: &egui::Context, root: &Path, repo: &Repo, n: u6
                     show: super::Show::Notify,
                     note: Box::new(note),
                     open: None,
+                    job: None,
                 },
             );
             app.notify(ctx, text);
