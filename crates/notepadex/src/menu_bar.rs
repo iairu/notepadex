@@ -38,6 +38,9 @@ struct Entry {
 struct Drawing {
     /// `Some` while the bar is drawn.
     entries: Option<Vec<Entry>>,
+    /// The menus of the bar whose own names have no `&`, and their names
+    /// with one.
+    names: HashMap<String, String>,
     /// The name of the menu that comes next, with its `&`.
     name: Option<String>,
     /// Underline the letters that open the menus.
@@ -66,9 +69,59 @@ thread_local! {
 pub fn name_next(name: &str) {
     DRAWING.with_borrow_mut(|d| {
         if d.entries.is_some() && d.depth == 0 {
-            d.name = Some(name.to_string());
+            d.name = Some(d.names.get(name).map_or(name, String::as_str).to_string());
         }
     });
+}
+
+/// One of NotepadEX's own menus in the bar ([`OWN_MENUS`]) is drawn next: the
+/// text of its button.
+pub fn own_name(title: &str) -> String {
+    let name = crate::native_lang::ui(title);
+    name_next(&name);
+    let marked = DRAWING.with_borrow(|d| d.names.get(name.as_ref()).cloned());
+    marked.map_or_else(|| name.to_string(), |m| nex_rc::strip_mnemonic(&m))
+}
+
+/// The menus beyond Notepad++, which its resources do not have.
+const OWN_MENUS: [&str; 2] = [crate::extensions::MENU_TITLE, crate::agent::MENU_TITLE];
+
+/// The names of the menus in the bar in the language in use, and the same
+/// with an `&` for those that had none: NotepadEX's own, and those that a
+/// translation of Notepad++ leaves without (Ukrainian).
+fn names() -> Vec<(String, String)> {
+    let menu = crate::resources::menu("IDR_M30_MENU");
+    let mut names: Vec<String> = Vec::new();
+    for item in &menu.items {
+        if let nex_rc::MenuItem::Popup { text, .. } = item {
+            let name = crate::native_lang::popup(text).into_owned();
+            // (the template has the Language menu twice)
+            // and "▼", the open documents, has no name
+            if !names.contains(&name) && text != "▼" {
+                names.push(name);
+            }
+        }
+    }
+    let theirs = names.len();
+    names.extend(OWN_MENUS.map(|t| crate::native_lang::ui(t).into_owned()));
+    let mut marked = letters::mark_all(&names);
+    // where a letter is added behind the name, "ファイル(&F)", so is ours
+    if names[..theirs].iter().any(|n| n.contains("(&")) {
+        for (i, title) in OWN_MENUS.iter().enumerate().map(|(i, t)| (theirs + i, t)) {
+            if names[i].is_ascii() || names[i].starts_with(|c: char| c.is_ascii_alphabetic()) {
+                continue;
+            }
+            let used: Vec<char> = marked.iter().filter_map(|n| nex_rc::mnemonic(n)).collect();
+            let mut free = title
+                .chars()
+                .filter(|c| c.is_ascii_alphabetic() && !used.contains(&c.to_ascii_lowercase()));
+            if let Some(c) = free.next() {
+                let c = c.to_ascii_uppercase();
+                marked[i] = format!("{}(&{c})", names[i].replace('&', "&&"));
+            }
+        }
+    }
+    names.into_iter().zip(marked).collect()
 }
 
 /// An entry with the text `text` ("Save &As...") is drawn next.
@@ -551,13 +604,9 @@ fn alt_letter(app: &mut App, ctx: &Context, hidden: bool) {
     let s = &mut app.menu_bar_state;
     if s.known.is_empty() {
         // hidden since the start
-        let menu = crate::resources::menu("IDR_M30_MENU");
-        s.known.extend(menu.items.iter().filter_map(|i| match i {
-            nex_rc::MenuItem::Popup { text, .. } => {
-                nex_rc::mnemonic(&crate::native_lang::popup(text))
-            }
-            _ => None,
-        }));
+        let names = names();
+        s.known
+            .extend(names.iter().filter_map(|(_, n)| nex_rc::mnemonic(n)));
     }
     if !s.known.contains(&letter) {
         return;
@@ -774,6 +823,7 @@ pub fn gone(app: &mut App) {
 fn draw(app: &mut App, ui: &mut Ui, right_shortcuts: bool) -> Option<i32> {
     let before = DRAWING.replace(Drawing {
         entries: Some(Vec::new()),
+        names: names().into_iter().collect(),
         letters: app.menu_bar_state.keys,
         ..Default::default()
     });
@@ -876,4 +926,42 @@ pub fn shows_text(app: &App) -> bool {
         || crate::kanban::shows(app, doc)
         || crate::pdf_view::shows(app, doc)
         || crate::csv_view::shows(app, tab))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::native_lang;
+
+    /// Each menu has a letter in every language, and ours one that no other
+    /// menu has.
+    #[test]
+    fn every_menu_has_a_letter() {
+        let mut wrong = Vec::new();
+        for (_, file) in native_lang::languages() {
+            native_lang::set(Some(file));
+            let all = names();
+            let letter = |n: &(String, String)| nex_rc::mnemonic(&n.1);
+            let letters: Vec<_> = all.iter().map(letter).collect();
+            let ours = all.len() - OWN_MENUS.len();
+            for (i, (name, marked)) in all.iter().enumerate() {
+                let same = letters.iter().filter(|l| **l == letters[i]).count();
+                if letters[i].is_none() || i >= ours && same > 1 {
+                    wrong.push(format!("{file}: {name} ({marked})"));
+                }
+            }
+            println!("{file}: {} {}", all[ours].1, all[ours + 1].1);
+            let is = |a: &str, b: &str| (all[ours].1.as_str(), all[ours + 1].1.as_str()) == (a, b);
+            let right = match file {
+                native_lang::ENGLISH => is("&Zed Extensions", "&Agents"),
+                "japanese.xml" => is("&Zed 拡張機能", "エージェント(&A)"),
+                _ => true,
+            };
+            if !right {
+                wrong.push(format!("{file}: {:?}", &all[ours..]));
+            }
+        }
+        native_lang::set(None);
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
 }
