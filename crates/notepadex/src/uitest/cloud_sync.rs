@@ -371,7 +371,12 @@ fn the_status_bar_says_how_it_goes() {
         wait(&mut ui, "sent", |ui| shows(ui, FINE));
         // Typing shows at once, before it is sent.
         ui.app().doc().insert(" and more");
-        wait(&mut ui, "sending", |ui| shows(ui, "Sending changes..."));
+        // (frame by frame: it may be sent before `wait` looks again)
+        let sending = (0..8).any(|_| {
+            ui.frame();
+            shows(&ui, "Sending changes...")
+        });
+        assert!(sending, "typed, and it does not say so");
         ui.shot("status-sending");
         wait(&mut ui, "sent", |ui| shows(ui, FINE));
 
