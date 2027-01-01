@@ -4,13 +4,13 @@
 //! commit's menu in the History.
 #![cfg_attr(target_arch = "wasm32", allow(unused_variables))]
 
-use super::ops::{self, Ask, Checkout, Confirm, Dialog, From, Job, ResetMode};
+#[cfg(not(target_arch = "wasm32"))]
+use super::ops::Confirm;
+use super::ops::{self, Ask, Checkout, Dialog, From, Job, ResetMode};
 use super::rebase::{Plan, Step};
 use super::{branches, graph, Git, History, PanelActs};
 use crate::app::App;
-use crate::motion::UiExt as _;
 use crate::roles::roles;
-use crate::scroll_menu::ResponseExt as _;
 use egui::{Button, RichText, Ui};
 use std::path::Path;
 use std::sync::Arc;
@@ -118,19 +118,6 @@ pub fn open_undo(app: &mut App, ctx: &egui::Context, root: &Path) {
             ctx,
             "Git: nothing to undo (only actions made here since NotepadEX started)",
         );
-    }
-}
-
-/// The Git Panel's Undo button.
-pub(super) fn undo_button(app: &App, ui: &mut Ui, root: &Path, act: &mut PanelActs) {
-    let last = app.git.journals.get(root).and_then(|j| j.entries.last());
-    let resp = ui.add_enabled(last.is_some(), Button::new("Undo..."));
-    let resp = match last {
-        Some(e) => resp.on_hover_text(format!("Undo the last action: {}", e.title)),
-        None => resp.on_disabled_hover_text("No git action to undo yet"),
-    };
-    if resp.clicked() {
-        act.dialog = Some(Dialog::Undo);
     }
 }
 
@@ -336,253 +323,10 @@ pub(super) fn commit_menu(
     }
 }
 
-// ----- the Git Panel's Tags and Worktrees ----------------------------------
-
-/// The tags: click one to see it, right-click for more.
-pub(super) fn tags_ui(app: &mut App, ui: &mut Ui, root: &Path, act: &mut PanelActs) {
-    if ui
-        .button("New Tag...")
-        .on_hover_text("Tag the commit checked out")
-        .clicked()
-    {
-        act.ask = Some(Ask::Tag("HEAD".into()));
-    }
-    ui.separator();
-    let Some(list) = app.git.tags.get(root) else {
-        #[cfg(not(target_arch = "wasm32"))]
-        app.git.ask_tags(&ui.ctx().clone(), root);
-        ui.busy();
-        return;
-    };
-    if list.is_empty() {
-        ui.label("No tags.");
-        return;
-    }
-    egui::ScrollArea::vertical()
-        .id_salt("git_tags")
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            for t in list {
-                let mut push = false;
-                let mut delete = false;
-                ui.horizontal(|ui| {
-                    let resp = ui
-                        .add(
-                            egui::Label::new(RichText::new(&t.name).strong())
-                                .sense(egui::Sense::click()),
-                        )
-                        .on_hover_text(format!(
-                            "{}\n{}\n{}\nClick to see it, right-click for more",
-                            t.commit,
-                            t.subject,
-                            if t.annotated {
-                                "Annotated tag"
-                            } else {
-                                "Lightweight tag"
-                            }
-                        ));
-                    if resp.clicked() {
-                        act.show = Some((
-                            "Show tag",
-                            [
-                                "show",
-                                "--no-color",
-                                "--no-ext-diff",
-                                "--stat",
-                                "--patch",
-                                &format!("refs/tags/{}", t.name),
-                            ]
-                            .map(String::from)
-                            .to_vec(),
-                            format!("{}.diff", t.name),
-                        ));
-                    }
-                    resp.scroll_context_menu(|ui| {
-                        if ui.button("Copy Commit Hash").clicked() {
-                            act.copy = Some(t.commit.clone());
-                            ui.close();
-                        }
-                        if ui.button("Check Out (Detached)").clicked() {
-                            act.run = Some((
-                                "Check out",
-                                vec!["switch".into(), "--detach".into(), t.commit.clone()],
-                            ));
-                            ui.close();
-                        }
-                        if ui.button("New Worktree Here...").clicked() {
-                            act.ask = Some(Ask::Worktree(t.commit.clone()));
-                            ui.close();
-                        }
-                        ui.separator();
-                        push |= ui.button("Push Tag").clicked();
-                        delete |= ui.button("Delete Tag...").clicked();
-                        if push || delete {
-                            ui.close();
-                        }
-                    });
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        delete |= ui
-                            .small_button("🗑")
-                            .on_hover_text("Delete the tag")
-                            .clicked();
-                        push |= ui
-                            .small_button("Push")
-                            .on_hover_text("Push the tag to the remote")
-                            .clicked();
-                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                            ui.add(
-                                egui::Label::new(
-                                    RichText::new(format!("{} · {}", t.when, t.subject))
-                                        .small()
-                                        .weak(),
-                                )
-                                .truncate(),
-                            );
-                        });
-                    });
-                });
-                if push {
-                    act.job = Some(Job::PushTag(t.name.clone()));
-                }
-                if delete {
-                    act.dialog = Some(Dialog::Confirm(Confirm {
-                        title: crate::native_lang::ui("Delete Tag").into_owned(),
-                        text: format!(
-                            "Delete the tag {}?\n\nThe commit stays. If the tag was pushed, the remote keeps it.",
-                            t.name
-                        ),
-                        warning: None,
-                        button: "Delete",
-                        job: Job::DeleteTag(t.name.clone()),
-                    }));
-                }
-            }
-        });
-}
-
-/// The worktrees: the folders this repository is checked out in.
-pub(super) fn worktrees_ui(app: &mut App, ui: &mut Ui, root: &Path, act: &mut PanelActs) {
-    ui.horizontal(|ui| {
-        if ui
-            .button("New Worktree...")
-            .on_hover_text("Check out a branch in a folder of its own, beside this one")
-            .clicked()
-        {
-            act.ask = Some(Ask::Worktree("HEAD".into()));
-        }
-        let gone = app
-            .git
-            .worktrees
-            .get(root)
-            .is_some_and(|l| l.iter().any(|w| w.prunable));
-        if gone
-            && ui
-                .button("Prune")
-                .on_hover_text("Forget the worktrees whose folders are gone")
-                .clicked()
-        {
-            act.run = Some(("Prune worktrees", vec!["worktree".into(), "prune".into()]));
-        }
-    });
-    ui.separator();
-    let Some(list) = app.git.worktrees.get(root) else {
-        #[cfg(not(target_arch = "wasm32"))]
-        app.git.ask_worktrees(&ui.ctx().clone(), root);
-        ui.busy();
-        return;
-    };
-    egui::ScrollArea::vertical()
-        .id_salt("git_worktrees")
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            for (i, w) in list.iter().enumerate() {
-                let here = w.local == root;
-                ui.horizontal(|ui| {
-                    let name = RichText::new(w.name()).strong();
-                    ui.add(egui::Label::new(name).truncate())
-                        .on_hover_text(&w.path);
-                    let mut notes = Vec::new();
-                    if here {
-                        notes.push("this folder");
-                    } else if i == 0 {
-                        notes.push("main worktree");
-                    }
-                    if w.locked.is_some() {
-                        notes.push("locked");
-                    }
-                    if w.prunable {
-                        notes.push("folder gone");
-                    }
-                    if !notes.is_empty() {
-                        let notes: Vec<_> = notes.into_iter().map(crate::native_lang::ui).collect();
-                        ui.label(RichText::new(notes.join(", ")).small().weak());
-                    }
-                });
-                ui.horizontal(|ui| {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        // the first one is the repository itself
-                        let removable = i > 0 && !here && w.locked.is_none();
-                        if i > 0
-                            && ui
-                                .add_enabled(removable, Button::new("Remove...").small())
-                                .on_hover_text("Delete the folder; the branch stays")
-                                .on_disabled_hover_text(if here {
-                                    "Open another folder of the repository to remove this one"
-                                } else {
-                                    "Unlock it first"
-                                })
-                                .clicked()
-                        {
-                            act.ask = Some(Ask::RemoveWorktree(w.path.clone()));
-                        }
-                        if i > 0 && !w.prunable {
-                            let (label, word, tip) = if w.locked.is_some() {
-                                ("Unlock", "unlock", "Let it be removed again")
-                            } else {
-                                ("Lock", "lock", "Keep it from being removed or pruned")
-                            };
-                            if ui.small_button(label).on_hover_text(tip).clicked() {
-                                act.run = Some((
-                                    if word == "lock" {
-                                        "Lock worktree"
-                                    } else {
-                                        "Unlock worktree"
-                                    },
-                                    vec!["worktree".into(), word.into(), w.path.clone()],
-                                ));
-                            }
-                        }
-                        if !here
-                            && !w.prunable
-                            && !w.bare
-                            && ui
-                                .small_button("Open")
-                                .on_hover_text("Add the folder to Folder as Workspace")
-                                .clicked()
-                        {
-                            act.folder = Some(w.local.clone());
-                        }
-                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                            let at = match &w.branch {
-                                Some(b) => format!("⎇ {b}"),
-                                None if w.bare => "bare".into(),
-                                None => {
-                                    crate::said!("detached at {}", &w.oid[..w.oid.len().min(8)])
-                                }
-                            };
-                            ui.add(egui::Label::new(RichText::new(at).small().weak()).truncate());
-                        });
-                    });
-                });
-                ui.add_space(4.0);
-            }
-        });
-}
-
 // ----- the windows ---------------------------------------------------------
 
 /// What the user chose in a dialog.
-enum Answer {
+pub(super) enum Answer {
     Cancel,
     Do(Job),
 }
@@ -629,9 +373,38 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         ),
         Dialog::Confirm(c) => (c.title.clone(), egui::vec2(420.0, 0.0)),
         Dialog::Undo => ("Undo Last Git Action".into(), egui::vec2(420.0, 0.0)),
+        Dialog::Question(q) => (
+            crate::native_lang::ui(q.title).into_owned(),
+            egui::vec2(460.0, 0.0),
+        ),
+        Dialog::Pick(p) => (
+            crate::native_lang::ui(p.title).into_owned(),
+            egui::vec2(560.0, 420.0),
+        ),
+        Dialog::Input(t) => (
+            crate::native_lang::ui(t.title).into_owned(),
+            egui::vec2(460.0, 0.0),
+        ),
+        Dialog::Settings => (
+            crate::native_lang::ui("Git Settings").into_owned(),
+            egui::vec2(560.0, 560.0),
+        ),
+        Dialog::Clone(_) => (
+            crate::native_lang::ui("Clone Repository").into_owned(),
+            egui::vec2(480.0, 0.0),
+        ),
     };
     let mut answer = None;
     let mut open = true;
+    let mut prefs = app.git.prefs.clone();
+    let mut chosen = None;
+    let big = size.y > 0.0;
+    let key = match &dialog {
+        Dialog::Pick(_) => "git-pick",
+        Dialog::Settings => "git-settings",
+        _ if big => "git-rebase",
+        _ => "git-action",
+    };
     let mut body = |ui: &mut Ui| match &mut dialog {
         Dialog::Rebase(p) => rebase_ui(ui, p, unsaved, &mut answer),
         Dialog::Reset(r) => reset_ui(ui, r, unsaved, &mut answer),
@@ -645,6 +418,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 c.job.clone()
             });
         }
+        Dialog::Question(q) => chosen = super::choose::question_ui(ui, q),
+        Dialog::Pick(p) => chosen = super::choose::pick_ui(ui, p, fresh),
+        Dialog::Input(t) => chosen = super::choose::input_ui(ui, t, fresh),
+        Dialog::Settings => super::settings::ui(ui, &mut prefs, &mut answer),
+        Dialog::Clone(c) => clone_ui(ui, c, fresh, &mut answer),
         Dialog::Undo => {
             let Some(e) = &last else {
                 answer = Some(Answer::Cancel);
@@ -670,8 +448,6 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     } else {
         egui::Frame::window(&style)
     };
-    let big = size.y > 0.0;
-    let key = if big { "git-rebase" } else { "git-action" };
     // modal: what it says is of the repository as it was when it opened
     let mut spec =
         crate::os_window::Spec::new(key, title, size.max(egui::vec2(0.0, 200.0))).modal(true);
@@ -684,10 +460,34 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         body(ui)
     });
     open &= !shown.escape;
+    if prefs != app.git.prefs {
+        app.git.prefs = prefs;
+        app.git.rev += 1;
+    }
+    match chosen {
+        // (it may open the next dialog)
+        Some(Some((then, text))) => {
+            then.run(app, ctx, &root, &text);
+            return;
+        }
+        Some(None) => return,
+        None => {}
+    }
     match answer {
         Some(Answer::Do(job)) => {
             #[cfg(not(target_arch = "wasm32"))]
-            app.git.start(ctx, &root, job);
+            if let Job::Clone(c) = &job {
+                app.git.cloning = Some(c.name());
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                // a clone is made in the folder that was typed
+                let root = match &job {
+                    Job::Clone(c) => std::path::PathBuf::from(c.into.trim()),
+                    _ => root,
+                };
+                app.git.start(ctx, &root, job);
+            }
         }
         Some(Answer::Cancel) => {}
         None if open => app.git.dialog = Some((root, dialog)),
@@ -858,6 +658,43 @@ fn branch_ui(ui: &mut Ui, b: &mut ops::NewBranch, fresh: bool, answer: &mut Opti
         *answer = Some(Answer::Do(Job::Branch(b.clone())));
     }
     buttons(ui, "Create Branch", valid, false, answer, || Job::Branch(b));
+}
+
+fn clone_ui(ui: &mut Ui, c: &mut ops::NewClone, fresh: bool, answer: &mut Option<Answer>) {
+    let enter = field(
+        ui,
+        "Address of the repository:",
+        &mut c.url,
+        "https://github.com/owner/name.git",
+        fresh,
+    );
+    ui.add_space(4.0);
+    let id = ui.label("Make its folder in:").id;
+    ui.horizontal(|ui| {
+        #[cfg(not(target_arch = "wasm32"))]
+        if ui.button("Browse...").clicked() {
+            let mut dialog = rfd::FileDialog::new().set_title("Clone into");
+            if !c.into.trim().is_empty() {
+                dialog = dialog.set_directory(c.into.trim());
+            }
+            if let Some(dir) = dialog.pick_folder() {
+                c.into = dir.display().to_string();
+            }
+        }
+        ui.add(egui::TextEdit::singleline(&mut c.into).desired_width(f32::INFINITY))
+            .labelled_by(id);
+    });
+    ui.checkbox(&mut c.recursive, "With its submodules");
+    let ready = c.ready();
+    if ready {
+        let to = Path::new(c.into.trim()).join(c.name());
+        ui.add(egui::Label::new(RichText::new(to.display().to_string()).small().weak()).wrap());
+    }
+    let c = c.clone();
+    if enter && ready {
+        *answer = Some(Answer::Do(Job::Clone(c.clone())));
+    }
+    buttons(ui, "Clone", ready, false, answer, || Job::Clone(c));
 }
 
 fn worktree_ui(

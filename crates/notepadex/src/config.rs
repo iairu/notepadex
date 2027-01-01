@@ -673,6 +673,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(!a.git.blame_off).into(),
         set: |a, v| a.git.blame_off = !is_true(v),
     },
+    // the Git Panel and Git Settings (crate::git::prefs)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "gitPanel",
+        get: |a| a.git.prefs.value(),
+        set: |a, v| a.git.prefs = crate::git::prefs::Prefs::read(v),
+    },
     Setting {
         gui_config: "NotepadEXView",
         attribute: "syncScrollH",
