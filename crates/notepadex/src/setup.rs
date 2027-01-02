@@ -10,6 +10,7 @@ use crate::dialog;
 use crate::frame_rate;
 use crate::keymap::{self, Preset};
 use crate::prefs_styles::Style;
+use crate::profiles::import::{Found, Kind};
 
 pub const TITLE: &str = "Setup...";
 pub const CMD_SETUP: i32 = 913_141;
@@ -88,14 +89,20 @@ pub struct State {
     opened: Option<egui::Vec2>,
     /// What the presets do with some commands.
     examples: Vec<Vec<(&'static str, String)>>,
+    /// The search for the settings of other editors, while it goes on.
+    search: Option<std::sync::mpsc::Receiver<Others>>,
+    others: Others,
 }
+
+/// The settings of other editors on this computer.
+type Others = Vec<(Kind, Vec<Found>)>;
 
 pub fn handles(id: i32) -> bool {
     id == CMD_SETUP
 }
 
-pub fn run(app: &mut App, _ctx: &egui::Context, _id: i32) {
-    open(app);
+pub fn run(app: &mut App, ctx: &egui::Context, _id: i32) {
+    open(app, ctx);
 }
 
 pub fn palette_entries() -> Vec<(String, i32)> {
@@ -103,7 +110,7 @@ pub fn palette_entries() -> Vec<(String, i32)> {
 }
 
 /// Opens it, with what is in use now chosen.
-pub fn open(app: &mut App) {
+pub fn open(app: &mut App, ctx: &egui::Context) {
     let hotkeys = Hotkeys::now(app);
     let look = app.prefs_style.style;
     let rate = frame_rate::Chosen::now(app);
@@ -119,12 +126,34 @@ pub fn open(app: &mut App) {
             .map(|i| keymap::examples(Preset::from_index(i)))
             .collect();
     }
+    look_for_others(st, ctx);
 }
+
+/// Looks for the settings of Notepad++ and VS Code, which the import can take
+/// over. On a thread of its own: their folders may be on a slow drive.
+#[cfg(not(target_arch = "wasm32"))]
+fn look_for_others(st: &mut State, ctx: &egui::Context) {
+    use crate::profiles::{npp, vscode};
+    let (send, receive) = std::sync::mpsc::channel();
+    let ctx = ctx.clone();
+    std::thread::spawn(move || {
+        let mut others = vec![(Kind::Npp, npp::find()), (Kind::VsCode, vscode::find())];
+        others.retain(|(_, found)| !found.is_empty());
+        let _ = send.send(others);
+        ctx.request_repaint();
+    });
+    st.others.clear();
+    st.search = Some(receive);
+}
+
+/// The web app cannot see them.
+#[cfg(target_arch = "wasm32")]
+fn look_for_others(_: &mut State, _: &egui::Context) {}
 
 /// NotepadEX starts for the first time. Not in the web app, where it is
 /// often a visit to one shared document, and not while it is being tested
 /// or measured, or takes pictures of itself.
-pub fn first_start(app: &mut App) {
+pub fn first_start(app: &mut App, ctx: &egui::Context) {
     #[cfg(test)]
     if crate::uitest::running() && std::env::var_os("NOTEPADEX_SETUP").is_none() {
         return;
@@ -138,7 +167,7 @@ pub fn first_start(app: &mut App) {
     if crate::platform::IS_WEB || app.setup.done || hooked {
         return;
     }
-    open(app);
+    open(app, ctx);
     app.setup.first = true;
 }
 
@@ -164,6 +193,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let size = app.setup.opened.unwrap_or(fit(vec2(860.0, 640.0)));
     let mut open = true;
     let mut done = false;
+    // the editor whose settings are to come over
+    let mut bring = None;
+    if let Some(others) = app.setup.search.as_ref().and_then(|s| s.try_recv().ok()) {
+        app.setup.others = others;
+        app.setup.search = None;
+    }
     let now = Hotkeys::now(app);
     let preset = keymap::chosen(app);
     let (st, gpu) = (&mut app.setup, &mut app.gpu);
@@ -187,9 +222,14 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         inner.set_clip_rect(body.intersect(ui.clip_rect()));
         egui::ScrollArea::vertical()
             .auto_shrink(false)
-            .show(&mut inner, |ui| choices(ui, st, now, preset, gpu));
+            .show(&mut inner, |ui| {
+                choices(ui, st, now, preset, gpu, &mut bring)
+            });
         done = footer(ui, foot, st);
     });
+    // what is chosen here counts for the profile in use, and the import makes
+    // another one
+    done |= bring.is_some();
     if done {
         let (hotkeys, look, rate) = (st.hotkeys, st.look, st.rate);
         if hotkeys != now {
@@ -204,6 +244,14 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         app.setup.done = true;
         app.tab().view.focus = true;
         ctx.request_repaint();
+        let others = std::mem::take(&mut app.setup.others);
+        app.setup.search = None;
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some((kind, found)) = others.into_iter().find(|(k, _)| Some(*k) == bring) {
+            crate::profiles::import::open_found(app, ctx, kind, found);
+        }
+        #[cfg(target_arch = "wasm32")]
+        drop(others);
     }
 }
 
@@ -235,7 +283,14 @@ fn text(ui: &mut Ui, text: &str, scale: f32, colour: Color32, gap: f32) {
 
 /// `now` and `preset`: the hotkeys in use, and the preset with the commands'
 /// keys.
-fn choices(ui: &mut Ui, st: &mut State, now: Hotkeys, preset: Preset, gpu: &mut crate::gpu::State) {
+fn choices(
+    ui: &mut Ui,
+    st: &mut State,
+    now: Hotkeys,
+    preset: Preset,
+    gpu: &mut crate::gpu::State,
+    bring: &mut Option<Kind>,
+) {
     ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
     let strong = ui.visuals().strong_text_color();
     let soft = muted(ui);
@@ -244,6 +299,25 @@ fn choices(ui: &mut Ui, st: &mut State, now: Hotkeys, preset: Preset, gpu: &mut 
     let intro = "Coming from another editor? Keep what your fingers and eyes know. \
                  You can change all of it at any time with Settings > Setup.";
     text(ui, intro, 1.05, soft, 18.0);
+
+    if !st.others.is_empty() {
+        text(ui, "Bring your settings along", 1.3, strong, 3.0);
+        let what = "They were found on this computer and become a profile here. \
+                    The other editor keeps its own.";
+        text(ui, what, 1.0, soft, 9.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.add_space(PAD);
+            ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+            ui.spacing_mut().button_padding.x = 14.0;
+            for (kind, _) in &st.others {
+                let button = egui::Button::new(format!("{}...", kind.title()));
+                if ui.add(button.min_size(vec2(0.0, 28.0))).clicked() {
+                    *bring = Some(*kind);
+                }
+            }
+        });
+        ui.add_space(20.0);
+    }
 
     text(ui, "Hotkeys", 1.3, strong, 3.0);
     let what = "In the style of which editor should the hotkeys be?";

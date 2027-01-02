@@ -99,6 +99,18 @@ The list is a valid `settings.json`, so parts of it can be copied over.
   `automatic_saving`, `mcp_server`, `integrations` and folders of this computer, and so does an import.
 - The web app does not read `settings.json`.
 
+### A portable NotepadEX
+
+With a folder named `notepadex-data` beside the program, the settings, the session and the
+extensions are kept in it, and not in the user's settings folder. Notepad++'s empty
+`doLocalConf.xml` beside the program makes that folder. This works on Windows and Linux: beside
+`notepadex.exe`, the AppImage, or the `notepadex` of the `.tar.gz`. `-settingsDir` and
+`NOTEPADEX_CONFIG_DIR` come first. A folder that can't be written is not used.
+
+Settings you already have are not moved. Copy them from `%APPDATA%\NotepadEX` or
+`~/.config/notepadex` while NotepadEX is closed. The folder may go to another computer, so what is
+in it is not encrypted, unless you set a master password.
+
 ### Passwords and keys
 
 The GitHub token and the webhook URL of Preferences > Integrations, the web clipper's pairing
@@ -112,8 +124,9 @@ at the next start, or when the agent or the clipper is first used.
   folder each computer is given its own.
 - `agent.json` has `{ "saved": "<name>" }` where a key was. A key you type into `agent.json`
   is moved the next time it is read; one you write into `settings.json` stays there.
-- Without a credential store, or with a folder chosen with `-settingsDir`, the files are not
-  encrypted, but only your user account can read them.
+- Without a credential store, or with a folder chosen with `-settingsDir` or
+  [beside the program](#a-portable-notepadex), the files are not encrypted, but only your user
+  account can read them.
 - A program that runs as you can still ask the credential store, as NotepadEX does.
 
 ### Adding a setting to the program
