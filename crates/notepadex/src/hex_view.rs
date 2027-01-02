@@ -1314,6 +1314,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         }
     }
 
+    // the keys may have made it shorter or longer
+    let len = view.bytes.len();
+    let rows = len / bpr + 1;
+
     // keep the caret in sight
     let mut offset = None;
     if std::mem::take(&mut view.reveal) {

@@ -130,8 +130,12 @@ fn sniff(body: &[u8], text: Kind) -> Kind {
     text
 }
 
+/// More than this is not made of a text, in bytes: one nested thousands of
+/// levels deep would otherwise get a gigabyte of spaces.
+const MOST: usize = 128 << 20;
+
 /// A text laid out to be read: JSON and XML indented. Anything that is
-/// not valid stays as it came.
+/// not valid stays as it came, and so does what would get enormous.
 pub fn pretty(text: &str, kind: Kind) -> String {
     match kind {
         Kind::Json => pretty_json(text).unwrap_or_else(|| text.to_string()),
@@ -153,17 +157,30 @@ pub fn pretty_json(text: &str) -> Option<String> {
         if !out.is_empty() {
             out.push('\n');
         }
-        indent_json(text[from..to].trim(), &mut out);
+        indent_json(text[from..to].trim(), &mut out)?;
         from = to;
     }
     (!out.is_empty()).then_some(out)
 }
 
-fn indent_json(text: &str, out: &mut String) {
-    let line = |out: &mut String, depth: usize| {
-        out.push('\n');
-        out.extend(std::iter::repeat_n("  ", depth));
-    };
+const SPACES: &str = "                                                                ";
+
+/// A new line, `depth` levels in; `None` when that is too much.
+fn new_line(out: &mut String, depth: usize) -> Option<()> {
+    if out.len() + 2 * depth > MOST {
+        return None;
+    }
+    out.push('\n');
+    let mut left = 2 * depth;
+    while left > 0 {
+        let some = left.min(SPACES.len());
+        out.push_str(&SPACES[..some]);
+        left -= some;
+    }
+    Some(())
+}
+
+fn indent_json(text: &str, out: &mut String) -> Option<()> {
     let mut depth = 0usize;
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
@@ -188,24 +205,25 @@ fn indent_json(text: &str, out: &mut String) {
                     Some('}' | ']') => out.extend(chars.next()),
                     _ => {
                         depth += 1;
-                        line(out, depth);
+                        new_line(out, depth)?;
                     }
                 }
             }
             '}' | ']' => {
                 depth = depth.saturating_sub(1);
-                line(out, depth);
+                new_line(out, depth)?;
                 out.push(c);
             }
             ',' => {
                 out.push(c);
-                line(out, depth);
+                new_line(out, depth)?;
             }
             ':' => out.push_str(": "),
             c if c.is_ascii_whitespace() => {}
             c => out.push(c),
         }
     }
+    Some(())
 }
 
 /// Indents XML whose elements hold either text or elements. With both in
@@ -223,11 +241,9 @@ pub fn pretty_xml(text: &str) -> Option<String> {
     let mut last = Last::None;
     let mut rest = text.trim();
     while !rest.is_empty() {
-        let indent = |out: &mut String, depth: usize| {
-            if !out.is_empty() {
-                out.push('\n');
-            }
-            out.extend(std::iter::repeat_n("  ", depth));
+        let indent = |out: &mut String, depth: usize| match out.is_empty() {
+            true => Some(()),
+            false => new_line(out, depth),
         };
         if !rest.starts_with('<') || rest.starts_with("<![CDATA[") {
             let end = if rest.starts_with('<') {
@@ -274,7 +290,7 @@ pub fn pretty_xml(text: &str) -> Option<String> {
                 return None;
             }
             if last == Last::Other {
-                indent(&mut out, open.len());
+                indent(&mut out, open.len())?;
             }
             out.push_str(tag);
             last = Last::Other;
@@ -283,7 +299,7 @@ pub fn pretty_xml(text: &str) -> Option<String> {
         if last == Last::Text {
             return None;
         }
-        indent(&mut out, open.len());
+        indent(&mut out, open.len())?;
         out.push_str(tag);
         if tag.starts_with("<!") || tag.starts_with("<?") || tag.ends_with("/>") {
             last = Last::Other;
@@ -422,6 +438,17 @@ mod tests {
         assert_eq!(pretty_xml("<a><b></a>"), None);
         assert_eq!(pretty_xml("<a"), None);
         assert_eq!(pretty_xml("<>"), None);
+    }
+
+    /// Damaged files: each level is indented further than the one before.
+    #[test]
+    fn what_is_nested_too_deep_stays_as_it_is() {
+        let json = |n| format!("{}1{}", "{\"a\":".repeat(n), "}".repeat(n));
+        let xml = |n| format!("{}{}", "<a>".repeat(n), "</a>".repeat(n));
+        assert!(pretty_json(&json(1_000)).is_some() && pretty_xml(&xml(1_000)).is_some());
+        for (text, kind) in [(json(20_000), Kind::Json), (xml(20_000), Kind::Xml)] {
+            assert!(pretty(&text, kind) == text);
+        }
     }
 
     #[test]
