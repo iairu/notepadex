@@ -43,7 +43,9 @@ fn shell(ui: &mut Ui, dir: &Path) {
     crate::terminal::start_shell(ui.app(), &ctx, dir.into(), &["/bin/sh"]);
 }
 
-/// Waits until the terminal shows `text`, and gives all it shows.
+/// Waits until the terminal shows `text`, and gives all it shows. (What is
+/// typed before the prompt is there has its output behind the prompt, not at
+/// the start of a line.)
 fn shows(ui: &mut Ui, text: &str) -> String {
     let began = Instant::now();
     loop {
@@ -171,14 +173,14 @@ fn limits_go_on() {
         let curl = crate::toolchains::which("curl", &[]).is_some();
         let mut ui = start();
         shell(&mut ui, &project);
-        types(&mut ui, "echo ready\r");
-        shows(&mut ui, "\nready");
+        types(&mut ui, "echo ready $((40 + 2))\r");
+        shows(&mut ui, "ready 42");
         assert!(crate::terminal::shown_restricted(ui.app()));
         quit(ui);
 
         // a site is closed after the restart, until it is allowed
         let mut ui = start();
-        shows(&mut ui, "\nready");
+        shows(&mut ui, "ready 42");
         if curl {
             types(&mut ui, ask);
             shows(&mut ui, "answer 403");
@@ -204,7 +206,7 @@ fn limits_go_on() {
         )
         .unwrap();
         let mut ui = start();
-        shows(&mut ui, "\nready");
+        shows(&mut ui, "ready 42");
         assert!(crate::terminal::shown_restricted(ui.app()));
         types(
             &mut ui,

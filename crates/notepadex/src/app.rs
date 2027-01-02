@@ -380,11 +380,8 @@ pub struct App {
     /// Whether the system draws the window's frame, as last told to the
     /// window (Title Bar > "Use the system's title bar").
     pub decorations: Option<bool>,
-    /// General > Dialog Font > Name: the font the dialogs have.
+    /// General > Dialog Font > Name: the font the interface has.
     dialog_font: String,
-    /// The chosen dialog font was just loaded (it is used from the next
-    /// frame on).
-    dialog_font_pending: bool,
     /// The dialog font, once loaded.
     dialog_face: Option<std::sync::Arc<egui::FontData>>,
     /// A system font for the script of the localization (CJK, Arabic, ...),
@@ -1666,7 +1663,6 @@ impl App {
             menu_bar_state: Default::default(),
             decorations: None,
             dialog_font: String::new(),
-            dialog_font_pending: false,
             dialog_face: None,
             script_face: None,
             localization: crate::native_lang::ENGLISH.to_string(),
@@ -5387,23 +5383,20 @@ impl App {
             self.dialogs.preference_page(crate::window_prefs::GENERAL),
         );
         crate::dialog::set_font_points(general.font_points);
+        let mut rebuild = editor_rebuild;
         if general.font_name != self.dialog_font {
             self.dialog_font = general.font_name.clone();
             if general.font_name.is_empty() {
-                crate::dialog::set_font_family_ready(false);
-                self.dialog_face = None;
+                rebuild |= self.dialog_face.take().is_some();
             } else {
                 crate::window_prefs::system_fonts::load(general.font_name);
             }
         }
-        let mut rebuild = editor_rebuild;
         if let Some((name, bytes, index)) = crate::window_prefs::system_fonts::take() {
             if name == self.dialog_font {
                 let mut data = egui::FontData::from_owned(bytes);
                 data.index = index;
                 self.dialog_face = Some(std::sync::Arc::new(data));
-                // the family exists from the next frame on
-                self.dialog_font_pending = true;
                 rebuild = true;
             }
         }
@@ -5431,8 +5424,6 @@ impl App {
         if rebuild {
             ctx.set_fonts(self.font_definitions());
             ctx.request_repaint();
-        } else if std::mem::take(&mut self.dialog_font_pending) {
-            crate::dialog::set_font_family_ready(true);
         }
         crate::rendering::frame(rebuild);
         let settled = self.editor_font.settle(rebuild);
@@ -5446,8 +5437,8 @@ impl App {
     }
 
     /// egui's fonts, those of the app's symbols and the localization's
-    /// script font after them, and the
-    /// dialog font's family (the dialog font first).
+    /// script font after them, and the font chosen for the interface
+    /// before them.
     pub(crate) fn font_definitions(&self) -> egui::FontDefinitions {
         let mut defs = egui::FontDefinitions::default();
         crate::symbol_fonts::add_to(&mut defs);
@@ -5460,20 +5451,6 @@ impl App {
                     .push("script".into());
             }
         }
-        if let Some(face) = &self.dialog_face {
-            defs.font_data.insert("dialog".into(), face.clone());
-            let mut family = vec!["dialog".to_string()];
-            family.extend(
-                defs.families
-                    .get(&egui::FontFamily::Proportional)
-                    .cloned()
-                    .unwrap_or_default(),
-            );
-            defs.families.insert(
-                egui::FontFamily::Name(crate::dialog::DIALOG_FAMILY.into()),
-                family,
-            );
-        }
         if let Some(faces) = &self.umlet.faces {
             crate::umlet::paint::add_to(&mut defs, faces);
         }
@@ -5483,6 +5460,9 @@ impl App {
         self.editor_font.add_to(&mut defs);
         // the web app's fonts of Arabic, Hebrew and the Indic scripts
         crate::script_fonts::add_to(&mut defs);
+        if let Some(face) = &self.dialog_face {
+            crate::dialog::set_interface_face(&mut defs, face);
+        }
         defs
     }
 
