@@ -36,6 +36,7 @@ description: Apa yang tetap sama saat beralih dari Notepad++ ke NotepadEX, apa y
 
 <h2>Membawa pengaturan Notepad++ Anda</h2>
 <ol class="steps" data-howto="Memindahkan pengaturan Notepad++ Anda ke NotepadEX">
+<li><b>Semuanya sekaligus:</b> <b>Pengaturan &gt; Profil &gt; Impor dari Notepad++...</b> mengambil preferensi, pintasan, makro, perintah Jalankan, tema, dan bahasa buatan Anda sebagai profil baru. NotepadEX juga menawarkannya saat pertama kali dijalankan. Tiga langkah berikutnya untuk memindahkan bagian satu per satu.</li>
 <li><b>Tema:</b> <b>Pengaturan &gt; Impor &gt; Impor tema gaya</b> lalu pilih berkas .xml tema itu, kemudian pilih temanya di <b>Pengaturan &gt; Konfigurator Gaya</b>.</li>
 <li><b>Bahasa Definisi Pengguna:</b> di <b>Bahasa &gt; Bahasa Definisi Pengguna &gt; Definisikan bahasa Anda</b>, klik <b>Impor</b>, atau salin berkas .xml ke folder <code>userDefineLangs</code> di folder pengaturan NotepadEX (<b>Bahasa &gt; Bahasa Definisi Pengguna &gt; Buka folder Bahasa Definisi Pengguna</b>).</li>
 <li><b>Makro dan perintah Jalankan:</b> salin bagian <code>&lt;Macros&gt;</code> dan <code>&lt;UserDefinedCommands&gt;</code> dari <code>shortcuts.xml</code> milik Notepad++ (di <code>%APPDATA%\Notepad++</code>) ke <code>shortcuts.xml</code> milik NotepadEX, saat NotepadEX tertutup.</li>
@@ -46,8 +47,5 @@ description: Apa yang tetap sama saat beralih dari Notepad++ ke NotepadEX, apa y
 <p>NotepadEX adalah program baru, dan beberapa hal bekerja berbeda dari Notepad++:</p>
 <ul>
 <li><b>Ekspresi reguler</b> memakai mesin Rust, bukan Boost. Penggantian menerima format Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, kondisional), tetapi beberapa konstruksi pencarian khusus Boost berbeda. Lihat <a href="/docs/search/regular-expressions/">Ekspresi reguler</a>.</li>
-<li><b>Pencetakan</b> membuka halaman cetak di peramban Anda, bukan dialog cetak Windows. Lihat <a href="/docs/files/printing/">Pencetakan</a>.</li>
-<li><b>Sesi</b> menyimpan teks, posisi kursor, pengodean, dan akhir baris setiap dokumen, tetapi belum menyimpan lipatan, markah, atau tampilan terpisah.</li>
-<li><b>Aksara kanan-ke-kiri dan kompleks</b> seperti teks Arab dan India belum dibentuk dengan benar.</li>
 </ul>
 <p><a href="/compare/">Perbandingan fitur</a> mencantumkan setiap kekurangan yang masih terbuka dibandingkan Notepad++ dan Zed, beserta statusnya.</p>

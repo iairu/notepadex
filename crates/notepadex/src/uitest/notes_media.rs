@@ -278,7 +278,7 @@ fn wait(ui: &mut Ui, what: &str, done: &dyn Fn(&mut Ui) -> bool) {
 
 #[cfg(target_os = "linux")]
 fn wait_long(ui: &mut Ui, what: &str, seconds: u64, done: &dyn Fn(&mut Ui) -> bool) {
-    let until = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+    let until = std::time::Instant::now() + super::secs(seconds);
     while std::time::Instant::now() < until {
         ui.frame();
         if done(ui) {
@@ -436,6 +436,7 @@ fn a_recording_in_a_note() {
                 x += 2.0;
                 assert!(x < at.x + 200.0, "no time to click");
             };
+            let began = std::time::Instant::now();
             ui.click_at(time);
             wait(&mut ui, "it does not play", &|ui| has(ui, "Pause"));
             let path = long.clone();
@@ -444,7 +445,8 @@ fn a_recording_in_a_note() {
             ui.frame();
             let position = |ui: &mut Ui| ui.app().note_audio.position(&path);
             let now = position(&mut ui);
-            assert!(now > 12.7 && now < 16.0, "{now}");
+            let most = 13.6 + began.elapsed().as_secs_f64();
+            assert!(now > 12.7 && now < most, "{now}, not {most}");
             ui.shot(&format!("audio-playing-{name}"));
 
             // the preview has the same player

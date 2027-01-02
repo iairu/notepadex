@@ -36,6 +36,7 @@ description: Ce rămâne la fel când treci de la Notepad++ la NotepadEX, ce ada
 
 <h2>Adu-ți configurația din Notepad++</h2>
 <ol class="steps" data-howto="Mută configurația din Notepad++ în NotepadEX">
+<li><b>Totul deodată:</b> <b>Setări &gt; Profiluri &gt; Importă din Notepad++...</b> preia preferințele, scurtăturile, macrocomenzile, comenzile Executare, temele și limbajele tale ca profil nou. NotepadEX oferă acest lucru și la prima pornire. Următorii trei pași sunt pentru părți separate.</li>
 <li><b>Teme:</b> <b>Setări &gt; Importare &gt; Importă tema (temele) de afișare</b> și alege fișierul .xml al temei, apoi selecteaz-o în <b>Setări &gt; Configuratorul de stiluri</b>.</li>
 <li><b>Limbaje definite de utilizator:</b> în <b>Limbaj &gt; Limbaj definit de utilizator &gt; Definește limbajul</b>, apasă <b>Import</b> sau copiază fișierele .xml în folderul <code>userDefineLangs</code> din folderul de setări NotepadEX (<b>Limbaj &gt; Limbaj definit de utilizator &gt; Deschide folderul de limbă definit de utilizator</b>).</li>
 <li><b>Macrocomenzi și comenzi Executare:</b> copiază părțile <code>&lt;Macros&gt;</code> și <code>&lt;UserDefinedCommands&gt;</code> din <code>shortcuts.xml</code> al Notepad++ (în <code>%APPDATA%\Notepad++</code>) în <code>shortcuts.xml</code> al NotepadEX, cu NotepadEX închis.</li>
@@ -46,8 +47,5 @@ description: Ce rămâne la fel când treci de la Notepad++ la NotepadEX, ce ada
 <p>NotepadEX este un program nou, iar câteva lucruri funcționează altfel decât în Notepad++:</p>
 <ul>
 <li><b>Expresiile regulate</b> folosesc un motor Rust în loc de Boost. Înlocuirea acceptă formatul Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, condiționale), dar câteva construcții de căutare specifice doar lui Boost diferă. Vezi <a href="/docs/search/regular-expressions/">Expresii regulate</a>.</li>
-<li><b>Tipărirea</b> deschide o pagină de tipărire în browser în locul dialogului de tipărire din Windows. Vezi <a href="/docs/files/printing/">Tipărire</a>.</li>
-<li><b>Sesiunile</b> păstrează textul, poziția cursorului, codificarea și sfârșitul de linie ale fiecărui document, dar încă nu și restrângerile, semnele de carte sau vederea împărțită.</li>
-<li><b>Scrierile de la dreapta la stânga și cele complexe</b>, precum textul arab și cel indian, nu sunt încă redate corect (shaping).</li>
 </ul>
 <p><a href="/compare/">Comparația funcțiilor</a> listează fiecare lipsă rămasă față de Notepad++ și Zed, cu stadiul ei.</p>

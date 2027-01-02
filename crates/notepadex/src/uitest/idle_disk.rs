@@ -347,7 +347,7 @@ fn stuck() {
         std::fs::write(&settings, "{\"tab_size\": 7}").unwrap();
         let began = Instant::now();
         while crate::settings_json::root()["tab_size"] != 7 {
-            if began.elapsed() > Duration::from_secs(20) {
+            if began.elapsed() > super::secs(20) {
                 all.add("the changed settings were not read");
                 break;
             }

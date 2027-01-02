@@ -88,7 +88,7 @@ fn every_language_fits() {
         server.send_half();
         let started = std::time::Instant::now();
         while !ui.seen().iter().any(|s| s.label == "Update 50%") {
-            assert!(started.elapsed().as_secs() < 20, "no download");
+            assert!(started.elapsed() < super::secs(20), "no download");
             std::thread::sleep(std::time::Duration::from_millis(20));
             ui.settle();
         }

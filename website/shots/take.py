@@ -18,6 +18,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 PICTURES = HERE.parent / "static" / "docs-img"
 README_PICTURES = REPO / "docs" / "images"
+HOME_PICTURES = HERE.parent / "static" / "shots"
 
 
 def build():
@@ -42,6 +43,17 @@ def webp(picture, quality):
         picture.save(file, "webp", method=6, **how)
         made.append(file.getvalue())
     return min(made, key=len)
+
+
+def home_page(picture, name, quality):
+    """A picture of the home page, for screens of one and of two pixels a point."""
+    from PIL import Image
+
+    for width in (1100, 2200):
+        sized = picture.resize((width, picture.height * width // picture.width), Image.LANCZOS)
+        if width == 1100:
+            sized.save(HOME_PICTURES / f"{name}-1100.png", optimize=True)
+        (HOME_PICTURES / f"{name}-{width}.webp").write_bytes(webp(sized, quality))
 
 
 def play(program, scene, args):
@@ -82,6 +94,10 @@ def play(program, scene, args):
         if png.stem != "missing":
             from PIL import Image
 
+            if png.stem.startswith("home-") and args.out == PICTURES:
+                name = png.stem.removeprefix("home-")
+                home_page(Image.open(png).convert("RGB"), name, args.quality)
+                continue
             # readme-main-dark is main-dark.webp of the README of the repository
             of_readme = png.stem.startswith("readme-") and args.out == PICTURES
             folder = README_PICTURES if of_readme else args.out

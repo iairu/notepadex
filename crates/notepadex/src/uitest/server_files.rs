@@ -6,7 +6,7 @@ use super::driver::Ui;
 use super::robot::server;
 
 fn until(ui: &mut Ui, what: &str, mut done: impl FnMut(&mut Ui) -> bool) {
-    let end = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let end = std::time::Instant::now() + super::secs(60);
     while !done(ui) {
         assert!(
             std::time::Instant::now() < end,

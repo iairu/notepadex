@@ -155,7 +155,7 @@ fn in_a_long_document() {
         let until = |ui: &mut Ui, n: usize| {
             let began = Instant::now();
             while marks(ui).len() != n {
-                assert!(began.elapsed() < Duration::from_secs(60));
+                assert!(began.elapsed() < super::secs(60));
                 std::thread::sleep(Duration::from_millis(5));
                 ui.frame();
             }

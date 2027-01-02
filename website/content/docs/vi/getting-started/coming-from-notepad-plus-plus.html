@@ -36,6 +36,7 @@ description: Những gì giữ nguyên khi chuyển từ Notepad++ sang NotepadE
 
 <h2>Mang theo thiết lập Notepad++ của bạn</h2>
 <ol class="steps" data-howto="Chuyển thiết lập Notepad++ sang NotepadEX">
+<li><b>Tất cả cùng lúc:</b> <b>Thiết đặt &gt; Hồ sơ &gt; Nhập từ Notepad++...</b> lấy tùy chọn, phím tắt, vĩ lệnh, lệnh Chạy, chủ đề và các ngôn ngữ bạn tự định nghĩa thành một hồ sơ mới. NotepadEX cũng đề nghị việc này khi khởi động lần đầu. Ba bước tiếp theo dùng để chuyển từng phần riêng lẻ.</li>
 <li><b>Chủ đề:</b> <b>Thiết đặt &gt; Nhập &gt; Nhập chủ đề kiểu dáng</b> và chọn tệp .xml của chủ đề, sau đó chọn chủ đề đó trong <b>Thiết đặt &gt; Cấu hình kiểu dáng</b>.</li>
 <li><b>Ngôn ngữ người dùng tự định nghĩa:</b> trong <b>Ngôn ngữ &gt; Ngôn ngữ người dùng tự định nghĩa &gt; Định nghĩa ngôn ngữ của bạn</b>, nhấn <b>Nhập</b>, hoặc sao chép các tệp .xml vào thư mục <code>userDefineLangs</code> trong thư mục thiết đặt của NotepadEX (<b>Ngôn ngữ &gt; Ngôn ngữ người dùng tự định nghĩa &gt; Mở thư mục ngôn ngữ người dùng tự định nghĩa</b>).</li>
 <li><b>Vĩ lệnh và lệnh Chạy:</b> sao chép phần <code>&lt;Macros&gt;</code> và <code>&lt;UserDefinedCommands&gt;</code> trong <code>shortcuts.xml</code> của Notepad++ (nằm trong <code>%APPDATA%\Notepad++</code>) vào <code>shortcuts.xml</code> của NotepadEX, khi NotepadEX đang đóng.</li>
@@ -46,8 +47,5 @@ description: Những gì giữ nguyên khi chuyển từ Notepad++ sang NotepadE
 <p>NotepadEX là một chương trình mới, và một vài thứ hoạt động khác với Notepad++:</p>
 <ul>
 <li><b>Biểu thức chính quy</b> dùng một bộ máy viết bằng Rust thay cho Boost. Thay thế chấp nhận định dạng của Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, biểu thức điều kiện), nhưng một vài cấu trúc tìm kiếm chỉ có trong Boost thì khác. Xem <a href="/docs/search/regular-expressions/">Biểu thức chính quy</a>.</li>
-<li><b>In ấn</b> mở một trang in trong trình duyệt thay cho hộp thoại in của Windows. Xem <a href="/docs/files/printing/">In ấn</a>.</li>
-<li><b>Phiên làm việc</b> giữ văn bản, con trỏ, biên mã và kiểu kết thúc dòng của từng tài liệu, nhưng chưa giữ các vùng thu gọn, dấu trang hay chế độ chia đôi khung nhìn.</li>
-<li><b>Chữ viết từ phải sang trái và chữ viết phức tạp</b> như tiếng Ả Rập và các chữ Ấn Độ chưa được tạo hình (shaping).</li>
 </ul>
 <p>Trang <a href="/compare/">so sánh tính năng</a> liệt kê mọi điểm còn thiếu so với Notepad++ và Zed, cùng tình trạng của từng điểm.</p>

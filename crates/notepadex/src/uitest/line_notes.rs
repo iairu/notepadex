@@ -27,7 +27,7 @@ fn open(name: &str) -> Ui {
     // the dictionary is read on a thread
     let began = Instant::now();
     while ui.app().tabs[0].view.spell.misses.is_empty() {
-        assert!(began.elapsed() < Duration::from_secs(60), "no dictionary");
+        assert!(began.elapsed() < super::secs(60), "no dictionary");
         std::thread::sleep(Duration::from_millis(10));
         ui.frame();
     }

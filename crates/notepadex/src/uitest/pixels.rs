@@ -90,8 +90,7 @@ fn letters_and_icons_are_on_the_pixels() {
             crate::extensions::run(ui.app(), &ctx, *id);
             for scale in SCALES {
                 // (of the screen: Interface Zoom is the program's own)
-                let screen = ui.h.input_mut().viewports.entry(egui::ViewportId::ROOT);
-                screen.or_default().native_pixels_per_point = Some(scale);
+                ui.set_scale(scale);
                 ui.resize(WINDOW / scale);
                 ui.settle();
                 let is = ctx.pixels_per_point();

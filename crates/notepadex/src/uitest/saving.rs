@@ -36,7 +36,7 @@ fn run(ui: &mut Ui, id: i32) {
 fn until(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
     let began = Instant::now();
     while !done(ui) {
-        assert!(began.elapsed() < Duration::from_secs(20), "{what}");
+        assert!(began.elapsed() < super::secs(20), "{what}");
         std::thread::sleep(Duration::from_millis(5));
         ui.frame();
     }

@@ -27,14 +27,17 @@ pub fn add_to(defs: &mut FontDefinitions) {
 }
 
 /// Which of the diagrams' fonts egui has by now.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Ready {
     hand: bool,
     sans: bool,
+    /// What stands for a font that is not there.
+    other: FontFamily,
 }
 
 impl Ready {
     pub fn now(ctx: &egui::Context) -> Ready {
+        let other = crate::dialog::content_font(ctx, 12.0).family;
         ctx.fonts(|f| {
             let has = |n: &str| {
                 let families = &f.definitions().families;
@@ -43,12 +46,13 @@ impl Ready {
             Ready {
                 hand: has(HAND),
                 sans: has(SANS),
+                other,
             }
         })
     }
 
     /// The font to draw with, and whether it is bold itself.
-    pub fn family(self, face: Face, bold: bool) -> (FontFamily, bool) {
+    pub fn family(&self, face: Face, bold: bool) -> (FontFamily, bool) {
         match face {
             Face::Hand if self.hand => (FontFamily::Name(HAND.into()), false),
             Face::Sans | Face::Serif if self.sans => {
@@ -56,7 +60,7 @@ impl Ready {
                 (FontFamily::Name(name.into()), bold)
             }
             Face::Mono => (FontFamily::Monospace, false),
-            _ => (FontFamily::Proportional, false),
+            _ => (self.other.clone(), false),
         }
     }
 }

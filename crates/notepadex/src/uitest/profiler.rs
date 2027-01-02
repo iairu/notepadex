@@ -74,7 +74,7 @@ fn until(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
         let why = ui.app().profiler.problem.clone();
         assert!(why.is_none(), "{why:?}");
         assert!(
-            began.elapsed() < Duration::from_secs(90),
+            began.elapsed() < super::secs(90),
             "no {what}; still running: {:?}, in the terminal: {}",
             crate::terminal::running_tasks(ui.app()),
             crate::terminal::task_text(ui.app())
@@ -224,7 +224,7 @@ fn before_the_grammar_is_there() {
         // (it runs, or `perf` is missing)
         let began = Instant::now();
         while ui.app().profiler.last_label().is_none() {
-            assert!(began.elapsed() < Duration::from_secs(90), "not started");
+            assert!(began.elapsed() < super::secs(90), "not started");
             std::thread::sleep(Duration::from_millis(20));
             ui.frame();
         }

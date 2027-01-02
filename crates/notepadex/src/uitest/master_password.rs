@@ -35,7 +35,7 @@ pub(super) fn readable(what: &str) -> Vec<String> {
 pub(super) fn until(ui: &mut Ui, what: &str, mut is: impl FnMut(&mut Ui) -> bool) {
     let began = Instant::now();
     while !is(ui) {
-        if began.elapsed() > Duration::from_secs(120) {
+        if began.elapsed() > super::secs(120) {
             let seen: Vec<_> = ui.seen().into_iter().map(|s| (s.label, s.value)).collect();
             panic!("{what}: not in two minutes. It shows {seen:?}");
         }

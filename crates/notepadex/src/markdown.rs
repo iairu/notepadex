@@ -101,6 +101,8 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
                         .get(&egui::TextStyle::Body)
                         .map_or(13.0, |f| f.size)
                         .max(13.0);
+                    // the page's own font, not the interface's
+                    let family = crate::dialog::content_font(ui.ctx(), body).family;
                     let style = ui.style_mut();
                     for (ts, size) in [
                         (egui::TextStyle::Body, body),
@@ -109,6 +111,9 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
                     ] {
                         if let Some(f) = style.text_styles.get_mut(&ts) {
                             f.size = size;
+                            if ts != egui::TextStyle::Monospace {
+                                f.family = family.clone();
+                            }
                         }
                     }
                     ui.visuals_mut().widgets.active.fg_stroke.color =

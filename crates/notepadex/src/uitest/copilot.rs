@@ -131,7 +131,7 @@ fn serve(stream: TcpStream, heard: Heard) {
 fn wait(ui: &mut Ui, what: &str, ok: impl Fn(&mut Ui) -> bool) {
     let started = Instant::now();
     while !ok(ui) {
-        assert!(started.elapsed() < Duration::from_secs(30), "no {what}");
+        assert!(started.elapsed() < super::secs(30), "no {what}");
         std::thread::sleep(Duration::from_millis(5));
         ui.settle();
     }

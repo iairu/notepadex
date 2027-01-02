@@ -37,7 +37,7 @@ pub enum Kind {
 }
 
 impl Kind {
-    fn title(self) -> &'static str {
+    pub fn title(self) -> &'static str {
         match self {
             Kind::File => "Import a Profile",
             Kind::VsCode => "Import from VS Code",
@@ -118,6 +118,17 @@ impl State {
         self.picked = self.found.len() - 1;
         self.read(app);
     }
+}
+
+/// Opens it with settings that were already found ([`crate::setup`]).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn open_found(app: &mut App, ctx: &egui::Context, kind: Kind, found: Vec<Found>) {
+    app.profiles.refresh();
+    let mut s = State::new(kind);
+    s.found = found;
+    s.read(app);
+    app.profiles.import = Some(s);
+    ctx.request_repaint();
 }
 
 pub fn open(app: &mut App, ctx: &egui::Context, kind: Kind) {

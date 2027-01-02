@@ -21,11 +21,7 @@ fn asleep(ui: &mut Ui) -> Vec<bool> {
 fn until(ui: &mut Ui, want: &[bool]) {
     let began = Instant::now();
     while asleep(ui) != want {
-        assert!(
-            began.elapsed() < Duration::from_secs(20),
-            "{:?}",
-            asleep(ui)
-        );
+        assert!(began.elapsed() < super::secs(20), "{:?}", asleep(ui));
         std::thread::sleep(Duration::from_millis(5));
         ui.frame();
     }
@@ -118,7 +114,7 @@ fn unused_tabs_sleep_and_wake() {
 fn wait(ui: &mut Ui, what: &str, mut done: impl FnMut(&mut Ui) -> bool) {
     let began = Instant::now();
     while !done(ui) {
-        let long = began.elapsed() > Duration::from_secs(20);
+        let long = began.elapsed() > super::secs(20);
         assert!(!long, "waited for {what}");
         std::thread::sleep(Duration::from_millis(5));
         ui.frame();
@@ -556,7 +552,7 @@ fn memory_of_unused_tabs() {
             ui.frame();
             longest = longest.max(frame.elapsed());
             std::thread::sleep(Duration::from_millis(5));
-            assert!(began.elapsed() < Duration::from_secs(60));
+            assert!(began.elapsed() < super::secs(60));
         }
         // the frames go on while other threads clear away
         let began = Instant::now();

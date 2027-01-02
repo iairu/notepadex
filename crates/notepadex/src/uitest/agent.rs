@@ -92,7 +92,7 @@ fn shows(ui: &Ui, text: &str) -> bool {
 fn wait(ui: &mut Ui, text: &str) {
     let started = Instant::now();
     while !shows(ui, text) {
-        if started.elapsed() >= Duration::from_secs(60) {
+        if started.elapsed() >= super::secs(60) {
             let seen: Vec<String> = ui.seen().into_iter().map(|s| s.label + &s.value).collect();
             panic!("no {text:?} in {seen:#?}");
         }
@@ -118,10 +118,7 @@ fn press(ui: &mut Ui, label: &str) {
         if now == at {
             break;
         }
-        assert!(
-            started.elapsed() < Duration::from_secs(60),
-            "{label:?} moves"
-        );
+        assert!(started.elapsed() < super::secs(60), "{label:?} moves");
         at = now;
     }
     ui.click_at(at.center());
@@ -382,7 +379,7 @@ fn several_jobs() {
         released.store(true, std::sync::atomic::Ordering::Relaxed);
         let started = Instant::now();
         while shows(&ui, "Working") {
-            assert!(started.elapsed() < Duration::from_secs(60), "still working");
+            assert!(started.elapsed() < super::secs(60), "still working");
             std::thread::sleep(Duration::from_millis(5));
             ui.settle();
         }
@@ -415,7 +412,7 @@ fn press_soon(ui: &mut Ui, label: &str) {
         .iter()
         .any(|s| s.role == Role::Button && s.label == label && s.enabled)
     {
-        assert!(started.elapsed() < Duration::from_secs(60), "no {label:?}");
+        assert!(started.elapsed() < super::secs(60), "no {label:?}");
         std::thread::sleep(Duration::from_millis(5));
         ui.settle();
     }
@@ -544,7 +541,7 @@ fn the_document_in_front() {
             say_to(ui, "Summarize the document");
             let started = Instant::now();
             while asked.lock().unwrap().len() == before || ui.app().agent.at_work() {
-                assert!(started.elapsed() < Duration::from_secs(60), "no answer");
+                assert!(started.elapsed() < super::secs(60), "no answer");
                 std::thread::sleep(Duration::from_millis(5));
                 ui.settle();
             }
@@ -631,7 +628,7 @@ done
                     let text = &v["params"]["prompt"][0]["text"];
                     return text.as_str().unwrap().to_string();
                 }
-                assert!(started.elapsed() < Duration::from_secs(60), "no prompt");
+                assert!(started.elapsed() < super::secs(60), "no prompt");
                 std::thread::sleep(Duration::from_millis(5));
                 ui.settle();
             }
@@ -868,7 +865,7 @@ done
         say_to(&mut ui, "Write again");
         let started = Instant::now();
         while ui.app().tabs[0].doc.text() != "from the agent\n" {
-            assert!(started.elapsed() < Duration::from_secs(20), "not reloaded");
+            assert!(started.elapsed() < super::secs(20), "not reloaded");
             assert!(!shows(&ui, "Go on then"), "nothing is asked");
             std::thread::sleep(Duration::from_millis(20));
             ui.settle();
@@ -950,7 +947,7 @@ fn unusable_models_are_told() {
         pick(&mut ui, "Missing", "stand-in");
         let started = Instant::now();
         while shows(&ui, "Checking") {
-            assert!(started.elapsed() < Duration::from_secs(20));
+            assert!(started.elapsed() < super::secs(20));
             ui.settle();
         }
         assert!(!shows(&ui, "cannot be used now"));
@@ -1052,7 +1049,7 @@ done
             .count()
             < 2
         {
-            assert!(started.elapsed() < Duration::from_secs(20), "not sent");
+            assert!(started.elapsed() < super::secs(20), "not sent");
             std::thread::sleep(Duration::from_millis(20));
             ui.settle();
         }
@@ -1153,7 +1150,7 @@ done
         let count = |what: &str| std::fs::read_to_string(&log).unwrap().matches(what).count();
         let started = Instant::now();
         while count("session/close") < 2 {
-            assert!(started.elapsed() < Duration::from_secs(20), "not closed");
+            assert!(started.elapsed() < super::secs(20), "not closed");
             std::thread::sleep(Duration::from_millis(20));
             ui.settle();
         }
@@ -1222,7 +1219,7 @@ echo ended >> "$1"
         fn until(ui: &mut Ui, what: &str, done: impl Fn() -> bool) {
             let started = Instant::now();
             while !done() {
-                assert!(started.elapsed() < Duration::from_secs(20), "never: {what}");
+                assert!(started.elapsed() < super::secs(20), "never: {what}");
                 std::thread::sleep(Duration::from_millis(20));
                 ui.frame();
             }
@@ -1457,7 +1454,7 @@ done
         say_to(&mut ui, "Hello again");
         let started = Instant::now();
         while std::fs::read_to_string(&log).unwrap() != "mode\nmode\nprompt\n" {
-            assert!(started.elapsed() < Duration::from_secs(20), "not sent");
+            assert!(started.elapsed() < super::secs(20), "not sent");
             std::thread::sleep(Duration::from_millis(20));
             ui.settle();
         }
@@ -1506,7 +1503,7 @@ done
         ui.settle();
         let started = Instant::now();
         while shows(&ui, "Checking") {
-            assert!(started.elapsed() < Duration::from_secs(20), "not started");
+            assert!(started.elapsed() < super::secs(20), "not started");
             std::thread::sleep(Duration::from_millis(20));
             ui.settle();
         }
@@ -1557,7 +1554,7 @@ fn a_job_that_ends_does_not_take_the_click() {
         released.store(true, std::sync::atomic::Ordering::Relaxed);
         let started = Instant::now();
         while shows(&ui, "Working") {
-            assert!(started.elapsed() < Duration::from_secs(60), "still working");
+            assert!(started.elapsed() < super::secs(60), "still working");
             std::thread::sleep(Duration::from_millis(5));
             ui.frame();
         }
@@ -1711,12 +1708,12 @@ fn the_window_does_not_wait_for_the_keyring() {
         let took = started.elapsed();
         assert!(took < Duration::from_secs(20), "the window waited {took:?}");
         while !std::fs::read_to_string(&asked).is_ok_and(|t| t.contains("lookup")) {
-            assert!(started.elapsed() < Duration::from_secs(20), "never asked");
+            assert!(started.elapsed() < super::secs(20), "never asked");
             std::thread::sleep(Duration::from_millis(20));
         }
         // in the end it is given up
         while !agent::secrets::looked() {
-            assert!(started.elapsed() < Duration::from_secs(60), "no time limit");
+            assert!(started.elapsed() < super::secs(60), "no time limit");
             std::thread::sleep(Duration::from_millis(100));
         }
         wait(&mut ui, "The system keyring does not answer");
@@ -1773,7 +1770,7 @@ done
         std::fs::write(cache.join("answer"), "").unwrap();
         let started = Instant::now();
         while shows(&ui, "Checking") {
-            assert!(started.elapsed() < Duration::from_secs(20), "not started");
+            assert!(started.elapsed() < super::secs(20), "not started");
             std::thread::sleep(Duration::from_millis(20));
             ui.settle();
         }

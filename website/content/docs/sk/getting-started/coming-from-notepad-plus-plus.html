@@ -36,6 +36,7 @@ description: Čo zostáva rovnaké pri prechode z Notepad++ na NotepadEX, čo No
 
 <h2>Prenesenie nastavení z Notepad++</h2>
 <ol class="steps" data-howto="Presuňte svoje nastavenia z Notepad++ do NotepadEX">
+<li><b>Všetko naraz:</b> <b>Nastavenia &gt; Profily &gt; Importovať z Notepad++...</b> prevezme predvoľby, klávesové skratky, makrá, príkazy Spustiť, motívy a vaše vlastné jazyky ako nový profil. NotepadEX to ponúkne aj pri prvom spustení. Ďalšie tri kroky slúžia na prenesenie jednotlivých častí.</li>
 <li><b>Motívy:</b> <b>Nastavenia &gt; Importovať &gt; Importovať motívy</b> a vyberte súbor .xml motívu, potom ho zvoľte v <b>Nastavenia &gt; Nastavenie štýlov</b>.</li>
 <li><b>Používateľom definované jazyky:</b> v <b>Jazyk &gt; Používateľom definovaný jazyk &gt; Definovať vlastný jazyk</b> kliknite na <b>Importovať</b>, alebo skopírujte súbory .xml do priečinka <code>userDefineLangs</code> v priečinku nastavení NotepadEX (<b>Jazyk &gt; Používateľom definovaný jazyk &gt; Otvoriť priečinok Používateľom definovaný jazyk</b>).</li>
 <li><b>Makrá a príkazy Spustiť:</b> skopírujte časti <code>&lt;Macros&gt;</code> a <code>&lt;UserDefinedCommands&gt;</code> zo súboru <code>shortcuts.xml</code> Notepad++ (v <code>%APPDATA%\Notepad++</code>) do súboru <code>shortcuts.xml</code> NotepadEX, keď je NotepadEX zatvorený.</li>
@@ -46,8 +47,5 @@ description: Čo zostáva rovnaké pri prechode z Notepad++ na NotepadEX, čo No
 <p>NotepadEX je nový program a niekoľko vecí funguje inak ako v Notepad++:</p>
 <ul>
 <li><b>Regulárne výrazy</b> používajú engine v Ruste namiesto Boostu. Nahrádzanie prijíma formát Boostu (<code>\U</code>, <code>\L</code>, <code>\E</code>, podmienky), no niekoľko vyhľadávacích konštrukcií, ktoré má len Boost, sa líši. Pozrite si <a href="/docs/search/regular-expressions/">Regulárne výrazy</a>.</li>
-<li><b>Tlač</b> otvorí tlačovú stránku vo vašom prehliadači namiesto tlačového dialógu Windowsu. Pozrite si <a href="/docs/files/printing/">Tlač</a>.</li>
-<li><b>Relácie</b> uchovávajú text, pozíciu kurzora, kódovanie a konce riadkov každého dokumentu, ale zatiaľ nie zbalené bloky, záložky ani rozdelené zobrazenie.</li>
-<li><b>Písma sprava doľava a zložité písma</b>, napríklad arabčina a indické písma, sa zatiaľ netvarujú.</li>
 </ul>
 <p><a href="/compare/">Porovnanie funkcií</a> uvádza každý otvorený rozdiel oproti Notepad++ a Zedu aj s jeho stavom.</p>

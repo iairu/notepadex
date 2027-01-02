@@ -37,7 +37,7 @@ fn text() -> String {
 fn families(ui: &mut Ui) -> Vec<String> {
     let started = Instant::now();
     while !installed_fonts::list(None).is_some_and(|l| l.sorted_out) {
-        assert!(started.elapsed() < Duration::from_secs(60), "no fonts");
+        assert!(started.elapsed() < super::secs(60), "no fonts");
         std::thread::sleep(Duration::from_millis(20));
         ui.settle();
     }
@@ -73,7 +73,7 @@ pub(super) fn use_font(ui: &mut Ui, name: &str) {
         if ui.app().editor_font.ready() && ui.app().tab().view.advances.is_some() {
             break;
         }
-        assert!(started.elapsed() < Duration::from_secs(60), "no {name}");
+        assert!(started.elapsed() < super::secs(60), "no {name}");
         std::thread::sleep(Duration::from_millis(20));
     }
     ui.settle();

@@ -555,7 +555,7 @@ fn paint(ui: &Ui, page: Rect, zoom: f32, d: &Drawing) {
         }
         Shape::Text => {
             p.rect_filled(r, 0.0, fill);
-            let font = egui::FontId::proportional(d.size * k);
+            let font = crate::dialog::content_font(p.ctx(), d.size * k);
             let galley = p.layout(d.text.clone(), font, colour, (r.width() - 4.0 * k).max(1.0));
             p.galley(r.min + Vec2::splat(2.0 * k), galley, colour);
         }
@@ -1091,7 +1091,7 @@ fn type_in(ui: &mut Ui, v: &mut View, i: usize, page: Rect, zoom: f32, did: &mut
     let size = (size * k).clamp(6.0, 400.0);
     let font = match style {
         true => egui::FontId::monospace(size),
-        false => egui::FontId::proportional(size),
+        false => crate::dialog::content_font(ui.ctx(), size),
     };
     let id = ui.scope_id().with("pdf_typing");
     let wide = match many {

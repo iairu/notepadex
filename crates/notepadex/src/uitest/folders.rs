@@ -63,7 +63,7 @@ pub(super) const LINK: &str = r#"{"tokens":{"access_token":"access0","expires_at
 pub(super) fn wait(ui: &mut Ui, what: &str, mut done: impl FnMut(&mut Ui) -> bool) {
     let started = Instant::now();
     while !done(ui) {
-        if started.elapsed() > Duration::from_secs(30) {
+        if started.elapsed() > super::secs(30) {
             ui.shot("folders-stuck");
             panic!("{what}: {:#?}", labels(ui));
         }
@@ -206,7 +206,7 @@ fn a_folder_on_two_devices() {
                           sync: &mut dyn FnMut(&mut SyncEngine)| {
             let started = Instant::now();
             while std::fs::read_to_string(there.join("Plan.md")).unwrap_or_default() != text {
-                if started.elapsed() > Duration::from_secs(30) {
+                if started.elapsed() > super::secs(30) {
                     ui.shot("folders-stuck");
                     let disk = std::fs::read_to_string(&plan);
                     panic!("not sent: {text:?}, here {disk:?}, {:#?}", labels(ui));

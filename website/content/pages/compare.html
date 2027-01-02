@@ -1,7 +1,7 @@
 title: Feature comparison
 summary: NotepadEX compared feature by feature with Notepad++, VS Code, Zed, Sublime Text, Windows Notepad, Obsidian, OneNote, Typora and Logseq.
-seotitle: NotepadEX vs VS Code, Zed, Obsidian and OneNote
-updated: 2026-12-30
+seotitle: NotepadEX vs Notepad++, VS Code, Zed and Obsidian
+updated: 2027-01-02
 wide: yes
 ---
 <style>
@@ -40,7 +40,7 @@ wide: yes
 .cmp .heat th.ex{background:var(--y);color:#111}
 .cmp .heat tr.all td,.cmp .heat tr.all th{border-top:2px solid var(--line);padding-top:6px}
 .cmp .key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--dim);margin-top:12px}
-.cmp .g{display:inline-block;width:14px;height:14px;vertical-align:-2px;flex:none}
+.cmp .g{font-size:0;overflow:hidden;display:inline-block;width:14px;height:14px;vertical-align:-2px;flex:none}
 .cmp .g.y{background:var(--ink)}
 .cmp .g.p{background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .cmp .g.x{box-shadow:inset 0 0 0 1.5px var(--ink);position:relative}
@@ -121,6 +121,18 @@ wide: yes
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
+<section class="sec" id="in-short">
+<h2>In short</h2>
+<h3 class="faq-q">NotepadEX or Notepad++: what is the difference?</h3>
+<p>NotepadEX keeps the menus, dialogs and shortcuts of Notepad++ and also runs on macOS, Linux and in the browser. It has language servers, a debugger, a terminal, git and a command palette built in, where Notepad++ needs plugins or has nothing. Notepad++ is far more mature and has more plugins made for it. NotepadEX loads Notepad++ plugins on Windows only, and not every one.</p>
+<h3 class="faq-q">NotepadEX or VS Code: what is the difference?</h3>
+<p>NotepadEX is a native program written in Rust; VS Code runs on Electron. In the test below a key press took 4.4 ms to show in NotepadEX and 7.7 ms in VS Code, in a 227 KB Rust file. VS Code is ahead in debugging, remote development, AI agents and the number of extensions, and its extensions do not run in NotepadEX. NotepadEX adds macros, live Markdown, linked notes and diagrams without an extension.</p>
+<h3 class="faq-q">NotepadEX or Zed: what is the difference?</h3>
+<p>Both are native editors written in Rust, and NotepadEX runs most of Zed's extensions. Zed is ahead in code tools, in its AI agent, which can run commands, and in collaboration. NotepadEX has the classic menus and dialogs, macros, notes, spreadsheets and a web app, and it opens much larger files without slowing down: in a 50 MB file on the Windows laptop a key press took 24 ms, and 410 ms in Zed.</p>
+<h3 class="faq-q">NotepadEX or Obsidian: what is the difference?</h3>
+<p>Obsidian is a note app and NotepadEX is a code editor that also keeps notes. Both edit Markdown files in an ordinary folder, with [[links]], backlinks, a graph, canvases and daily notes. Obsidian is ahead in notes: it has phone apps, its own sync and many more plugins. NotepadEX is open source, and edits code, tables and diagrams in the same window.</p>
+</section>
+
 <section class="sec" id="typing">
 <h2>Typing speed</h2>
 <p>The time from a key press to the changed pixel on screen; lower is better. NotepadEX is the fastest on both computers in every test that another editor was measured in. VS Code was measured on the first one only; in the 50 MB file it is less than 1 ms behind. The newest version compared with other editors is v0.6.11; v0.6.19 has not been measured against them.</p>
@@ -227,7 +239,6 @@ wide: yes
 <li>Sources: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://zed.dev/docs/ai/tools.html">Zed agent tools</a>, <a href="https://zed.dev/docs/remote-development">Zed remote development</a>, <a href="https://zed.dev/docs/debugger">Zed debugger</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
 </ul>
 </div></div>
-<noscript><p class="band">The comparison tables need JavaScript.</p></noscript>
 </div>
 <script>
 {
@@ -348,7 +359,7 @@ const render=()=>{
  cnt.textContent=`${vis.length} of ${R.length} features, ${cols.length} products`;
  let h=`<thead><tr><th class="f">Feature</th>${cols.map(j=>`<th class="${K[j]==="ex"?"ex":""}">${esc(P[j][1])}<small>${esc(P[j][2])}</small></th>`).join("")}</tr></thead><tbody>`;
  for(const c of cats){const rs=vis.filter(r=>r.a===c);if(!rs.length)continue;
-  h+=`<tr class="cat" id="${slug(c)}"><th colspan="${cols.length+1}">${esc(c)}</th></tr>`+rs.map(r=>`<tr><td class="f">${esc(r.f)}</td>${cols.map(j=>{const v=r.c[j],n=r.n[K[j]];return `<td class="c ${K[j]==="ex"?"ex":""}"><i class="g ${v}" role="img" aria-label="${GL[v]}" title="${GL[v]}"></i>${n?`<em>${esc(n)}</em>`:""}</td>`}).join("")}</tr>`).join("");}
+  h+=`<tr class="cat" id="${slug(c)}"><th colspan="${cols.length+1}">${esc(c)}</th></tr>`+rs.map(r=>`<tr><td class="f">${esc(r.f)}</td>${cols.map(j=>{const v=r.c[j],n=r.n[K[j]];return `<td class="c ${K[j]==="ex"?"ex":""}"><i class="g ${v}" role="img" aria-label="${GL[v]}" title="${GL[v]}">${GL[v]}</i>${n?`<em>${esc(n)}</em>`:""}</td>`}).join("")}</tr>`).join("");}
  mx.innerHTML=h+`</tbody>`+(vis.length?"":"");
  if(!vis.length)mx.innerHTML=`<tbody><tr><td class="empty">Nothing matches. Clear the search or the filter.</td></tr></tbody>`;
 };

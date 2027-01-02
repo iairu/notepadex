@@ -483,6 +483,7 @@ def run_once(
     if case in CONFIG:
         (settings / "config.xml").write_text(CONFIG[case])
     out = settings / "result.json"
+    said = settings / "said.txt"
     env = dict(os.environ, NOTEPADEX_CONFIG_DIR=str(settings), NOTEPADEX_BENCH=str(out))
     if case in WORK_LIMITS:
         # it is changed: a copy for each run
@@ -501,8 +502,21 @@ def run_once(
         # .log files open in the log viewer, which follows them
         (settings / "logviewer.json").write_text('{"openLogFiles": true}')
     with Writer(files) if case == "mixed" else contextlib.nullcontext():
-        subprocess.run(command, env=env, timeout=600, stderr=subprocess.DEVNULL, check=True)
+        # (in a file: a program it starts could hold a pipe open)
+        with said.open("wb") as file:
+            ended = subprocess.run(command, env=env, timeout=600, stderr=file)
+    if ended.returncode:
+        why_it_ended(case, ended.returncode, said, settings)
+        ended.check_returncode()
     return json.loads(out.read_text())
+
+
+def why_it_ended(case: str, code: int, said: Path, settings: Path) -> None:
+    """Shows what the program said and its crash reports, as the folder they
+    are in is removed."""
+    print(f"{case}: NotepadEX ended with {code}", file=sys.stderr)
+    for file in [said, *sorted((settings / "crashes").glob("crash-*.txt"))]:
+        print(f"\n{file.name}:\n{file.read_text(errors='replace')[-20_000:]}", file=sys.stderr)
 
 
 def middle(runs: list[dict[str, float]]) -> dict[str, float]:

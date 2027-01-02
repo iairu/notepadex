@@ -36,6 +36,7 @@ description: Mi marad ugyanaz, ha a Notepad++-ról a NotepadEX-re vált, mit ad 
 
 <h2>Hozza át a Notepad++-beállításait</h2>
 <ol class="steps" data-howto="Notepad++-beállítások áthozása a NotepadEX-be">
+<li><b>Minden egyszerre:</b> <b>Beállítások &gt; Profilok &gt; Importálás a Notepad++-ból...</b>: új profilként átveszi a beállításokat, a gyorsbillentyűket, a makrókat, a futtatási parancsokat, a témákat és a saját nyelveit. A NotepadEX az első indításkor is felajánlja. A következő három lépés az egyes részek áthozására való.</li>
 <li><b>Témák:</b> <b>Beállítások &gt; Importálás &gt; Stílustémák importálása</b>, és válassza ki a téma .xml-fájlját, majd jelölje ki a <b>Beállítások &gt; Stílusbeállítások</b> ablakban.</li>
 <li><b>Felhasználói nyelvek:</b> a <b>Nyelv &gt; Felhasználói nyelvek &gt; Felhasználói nyelvek beállítása</b> ablakban kattintson az <b>Importálás</b> gombra, vagy másolja az .xml-fájlokat a NotepadEX beállításmappájának <code>userDefineLangs</code> mappájába (<b>Nyelv &gt; Felhasználói nyelvek &gt; A felhasználói nyelvek mappája</b>).</li>
 <li><b>Makrók és futtatási parancsok:</b> másolja a Notepad++ <code>shortcuts.xml</code> fájljának (a <code>%APPDATA%\Notepad++</code> mappában) <code>&lt;Macros&gt;</code> és <code>&lt;UserDefinedCommands&gt;</code> részét a NotepadEX <code>shortcuts.xml</code> fájljába, miközben a NotepadEX be van zárva.</li>
@@ -46,8 +47,5 @@ description: Mi marad ugyanaz, ha a Notepad++-ról a NotepadEX-re vált, mit ad 
 <p>A NotepadEX új program, és néhány dolog másként működik benne, mint a Notepad++-ban:</p>
 <ul>
 <li>A <b>reguláris kifejezések</b> a Boost helyett egy Rust-motort használnak. A csere elfogadja a Boost formátumát (<code>\U</code>, <code>\L</code>, <code>\E</code>, feltételes kifejezések), de néhány csak a Boostban létező keresési szerkezet eltér. Lásd: <a href="/docs/search/regular-expressions/">Reguláris kifejezések</a>.</li>
-<li>A <b>nyomtatás</b> a Windows nyomtatási párbeszédablaka helyett egy nyomtatási oldalt nyit meg a böngészőben. Lásd: <a href="/docs/files/printing/">Nyomtatás</a>.</li>
-<li>A <b>munkamenetek</b> megőrzik minden dokumentum szövegét, kurzorát, kódolását és sorvégződését, de az összecsukásokat, a könyvjelzőket és az osztott nézetet még nem.</li>
-<li>A <b>jobbról balra író és összetett írásrendszerek</b>, például az arab és az indiai írások, még nem jelennek meg helyesen formázva.</li>
 </ul>
 <p>A <a href="/compare/">funkció-összehasonlítás</a> minden nyitott hiányosságot felsorol a Notepad++-hoz és a Zedhez képest, az állapotukkal együtt.</p>

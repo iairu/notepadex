@@ -118,7 +118,7 @@ fn runs(ui: &mut Ui, work: &Path, version: &str) {
     let started = Instant::now();
     let said = loop {
         let said = std::fs::read_to_string(&out).unwrap_or_default();
-        if !said.is_empty() || started.elapsed() > Duration::from_secs(20) {
+        if !said.is_empty() || started.elapsed() > super::secs(20) {
             break said;
         }
         std::thread::sleep(Duration::from_millis(50));

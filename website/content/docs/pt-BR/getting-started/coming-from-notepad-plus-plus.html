@@ -36,6 +36,7 @@ description: O que continua igual ao passar do Notepad++ para o NotepadEX, o que
 
 <h2>Traga sua configuração do Notepad++</h2>
 <ol class="steps" data-howto="Transferir sua configuração do Notepad++ para o NotepadEX">
+<li><b>Tudo de uma vez:</b> <b>Configurações &gt; Perfis &gt; Importar do Notepad++...</b> traz as preferências, os atalhos, as macros, os comandos Executar, os temas e as suas próprias linguagens como um novo perfil. O NotepadEX também oferece isso na primeira execução. Os três passos seguintes servem para trazer partes separadas.</li>
 <li><b>Temas:</b> <b>Configurações &gt; Importar &gt; Importar tema(s) de estilo</b> e escolha o arquivo .xml do tema; depois, selecione-o em <b>Configurações &gt; Configurador de estilos</b>.</li>
 <li><b>Linguagens definidas pelo usuário:</b> em <b>Linguagem &gt; Linguagem definida pelo usuário &gt; Defina a sua linguagem</b>, clique em <b>Importar</b>, ou copie os arquivos .xml para a pasta <code>userDefineLangs</code> da pasta de configurações do NotepadEX (<b>Linguagem &gt; Linguagem definida pelo usuário &gt; Pasta de Linguagens definidas pelo usuário</b>).</li>
 <li><b>Macros e comandos Executar:</b> copie as partes <code>&lt;Macros&gt;</code> e <code>&lt;UserDefinedCommands&gt;</code> do <code>shortcuts.xml</code> do Notepad++ (em <code>%APPDATA%\Notepad++</code>) para o <code>shortcuts.xml</code> do NotepadEX, com o NotepadEX fechado.</li>
@@ -46,8 +47,5 @@ description: O que continua igual ao passar do Notepad++ para o NotepadEX, o que
 <p>O NotepadEX é um programa novo, e algumas coisas funcionam de forma diferente do Notepad++:</p>
 <ul>
 <li><b>As expressões regulares</b> usam um mecanismo em Rust em vez do Boost. Substituir aceita o formato do Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, condicionais), mas algumas construções de pesquisa exclusivas do Boost são diferentes. Veja <a href="/docs/search/regular-expressions/">Expressões regulares</a>.</li>
-<li><b>A impressão</b> abre uma página de impressão no seu navegador em vez da caixa de diálogo de impressão do Windows. Veja <a href="/docs/files/printing/">Impressão</a>.</li>
-<li><b>As sessões</b> guardam o texto, o cursor, a codificação e a quebra de linha de cada documento, mas ainda não os dobramentos, os marcadores nem a tela dividida.</li>
-<li><b>Escrita da direita para a esquerda e scripts complexos</b>, como textos em árabe e em línguas da Índia, ainda não são moldados corretamente.</li>
 </ul>
 <p>A <a href="/compare/">comparação de recursos</a> lista cada lacuna em aberto em relação ao Notepad++ e ao Zed, com o status de cada uma.</p>

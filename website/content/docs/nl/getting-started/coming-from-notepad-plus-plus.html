@@ -36,6 +36,7 @@ description: Wat hetzelfde blijft als je van Notepad++ naar NotepadEX overstapt,
 
 <h2>Neem je Notepad++-instellingen mee</h2>
 <ol class="steps" data-howto="Je Notepad++-instellingen overzetten naar NotepadEX">
+<li><b>Alles in één keer:</b> <b>Instellingen &gt; Profielen &gt; Importeren uit Notepad++...</b> neemt de voorkeuren, sneltoetsen, macro's, Uitvoeren-opdrachten, thema's en je eigen syntaxissen over als nieuw profiel. NotepadEX biedt dit ook aan bij de eerste start. De volgende drie stappen zijn voor losse onderdelen.</li>
 <li><b>Thema's:</b> <b>Instellingen &gt; Importeren &gt; Stijlthema's importeren</b> en kies het .xml-bestand van het thema; selecteer het daarna in <b>Instellingen &gt; Stijlconfigurator</b>.</li>
 <li><b>Aangepaste syntaxissen:</b> klik in <b>Syntaxis &gt; Aangepaste syntaxis &gt; Aangepaste syntaxismarkering ontwerpen</b> op <b>Importeren</b>, of kopieer de .xml-bestanden naar de map <code>userDefineLangs</code> in de instellingenmap van NotepadEX (<b>Syntaxis &gt; Aangepaste syntaxis &gt; Map met aangepaste syntaxissen openen</b>).</li>
 <li><b>Macro's en Uitvoeren-opdrachten:</b> kopieer de delen <code>&lt;Macros&gt;</code> en <code>&lt;UserDefinedCommands&gt;</code> uit de <code>shortcuts.xml</code> van Notepad++ (in <code>%APPDATA%\Notepad++</code>) naar de <code>shortcuts.xml</code> van NotepadEX, terwijl NotepadEX gesloten is.</li>
@@ -46,8 +47,5 @@ description: Wat hetzelfde blijft als je van Notepad++ naar NotepadEX overstapt,
 <p>NotepadEX is een nieuw programma, en een paar dingen werken anders dan in Notepad++:</p>
 <ul>
 <li><b>Reguliere expressies</b> gebruiken een Rust-engine in plaats van Boost. Vervangen accepteert de notatie van Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, voorwaarden), maar een paar zoekconstructies die alleen Boost kent, werken anders. Zie <a href="/docs/search/regular-expressions/">Reguliere expressies</a>.</li>
-<li><b>Afdrukken</b> opent een afdrukpagina in je browser in plaats van het afdrukvenster van Windows. Zie <a href="/docs/files/printing/">Afdrukken</a>.</li>
-<li><b>Sessies</b> bewaren de tekst, de cursor, de tekenset en het regeleinde van elk document, maar nog niet de samengevouwen blokken, bladwijzers of de gesplitste weergave.</li>
-<li><b>Rechts-naar-links en complexe schriften</b>, zoals Arabische en Indiase tekst, worden nog niet goed gevormd weergegeven.</li>
 </ul>
 <p>De <a href="/compare/">functievergelijking</a> noemt elk openstaand verschil met Notepad++ en Zed, met de status ervan.</p>

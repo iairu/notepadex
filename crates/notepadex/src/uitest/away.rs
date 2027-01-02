@@ -40,7 +40,7 @@ fn until(ui: &mut Ui, what: &str, mut is: impl FnMut(&mut Ui) -> bool) {
     let began = Instant::now();
     while !is(ui) {
         assert!(
-            began.elapsed() < Duration::from_secs(120),
+            began.elapsed() < super::secs(120),
             "{what}: {:?}",
             ui.seen()
         );

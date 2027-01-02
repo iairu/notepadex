@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 fn wait(ui: &mut Ui, what: &str, mut done: impl FnMut(&mut Ui) -> bool) {
     let started = Instant::now();
     while !done(ui) {
-        assert!(started.elapsed() < Duration::from_secs(60), "{what}");
+        assert!(started.elapsed() < super::secs(60), "{what}");
         std::thread::sleep(Duration::from_millis(20));
         ui.settle();
     }
@@ -133,6 +133,61 @@ fn editor_font_light() {
 #[test]
 fn editor_font_dark() {
     isolated("fonts::editor_font_dark", || editor_font(true));
+}
+
+/// General > Dialog Font is the font of the whole interface, from the menu bar
+/// to the status bar, and not of what documents show.
+#[test]
+fn interface_font_everywhere() {
+    isolated("fonts::interface_font_everywhere", || {
+        let file = super::work_dir().join("a.md");
+        std::fs::write(&file, "# One\n\ntwo *three*\n").unwrap();
+        let mut ui = Ui::sized(true, &[file], egui::vec2(1100.0, 700.0));
+        installed_fonts::refresh(None);
+        wait(&mut ui, "the fonts are not found", |_| {
+            installed_fonts::list(None).is_some_and(|l| l.sorted_out)
+        });
+        let list = installed_fonts::list(None).unwrap();
+        let mono = list.families.iter().find(|f| f.kind == Some(Kind::Mono));
+        let Some(name) = mono.map(|f| f.name.clone()) else {
+            println!("no monospaced font is installed: nothing to test");
+            return;
+        };
+        // in a monospaced font, these are as wide as each other
+        let even = |ui: &Ui, font: egui::FontId| {
+            let width = |text: &str| {
+                let job = egui::text::LayoutJob::simple_singleline(
+                    text.into(),
+                    font.clone(),
+                    egui::Color32::WHITE,
+                );
+                ui.h.ctx.fonts_mut(|f| f.layout_job(job)).size().x
+            };
+            (width("iiiiiiii") - width("MMMMMMMM")).abs() < 1.0
+        };
+        let body = |ui: &Ui| egui::TextStyle::Body.resolve(&ui.h.ctx.global_style());
+        let content = |ui: &Ui| crate::dialog::content_font(&ui.h.ctx, 13.0);
+        let choose = |ui: &mut Ui, name: &str| {
+            ui.app()
+                .dialogs
+                .preference_page_mut(crate::window_prefs::GENERAL)
+                .set_text(crate::window_prefs::FONT_CHOSEN, name);
+        };
+        assert!(!even(&ui, body(&ui)));
+        ui.shot("interface-font-builtin");
+        choose(&mut ui, &name);
+        wait(&mut ui, "the window does not take the font", |ui| {
+            even(ui, body(ui))
+        });
+        assert!(even(&ui, crate::dialog::font()), "the dialogs");
+        assert!(!even(&ui, content(&ui)), "documents keep theirs");
+        ui.shot("interface-font-chosen");
+        choose(&mut ui, "");
+        wait(&mut ui, "the built-in font does not come back", |ui| {
+            !even(ui, body(ui))
+        });
+        assert!(!even(&ui, crate::dialog::font()) && !even(&ui, content(&ui)));
+    });
 }
 
 /// Line height and letter spacing change the rows and columns of the text.

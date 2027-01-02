@@ -24,7 +24,7 @@ fn press(ui: &mut Ui, button: &str) {
 fn wait(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
     let started = Instant::now();
     while !done(ui) {
-        assert!(started.elapsed() < Duration::from_secs(60), "no {what}");
+        assert!(started.elapsed() < super::secs(60), "no {what}");
         std::thread::sleep(Duration::from_millis(5));
         ui.frame();
     }

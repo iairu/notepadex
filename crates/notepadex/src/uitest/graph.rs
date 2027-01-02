@@ -47,7 +47,7 @@ fn laid_out(ui: &mut Ui, dots: usize) {
     let started = Instant::now();
     while ui.app().wiki.graph.nodes.len() != dots {
         let n = ui.app().wiki.graph.nodes.len();
-        assert!(started.elapsed() < Duration::from_secs(20), "{n} dots");
+        assert!(started.elapsed() < super::secs(20), "{n} dots");
         std::thread::sleep(Duration::from_millis(20));
         ui.settle();
     }

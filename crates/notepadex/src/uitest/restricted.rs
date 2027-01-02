@@ -35,7 +35,7 @@ fn output(ui: &mut Ui, label: &str) -> String {
                 return text;
             }
         }
-        let late = began.elapsed() > Duration::from_secs(30);
+        let late = began.elapsed() > super::secs(30);
         if late {
             ui.shot("no-output");
             let text = crate::terminal::task_text(ui.app());

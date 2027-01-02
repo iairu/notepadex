@@ -36,6 +36,7 @@ description: What stays the same when you move from Notepad++ to NotepadEX, what
 
 <h2>Bring your Notepad++ setup</h2>
 <ol class="steps" data-howto="Move your Notepad++ setup to NotepadEX">
+<li><b>Everything at once:</b> <b>Settings &gt; Profiles &gt; Import from Notepad++...</b> takes over the preferences, shortcuts, macros, Run commands, themes and your own languages as a new profile. NotepadEX also offers it when it starts for the first time. The next three steps are for bringing over single parts.</li>
 <li><b>Themes:</b> <b>Settings &gt; Import &gt; Import style theme(s)</b> and pick the theme's .xml file, then choose it in <b>Settings &gt; Style Configurator</b>.</li>
 <li><b>User Defined Languages:</b> in <b>Language &gt; User Defined Language &gt; Define your language</b>, click <b>Import</b>, or copy the .xml files to the <code>userDefineLangs</code> folder of the NotepadEX settings folder (<b>Language &gt; User Defined Language &gt; Open User Defined Language folder</b>).</li>
 <li><b>Macros and Run commands:</b> copy the <code>&lt;Macros&gt;</code> and <code>&lt;UserDefinedCommands&gt;</code> parts of Notepad++'s <code>shortcuts.xml</code> (in <code>%APPDATA%\Notepad++</code>) into NotepadEX's <code>shortcuts.xml</code>, with NotepadEX closed.</li>
@@ -46,8 +47,5 @@ description: What stays the same when you move from Notepad++ to NotepadEX, what
 <p>NotepadEX is a new program, and a few things work differently from Notepad++:</p>
 <ul>
 <li><b>Regular expressions</b> use a Rust engine instead of Boost. Replace accepts Boost's format (<code>\U</code>, <code>\L</code>, <code>\E</code>, conditionals), but a few Boost-only search constructs differ. See <a href="/docs/search/regular-expressions/">Regular expressions</a>.</li>
-<li><b>Printing</b> opens a print page in your browser instead of the Windows print dialog. See <a href="/docs/files/printing/">Printing</a>.</li>
-<li><b>Sessions</b> keep the text, caret, encoding and line ending of each document, but not yet folds, bookmarks or the split view.</li>
-<li><b>Right-to-left and complex scripts</b> such as Arabic and Indic text are not shaped yet.</li>
 </ul>
-<p>The <a href="/compare/">feature comparison</a> lists every open gap against Notepad++ and Zed, with its status.</p>
+<p>The <a href="/compare/">feature comparison</a> lists every open gap, with its status, and <a href="/notepad-plus-plus-alternatives/">Notepad++ alternatives for Mac and Linux</a> the other programs there are.</p>

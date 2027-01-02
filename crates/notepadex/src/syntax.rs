@@ -2585,7 +2585,7 @@ mod tests {
                 };
                 look();
                 let mut tries = 0;
-                while tries < 500 && look().0 != look().1 {
+                while tries < 500 * crate::uitest::SLOWER && look().0 != look().1 {
                     std::thread::sleep(std::time::Duration::from_millis(10));
                     tries += 1;
                 }
@@ -2685,7 +2685,7 @@ mod tests {
                     };
                     look();
                     let mut tries = 0;
-                    while tries < 500 && look().0 != look().1 {
+                    while tries < 500 * crate::uitest::SLOWER && look().0 != look().1 {
                         std::thread::sleep(std::time::Duration::from_millis(10));
                         tries += 1;
                     }

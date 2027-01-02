@@ -76,7 +76,7 @@ fn shows(ui: &Ui, text: &str) -> bool {
 fn wait(ui: &mut Ui, text: &str) {
     let started = Instant::now();
     while !shows(ui, text) {
-        if started.elapsed() > Duration::from_secs(20) {
+        if started.elapsed() > super::secs(20) {
             let all: Vec<String> = (ui.seen().into_iter())
                 .filter(|s| s.dialog.is_some())
                 .map(|s| s.label + &s.value)
@@ -203,7 +203,7 @@ fn plugins_admin_asks_too() {
         click(&mut ui, "Plugins Admin", "Updates");
         let started = Instant::now();
         while !ui.seen().iter().any(|s| s.label.starts_with("Toy")) {
-            assert!(started.elapsed() < Duration::from_secs(20), "no list");
+            assert!(started.elapsed() < super::secs(20), "no list");
             std::thread::sleep(Duration::from_millis(20));
             ui.settle();
         }

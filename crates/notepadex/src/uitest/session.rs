@@ -4,7 +4,7 @@
 use super::driver::Ui;
 use egui::vec2;
 use nex_session::store::Store;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 /// Stores the session of `ui`, whose window started without one.
 pub(super) fn keep_session(ui: &mut Ui) {
@@ -38,7 +38,7 @@ fn text_files(ui: &mut Ui) -> Vec<(std::ffi::OsString, u64)> {
 fn until_writing(ui: &mut Ui, writing: bool) {
     let began = Instant::now();
     while ui.app().session.is_writing() != writing {
-        assert!(began.elapsed() < Duration::from_secs(60), "{writing}");
+        assert!(began.elapsed() < super::secs(60), "{writing}");
         ui.frame();
     }
 }
@@ -250,7 +250,7 @@ fn a_moved_splitter_is_stored() {
                         break;
                     }
                 }
-                assert!(began.elapsed() < Duration::from_secs(60), "{wanted}");
+                assert!(began.elapsed() < super::secs(60), "{wanted}");
             }
         };
         until_stored(&mut ui, 0.7);

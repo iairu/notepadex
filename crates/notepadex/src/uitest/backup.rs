@@ -252,7 +252,7 @@ fn press(ui: &mut Ui, button: &str) {
 fn wait(ui: &mut Ui, text: &str) {
     let started = Instant::now();
     while !shows(ui, text) {
-        if started.elapsed() > Duration::from_secs(60) {
+        if started.elapsed() > super::secs(60) {
             ui.shot("waiting");
             panic!("no {text:?}");
         }
@@ -336,7 +336,7 @@ fn backups(folder: &Path) -> Vec<PathBuf> {
 fn until(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
     let started = Instant::now();
     while !done(ui) {
-        if started.elapsed() > Duration::from_secs(60) {
+        if started.elapsed() > super::secs(60) {
             ui.shot("waiting");
             panic!("not {what}: {:?}", load());
         }

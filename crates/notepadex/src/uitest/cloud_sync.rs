@@ -443,7 +443,7 @@ fn pausing_and_resuming() {
         assert!(!shows(&ui, "Sync now"));
         ui.shot("cloud-paused");
         let quiet = |ui: &mut Ui| {
-            let until = std::time::Instant::now() + std::time::Duration::from_secs(3);
+            let until = std::time::Instant::now() + super::secs(3);
             while std::time::Instant::now() < until {
                 std::thread::sleep(std::time::Duration::from_millis(50));
                 ui.settle();

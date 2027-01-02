@@ -13,10 +13,7 @@ use std::time::{Duration, Instant};
 fn wait(ui: &mut Ui, what: &str, mut done: impl FnMut(&mut Ui) -> bool) {
     let began = Instant::now();
     while !done(ui) {
-        assert!(
-            began.elapsed() < Duration::from_secs(20),
-            "waited for {what}"
-        );
+        assert!(began.elapsed() < super::secs(20), "waited for {what}");
         std::thread::sleep(Duration::from_millis(10));
         ui.frame();
     }

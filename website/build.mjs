@@ -24,7 +24,9 @@ import { withPolicy } from "./csp.mjs";
 import { buildDocs } from "./docs.mjs";
 import { stripTags } from "./html.mjs";
 import { LANGS } from "./langs.mjs";
+import { prerender } from "./prerender.mjs";
 import { existsSync, readFileSync } from "node:fs";
+import { INDEXNOW_KEY } from "./tools/indexnow.mjs";
 import { PACKAGES, downloadTable, fetchReleases, generatedPage, packagesOf, waitingForMac } from "./releases.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -150,16 +152,30 @@ const ORG = {
   "@type": "Organization",
   "@id": `${siteUrl}/#project`,
   name: "NotepadEX",
+  alternateName: "Notepad EX",
   url: `${siteUrl}/`,
+  founder: { "@type": "Person", name: "iairu", url: "https://github.com/iairu" },
   logo: { "@type": "ImageObject", url: `${siteUrl}/logo/icon-512.png`, width: 512, height: 512 },
   sameAs: [REPO],
 };
+// What the program does, for the structured data and llms.txt.
+const FEATURES = [
+  "The menus, dialogs, shortcuts, macros and sessions of Notepad++",
+  "Syntax highlighting for more than 120 languages",
+  "Language servers, debugger, terminal, git, tasks and tests",
+  "Live Markdown editing, linked notes with a graph, canvases",
+  "CSV and Excel files as a spreadsheet, a PDF viewer, draw.io and Excalidraw diagrams",
+  "AI agent and completions with local Ollama models or your own API key, and an MCP server",
+  "Notepad++ plugins on Windows, Zed extensions, WebAssembly plugins and Lua scripts",
+  "Sync through your own Dropbox, Google Drive or OneDrive, and real-time collaboration",
+  "Normal editing of files up to 512 MB, and logs of many gigabytes",
+];
 const WEBSITE = {
   "@type": "WebSite",
   "@id": `${siteUrl}/#website`,
   url: `${siteUrl}/`,
   name: "NotepadEX",
-  description: "NotepadEX is Notepad rebuilt in Rust.",
+  description: "NotepadEX is a free, open-source source code editor and notepad, rebuilt in Rust, for Windows, macOS, Linux and the browser.",
   inLanguage: "en",
   publisher: { "@id": `${siteUrl}/#project` },
 };
@@ -225,7 +241,7 @@ function layout({ title, seoTitle, description, url, body, current, latest, type
 
   const robots = noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1";
   const canonical = noindex ? "" : `\n<link rel="canonical" href="${siteUrl}${self}">${alternates}`;
-  const article = type === "article" && published ? `\n<meta property="article:published_time" content="${published}T12:00:00Z">` : "";
+  const article = type === "article" && published ? `\n<meta property="article:published_time" content="${published}T12:00:00Z">\n<meta property="article:modified_time" content="${modified ?? published}T12:00:00Z">` : "";
 
   return `<!doctype html>
 <html lang="${L.code}" data-theme="night">
@@ -420,7 +436,8 @@ for (const { p, L } of pageRuns) {
   const url = p.url ?? `/${p.name}/`;
   const self = L.code === "en" ? url : `${L.prefix}${url}`;
   const is404 = p.name === "404";
-  const body = localizeLinks(p.body, L).replaceAll("{{news}}", newsListIn(L)).replaceAll("{{releases}}", releaseList).replaceAll("{{repo}}", REPO)
+  const source = p.name === "compare" ? prerender(p.body, ["figs", "heat", "cnt", "mx", "rcnt", "reg"], `${L.code}/compare.html`) : p.body;
+  const body = localizeLinks(source, L).replaceAll("{{news}}", newsListIn(L)).replaceAll("{{releases}}", releaseList).replaceAll("{{repo}}", REPO)
     .replaceAll("{{version}}", latest?.version ?? "")
     .replaceAll("{{buttons}}", latestButtons)
     .replaceAll("{{latest}}", latest?.url ?? "/downloads/");
@@ -431,7 +448,8 @@ for (const { p, L } of pageRuns) {
   if (faq.length) {
     graph.push({
       "@type": "FAQPage",
-      "@id": `${siteUrl}${url}#faq`,
+      "@id": `${siteUrl}${self}#faq`,
+      inLanguage: L.code,
       mainEntity: faq.map((m) => ({ "@type": "Question", name: text(m[1]), acceptedAnswer: { "@type": "Answer", text: text(m[2]) } })),
     });
   }
@@ -444,12 +462,16 @@ for (const { p, L } of pageRuns) {
       url: `${siteUrl}/`,
       applicationCategory: "DeveloperApplication",
       applicationSubCategory: "Source code editor",
-      operatingSystem: "Windows 10, Windows 11",
+      operatingSystem: "Windows 10, Windows 11, macOS, Linux, Web browser",
+      featureList: FEATURES,
       license: "https://www.gnu.org/licenses/gpl-3.0.html",
       isAccessibleForFree: true,
       creativeWorkStatus: latest ? "Published" : "In development",
       ...(latest ? { softwareVersion: latest.version, downloadUrl: `${siteUrl}${latest.url}`, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } } : {}),
       codeRepository: REPO,
+      softwareHelp: { "@type": "CreativeWork", url: `${siteUrl}/docs/` },
+      releaseNotes: `${siteUrl}/docs/help/whats-new/`,
+      screenshot: `${siteUrl}/shots/editor-1100.png`,
       programmingLanguage: "Rust",
       image: `${siteUrl}${SOCIAL_IMAGE.path}`,
       publisher: { "@id": `${siteUrl}/#project` },
@@ -619,6 +641,13 @@ ${sitemap.map((s) => `<url><loc>${siteUrl}${s.url}</loc>${s.lastmod ? `<lastmod>
 </urlset>
 `,
 );
+// IndexNow: tells Bing and others which pages changed (tools/indexnow.mjs). The
+// key is public: it only shows that whoever submits an address owns the site.
+await writeFile(path.join(out, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
+// The commit this is built from, so that the workflow sees when it is online.
+await writeFile(path.join(out, "build.txt"), `${process.env.VERCEL_GIT_COMMIT_SHA ?? "local"}\n`);
+
+// Every crawler is welcome, those of AI assistants included.
 await writeFile(path.join(out, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
 
 // A plain-text summary of the site for language models: https://llmstxt.org
@@ -626,9 +655,23 @@ await writeFile(
   path.join(out, "llms.txt"),
   `# NotepadEX
 
-> NotepadEX is Notepad rebuilt in Rust: familiar menus, dialogs and shortcuts. It is free software under the GNU General Public License, version 3. Windows is the first platform. ${latest ? `The current version is ${latest.version}.` : "It is in early development and there is no release to download yet."}
+> NotepadEX is a free, open-source source code editor and notepad, rebuilt in Rust, for Windows, macOS, Linux and the browser. It began as a port of Notepad++ and keeps its menus, dialogs and shortcuts. ${latest ? `The current version is ${latest.version}.` : "It is in early development and there is no release to download yet."}
 
 Write the name as NotepadEX: one word, capital N, E and X. EX is for extended and extensible.
+
+## Facts
+
+- Price: free, also for commercial use. No account, no paid edition, no telemetry.
+- Licence: GNU General Public License, version 3 or later.
+- Systems: 64-bit Windows 10 or later, macOS on Apple silicon and Intel, 64-bit Linux, and a web app at ${siteUrl}/app/ that works offline.
+- Packages: .msi and .zip for Windows, .dmg and .zip for macOS, .deb, .AppImage and .tar.gz for Linux. They are not code-signed or notarized yet.
+- Status: in active development; the builds are betas.
+- Written in Rust, without Electron.
+- NotepadEX is an independent project, not made or endorsed by the makers of Notepad++ or Zed. It is also not NotepadX, Notepad Next or Nextpad++, which are other programs.
+
+## Features
+
+${FEATURES.map((f) => `- ${f}`).join("\n")}
 
 ## Pages
 

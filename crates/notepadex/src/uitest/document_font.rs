@@ -279,7 +279,7 @@ fn a_line_stays_in_place() {
         crate::doc_font::choose(ui.app(), 0, &font);
         let mut wrong = Problems::default();
         for (ppp, zoom) in [(1.0, 0.0), (1.25, 0.0), (1.5, 3.0), (2.0, -2.0)] {
-            ui.h.set_pixels_per_point(ppp);
+            ui.set_scale(ppp);
             ui.app().zoom = zoom;
             ui.app().tab().doc.set_caret(0, false);
             ready(&mut ui, &font);
