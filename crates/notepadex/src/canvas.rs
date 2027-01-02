@@ -29,6 +29,7 @@
 
 use crate::a11y_board::Surface;
 use crate::app::App;
+use crate::dialog::content_font;
 use crate::wrap_bar::Bar;
 use egui::{pos2, vec2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use serde_json::{Map, Value};
@@ -1626,7 +1627,13 @@ enum After {
 
 /// The Markdown of a card, roughly: headings larger, list marks as
 /// bullets and check boxes.
-fn card_job(text: &str, size: f32, color: Color32, wrap: f32) -> egui::text::LayoutJob {
+fn card_job(
+    ctx: &egui::Context,
+    text: &str,
+    size: f32,
+    color: Color32,
+    wrap: f32,
+) -> egui::text::LayoutJob {
     use egui::text::{LayoutJob, TextFormat};
     let mut job = LayoutJob {
         wrap: egui::text::TextWrapping {
@@ -1668,13 +1675,13 @@ fn card_job(text: &str, size: f32, color: Color32, wrap: f32) -> egui::text::Lay
             job.append(
                 "\n",
                 0.0,
-                TextFormat::simple(FontId::proportional(size), color),
+                TextFormat::simple(content_font(ctx, size), color),
             );
         }
         job.append(
             &body,
             0.0,
-            TextFormat::simple(FontId::proportional(font_px(size * scale)), color),
+            TextFormat::simple(content_font(ctx, font_px(size * scale)), color),
         );
     }
     job
@@ -2209,7 +2216,7 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
                         r.left_top() + vec2(4.0, -4.0),
                         egui::Align2::LEFT_BOTTOM,
                         l,
-                        FontId::proportional(label_px),
+                        content_font(ui.ctx(), label_px),
                         accent.unwrap_or(colors.fg),
                     );
                 }
@@ -2233,7 +2240,7 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
         let fonts = ui.ctx();
         match &n.kind {
             Kind::Text { text } => {
-                let job = card_job(text, text_px, colors.fg, wrap);
+                let job = card_job(fonts, text, text_px, colors.fg, wrap);
                 let galley = fonts.fonts_mut(|f| f.layout_job(job));
                 inner.galley(r.min + vec2(pad, pad), galley, colors.fg);
             }
@@ -2255,7 +2262,7 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
                     } else {
                         title
                     },
-                    FontId::proportional(title_px),
+                    content_font(fonts, title_px),
                     accent.unwrap_or(colors.fg),
                 );
                 if let Some(path) = resolve(file, &roots) {
@@ -2265,7 +2272,7 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
             Kind::Link { url } => {
                 let job = egui::text::LayoutJob::simple(
                     format!("🔗 {url}"),
-                    FontId::proportional(text_px),
+                    content_font(fonts, text_px),
                     t.link,
                     wrap,
                 );
@@ -2322,9 +2329,10 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
             .is_some_and(|ed| ed.target == Target::Edge(e.id.clone()));
         if let Some(label) = e.label.as_ref().filter(|_| show_text && !editing_this) {
             let mid = bezier_at(&c, 0.5);
-            let galley = ui.ctx().fonts_mut(|f| {
-                f.layout_no_wrap(label.clone(), FontId::proportional(text_px), colors.fg)
-            });
+            let font = content_font(ui.ctx(), text_px);
+            let galley = ui
+                .ctx()
+                .fonts_mut(|f| f.layout_no_wrap(label.clone(), font, colors.fg));
             let r = Rect::from_center_size(mid, galley.size() + vec2(8.0, 4.0));
             clip.rect_filled(r, 4.0, colors.bg);
             clip.galley(r.min + vec2(4.0, 2.0), galley, colors.fg);
@@ -2348,7 +2356,13 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
         let inner = clip.with_clip_rect(body.intersect(area));
         match preview(app, view, &path) {
             Some(text) => {
-                let job = card_job(&text, font_px(12.0 * zoom), t.dim_text, body.width());
+                let job = card_job(
+                    ui.ctx(),
+                    &text,
+                    font_px(12.0 * zoom),
+                    t.dim_text,
+                    body.width(),
+                );
                 let galley = ui.ctx().fonts_mut(|f| f.layout_job(job));
                 inner.galley(body.min, galley, t.dim_text);
             }
@@ -2512,7 +2526,7 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
                     .max_rect(rect.intersect(area))
                     .layout(egui::Layout::top_down(egui::Align::Min)),
             );
-            let font = FontId::proportional(font_px((14.0 * zoom).clamp(9.0, 40.0)));
+            let font = content_font(ui.ctx(), font_px((14.0 * zoom).clamp(9.0, 40.0)));
             let edit_id = ui.scope_id().with(("canvas_edit", tab_id));
             let te = if multiline {
                 egui::TextEdit::multiline(&mut ed.text)

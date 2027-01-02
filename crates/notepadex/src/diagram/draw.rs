@@ -303,7 +303,7 @@ impl Cache {
                         maker.line(&flat, &Line::solid(*c, *width));
                     }
                 }
-                Item::Text(t) => maker.text(ctx, t, look.fonts, self.ready),
+                Item::Text(t) => maker.text(ctx, t, look.fonts, &self.ready),
                 Item::Image {
                     area,
                     angle,
@@ -621,7 +621,7 @@ impl Maker {
         ctx: &egui::Context,
         t: &nex_diagram::geom::Text,
         fonts: &Fonts,
-        ready: Ready,
+        ready: &Ready,
     ) {
         let laid = nex_diagram::text::layout(t, &**fonts);
         let z = self.zoom;
