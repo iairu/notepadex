@@ -1157,7 +1157,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     app.dialogs.preferences_open = open && !outcome.close;
     after_preference_page(app, ctx, page, drawn);
     if outcome.setup {
-        crate::setup::open(app);
+        crate::setup::open(app, ctx);
     }
     if outcome.list_settings {
         crate::settings_json::list::open(app, ctx);

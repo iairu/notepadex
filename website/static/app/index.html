@@ -193,6 +193,8 @@
       fail("NotepadEX could not start: this browser does not offer WebAssembly.");
       return;
     }
+    // Set while the page is loaded a second time by itself.
+    const AGAIN = "notepadex:loaded-again";
     try {
       // Download with progress: the app is a few megabytes.
       const response = await fetch(`notepadex_bg.wasm?v=${BUILD}`);
@@ -218,8 +220,24 @@
       bar.style.width = "100%";
       const { default: init } = await import(`./notepadex.js?v=${BUILD}`);
       await init({ module_or_path: wasm });
+      try { sessionStorage.removeItem(AGAIN); } catch (err) { /* no storage */ }
     } catch (err) {
       console.error(err);
+      // The app is some twenty files. When one of them does not come, loading
+      // the page once more mostly helps: a connection that broke off, a new
+      // version put up at that moment, or the host's check for robots
+      // (Vercel's, a 403), which a page passes by itself and a file cannot.
+      // Only once, so that a lasting fault is shown.
+      if (navigator.onLine !== false) {
+        try {
+          if (!sessionStorage.getItem(AGAIN)) {
+            sessionStorage.setItem(AGAIN, "1");
+            setTimeout(() => location.reload(), 1000);
+            return;
+          }
+          sessionStorage.removeItem(AGAIN);
+        } catch (err) { /* no storage: nothing says that it was tried */ }
+      }
       fail(navigator.onLine === false
         ? "NotepadEX could not be loaded: you are offline and it is not stored on this device yet."
         : "NotepadEX could not be loaded. Reload the page to try again.", true);

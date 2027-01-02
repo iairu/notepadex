@@ -2013,7 +2013,7 @@ impl App {
             ctx.set_embed_viewports(true);
         }
         if stored.is_empty() {
-            crate::setup::first_start(&mut app);
+            crate::setup::first_start(&mut app, ctx);
         }
         app
     }
