@@ -5,6 +5,7 @@ open light 1100x860 shapes/src/geometry.rs
 answer page.pdf
 run 904700
 sleep 1.5
+click "Save as PDF..."
 sleep 1
 sh ls; test -f page.pdf && pdftoppm -r 110 -f 1 -l 1 -singlefile -png page.pdf $NOTEPADEX_SHOTS/print-page
 sh python3 $SHOTS_DIR/files/document.py

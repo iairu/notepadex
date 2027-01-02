@@ -45,7 +45,7 @@
 </p>
 
 > [!NOTE]
-> NotepadEX is in early development. Most of the menus, dialogs and shortcuts are in place, and work continues: see the [roadmap](docs/ROADMAP.md) and [what's new](https://www.notepadex.com/docs/help/whats-new/).
+> NotepadEX is in beta, and new versions come out often: see [what's new](https://www.notepadex.com/docs/help/whats-new/), the [roadmap](docs/ROADMAP.md) and [what it still lacks](https://www.notepadex.com/compare/#register) beside Notepad++ and Zed.
 
 ## Features
 

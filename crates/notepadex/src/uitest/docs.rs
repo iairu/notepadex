@@ -267,7 +267,7 @@ impl Scene {
                 // symbols and other scripts, as eframe finds them
                 let fonts = egui_system_font_provider::SystemFontProvider::new();
                 ui.h.ctx.add_font_provider(std::sync::Arc::new(fonts));
-                ui.h.set_pixels_per_point(self.scale);
+                ui.set_scale(self.scale);
                 ui.settle();
                 ui.h.set_size(size);
                 ui.settle();

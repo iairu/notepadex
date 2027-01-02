@@ -31,7 +31,9 @@ documents that are nobody else's business.
 
 The scenes `readme` and `tour` take the pictures of the README of the
 repository, on dark and on light. A picture named `readme-log-dark` goes to
-`docs/images/log-dark.webp`.
+`docs/images/log-dark.webp`. The scene `home` takes the two of the home page: a
+picture named `home-git` goes to `../static/shots/git-1100.webp`, `git-2200.webp`
+and `git-1100.png`.
 
 ## A scene
 

@@ -2,6 +2,7 @@ sh python3 -c "import sqlite3; c=sqlite3.connect('shop.db'); c.executescript('cr
 open dark 1200x760 shop.db
 double-click customers
 wait Chiara
+sleep 1
 double-click Lisbon
 sleep 0.2
 key Ctrl+A

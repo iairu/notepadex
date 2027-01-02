@@ -277,7 +277,7 @@ fn a_line_stays_in_place_when_the_caret_comes() {
                     .dialogs
                     .preference_page_mut(crate::font_prefs::PAGE);
                 page.selected.insert(crate::font_prefs::LINE.into(), row);
-                ui.h.set_pixels_per_point(ppp);
+                ui.set_scale(ppp);
                 for zoom in -4..=9 {
                     ui.app().zoom = zoom as f32;
                     ui.app().tab().doc.set_caret(0, false);

@@ -21,10 +21,10 @@ shot readme-log-dark
 open light 1200x640 order.drawio
 sleep 1.5
 shot readme-diagram-light
+# (the graph keeps its width from the dark window)
 open light 1200x640 "notes/Travel/Weekend in Lisbon.md"
 folder notes
 run 904602
-drag 980,400 800,400
 sleep 3
 shot readme-notes-light
 open light 1200x640 app.log
