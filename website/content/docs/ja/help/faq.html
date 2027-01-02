@@ -15,9 +15,9 @@ description: NotepadEX についてよくある質問への回答: Notepad++ と
 
 <h2 id="features">機能</h2>
 <details class="faq"><summary>Notepad++ のプラグインは動作しますか？</summary><p>Windows では、NotepadEX は Notepad++ のプラグイン DLL を読み込み、プラグイン管理でインストールできます。macOS と Linux では動作しませんが、組み込みの MIME Tools、Converter、NppExport は使え、残りの多くは Zed 拡張機能でまかなえます。<a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ プラグイン</a>を参照してください。</p></details>
-<details class="faq"><summary>NotepadEX に AI はありますか？</summary><p>NotepadEX には独自のチャットはありません。組み込みの MCP サーバー（オンにするまでは無効）を使うと、Claude Code、Claude Desktop、Cursor、Copilot などのアシスタントが、開いている文書を読んだり編集したりできます。<a href="/docs/integrations/claude-mcp/">Claude を接続する</a>を参照してください。</p></details>
+<details class="faq"><summary>NotepadEX に AI はありますか？</summary><p>はい、設定すれば使えます。<a href="/docs/ai/">エージェント、インライン編集、補完</a>があり、ローカルの Ollama モデルまたは自分の API キーで動作します。組み込みの MCP サーバー（オンにするまでは無効）を使うと、Claude Code、Claude Desktop、Cursor、Copilot などのアシスタントが、開いている文書を読んだり編集したりできます。<a href="/docs/integrations/claude-mcp/">Claude を接続する</a>を参照してください。</p></details>
 <details class="faq"><summary>非常に大きなファイルを開けますか？</summary><p>はい。環境設定 &gt; パフォーマンスは、Notepad++ と同じく、指定サイズを超えるファイルで負荷の高い機能をオフにするため、大きなログもすぐに開いてスクロールできます。512 MB 以上（数 GB も）のファイルはオンデマンドで開き、メモリに読み込まずにすぐ表示され、検索、編集、保存もできます。</p></details>
-<details class="faq"><summary>Web アプリはファイルをアップロードしますか？</summary><p>いいえ。Web アプリはすべてブラウザー内で動作します。開いたファイルはデバイス上にとどまり、タブはブラウザーのストレージに保存されます。文書を送信するのは、オンにした場合の Dropbox 同期だけで、送信先もあなた自身の Dropbox だけです。</p></details>
+<details class="faq"><summary>Web アプリはファイルをアップロードしますか？</summary><p>いいえ。Web アプリはすべてブラウザー内で動作します。開いたファイルはデバイス上にとどまり、タブはブラウザーのストレージに保存されます。文書を送信するのは、自分でオンにした機能だけです。自分の Dropbox、Google ドライブ、OneDrive への同期、共同編集、またはホスト型の AI モデルです。</p></details>
 
 <h2 id="privacy">プライバシー</h2>
 <details class="faq"><summary>NotepadEX は私のデータを収集しますか？</summary><p>いいえ。テレメトリーもアカウントもありません。NotepadEX が接続するのは、新しいバージョンを確認するための GitHub と、Dropbox、GitHub Gist、チャットの Webhook、言語サーバーのダウンロードなど、自分で設定したサービスだけです。</p></details>

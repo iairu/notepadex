@@ -39,11 +39,12 @@
 
 import { LANGS } from "./langs.mjs";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { withPolicy } from "./csp.mjs";
 import { stripTags } from "./html.mjs";
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 export { LANGS };
@@ -172,10 +173,28 @@ export async function buildDocs({ root, out, siteUrl, repo, latest, socialImage 
   const dirty = new Set(git("status --porcelain --untracked-files=all -- content/docs").split("\n").filter(Boolean).map((l) => l.slice(3).replace(/^website\//, "")));
   // One look through the history for all pages: a git process for each of the
   // two thousand takes minutes.
+  // Vercel gives the build only the last few commits, or none, and then every page
+  // would seem to have changed today. So the history comes from GitHub there.
+  let log = "";
+  if (git("rev-parse --is-shallow-repository") === "false") log = git("log --no-renames --name-status --relative --format=%cs -- content/docs");
+  else {
+    const dir = mkdtempSync(path.join(tmpdir(), "notepadex-history-"));
+    try {
+      const run = (args) => execFileSync("git", args, { cwd: dir, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 28, timeout: 180_000 }).toString();
+      run(["init", "-q", "--bare"]);
+      // commits and folders, without the files
+      run(["fetch", "-q", "--filter=blob:none", `${repo}.git`, process.env.VERCEL_GIT_COMMIT_SHA || "HEAD"]);
+      log = run(["log", "--no-renames", "--name-status", "--format=%cs", "FETCH_HEAD", "--", "website/content/docs"]).replaceAll("\twebsite/", "\t");
+    } catch (e) {
+      console.warn(`The docs have no dates, their history could not be read: ${e.message.split("\n")[0]}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
   const added = new Map();
   const changed = new Map();
   let day = "";
-  for (const line of git("log --no-renames --name-status --relative --format=%cs -- content/docs").split("\n")) {
+  for (const line of log.split("\n")) {
     const [kind, src] = line.split("\t");
     if (!src) {
       if (kind) day = kind;
@@ -185,8 +204,8 @@ export async function buildDocs({ root, out, siteUrl, repo, latest, socialImage 
     if (!changed.has(src)) changed.set(src, day);
     if (kind === "A") added.set(src, day);
   }
-  const modified = (src) => (dirty.has(src) ? today : changed.get(src) || today);
-  const published = (src) => added.get(src) || today;
+  const modified = (src) => (dirty.has(src) ? today : changed.get(src));
+  const published = (src) => added.get(src) ?? (dirty.has(src) ? today : undefined);
 
   // Content hashes of the stylesheet and the script, so they can be cached for good.
   const assets = {};
@@ -562,7 +581,7 @@ ${html.trim()}
 ${cards}
       </div>
       <div class="doc-meta">
-        <span>${esc(fill(T.updated, { date: modified(page.src) }))}</span>
+        ${modified(page.src) ? `<span>${esc(fill(T.updated, { date: modified(page.src) }))}</span>` : ""}
         <a href="${repo}/blob/develop/website/${page.src}">${esc(T.edit)}</a>
         <a href="${NEW_ISSUE}">${esc(T.wrong)}</a>
       </div>

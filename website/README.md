@@ -83,7 +83,7 @@ NOTEPADEX_WRITE_REFERENCE=1 cargo test -p notepadex website_reference
 
 `/help/` leads to `/docs/` (`vercel.json`), so notepadex.com/help/code/git/ works too.
 
-## Search engines
+## Search engines and AI assistants
 
 The build takes care of these for every page, so a new page needs only a `title` and a `summary`:
 
@@ -96,7 +96,18 @@ The build takes care of these for every page, so a new page needs only a `title`
 | Structured data | JSON-LD on every page: the project, the site, the page and its breadcrumbs. The home page adds the software and the questions and answers, a news item adds the article. |
 | `sitemap.xml`, `robots.txt`, `index.xml`, `llms.txt` | Written by the build from the same content. `updated: YYYY-MM-DD` in a page sets its date in the sitemap. |
 
-On the home page, a question is `<h3 class="heading sub faq-q">` followed by one `<p>` with the answer. Each pair is also published as structured data.
+On any page, a question is `<h3 class="heading sub faq-q">` followed by one `<p>` with the answer. Each pair is also published as structured data.
+
+AI assistants answer from what their crawlers read, so:
+
+- **Everything has to be in the HTML.** Most of those crawlers run no scripts. `prerender.mjs` runs the script of the comparison page while the site is built and writes its tables into the page, in every language. Do the same for another page that draws its content itself.
+- **Answers must be up to date.** When a feature lands, look for the sentences that said it was missing, above all in the docs' FAQ and "Coming from Notepad++", in every language. An assistant repeats them.
+- **Say it in the first sentence**, with a number, a version or a source where there is one, and say what NotepadEX lacks too.
+- **Dates must be true.** The docs' dates come from git. Vercel has only the last commits, so `docs.mjs` gets the history from GitHub there.
+- `FEATURES` in `build.mjs` is the list of features in the structured data and in `llms.txt`, which also has the facts (price, systems, packages). Google says it does not use `llms.txt`; other tools may.
+- `/notepad-plus-plus-alternatives/` names other programs. Check it against its sources now and then, and change the date in its text.
+
+After each deployment, the [website workflow](../.github/workflows/website.yml) sends the addresses of the changed pages to [IndexNow](https://www.indexnow.org), which Bing uses (`tools/indexnow.mjs`). `node website/tools/indexnow.mjs --dry-run x 2027-01-01` lists the ones changed since a day without sending anything.
 
 ## The web app
 

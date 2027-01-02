@@ -1,0 +1,57 @@
+title: Notepad++ alternatives for Mac and Linux
+summary: Notepad++ runs on Windows only. How NotepadEX, Notepad Next, Nextpad++ and Notepad++ in Wine compare on a Mac or a Linux computer, and what each one lacks.
+seotitle: Notepad++ alternatives for Mac and Linux, compared
+updated: 2027-01-02
+---
+<h1 class="title">Notepad++ alternatives for Mac and Linux</h1>
+<p>Notepad++ is made for Windows, and its makers publish no version for macOS or Linux. The closest free programs are NotepadEX (macOS, Linux, Windows and the browser), Notepad Next (macOS, Linux and Windows) and Nextpad++ (macOS only). On Linux you can also run Notepad++ itself through Wine.</p>
+<p class="small muted">We make NotepadEX, so this page is not neutral. It was checked on 2 January 2027, and the sources are at the end. Apart from Notepad++ itself, none of these programs is made or endorsed by its makers.</p>
+
+<h2 class="heading">The programs side by side</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Program</th><th>Systems</th><th>What it is</th><th>Keep in mind</th></tr></thead>
+  <tbody>
+    <tr><td><strong>NotepadEX</strong></td><td>macOS, Linux, Windows, browser</td><td>A port of Notepad++ to Rust with the same menus, dialogs and shortcuts, plus language servers, git, a terminal and notes. GPL-3.0.</td><td>Young: the builds are betas, and the macOS app is not notarized. Notepad++ plugins load on Windows only.</td></tr>
+    <tr><td><strong>Notepad Next</strong></td><td>macOS, Linux, Windows</td><td>A reimplementation of Notepad++ built with Qt. GPL-3.0.</td><td>Its own page calls it stable and usable, but not safe for critically important work.</td></tr>
+    <tr><td><strong>Nextpad++</strong></td><td>macOS</td><td>An independent community port of the Notepad++ source code with a Cocoa interface. It was called "Notepad++ for Mac" until May 2026. GPL-3.0.</td><td>No Linux version. Plugins have to be ported to the Mac one by one.</td></tr>
+    <tr><td><strong>Notepad++ in Wine</strong></td><td>Linux</td><td>The Windows program itself. A community package on Snapcraft brings Wine along.</td><td>It looks and behaves like a Windows program, and the package does not come from the makers of Notepad++.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 class="heading">Questions and answers</h2>
+
+<h3 class="heading sub faq-q">Is there an official Notepad++ for Mac?</h3>
+<p>No. Notepad++ is published for Windows only. A Mac port that appeared in April 2026 under the name "Notepad++ for Mac" came from somebody else. It was renamed Nextpad++ in May 2026, after the author of Notepad++ objected to the use of the name.</p>
+
+<h3 class="heading sub faq-q">Is there an official Notepad++ for Linux?</h3>
+<p>No. You can run the Windows version through Wine, or use a native editor that works like it, such as NotepadEX or Notepad Next.</p>
+
+<h3 class="heading sub faq-q">Which alternative is closest to Notepad++?</h3>
+<p>NotepadEX and Nextpad++ both start from Notepad++ itself. NotepadEX builds its menus, dialogs and Preferences pages from the resource files of Notepad++, and reads its themes, User Defined Languages, macros and sessions. Nextpad++ keeps the editing component of Notepad++, Scintilla, and is for the Mac only.</p>
+
+<h3 class="heading sub faq-q">Do Notepad++ plugins work on macOS or Linux?</h3>
+<p>Not as they are: they are Windows libraries. NotepadEX loads them on Windows only. On macOS and Linux it has many of their functions built in, such as comparing files, spell checking and a hex editor, and it runs Zed extensions.</p>
+
+<h3 class="heading sub faq-q">Can I use a Notepad++ alternative without installing anything?</h3>
+<p>Yes. NotepadEX runs in the browser at <a href="/app/">notepadex.com/app</a> and works offline after the first visit. Your files stay on your device. The web app has no terminal, debugger or git.</p>
+
+<h2 class="heading">When something else fits better</h2>
+<ul>
+  <li><strong>You use Windows and are happy with Notepad++.</strong> Stay with it: it is mature, and every plugin is made for it.</li>
+  <li><strong>You want the largest choice of extensions.</strong> Take VS Code.</li>
+  <li><strong>You need software that has proven itself for years.</strong> NotepadEX is new. Keep copies of important files, or wait for a stable version.</li>
+</ul>
+
+<h2 class="heading">Try NotepadEX</h2>
+<p>The <a href="/downloads/">downloads page</a> has a .dmg for Macs with Apple silicon or Intel, and a .deb, an AppImage and a .tar.gz for 64-bit Linux. <a href="/docs/getting-started/install/">Install NotepadEX</a> has the steps, and <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Coming from Notepad++</a> says how to bring your setup along. The <a href="/compare/">feature comparison</a> covers 72 features in ten programs.</p>
+
+<h2 class="heading">Sources</h2>
+<ul class="small">
+  <li><a href="https://notepad-plus-plus.org/">Notepad++</a></li>
+  <li><a href="https://github.com/dail8859/NotepadNext">Notepad Next on GitHub</a></li>
+  <li><a href="https://www.macrumors.com/2026/05/13/notepad-plus-plus-mac-nextpad-dispute-settlement/">MacRumors: the Mac port is renamed Nextpad++</a></li>
+  <li><a href="https://www.heise.de/download/product/nextpad-plus-plus-mac">heise: Nextpad++ for Mac</a></li>
+  <li><a href="https://snapcraft.io/notepad-plus-plus">Snapcraft: Notepad++ (WINE)</a></li>
+</ul>
