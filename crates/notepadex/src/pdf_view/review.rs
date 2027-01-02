@@ -512,7 +512,7 @@ fn type_in(
     let id = widget_id(ui, f.widget);
     let font = match f.look.courier {
         true => egui::FontId::monospace(size),
-        false => egui::FontId::proportional(size),
+        false => crate::dialog::content_font(ui.ctx(), size),
     };
     let edit = match lines {
         true => egui::TextEdit::multiline(&mut t.text),

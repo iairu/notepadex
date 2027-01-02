@@ -20,28 +20,44 @@ pub const DLU_Y: f32 = 13.0 / 8.0;
 pub const FONT_SIZE: f32 = 11.5;
 
 /// Preferences > General > Dialog Font: the size in points (Notepad++'s
-/// default is 8) and whether a font of the user's choice is loaded as the
-/// `dialog` family.
+/// default is 8).
 static FONT_POINTS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(8);
-static FONT_FAMILY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// The egui font family that holds the chosen dialog font.
-pub const DIALOG_FAMILY: &str = "dialog";
+/// The family of what documents show ([`content_font`]), there only while
+/// the interface has a font of the user's choice.
+const CONTENT_FAMILY: &str = "content";
 
 pub fn set_font_points(points: u32) {
     FONT_POINTS.store(points.clamp(6, 48), std::sync::atomic::Ordering::Relaxed);
 }
 
-pub fn set_font_family_ready(ready: bool) {
-    FONT_FAMILY.store(ready, std::sync::atomic::Ordering::Relaxed);
-}
-
 /// The font of dialog text: Preferences > General > Dialog Font.
 pub fn font() -> FontId {
     let points = FONT_POINTS.load(std::sync::atomic::Ordering::Relaxed) as f32;
-    let size = (FONT_SIZE * points / 8.0 * 2.0).round() / 2.0;
-    if FONT_FAMILY.load(std::sync::atomic::Ordering::Relaxed) {
-        FontId::new(size, egui::FontFamily::Name(DIALOG_FAMILY.into()))
+    FontId::proportional((FONT_SIZE * points / 8.0 * 2.0).round() / 2.0)
+}
+
+/// Draws the whole interface, which is what egui calls proportional, in
+/// `face`. Comes after everything that adds to that family or copies it.
+pub fn set_interface_face(defs: &mut egui::FontDefinitions, face: &std::sync::Arc<egui::FontData>) {
+    defs.font_data.insert("dialog".into(), face.clone());
+    let list = defs
+        .families
+        .entry(egui::FontFamily::Proportional)
+        .or_default();
+    let builtin = list.clone();
+    list.insert(0, "dialog".into());
+    defs.families
+        .insert(egui::FontFamily::Name(CONTENT_FAMILY.into()), builtin);
+}
+
+/// The built-in font, whatever the interface is drawn in: for what belongs to
+/// a document, such as the cards of a canvas or the text of a PDF file.
+/// (Locks egui's fonts: not to be called within `fonts_mut`.)
+pub fn content_font(ctx: &egui::Context, size: f32) -> FontId {
+    let family = egui::FontFamily::Name(CONTENT_FAMILY.into());
+    if ctx.fonts(|f| f.definitions().families.contains_key(&family)) {
+        FontId::new(size, family)
     } else {
         FontId::proportional(size)
     }

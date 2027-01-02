@@ -312,7 +312,7 @@ fn text(p: &Painter, at: At, t: &Text, named: bool) {
     let family = match (named, t.style.bold) {
         (true, true) => FontFamily::Name(BOLD_FAMILY.into()),
         (true, false) => FontFamily::Name(FAMILY.into()),
-        _ => FontFamily::Proportional,
+        _ => crate::dialog::content_font(p.ctx(), px).family,
     };
     let lay = |px: f32| {
         let mut f = egui::text::TextFormat::simple(FontId::new(px, family.clone()), ink);
