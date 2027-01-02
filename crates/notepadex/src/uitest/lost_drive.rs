@@ -309,7 +309,7 @@ fn start(files: &[PathBuf]) -> Ui {
 fn until(ui: &mut Ui, done: impl Fn(&mut Ui) -> bool) -> bool {
     let began = Instant::now();
     while !done(ui) {
-        if began.elapsed() > Duration::from_secs(20) {
+        if began.elapsed() > super::secs(20) {
             return false;
         }
         std::thread::sleep(Duration::from_millis(1));
@@ -480,7 +480,7 @@ fn a_real_drive() {
         let said = home.join("said");
         let began = Instant::now();
         while std::fs::metadata(&said).map_or(0, |m| m.len()) == 0 {
-            assert!(began.elapsed() < Duration::from_secs(30), "it saves");
+            assert!(began.elapsed() < super::secs(30), "it saves");
             std::thread::sleep(Duration::from_millis(2));
         }
         std::thread::sleep(Duration::from_micros(rng.below(120_000) as u64));

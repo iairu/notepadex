@@ -14,7 +14,7 @@ fn shows(ui: &Ui, text: &str) -> bool {
 }
 
 fn until(ui: &mut Ui, text: &str) {
-    let end = Instant::now() + Duration::from_secs(20);
+    let end = Instant::now() + super::secs(20);
     while !shows(ui, text) {
         assert!(Instant::now() < end, "no {text}: {:?}", ui.seen());
         std::thread::sleep(Duration::from_millis(50));

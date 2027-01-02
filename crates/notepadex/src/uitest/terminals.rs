@@ -52,7 +52,7 @@ fn shows(ui: &mut Ui, text: &str) -> String {
         if shown.contains(text) {
             return shown;
         }
-        assert!(began.elapsed() < Duration::from_secs(20), "{text}: {shown}");
+        assert!(began.elapsed() < super::secs(20), "{text}: {shown}");
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -72,7 +72,7 @@ fn hosts() -> usize {
 fn none_left() {
     let began = Instant::now();
     while hosts() > 0 {
-        assert!(began.elapsed() < Duration::from_secs(10), "still running");
+        assert!(began.elapsed() < super::secs(10), "still running");
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -186,7 +186,7 @@ fn limits_go_on() {
             let began = Instant::now();
             let shown = "Code of project was not let out";
             while !ui.seen().iter().any(|s| s.label == shown) {
-                assert!(began.elapsed() < Duration::from_secs(10), "no question");
+                assert!(began.elapsed() < super::secs(10), "no question");
                 ui.frame();
             }
             let id = project.to_string_lossy().into_owned();
@@ -274,7 +274,7 @@ fn limits_on_a_server_go_on() {
         let began = Instant::now();
         let asks = |s: &str| s.contains("me@host") && s.contains("was not let out");
         while !ui.seen().iter().any(|s| asks(&s.label)) {
-            assert!(began.elapsed() < Duration::from_secs(20), "no question");
+            assert!(began.elapsed() < super::secs(20), "no question");
             ui.frame();
         }
         super::restricted::click(&mut ui, "Allow");
@@ -296,7 +296,7 @@ fn until(ui: &mut Ui, what: &str, done: impl Fn(&mut crate::app::App) -> bool) {
         if done(ui.app()) {
             return;
         }
-        assert!(began.elapsed() < Duration::from_secs(20), "{what}");
+        assert!(began.elapsed() < super::secs(20), "{what}");
         std::thread::sleep(Duration::from_millis(20));
     }
 }

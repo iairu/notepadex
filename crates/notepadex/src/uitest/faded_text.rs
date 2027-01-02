@@ -68,7 +68,7 @@ fn faded<'a>(ui: &Ui, words: &[&'a str], wrong: &mut Problems) -> Vec<&'a str> {
 fn known(ui: &mut Ui) {
     let began = Instant::now();
     while ui.app().tab().view.faded.is_none() {
-        assert!(began.elapsed() < Duration::from_secs(20), "it is not known");
+        assert!(began.elapsed() < super::secs(20), "it is not known");
         std::thread::sleep(Duration::from_millis(10));
         ui.frame();
     }

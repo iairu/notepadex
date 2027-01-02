@@ -144,6 +144,8 @@ def environment(kind: str, reports: Path) -> dict:
         # Without it in the standard library, locks and channels look like
         # races.
         env["CARGO_UNSTABLE_BUILD_STD"] = "std,panic_abort,panic_unwind,test"
+        # a test may take longer there (uitest/mod.rs, SLOWER), the last one alone
+        env.setdefault("NEX_TEST_SILENCE", str(50 * 60))
         # go on after a report, and let the test decide whether it passed
         known = ROOT / "tools" / "thread-sanitizer.txt"
         env["TSAN_OPTIONS"] = f"{to}:suppressions={known}:halt_on_error=0:exitcode=0:report_thread_leaks=0:report_signal_unsafe=0:second_deadlock_stack=1"

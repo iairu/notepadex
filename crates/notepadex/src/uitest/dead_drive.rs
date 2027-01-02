@@ -94,7 +94,7 @@ fn a_late_answer_counts() {
             assert_eq!(asked(&file), None);
         }
         // one short wait for all of them
-        assert!(began.elapsed() < Duration::from_secs(2));
+        assert!(began.elapsed() < super::secs(2));
         assert!(crate::drives::is_silent(&file));
         // a command waits a little longer, and has its answer
         let later = std::thread::spawn(|| {
@@ -157,7 +157,7 @@ fn the_window_goes_on() {
         let id = crate::resources::cmd::IDM_FILE_RELOAD;
         let began = Instant::now();
         while crate::menu_state::enabled(ui.app(), id) != Some(false) {
-            assert!(began.elapsed() < Duration::from_secs(20));
+            assert!(began.elapsed() < super::secs(20));
             std::thread::sleep(Duration::from_millis(20));
             ui.frame();
         }
@@ -181,7 +181,7 @@ fn a_save_that_never_ends() {
         assert!(crate::saving::of_tab(ui.app(), front));
         let began = Instant::now();
         ui.app().run_command(&ctx, IDM_FILE_RELOAD);
-        assert!(began.elapsed() < Duration::from_secs(5));
+        assert!(began.elapsed() < super::secs(5));
         ui.settle();
         let says = |s: super::driver::Seen| (s.label + &s.value).contains("still being saved");
         assert!(ui.seen().into_iter().any(says));
@@ -241,7 +241,7 @@ fn started() {
         set_slow(None);
         let began = Instant::now();
         while listed(&mut ui) != [recent[1].clone()] || ui.app().tabs.len() < 3 {
-            assert!(began.elapsed() < Duration::from_secs(20));
+            assert!(began.elapsed() < super::secs(20));
             std::thread::sleep(Duration::from_millis(20));
             ui.frame();
         }

@@ -7954,9 +7954,9 @@ fn paint_indicator(painter: &egui::Painter, r: Rect, look: IndicatorLook) {
         }
         IndicatorKind::Squiggle => {
             let mut points = Vec::new();
-            let mut x = r.left();
+            let (mut x, right) = crate::lsp_ui::in_sight(painter, r.left(), r.right(), 4.0);
             let mut up = false;
-            while x <= r.right() {
+            while x <= right {
                 points.push(pos2(x, if up { bottom - 2.0 } else { bottom }));
                 up = !up;
                 x += 2.0;
@@ -7966,9 +7966,9 @@ fn paint_indicator(painter: &egui::Painter, r: Rect, look: IndicatorLook) {
             }
         }
         IndicatorKind::Dashes => {
-            let mut x = r.left();
-            while x < r.right() {
-                painter.hline(x..=(x + 2.0).min(r.right()), bottom, Stroke::new(1.0, c));
+            let (mut x, right) = crate::lsp_ui::in_sight(painter, r.left(), r.right(), 4.0);
+            while x < right {
+                painter.hline(x..=(x + 2.0).min(right), bottom, Stroke::new(1.0, c));
                 x += 4.0;
             }
         }

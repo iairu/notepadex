@@ -22,7 +22,7 @@ fn folders() -> (PathBuf, PathBuf) {
 fn wait(ui: &mut Ui, what: &str, mut done: impl FnMut(&mut Ui) -> bool) {
     let began = Instant::now();
     while !done(ui) {
-        assert!(began.elapsed() < Duration::from_secs(20), "waited: {what}");
+        assert!(began.elapsed() < super::secs(20), "waited: {what}");
         std::thread::sleep(Duration::from_millis(10));
         ui.frame();
     }
@@ -55,7 +55,7 @@ fn the_window_goes_on() {
         let began = Instant::now();
         ui.app()
             .open_path_then(&b, |app| app.tab().doc.set_caret(4, false));
-        assert!(began.elapsed() < Duration::from_secs(5));
+        assert!(began.elapsed() < super::secs(5));
         assert_eq!(names(&mut ui), ["a.txt"]);
         // it is listed, with a way out
         wait(&mut ui, "the list", |ui| sees(ui, "b.txt"));

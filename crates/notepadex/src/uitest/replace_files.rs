@@ -32,7 +32,7 @@ pub fn wait(ui: &mut Ui, text: &str) {
         {
             return;
         }
-        if started.elapsed() > Duration::from_secs(20) {
+        if started.elapsed() > super::secs(20) {
             let all: Vec<_> = ui.seen().into_iter().map(|s| s.label + &s.value).collect();
             panic!("no \"{text}\" in {all:#?}");
         }

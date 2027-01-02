@@ -45,7 +45,7 @@ fn wait(ui: &mut Ui, there: bool) {
         if ui.app().settings.backdrop.is_some() == there {
             break;
         }
-        assert!(started.elapsed() < Duration::from_secs(60));
+        assert!(started.elapsed() < super::secs(60));
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -138,7 +138,7 @@ fn the_page_says_what_is_wrong() {
             if status.contains("not shown") {
                 break status;
             }
-            assert!(started.elapsed() < Duration::from_secs(60), "{status}");
+            assert!(started.elapsed() < super::secs(60), "{status}");
         };
         assert!(status.len() > "The picture is not shown: ".len());
         ui.shot("backdrop-page-wrong");
@@ -184,13 +184,13 @@ fn a_picture_of_its_own_behind_the_terminal() {
         let started = Instant::now();
         while !read(&mut ui) {
             ui.frame();
-            assert!(started.elapsed() < Duration::from_secs(60));
+            assert!(started.elapsed() < super::secs(60));
             std::thread::sleep(Duration::from_millis(20));
         }
         crate::terminal::type_there(ui.app(), "seq 1 40\r");
         while !crate::terminal::shown_text(ui.app()).contains("39\n40") {
             ui.frame();
-            assert!(started.elapsed() < Duration::from_secs(60));
+            assert!(started.elapsed() < super::secs(60));
             std::thread::sleep(Duration::from_millis(20));
         }
         ui.frame();

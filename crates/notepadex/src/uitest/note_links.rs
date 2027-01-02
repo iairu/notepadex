@@ -43,7 +43,7 @@ fn looked(ui: &mut Ui) {
     let started = Instant::now();
     ui.settle();
     while ui.app().replace_files.busy() {
-        assert!(started.elapsed() < Duration::from_secs(20));
+        assert!(started.elapsed() < super::secs(20));
         std::thread::sleep(Duration::from_millis(20));
         ui.settle();
     }

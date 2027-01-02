@@ -182,6 +182,7 @@ mod graphics;
 mod help;
 #[cfg(unix)]
 mod helpers;
+mod hex_view;
 mod huge_edits;
 mod icon_themes;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -336,6 +337,16 @@ pub fn take_outside() -> Vec<String> {
     out
 }
 
+/// How much longer everything may take: with the ThreadSanitizer
+/// (tools/sanitize.py) all is many times slower, and the computers of GitHub
+/// are not equally fast.
+pub const SLOWER: u32 = if cfg!(thread_sanitizer) { 4 } else { 1 };
+
+/// The time after which a test gives up waiting.
+pub fn secs(n: u64) -> Duration {
+    Duration::from_secs(n) * SLOWER
+}
+
 /// Set, to the test's name, in the process a test runs in.
 const CHILD: &str = "NOTEPADEX_UITEST";
 
@@ -363,7 +374,7 @@ pub fn isolated(name: &str, body: impl FnOnce()) {
         .spawn()
         .unwrap();
     let started = Instant::now();
-    let limit = Duration::from_secs(600);
+    let limit = secs(600);
     let status = loop {
         if let Some(status) = child.try_wait().unwrap() {
             break Some(status);

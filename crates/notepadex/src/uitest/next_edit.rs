@@ -113,7 +113,7 @@ fn retype(ui: &mut Ui, old: &str, new: &str) {
 
 /// Frames until an edit is offered.
 fn offered(ui: &mut Ui, wait: u64) -> bool {
-    let end = Instant::now() + Duration::from_secs(wait);
+    let end = Instant::now() + super::secs(wait);
     while Instant::now() < end {
         ui.frame();
         if ui.app().tab().view.next_edit.is_some() {
@@ -219,7 +219,7 @@ fn a_list_of_words_goes_first() {
         for key in [Key::Escape, Key::ArrowRight] {
             let mut ui = open(&url, "stand-in", false, &[("sum.py", text)]);
             retype(&mut ui, "count", "total");
-            let end = Instant::now() + Duration::from_secs(20);
+            let end = Instant::now() + super::secs(20);
             while ui.app().tab().view.lsp.completion.is_none() {
                 assert!(Instant::now() < end, "no list of words");
                 ui.frame();
@@ -294,7 +294,7 @@ fn zeds_model_predicts_at_the_caret_and_elsewhere() {
                 }
                 // all of them, one after the other: also the last line,
                 // which is far from the caret
-                let end = Instant::now() + Duration::from_secs(40);
+                let end = Instant::now() + super::secs(40);
                 while ui.text().contains("count") {
                     assert!(Instant::now() < end, "{}", ui.text());
                     if offered(&mut ui, 1) {
@@ -327,7 +327,7 @@ fn zeds_model_completes_and_gets_no_secrets() {
             // completions alone
             ui.app().ai_complete.settings.predict = false;
             retype(&mut ui, "x = s", "x = su");
-            let end = Instant::now() + Duration::from_secs(20);
+            let end = Instant::now() + super::secs(20);
             let shown = |ui: &mut Ui| {
                 let t = ui.app().tab();
                 (t.view.ghost.as_ref()).is_some_and(|g| g.live(&t.doc, &t.view))
@@ -453,7 +453,7 @@ fn click(ui: &mut Ui, label: &str) {
 }
 
 fn wait_for(ui: &mut Ui, label: &str) -> egui::Pos2 {
-    let end = Instant::now() + Duration::from_secs(20);
+    let end = Instant::now() + super::secs(20);
     loop {
         ui.frame();
         if let Some(s) = ui.seen().into_iter().find(|s| s.label == label) {
@@ -493,7 +493,7 @@ fn zeta_is_fetched_only_when_asked_for() {
                 wait_for(&mut ui, "Download");
             } else {
                 // another file: deleted, and said so
-                let end = Instant::now() + Duration::from_secs(20);
+                let end = Instant::now() + super::secs(20);
                 while ui.app().ai_complete.error.is_none() {
                     assert!(Instant::now() < end);
                     ui.frame();

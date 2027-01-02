@@ -14,7 +14,7 @@ fn start(kind: Kind, name: &str, script: &str) -> (Child, Helper) {
 }
 
 fn until(ui: &mut Ui, mut done: impl FnMut(&mut Ui) -> bool) {
-    let end = Instant::now() + Duration::from_secs(20);
+    let end = Instant::now() + super::secs(20);
     while !done(ui) {
         assert!(
             Instant::now() < end,

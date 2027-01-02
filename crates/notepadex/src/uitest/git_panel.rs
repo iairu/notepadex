@@ -31,7 +31,7 @@ fn find(ui: &Ui, part: &str) -> Option<egui::Rect> {
 
 /// Waits for git's answer: until `part` is on the screen.
 fn wait(ui: &mut Ui, all: &mut Problems, part: &str) -> egui::Rect {
-    let end = Instant::now() + Duration::from_secs(20);
+    let end = Instant::now() + super::secs(20);
     loop {
         ui.settle();
         if let Some(r) = find(ui, part) {

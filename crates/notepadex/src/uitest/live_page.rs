@@ -3,7 +3,7 @@
 use super::driver::Ui;
 use super::{isolated, work_dir};
 use std::io::{Read, Write};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 fn shows(ui: &Ui, text: &str) -> bool {
     ui.seen()
@@ -95,7 +95,7 @@ fn a_page_is_shown_as_it_is_typed() {
 
         // the style sheet is in the folder above
         assert!(get(&at, "/style.css", &cookie).0.contains(" 404 "));
-        let end = Instant::now() + Duration::from_secs(10);
+        let end = Instant::now() + super::secs(10);
         while !shows(&ui, "Not in this folder: /style.css") {
             assert!(Instant::now() < end, "{:?}", ui.seen());
             ui.frame();

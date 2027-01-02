@@ -44,7 +44,7 @@ fn wait(ui: &mut Ui, text: &str) -> Seen {
                 return s;
             }
         }
-        if started.elapsed() > Duration::from_secs(20) {
+        if started.elapsed() > super::secs(20) {
             ui.shot("missing");
             panic!("no {text:?}");
         }
@@ -158,7 +158,7 @@ fn rows_are_changed() {
         while !ui.seen().iter().any(|s| {
             s.label.contains("The row was not found") || s.value.contains("The row was not found")
         }) {
-            assert!(started.elapsed() < Duration::from_secs(20));
+            assert!(started.elapsed() < super::secs(20));
             ui.settle();
         }
         ui.shot("refused");
@@ -168,7 +168,7 @@ fn rows_are_changed() {
         press(&mut ui, "Commit");
         let started = Instant::now();
         while find(&ui, "new").is_some() {
-            assert!(started.elapsed() < Duration::from_secs(20));
+            assert!(started.elapsed() < super::secs(20));
             std::thread::sleep(Duration::from_millis(20));
             ui.settle();
         }
@@ -288,7 +288,7 @@ fn names_and_plans_in_a_document() {
             .iter()
             .any(|s| s.label.contains("does not measure") || s.value.contains("does not measure"))
         {
-            assert!(started.elapsed() < Duration::from_secs(20));
+            assert!(started.elapsed() < super::secs(20));
             ui.settle();
         }
         assert_eq!(ui.text(), query);

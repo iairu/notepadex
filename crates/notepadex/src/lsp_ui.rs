@@ -327,7 +327,20 @@ pub fn severity_color(severity: u8) -> Color32 {
     }
 }
 
+/// The part of `x0..x1` that can be seen, from a whole number of `step`s
+/// after `x0`: a line of a megabyte is millions of pixels long, and the
+/// graphics card has no room for a pattern along all of it.
+pub fn in_sight(painter: &Painter, x0: f32, x1: f32, step: f32) -> (f32, f32) {
+    let seen = painter.clip_rect().x_range();
+    let skipped = ((seen.min - x0) / step).floor().max(0.0) * step;
+    (x0 + skipped, x1.min(seen.max + step))
+}
+
 fn wave(painter: &Painter, x0: f32, x1: f32, y: f32, color: Color32) {
+    let (x0, x1) = in_sight(painter, x0, x1, 4.0);
+    if x0 > x1 {
+        return;
+    }
     let mut points = Vec::new();
     let mut x = x0;
     let mut up = true;
@@ -812,6 +825,35 @@ pub fn completion_key(view: &mut LspView, key: egui::Key) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A mistake can go on to the end of a line of a megabyte. Drawn along
+    /// all of it, it was more than the graphics card had room for.
+    #[test]
+    fn a_wave_is_drawn_where_it_is_seen() {
+        let drawn = |x0: f32, x1: f32| {
+            let ctx = egui::Context::default();
+            let seen = egui::Rect::from_min_size(pos2(100.0, 0.0), vec2(800.0, 600.0));
+            let layer = egui::LayerId::background();
+            let mut out = ctx.run_ui(Default::default(), |ui| {
+                let painter = Painter::new(ui.ctx().clone(), layer, seen);
+                wave(&painter, x0, x1, 50.0, Color32::RED);
+            });
+            out.textures_delta.clear();
+            let all = out.shapes.into_iter().filter_map(|s| match s.shape {
+                egui::Shape::Path(p) => Some(p.points),
+                _ => None,
+            });
+            all.flatten().collect::<Vec<_>>()
+        };
+        let long = drawn(-4_000_000.0, 4_000_000.0);
+        assert!((400..420).contains(&long.len()), "{}", long.len());
+        assert!(long[0].x <= 100.0 && long[long.len() - 1].x >= 900.0);
+        // up and down where it would be if all of it was drawn
+        let whole = drawn(96.0, 904.0);
+        assert!(long.iter().all(|p| whole.contains(p)), "{long:?}");
+        assert_eq!(drawn(200.0, 210.0).len(), 6);
+        assert!(drawn(-900.0, -100.0).is_empty() && drawn(2000.0, 3000.0).is_empty());
+    }
 
     /// `<div>x</div>` with its two names linked and the caret at `caret`.
     fn linked(caret: usize) -> (Document, LspView) {

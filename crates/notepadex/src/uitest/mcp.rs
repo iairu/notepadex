@@ -35,7 +35,7 @@ impl Client {
             s.read_to_string(&mut text).unwrap();
             text
         });
-        let end = Instant::now() + Duration::from_secs(20);
+        let end = Instant::now() + super::secs(20);
         while !answer.is_finished() {
             assert!(Instant::now() < end, "no answer to {method}");
             ui.frame();

@@ -67,7 +67,7 @@ fn shows(ui: &Ui, text: &str) -> bool {
 fn wait(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
     let started = Instant::now();
     while !done(ui) {
-        if started.elapsed() > Duration::from_secs(20) {
+        if started.elapsed() > super::secs(20) {
             let all: Vec<String> = ui.seen().into_iter().map(|s| s.label + &s.value).collect();
             panic!("no {what}: {all:?}");
         }

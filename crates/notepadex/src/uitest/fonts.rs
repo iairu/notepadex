@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 fn wait(ui: &mut Ui, what: &str, mut done: impl FnMut(&mut Ui) -> bool) {
     let started = Instant::now();
     while !done(ui) {
-        assert!(started.elapsed() < Duration::from_secs(60), "{what}");
+        assert!(started.elapsed() < super::secs(60), "{what}");
         std::thread::sleep(Duration::from_millis(20));
         ui.settle();
     }

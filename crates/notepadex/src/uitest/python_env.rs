@@ -22,7 +22,7 @@ fn venv(dir: &Path) -> bool {
 
 /// Frames until `ok`.
 pub(super) fn until(ui: &mut Ui, what: &str, mut ok: impl FnMut(&mut Ui) -> bool) {
-    let end = Instant::now() + Duration::from_secs(30);
+    let end = Instant::now() + super::secs(30);
     while !ok(ui) {
         assert!(Instant::now() < end, "never: {what}");
         std::thread::sleep(Duration::from_millis(20));
