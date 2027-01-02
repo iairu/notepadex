@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 fn wait(ui: &mut Ui, what: &str, ok: impl Fn(&mut Ui) -> bool) {
     let started = Instant::now();
     while !ok(ui) {
-        if started.elapsed() > Duration::from_secs(30) {
+        if started.elapsed() > super::secs(30) {
             ui.shot("offline-failed");
             let error = ui.app().ai_complete.error.clone();
             panic!("no {what}: {error:?}");

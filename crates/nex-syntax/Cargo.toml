@@ -113,6 +113,10 @@ serde_json = "1"
 
 # The crates of the grammars are where build.rs finds the C code, also when
 # the Rust code uses nothing of them.
+[lints.rust]
+# tools/sanitize.py
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(thread_sanitizer)"] }
+
 [lints.cargo]
 unused_dependencies = "allow"
 

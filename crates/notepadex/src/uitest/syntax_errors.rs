@@ -31,7 +31,7 @@ fn open(name: &str, text: &str) -> Ui {
 fn until_found(ui: &mut Ui, n: usize) {
     let began = Instant::now();
     while marks(ui).len() != n {
-        assert!(began.elapsed() < Duration::from_secs(60), "{:?}", marks(ui));
+        assert!(began.elapsed() < super::secs(60), "{:?}", marks(ui));
         std::thread::sleep(Duration::from_millis(5));
         ui.frame();
     }

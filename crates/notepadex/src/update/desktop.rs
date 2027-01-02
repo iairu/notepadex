@@ -490,6 +490,8 @@ pub fn agent(proxy: &str) -> Result<ureq::Agent, String> {
     #[cfg(test)]
     {
         builder = builder.try_proxy_from_env(false);
+        // it sends half, and the rest not before the test is done
+        builder = builder.timeout_read(Duration::from_secs(600) * crate::uitest::SLOWER);
     }
     Ok(builder.build())
 }

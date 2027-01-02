@@ -31,7 +31,7 @@ fn the_token_and_chrome_are_kept_out_of_the_settings() {
                     "" => Kept::Nothing,
                     t => Kept::Is(t.to_string()),
                 };
-                let end = Instant::now() + Duration::from_secs(20);
+                let end = Instant::now() + super::secs(20);
                 while read("github-api-token") != kept(token)
                     || read("chrome-program") != kept(chrome)
                 {

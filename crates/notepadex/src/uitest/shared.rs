@@ -31,7 +31,7 @@ fn host() {
 fn wait(what: &str, mut done: impl FnMut() -> bool) {
     let began = Instant::now();
     while !done() {
-        assert!(began.elapsed() < Duration::from_secs(20), "{what}");
+        assert!(began.elapsed() < super::secs(20), "{what}");
         std::thread::sleep(Duration::from_millis(20));
     }
 }

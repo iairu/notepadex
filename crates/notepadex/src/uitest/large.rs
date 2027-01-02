@@ -19,7 +19,7 @@ fn open(name: &str, text: &str) -> Ui {
 fn until(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
     let began = Instant::now();
     while !done(ui) {
-        assert!(began.elapsed() < Duration::from_secs(60), "{what}");
+        assert!(began.elapsed() < super::secs(60), "{what}");
         std::thread::sleep(Duration::from_millis(5));
         ui.frame();
     }

@@ -123,7 +123,7 @@ fn wait(ui: &mut Ui, text: &str) -> Seen {
         if let Some(s) = find(ui, text) {
             return s;
         }
-        if started.elapsed() > Duration::from_secs(20) {
+        if started.elapsed() > super::secs(20) {
             let all: Vec<String> = ui
                 .seen()
                 .iter()
@@ -194,7 +194,7 @@ fn exceptions_threads_and_values() {
         wait(&mut ui, "▾");
         let started = Instant::now();
         while !ui.seen().iter().any(|s| s.label == "0" || s.value == "0") {
-            assert!(started.elapsed() < Duration::from_secs(20), "no children");
+            assert!(started.elapsed() < super::secs(20), "no children");
             std::thread::sleep(Duration::from_millis(20));
             ui.settle();
         }

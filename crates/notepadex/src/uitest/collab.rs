@@ -46,7 +46,7 @@ fn until(a: &mut Ui, b: &mut Ui, what: &str, mut done: impl FnMut(&mut Ui, &mut 
             b.frame();
             return;
         }
-        if start.elapsed() > Duration::from_secs(15) {
+        if start.elapsed() > super::secs(15) {
             a.shot("collab-failed-ann");
             b.shot("collab-failed-bob");
             let (a, b) = (a.text(), b.text());
@@ -374,7 +374,7 @@ fn meet(a: &mut Ui, other: &mut Other, what: &str, done: impl Fn(&mut Ui, &Other
             a.frame();
             return;
         }
-        if start.elapsed() > Duration::from_secs(25) {
+        if start.elapsed() > super::secs(25) {
             a.shot("channel-failed");
             let seen: Vec<String> = a.seen().into_iter().map(|s| s.label).collect();
             panic!("{what}\n{:?}\n{seen:?}", other.news);
@@ -411,7 +411,7 @@ fn a_channel_asks_before_anybody_joins() {
         let start = Instant::now();
         while find(&a, "Copy Invitation").is_none_or(|s| !s.enabled) {
             a.frame();
-            assert!(start.elapsed() < Duration::from_secs(25), "it opens");
+            assert!(start.elapsed() < super::secs(25), "it opens");
             std::thread::sleep(Duration::from_millis(5));
         }
         click(&mut a, "Copy Invitation");

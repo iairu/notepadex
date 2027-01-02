@@ -42,7 +42,9 @@ const AT_ONCE: usize = 4 << 10;
 /// The window waits this long for highlights at most, when they can be made
 /// in the background instead.
 #[cfg(not(target_arch = "wasm32"))]
-const PATIENCE: std::time::Duration = std::time::Duration::from_millis(30);
+const PATIENCE: std::time::Duration =
+    // (with the ThreadSanitizer nothing is done in 30 ms: tools/sanitize.py)
+    std::time::Duration::from_millis(if cfg!(thread_sanitizer) { 1_000 } else { 30 });
 
 /// An error with this many children is not gone through as a whole when a
 /// part of it is highlighted, and neither is what is nested this deep: see

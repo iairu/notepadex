@@ -79,7 +79,7 @@ fn ollama() -> (String, Answer, Sender<()>) {
 }
 
 fn until(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
-    let end = Instant::now() + Duration::from_secs(20);
+    let end = Instant::now() + super::secs(20);
     while !done(ui) {
         assert!(Instant::now() < end, "never: {what}");
         std::thread::sleep(Duration::from_millis(10));

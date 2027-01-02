@@ -8,7 +8,7 @@ use crate::vault;
 use egui::vec2;
 use nex_session::store::{config_dir, Store};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 const DELETED: &str = "typed and deleted";
 
@@ -39,7 +39,7 @@ fn until_back(ui: &mut Ui) {
         ids.any(|id| crate::undo_history::waiting(app, id).is_some())
     };
     while is_waiting(ui) {
-        assert!(began.elapsed() < Duration::from_secs(60));
+        assert!(began.elapsed() < super::secs(60));
         ui.frame();
     }
 }

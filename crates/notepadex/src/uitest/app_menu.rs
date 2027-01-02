@@ -24,7 +24,7 @@ fn wait(ui: &mut Ui, button: &str) {
     let started = Instant::now();
     let there = |ui: &Ui| ui.seen().iter().any(|s| s.label == button && s.enabled);
     while !there(ui) {
-        assert!(started.elapsed() < Duration::from_secs(60), "no {button:?}");
+        assert!(started.elapsed() < super::secs(60), "no {button:?}");
         std::thread::sleep(Duration::from_millis(20));
         ui.settle();
     }
