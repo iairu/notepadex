@@ -1065,7 +1065,6 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         view.diffs.clear();
     }
     let len = view.bytes.len();
-    let rows = len / bpr + 1;
     let focus_id = egui::Id::unique(("hex_view", tab_id));
     if take_focus {
         ui.memory_mut(|m| m.request_focus(focus_id));
