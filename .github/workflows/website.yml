@@ -24,11 +24,15 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+    outputs:
+      commit: ${{ steps.move.outputs.commit }}
+      before: ${{ steps.move.outputs.before }}
     steps:
       # A commit of its own on top of main, with the same files: Vercel does
       # not build a commit again that it has deployed, and main has not always
       # changed since its Preview or since the last release.
       - name: Move the production branch to the newest main
+        id: move
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -38,9 +42,34 @@ jobs:
           release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           commit=$(gh api "$api/commits" --jq .sha -f "tree=$tree" -f "parents[]=$main" \
             -f "message=Website: main at ${main:0:8}, newest release $release")
-          if gh api "$api/ref/heads/production" --silent 2>/dev/null; then
+          before=$(date -u +%F)
+          if old=$(gh api "$api/ref/heads/production" --jq .object.sha 2>/dev/null); then
+            # The day it was last published: what changed since then is new.
+            before=$(gh api "$api/commits/$old" --jq '.committer.date[:10]')
             gh api -X PATCH "$api/refs/heads/production" -f "sha=$commit" -F force=true --silent
           else
             gh api "$api/refs" -f ref=refs/heads/production -f "sha=$commit" --silent
           fi
           echo "Vercel now builds notepadex.com from $commit (main $main, release $release)."
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "before=$before" >> "$GITHUB_OUTPUT"
+
+  # Waits until the new site is online and sends the addresses of the pages
+  # that changed to IndexNow (Bing and others). It never fails the workflow.
+  search-engines:
+    name: Tell search engines what changed
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          sparse-checkout: website/tools
+          persist-credentials: false
+      - name: Submit the changed pages to IndexNow
+        env:
+          COMMIT: ${{ needs.publish.outputs.commit }}
+          BEFORE: ${{ needs.publish.outputs.before }}
+        run: node website/tools/indexnow.mjs "$COMMIT" "$BEFORE"
