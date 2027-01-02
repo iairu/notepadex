@@ -100,6 +100,13 @@ impl Ui {
         self.settle();
     }
 
+    /// The scale of the screen. Not `set_pixels_per_point`, which sets the
+    /// zoom: that is Interface Zoom's, and it puts its own back each frame.
+    pub fn set_scale(&mut self, scale: f32) {
+        let screen = self.h.input_mut().viewports.entry(egui::ViewportId::ROOT);
+        screen.or_default().native_pixels_per_point = Some(scale);
+    }
+
     pub fn app(&mut self) -> &mut App {
         self.h.state_mut()
     }

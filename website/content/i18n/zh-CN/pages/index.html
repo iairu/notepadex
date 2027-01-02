@@ -13,10 +13,10 @@ updated: 2026-12-30
 
 <figure class="shot">
   <picture>
-    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
-    <img src="/shots/hero-1100.png" width="1100" height="700" alt="使用 Catppuccin Mocha 主题的 NotepadEX：一个带语法高亮和自动换行的 CSS 文件，菜单栏、工具栏和标签页，以及在标题栏中打开、正在搜索“word wrap”的命令面板。" fetchpriority="high" decoding="async">
+    <source type="image/webp" srcset="/shots/editor-1100.webp 1100w, /shots/editor-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/editor-1100.png" width="1100" height="700" alt="深色主题的 NotepadEX：左侧是一个小型 Rust 项目的资源管理器，中间是带语法着色和 Git 标记的 Rust 文件，右侧是一张 Excalidraw 流程图。" fetchpriority="high" decoding="async">
   </picture>
-  <figcaption class="small">标题栏中的命令面板可以找到每条菜单命令和每项首选项设置。下方是菜单、工具栏和标签页，一个由 tree-sitter 高亮并开启了自动换行的样式表，以及来自 Zed 扩展注册表的 Catppuccin Mocha 主题。</figcaption>
+  <figcaption class="small">资源管理器中的 Rust 项目、带 Git 标记的源文件，旁边是一张 Excalidraw 图。这些都不需要插件。</figcaption>
 </figure>
 
 <h2 class="heading">NotepadEX 是什么</h2>
@@ -24,8 +24,8 @@ updated: 2026-12-30
 <p>它起初是 Notepad++ 的完整移植：在文件中查找、文档结构图、函数列表、宏、会话和首选项保留原有名称、位置和行为。EX 代表扩展（extended）和可扩展（extensible），面向代码、笔记和团队的工具构建在其上。</p>
 
 <div class="notice">
-  <p class="label">状态：开发中</p>
-  <p>测试版 <a href="{{latest}}">v{{version}}</a> 已经发布，支持 Windows、macOS 和 Linux。你也可以在<a href="/app/">网页版</a>中运行 NotepadEX，或者<a href="/downloads/#build-from-source">从源代码构建</a>。移植工作正在进行中，本网站会在每个部分完成时列出来。尚未移植的功能会标注为“尚未移植”。</p>
+  <p class="label">状态：测试版</p>
+  <p>测试版 <a href="{{latest}}">v{{version}}</a> 已经发布，支持 Windows、macOS 和 Linux。你也可以在<a href="/app/">网页版</a>中运行 NotepadEX，或者<a href="/downloads/#build-from-source">从源代码构建</a>。新版本发布频繁。与 Notepad++ 和 Zed 相比，NotepadEX 还缺少什么，列在<a href="/compare/#register">对比页面</a>上。</p>
 </div>
 
 <h2 class="heading" id="features">作用</h2>
@@ -75,10 +75,10 @@ updated: 2026-12-30
 
 <figure class="shot">
   <picture>
-    <source type="image/webp" srcset="/shots/panels-1100.webp 1100w, /shots/panels-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
-    <img src="/shots/panels-1100.png" width="1100" height="700" alt="NotepadEX 左侧是文档列表面板，右侧是函数列表面板，中间是一个已换行并高亮的 JavaScript 文件，状态栏中显示了语言服务器的名称。" loading="lazy" decoding="async">
+    <source type="image/webp" srcset="/shots/git-1100.webp 1100w, /shots/git-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/git-1100.png" width="1100" height="700" alt="浅色主题的 NotepadEX：左侧是 Git 面板，显示已更改的文件和提交按钮，右侧并排显示一个 Rust 文件的两个版本，更改的行以颜色标出。" loading="lazy" decoding="async">
   </picture>
-  <figcaption class="small">停靠在编辑器旁边的文档列表和函数列表。状态栏中显示了语言及其正在运行的语言服务器。</figcaption>
+  <figcaption class="small">同一窗口的浅色主题，显示 Git 面板和并排的两个文件版本。</figcaption>
 </figure>
 
 <h2 class="heading">目标</h2>

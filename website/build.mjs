@@ -471,7 +471,7 @@ for (const { p, L } of pageRuns) {
       codeRepository: REPO,
       softwareHelp: { "@type": "CreativeWork", url: `${siteUrl}/docs/` },
       releaseNotes: `${siteUrl}/docs/help/whats-new/`,
-      screenshot: `${siteUrl}/shots/hero-1100.png`,
+      screenshot: `${siteUrl}/shots/editor-1100.png`,
       programmingLanguage: "Rust",
       image: `${siteUrl}${SOCIAL_IMAGE.path}`,
       publisher: { "@id": `${siteUrl}/#project` },

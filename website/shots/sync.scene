@@ -4,7 +4,7 @@ run 900000
 sleep 0.4
 linked 1
 click "Preferences and View settings"
-click "Keyboard shortcuts, macros and Run commands"
+click "Keyboard shortcuts, macros, Run commands and snippets"
 click "Themes and Style Configurator changes"
 sleep 0.2
 shot settings-sync
