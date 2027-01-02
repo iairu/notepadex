@@ -75,6 +75,50 @@ fn setup_on_the_first_start() {
     });
 }
 
+/// The setup offers the settings of a Notepad++ on this computer, and the
+/// import that opens has them read already.
+#[test]
+#[cfg(target_os = "linux")]
+fn setup_brings_settings_along() {
+    isolated("prefs_styles::setup_brings_settings_along", || {
+        let wait = |ui: &mut Ui| {
+            for _ in 0..200 {
+                ui.frame();
+                if ui.seen().iter().any(|s| s.label.starts_with("Import from")) {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        };
+        let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
+        let npp = home.join(".wine/drive_c/users/me/AppData/Roaming/Notepad++");
+        std::env::remove_var("WINEPREFIX");
+        std::fs::create_dir_all(&npp).unwrap();
+        std::fs::write(
+            npp.join("config.xml"),
+            "<NotepadPlus><GUIConfigs><GUIConfig name=\"TabSetting\" size=\"3\" \
+             replaceBySpace=\"yes\" /></GUIConfigs></NotepadPlus>",
+        )
+        .unwrap();
+        std::env::set_var("NOTEPADEX_SETUP", "1");
+        let mut ui = Ui::sized(true, &[], egui::vec2(1000.0, 760.0));
+        wait(&mut ui);
+        ui.shot("setup-settings-found");
+        let seen = ui.seen();
+        assert!(!seen.iter().any(|s| s.label == "Import from VS Code..."));
+        click(&mut ui, Role::Button, "Import from Notepad++...");
+        ui.settle();
+        assert!(ui.app().setup.done);
+        ui.shot("setup-import");
+        click(&mut ui, Role::Button, "Import");
+        ui.settle();
+        assert_ne!(
+            crate::profiles::active().id,
+            crate::profiles::Profile::default_profile().id
+        );
+    });
+}
+
 /// On the screens of small laptops, at each scaling of Windows, the button
 /// that ends the setup is in sight, and the choices scroll above it.
 #[test]

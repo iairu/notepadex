@@ -44,6 +44,14 @@ cp installer/bin/notepadex.cmd "$stage/bin/nex.cmd"
 for extra in LICENSE README.md; do
   if [ -f "$extra" ]; then cp "$extra" "$stage/"; fi
 done
+cat > "$stage/PORTABLE.txt" <<TXT
+NotepadEX $version, portable
+
+Run notepadex.exe. Your settings are in %APPDATA%\\NotepadEX.
+
+To keep them here instead, for example on a USB drive, make a folder named
+notepadex-data beside notepadex.exe before the first start.
+TXT
 
 (
   cd dist

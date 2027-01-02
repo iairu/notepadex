@@ -253,6 +253,8 @@ mod pdf_view;
 mod pixel_cats;
 mod platform;
 mod plugins_admin;
+#[cfg(not(target_arch = "wasm32"))]
+mod portable;
 mod power_mode;
 mod prefs;
 mod prefs_styles;
@@ -412,6 +414,9 @@ fn main() -> eframe::Result {
     }
     #[cfg(target_os = "linux")]
     appimage::start();
+    // a folder for the settings beside the program, for it and for every
+    // process it starts
+    portable::begin();
     // the process that holds a terminal: it outlives this NotepadEX (on
     // Windows that is a program of its own)
     if let Some(code) = nex_terminal::host::run_if_asked() {

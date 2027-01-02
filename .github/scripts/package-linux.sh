@@ -51,6 +51,9 @@ Run it in place:      ./notepadex
 Install for yourself: packaging/linux/install.sh          (into ~/.local)
 Install for everyone: sudo PREFIX=/usr/local packaging/linux/install.sh
 
+To keep the settings here, for example on a USB drive, make a folder named
+notepadex-data beside this file before the first start.
+
 It needs GTK 3 (for the file dialogs) and an X11 or Wayland desktop, on X11
 also libxkbcommon-x11 (package libxkbcommon-x11-0 on Debian and Ubuntu).
 TXT
